@@ -1586,12 +1586,12 @@ html:root .account-data-ready ~ .account-data-form .auth-btn--primary:hover {
 
 .standing-avatar {
     flex-shrink: 0;
-    width: 76px;
-    height: 76px;
+    width: 74px;
+    height: 74px;
     border-radius: 50%;
     padding: 4px;
-    background: color-mix(in srgb, var(--standing-color) 20%, rgba(255, 255, 255, 0.08));
-    border: 2px solid color-mix(in srgb, var(--standing-color) 55%, transparent);
+    background: rgba(255, 255, 255, 0.05);
+    border: 2px solid rgba(255, 255, 255, 0.12);
 }
 
 .standing-avatar img {
@@ -1650,8 +1650,8 @@ html:root .account-data-ready ~ .account-data-form .auth-btn--primary:hover {
 .standing-track {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 0.25rem;
-    margin-top: 1.65rem;
+    gap: 0;
+    margin-top: 1.75rem;
     position: relative;
 }
 
@@ -1661,7 +1661,8 @@ html:root .account-data-ready ~ .account-data-form .auth-btn--primary:hover {
     flex-direction: column;
     align-items: center;
     text-align: center;
-    gap: 0.55rem;
+    gap: 0.65rem;
+    padding: 0 0.25rem;
     z-index: 1;
 }
 
@@ -1669,11 +1670,12 @@ html:root .account-data-ready ~ .account-data-form .auth-btn--primary:hover {
     content: "";
     position: absolute;
     top: 15px;
-    left: -50%;
-    right: 50%;
-    height: 3px;
+    left: calc(-50% + 22px);
+    right: calc(50% + 22px);
+    height: 2px;
+    border-radius: 99px;
     background: rgba(255, 255, 255, 0.14);
-    z-index: -1;
+    z-index: 0;
 }
 
 .standing-step:first-child::before {
@@ -1682,38 +1684,40 @@ html:root .account-data-ready ~ .account-data-form .auth-btn--primary:hover {
 
 .standing-step.is-passed::before,
 .standing-step.is-current::before {
-    background: color-mix(in srgb, var(--standing-color) 70%, rgba(255, 255, 255, 0.2));
+    background: color-mix(in srgb, var(--standing-color) 72%, rgba(255, 255, 255, 0.18));
 }
 
 .standing-step__node {
+    position: relative;
+    z-index: 1;
     width: 32px;
     height: 32px;
     border-radius: 50%;
     display: grid;
     place-items: center;
-    background: rgba(255, 255, 255, 0.14);
-    border: 2px solid var(--nx-surface-2, #18181b);
+    background: #3a3a42;
+    border: 0;
     color: #0b0b0d;
-    font-size: 0.82rem;
-    transition: transform 200ms ease, background-color 200ms ease;
+    font-size: 0.9rem;
+    transition: background-color 200ms ease;
 }
 
 .standing-step:not(.is-current):not(.is-passed) .standing-step__node {
-    width: 18px;
-    height: 18px;
-    margin: 7px 0;
+    width: 16px;
+    height: 16px;
+    margin: 8px 0;
 }
 
 .standing-step.is-passed .standing-step__node {
-    width: 18px;
-    height: 18px;
-    margin: 7px 0;
+    width: 16px;
+    height: 16px;
+    margin: 8px 0;
     background: var(--standing-color);
 }
 
 .standing-step.is-current .standing-step__node {
     background: var(--standing-color);
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--standing-color) 24%, transparent);
+    box-shadow: none;
 }
 
 .standing-step__label {

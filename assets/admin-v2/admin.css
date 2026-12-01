@@ -2474,7 +2474,7 @@ html:root .admin-table td {
 .admin-mod-track {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: .25rem;
+    gap: 0;
     margin-top: .95rem;
 }
 
@@ -2483,7 +2483,8 @@ html:root .admin-table td {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: .35rem;
+    gap: .4rem;
+    padding: 0 .2rem;
     text-align: center;
     z-index: 1;
 }
@@ -2491,12 +2492,13 @@ html:root .admin-table td {
 .admin-mod-step::before {
     content: "";
     position: absolute;
-    top: 7px;
-    left: -50%;
-    right: 50%;
+    top: 6px;
+    left: calc(-50% + 14px);
+    right: calc(50% + 14px);
     height: 2px;
+    border-radius: 99px;
     background: rgba(255, 255, 255, 0.14);
-    z-index: -1;
+    z-index: 0;
 }
 
 .admin-mod-step:first-child::before { display: none; }
@@ -2507,11 +2509,13 @@ html:root .admin-table td {
 }
 
 .admin-mod-step__dot {
+    position: relative;
+    z-index: 1;
     width: 14px;
     height: 14px;
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.18);
-    border: 2px solid var(--nx-surface-2, #18181b);
+    background: #3a3a42;
+    border: 0;
 }
 
 .admin-mod-step.is-passed .admin-mod-step__dot,
@@ -2520,7 +2524,7 @@ html:root .admin-table td {
 }
 
 .admin-mod-step.is-current .admin-mod-step__dot {
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--st-color, #22c55e) 26%, transparent);
+    box-shadow: none;
 }
 
 .admin-mod-step small {
