@@ -22,6 +22,8 @@ scratch/esports/
 /uploads/og_cache/
 # Sessioni PHP del sito: la cartella la crea config/session_init.php.
 /secure/sessions/
+# Copia della sitemap: la cartella la crea includes/sitemap.php.
+/secure/sitemap/
 # Cache e conteggi delle API pubbliche: la cartella la crea includes/api/core.php.
 /secure/api/
 /.agents

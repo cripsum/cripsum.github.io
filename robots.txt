@@ -1,0 +1,41 @@
+# Le anteprime nelle chat: leggono anche le pagine col login, dove ricevono
+# solo titolo e descrizione (includes/og/crawler.php), e le immagini delle card.
+User-agent: Twitterbot
+User-agent: facebookexternalhit
+User-agent: Facebot
+User-agent: Discordbot
+User-agent: WhatsApp
+User-agent: TelegramBot
+User-agent: LinkedInBot
+User-agent: Slackbot
+User-agent: Slackbot-LinkExpanding
+User-agent: redditbot
+User-agent: SkypeUriPreview
+Disallow:
+
+User-agent: *
+# Immagini che compaiono nelle pagine: stanno nelle cartelle bloccate qui sotto.
+Allow: /api/og/card.php
+Allow: /api/content/media.php
+Allow: /includes/get_pfp.php
+Allow: /includes/get_profile_banner.php
+Disallow: /api/
+Disallow: /includes/
+Disallow: /config/
+Disallow: /migrations/
+Disallow: /it/admin
+Disallow: /en/admin
+Disallow: /it/impostazioni
+Disallow: /en/impostazioni
+Disallow: /it/inbox
+Disallow: /en/inbox
+Disallow: /it/accedi
+Disallow: /en/accedi
+Disallow: /it/registrati
+Disallow: /en/registrati
+Disallow: /it/checkout*
+Disallow: /en/checkout*
+Disallow: /it/banned
+Disallow: /en/banned
+
+Sitemap: https://cripsum.com/sitemap.xml

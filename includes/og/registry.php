@@ -28,6 +28,8 @@ declare(strict_types=1);
  *              anche card)
  *   robots     cosa dire ai motori di ricerca; senza, la pagina e' pubblica
  *              e stampa canonical e hreflang
+ *   sitemap    [ogni quanto cambia, quanto conta]: la pagina sta in /sitemap.xml
+ *              (includes/sitemap.php)
  *   noindex_if parametri che, se ci sono, rendono privata una pagina pubblica
  *   canonical  false: il canonical se lo stampa la pagina
  *   theme      false: niente theme-color
@@ -41,6 +43,7 @@ $private = 'noindex, nofollow';
 return [
     // ── Pagine principali ────────────────────────────────────────────────────
     'home' => [
+        'sitemap' => ['daily', '1.0'],
         'card' => false,
         'raw' => true,
         // index.html e' una pagina ferma: gli stessi testi li' sono scritti a mano.
@@ -48,21 +51,25 @@ return [
         'en' => ['Cripsum™ — memes, edits, lootboxes and community profiles', 'Cripsum™ Homepage. Edits, memes, gambling, custom profiles, lots of games and plenty of gooning.'],
     ],
     'chisiamo' => [
+        'sitemap' => ['monthly', '0.6'],
         'it' => ['Chi siamo', 'Il team di Cripsum™: editor, developer e gente strana che manda avanti il sito.'],
         'en' => ['About us', 'The Cripsum™ team: editors, developers and weird people keeping the site alive.'],
     ],
     'edits' => [
+        'sitemap' => ['weekly', '0.8'],
         'card' => '/img/pfp choso2 cc.png',
         'sub' => ['edit'],
         'it' => ['Edits', 'Gli edit di Cripsum™: anime, giochi, influencer e meme.'],
         'en' => ['Edits', 'Cripsum™ edits: anime, games, influencers and memes.'],
     ],
     'ohpy' => [
+        'sitemap' => ['weekly', '0.7'],
         'sub' => ['player'],
         'it' => ['Team OHPY', 'Il team di Cripsum™ su Counter-Strike 2.'],
         'en' => ['Team OHPY', 'The Cripsum™ Counter-Strike 2 team.'],
     ],
     'bot' => [
+        'sitemap' => ['monthly', '0.6'],
         'card' => '/img/duelli/poppy.jpg',
         'sub' => ['guild', 'section'],
         'noindex_if' => ['guild'],
@@ -70,6 +77,7 @@ return [
         'en' => ['Poppy', 'The Cripsum™ Discord bot: moderation, tickets, giveaways and more for your server.'],
     ],
     'lore' => [
+        'sitemap' => ['monthly', '0.6'],
         'raw' => true,
         'it' => ['La lore di cripsum.com', 'Le origini di cripsum.com, la sua evoluzione e la community.'],
         'en' => ['The cripsum.com lore', 'The origins of cripsum.com, its evolution and community.'],
@@ -84,6 +92,7 @@ return [
         'en' => ['Cripsum™ API', 'The public Cripsum™ API: profiles, stats, characters, duels, leaderboards, and "Connect with Cripsum" for your site.'],
     ],
     'opendata' => [
+        'sitemap' => ['yearly', '0.3'],
         'it' => ['Opendata', 'Le ZTL di Cremona su una mappa.'],
     ],
     'tiktokpedia' => [
@@ -94,16 +103,19 @@ return [
 
     // ── Community ────────────────────────────────────────────────────────────
     'shitpost' => [
+        'sitemap' => ['daily', '0.9'],
         'query' => ['post'],
         'it' => ['Shitpost', 'Meme, GIF e post della community.'],
         'en' => ['Shitpost', 'Memes, GIFs and posts from the community.'],
     ],
     'rimasti' => [
+        'sitemap' => ['daily', '0.8'],
         'query' => ['post'],
         'it' => ['Top Rimasti', 'I post più votati dalla community.'],
         'en' => ['Top braindeads', 'The community\'s most voted posts.'],
     ],
     'cripsumpedia/index' => [
+        'sitemap' => ['daily', '0.9'],
         'card' => '/img/chinese-essay-2.jpg',
         'raw' => true,
         'path' => 'cripsumpedia',
@@ -130,6 +142,7 @@ return [
 
     // ── Gacha e negozio ──────────────────────────────────────────────────────
     'lootbox' => [
+        'sitemap' => ['weekly', '0.8'],
         'card' => '/img/cassa.png',
         'login' => true,
         'content' => 'cripsum_og_lootbox',
@@ -137,6 +150,7 @@ return [
         'en' => ['Lootbox', 'Open lootboxes and add characters to your collection.'],
     ],
     'shop' => [
+        'sitemap' => ['monthly', '0.6'],
         'card' => '/img/godoshards.png',
         'login' => true,
         'it' => ['Shop Godo Shards', 'Prendi le Godo Shards e usale nelle lootbox.'],
@@ -151,17 +165,20 @@ return [
         'en' => ['Inventory', 'The characters you found and the ones still missing.'],
     ],
     'negozio' => [
+        'sitemap' => ['weekly', '0.6'],
         'sub' => ['prodotto'],
         'it' => ['Negozio', 'Prodotti che solo i più fichi oserebbero comprare.'],
         'en' => ['Shop', 'Products that only the coolest would dare to buy.'],
     ],
     'merch' => [
+        'sitemap' => ['weekly', '0.6'],
         'card' => '/img/cappellino.jpg',
         'sub' => ['collezione', 'prodotto'],
         'it' => ['Merch', 'Le collezioni ufficiali (più o meno) dei personaggi di Cripsum™.'],
         'en' => ['Merch', 'The (more or less) official collections of Cripsum™ characters.'],
     ],
     'download' => [
+        'sitemap' => ['weekly', '0.6'],
         'card' => '/img/dukedennis.jpg',
         'sub' => ['item'],
         'it' => ['Download', 'Scarica contenuti, file e robe del sito.'],
@@ -174,11 +191,13 @@ return [
 
     // ── Giochi ───────────────────────────────────────────────────────────────
     'gambling' => [
+        'sitemap' => ['monthly', '0.6'],
         'login' => true,
         'it' => ['Gambling', 'Alimenta la tua gambling addiction in questo giochino da fichi.'],
         'en' => ['Gambling', 'Feed your gambling addiction in this cool little game.'],
     ],
     'achievements' => [
+        'sitemap' => ['monthly', '0.5'],
         'card' => '/img/achievement-default.png',
         'login' => true,
         'image' => '/img/achievement-default.png',
@@ -186,6 +205,7 @@ return [
         'en' => ['Achievements', 'Unlock site achievements and track your progress.'],
     ],
     'missions' => [
+        'sitemap' => ['weekly', '0.5'],
         'card' => '/img/godos.png',
         'login' => true,
         'it' => ['Missioni', 'Completa le missioni, guadagna Godos, sblocca ricompense. Nuove sfide ogni giorno.'],
@@ -260,22 +280,27 @@ return [
 
     // ── Supporto e pagine legali ─────────────────────────────────────────────
     'supporto' => [
+        'sitemap' => ['monthly', '0.4'],
         'it' => ['Supporto', 'Contatti, ticket e risposte rapide ai problemi più comuni.'],
         'en' => ['Support', 'Contacts, tickets and quick answers to common issues.'],
     ],
     'tos' => [
+        'sitemap' => ['yearly', '0.3'],
         'it' => ['Termini di servizio', 'Le regole per usare Cripsum™, comprare Premium e Godo Shards e stare nella community.'],
         'en' => ['Terms of Service', 'The rules for using Cripsum™, buying Premium and Godo Shards and being part of the community.'],
     ],
     'privacy' => [
+        'sitemap' => ['yearly', '0.3'],
         'it' => ['Informativa privacy', 'Quali dati raccogliamo su Cripsum™, perché, con chi li condividiamo e come puoi controllarli.'],
         'en' => ['Privacy Policy', 'What data we collect on Cripsum™, why, who we share it with and how you can control it.'],
     ],
     'cookie' => [
+        'sitemap' => ['yearly', '0.2'],
         'it' => ['Cookie policy', 'Quali cookie e strumenti simili usa Cripsum™ e come puoi gestirli.'],
         'en' => ['Cookie Policy', 'Which cookies and similar tools Cripsum™ uses and how you can manage them.'],
     ],
     'chat-policy' => [
+        'sitemap' => ['yearly', '0.2'],
         'it' => ['Linee guida chat', 'Regole semplici per tenere la chat leggibile e sicura per tutti.'],
         'en' => ['Chat Policy', 'Simple rules to keep the chat readable and safe for everyone.'],
     ],

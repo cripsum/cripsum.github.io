@@ -120,6 +120,10 @@ RewriteRule ^([a-zA-Z0-9_-]{3,30})/?$ profile.php?bio_name=$1 [L,QSA]
 RewriteCond %{HTTP_HOST} ^(?:bio|bio-prova)\.cripsum\.com$ [NC]
 RewriteRule ^(.*)$ https://cripsum.com/$1 [R=302,L]
 
+# Dopo il blocco di bio: bio.cripsum.com/sitemap.xml porta qui. robots.txt e' un
+# file vero, uguale sui due indirizzi.
+RewriteRule ^sitemap\.xml$ sitemap.php [L]
+
 RewriteRule ^cripsumpedia/?$ cripsumpedia/index.php [L,QSA]
 RewriteRule ^cripsumpedia/home/?$ cripsumpedia/index.php [L,QSA]
 RewriteRule ^cripsumpedia/search/?$ cripsumpedia/search.php [L,QSA]
