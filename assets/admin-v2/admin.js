@@ -1401,10 +1401,25 @@
             const iframe = $('#epIframe');
             const subjectEl = $('#epSubject');
             const frameWrap = $('#epFrameWrap');
+            let epReqToken = 0;
 
-            const loadTemplate = (key, subject) => {
+            const loadTemplate = async (key, subject) => {
+                const token = ++epReqToken;
                 if (subjectEl) subjectEl.textContent = subject || '';
-                if (iframe) iframe.src = `${apiBase}/email_preview.php?template=${encodeURIComponent(key)}&format=html`;
+                if (iframe) {
+                    iframe.srcdoc = '<!doctype html><html><body style="margin:0;background:#0b0b0e;color:#a1a1aa;font-family:sans-serif;display:grid;place-items:center;height:100vh;">Caricamento anteprima…</body></html>';
+                }
+                try {
+                    const res = await api(`email_preview.php?key=${encodeURIComponent(key)}`);
+                    if (token !== epReqToken) return;
+                    if (subjectEl && res.subject) subjectEl.textContent = res.subject;
+                    if (iframe) iframe.srcdoc = res.html || '';
+                } catch (err) {
+                    if (token !== epReqToken) return;
+                    if (iframe) {
+                        iframe.srcdoc = `<!doctype html><html><body style="margin:0;padding:24px;background:#0b0b0e;color:#f87171;font-family:sans-serif;">Errore caricamento anteprima: ${escapeHtml(err.message)}</body></html>`;
+                    }
+                }
             };
 
             $$('[data-ep-key]', body).forEach((btn) => {
