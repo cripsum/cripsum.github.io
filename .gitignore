@@ -18,6 +18,8 @@ scratch/esports/
 /subway-builds-br/
 # Timbri del tempo reale (chat, notifiche): il sito li crea da solo, cambiano di continuo.
 /uploads/realtime/
+# Card delle anteprime: la cartella la crea includes/og/card.php.
+/uploads/og_cache/
 # Sessioni PHP del sito: la cartella la crea config/session_init.php.
 /secure/sessions/
 # Cache e conteggi delle API pubbliche: la cartella la crea includes/api/core.php.

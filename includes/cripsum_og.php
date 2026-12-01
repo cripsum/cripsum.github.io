@@ -13,6 +13,7 @@ if (!defined('CRIPSUM_OG_LOADED')) {
 require_once __DIR__ . '/og/route.php';
 require_once __DIR__ . '/og/crawler.php';
 require_once __DIR__ . '/og/content.php';
+require_once __DIR__ . '/og/card.php';
 
 /**
  * L'immagine che esce quando una pagina non ne ha una sua.
@@ -174,6 +175,7 @@ function cripsum_og_content(mysqli $mysqli, string $type): array
     $section = $type === 'rimasto' ? 'rimasti' : 'shitpost';
     $default['paths'] = ['it' => '/it/' . $section, 'en' => '/en/' . $section];
     $default['url'] = cripsum_og_abs($default['paths'][$default['lang']]);
+    $default['image'] = cripsum_og_card_route_url($section, $default['lang']) ?: $default['image'];
 
     if ($postId <= 0) {
         return $default;
@@ -238,14 +240,15 @@ function cripsum_og_content(mysqli $mysqli, string $type): array
     // Di un video si mostra la copertina, se chi l'ha caricato ne ha mandata una.
     $mime = (string)$post['media_mime'];
     $source = '/api/content/media.php?type=' . $type . '&id=' . $postId;
-    if ($spoiler || (int)$post['has_media'] !== 1) {
+    $video = str_starts_with($mime, 'video/');
+    if ($spoiler || (int)$post['has_media'] !== 1 || ($video && (int)$post['has_poster'] !== 1)) {
+        $og['image'] = cripsum_og_card_entity_url($mysqli, $type, $postId, $default['lang']) ?: $og['image'];
+
         return $og;
     }
-    if (str_starts_with($mime, 'video/')) {
-        if ((int)$post['has_poster'] === 1) {
-            $og['image'] = cripsum_og_abs($source . '&v=poster');
-            $og['image_type'] = 'image/jpeg';
-        }
+    if ($video) {
+        $og['image'] = cripsum_og_abs($source . '&v=poster');
+        $og['image_type'] = 'image/jpeg';
     } elseif (str_starts_with($mime, 'image/')) {
         $og['image'] = cripsum_og_abs($source);
         $og['image_type'] = $mime;
@@ -342,7 +345,7 @@ function cripsum_og_resolve(array $page = []): array
     $og = cripsum_og_default('site', $route['lang']);
     if ($row !== null) {
         [$og['title'], $og['description']] = cripsum_og_texts($row, $route['lang']);
-        $og['image'] = $row['image'] ?? $og['image'];
+        $og['image'] = cripsum_og_card_route_url($route['key'], $route['lang']) ?: ($row['image'] ?? $og['image']);
     }
     if (isset($paths[$route['lang']])) {
         $og['url'] = cripsum_og_abs($paths[$route['lang']]);

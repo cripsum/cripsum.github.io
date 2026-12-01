@@ -16,6 +16,7 @@
 
 require_once __DIR__ . '/../esports.php';
 require_once __DIR__ . '/../strings.php';
+require_once __DIR__ . '/../../cripsum_og.php';
 
 $S = esports_strings($esLang);
 $esIsStaff = shop_is_staff();
@@ -96,6 +97,10 @@ if ($esPlayerSlug !== '') {
     $pageDescription = $esPlayer['tagline'] !== '' ? $esPlayer['tagline']
         : ($esPlayer['bio'] !== '' ? $esPlayer['bio'] : sprintf($S['player_fallback_desc'], $esPlayer['nickname'], $esPlayer['role_label'], $esTeam['label']));
     $pageImage = $esPlayer['photo'] !== '' ? $esPlayer['photo'] : ($esTeam['cover'] ?: $esTeam['logo']);
+    // Una foto che non e' un file del sito (quella del profilo) si mostra da sola.
+    if ($esPlayer['photo'] === '' || cripsum_og_local_file($esPlayer['photo']) !== null) {
+        $pageImage = cripsum_og_card_entity_url($mysqli, 'ohpy', $esPlayer['id'], $esLang) ?: $pageImage;
+    }
     $ogType = 'profile';
     $ogThemeColor = $esPlayer['accent_vars']['--es-accent'] ?? null;
     // Il colore del player, se ne ha uno, vale per tutta la sua pagina.

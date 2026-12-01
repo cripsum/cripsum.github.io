@@ -6,6 +6,7 @@ require_once __DIR__ . '/../config/session_init.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/functions.php';
 require_once __DIR__ . '/../includes/theme.php';
+require_once __DIR__ . '/../includes/cripsum_og.php';
 require_once __DIR__ . '/../includes/security_helpers.php';
 require_once __DIR__ . '/../includes/cripsumpedia/schema.php';
 require_once __DIR__ . '/../includes/cripsumpedia/content.php';

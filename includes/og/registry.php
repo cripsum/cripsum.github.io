@@ -22,7 +22,10 @@ declare(strict_types=1);
  *              con questi soli testi (includes/og/crawler.php)
  *   content    la funzione di includes/og/content.php che, per quei bot,
  *              legge dal database cosa c'e' adesso nella pagina
- *   image      l'immagine, quando non e' quella del sito
+ *   card       l'immagine nel riquadro della card (includes/og/card.php); senza,
+ *              la foto di Cripsum. false: niente card
+ *   image      un'immagine pronta al posto della card (o di riserva, se c'e'
+ *              anche card)
  *   robots     cosa dire ai motori di ricerca; senza, la pagina e' pubblica
  *              e stampa canonical e hreflang
  *   noindex_if parametri che, se ci sono, rendono privata una pagina pubblica
@@ -38,6 +41,7 @@ $private = 'noindex, nofollow';
 return [
     // ── Pagine principali ────────────────────────────────────────────────────
     'home' => [
+        'card' => false,
         'raw' => true,
         // index.html e' una pagina ferma: gli stessi testi li' sono scritti a mano.
         'it' => ['Cripsum™ — meme, edit, lootbox e profili della community', 'Homepage di Cripsum™. Edit, meme, gambling, profili custom, tanti giochi e tanto gooning.'],
@@ -48,6 +52,7 @@ return [
         'en' => ['About us', 'The Cripsum™ team: editors, developers and weird people keeping the site alive.'],
     ],
     'edits' => [
+        'card' => '/img/pfp choso2 cc.png',
         'sub' => ['edit'],
         'it' => ['Edits', 'Gli edit di Cripsum™: anime, giochi, influencer e meme.'],
         'en' => ['Edits', 'Cripsum™ edits: anime, games, influencers and memes.'],
@@ -58,6 +63,7 @@ return [
         'en' => ['Team OHPY', 'The Cripsum™ Counter-Strike 2 team.'],
     ],
     'bot' => [
+        'card' => '/img/duelli/poppy.jpg',
         'sub' => ['guild', 'section'],
         'noindex_if' => ['guild'],
         'it' => ['Poppy', 'Il bot Discord di Cripsum™: moderazione, ticket, giveaway e altro per il tuo server.'],
@@ -98,12 +104,14 @@ return [
         'en' => ['Top braindeads', 'The community\'s most voted posts.'],
     ],
     'cripsumpedia/index' => [
+        'card' => '/img/chinese-essay-2.jpg',
         'raw' => true,
         'path' => 'cripsumpedia',
         'it' => ['Cripsumpedia - Cripsum', 'Cerca persone, eventi e meme di Cripsum.'],
         'en' => ['Cripsumpedia - Cripsum', 'Find Cripsum people, events and memes.'],
     ],
     'cripsumpedia/category' => [
+        'card' => '/img/chinese-essay-2.jpg',
         'raw' => true,
         'path' => null,
         'it' => ['Cripsumpedia', 'Cerca persone, eventi e meme di Cripsum.'],
@@ -122,17 +130,20 @@ return [
 
     // ── Gacha e negozio ──────────────────────────────────────────────────────
     'lootbox' => [
+        'card' => '/img/cassa.png',
         'login' => true,
         'content' => 'cripsum_og_lootbox',
         'it' => ['Lootbox', 'Apri lootbox e aggiungi personaggi alla tua collezione.'],
         'en' => ['Lootbox', 'Open lootboxes and add characters to your collection.'],
     ],
     'shop' => [
+        'card' => '/img/godoshards.png',
         'login' => true,
         'it' => ['Shop Godo Shards', 'Prendi le Godo Shards e usale nelle lootbox.'],
         'en' => ['Godo Shards Shop', 'Get Godo Shards and use them in the lootboxes.'],
     ],
     'inventario' => [
+        'card' => '/img/waguri.jpeg',
         'login' => true,
         'image' => '/img/waguri.jpeg',
         'robots' => $private,
@@ -145,11 +156,13 @@ return [
         'en' => ['Shop', 'Products that only the coolest would dare to buy.'],
     ],
     'merch' => [
+        'card' => '/img/cappellino.jpg',
         'sub' => ['collezione', 'prodotto'],
         'it' => ['Merch', 'Le collezioni ufficiali (più o meno) dei personaggi di Cripsum™.'],
         'en' => ['Merch', 'The (more or less) official collections of Cripsum™ characters.'],
     ],
     'download' => [
+        'card' => '/img/dukedennis.jpg',
         'sub' => ['item'],
         'it' => ['Download', 'Scarica contenuti, file e robe del sito.'],
         'en' => ['Download', 'Download content, files and stuff from the site.'],
@@ -166,12 +179,14 @@ return [
         'en' => ['Gambling', 'Feed your gambling addiction in this cool little game.'],
     ],
     'achievements' => [
+        'card' => '/img/achievement-default.png',
         'login' => true,
         'image' => '/img/achievement-default.png',
         'it' => ['Achievement', 'Sblocca gli achievement del sito e guarda i tuoi progressi.'],
         'en' => ['Achievements', 'Unlock site achievements and track your progress.'],
     ],
     'missions' => [
+        'card' => '/img/godos.png',
         'login' => true,
         'it' => ['Missioni', 'Completa le missioni, guadagna Godos, sblocca ricompense. Nuove sfide ogni giorno.'],
         'en' => ['Missions', 'Complete missions, earn Godos, unlock rewards. New challenges every day.'],
@@ -200,29 +215,33 @@ return [
         'en' => ['Animespot', 'Guess the anime from its opening or ending: five tries, a longer clip after every miss, five difficulties.'],
     ],
     'duelli/index' => [
+        'card' => '/img/duelli/poppy.jpg',
         'login' => true,
         'path' => 'duelli/',
         'it' => ['Duelli', 'Metti in campo i tuoi personaggi e sfida gli altri.'],
         'en' => ['Duels', 'Field your characters and challenge the others.'],
     ],
     'duelli/torre' => [
+        'card' => '/img/duelli/poppy.jpg',
         'login' => true,
         'it' => ['La Torre', 'Cento piani contro il bot, dal più facile al più difficile.'],
         'en' => ['The Tower', 'A hundred floors against the bot, from easiest to hardest.'],
     ],
     'duelli/squadra' => [
+        'card' => '/img/duelli/poppy.jpg',
         'login' => true,
         'it' => ['Squadra - Duelli', 'Scegli i personaggi da mettere in campo nei Duelli.'],
         'en' => ['Team - Duels', 'Pick the characters to field in Duels.'],
     ],
     'duelli/stagione' => [
+        'card' => '/img/duelli/poppy.jpg',
         'login' => true,
         'it' => ['Stagione - Duelli', 'La stagione Ranked dei Duelli: rango, punti e classifica.'],
         'en' => ['Season - Duels', 'The ranked Duels season: rank, points and leaderboard.'],
     ],
-    'duelli/arena' => ['login' => true, 'robots' => $private, 'it' => ['Duello', 'Una partita dei Duelli di Cripsum™.'], 'en' => ['Duel', 'A match in Cripsum™ Duels.']],
-    'duelli/replay' => ['login' => true, 'robots' => $private, 'it' => ['Replay - Duelli', 'Il replay di una partita dei Duelli di Cripsum™.'], 'en' => ['Replay - Duels', 'The replay of a Cripsum™ Duels match.']],
-    'duelli/fine' => ['login' => true, 'robots' => $private, 'it' => ['Fine partita - Duelli', 'Com\'è finita una partita dei Duelli di Cripsum™.'], 'en' => ['Match result - Duels', 'How a Cripsum™ Duels match ended.']],
+    'duelli/arena' => ['card' => '/img/duelli/poppy.jpg', 'login' => true, 'robots' => $private, 'it' => ['Duello', 'Una partita dei Duelli di Cripsum™.'], 'en' => ['Duel', 'A match in Cripsum™ Duels.']],
+    'duelli/replay' => ['card' => '/img/duelli/poppy.jpg', 'login' => true, 'robots' => $private, 'it' => ['Replay - Duelli', 'Il replay di una partita dei Duelli di Cripsum™.'], 'en' => ['Replay - Duels', 'The replay of a Cripsum™ Duels match.']],
+    'duelli/fine' => ['card' => '/img/duelli/poppy.jpg', 'login' => true, 'robots' => $private, 'it' => ['Fine partita - Duelli', 'Com\'è finita una partita dei Duelli di Cripsum™.'], 'en' => ['Match result - Duels', 'How a Cripsum™ Duels match ended.']],
 
     // ── Editing (solo owner; le pagine inglesi hanno ancora i testi italiani) ──
     'editing/home' => ['login' => true, 'robots' => $private, 'it' => ['Editing', 'Risorse per i tuoi progetti di editing.'], 'en' => ['Editing', 'Resources for your editing projects.']],
@@ -286,14 +305,14 @@ return [
     'amici' => ['login' => true, 'robots' => $private, 'it' => ['Amici', 'I tuoi amici su Cripsum: richieste, persone suggerite e ricerca utenti.'], 'en' => ['Friends', 'Your friends on Cripsum: requests, suggested people and user search.']],
     'chat' => ['login' => true, 'robots' => $private, 'it' => ['Chat', 'Le tue chat private e di gruppo su Cripsum.'], 'en' => ['Chats', 'Your private and group chats on Cripsum.']],
     'global-chat' => ['login' => true, 'robots' => $private, 'it' => ['Chat Globale', 'La chat globale è uno spazio comune: rispetta gli altri, niente spam, niente contenuti pericolosi o per adulti.'], 'en' => ['Global Chat', 'The global chat is a shared space: respect others, no spam, no harmful or adult content.']],
-    'edit-profile' => ['login' => true, 'robots' => $private, 'it' => ['Modifica profilo', 'Crea la tua bio o il tuo portfolio.'], 'en' => ['Edit profile', 'Build your bio or portfolio.']],
+    'edit-profile' => ['card' => '/img/profili2.png', 'login' => true, 'robots' => $private, 'it' => ['Modifica profilo', 'Crea la tua bio o il tuo portfolio.'], 'en' => ['Edit profile', 'Build your bio or portfolio.']],
     'candidatura-chisiamo' => ['login' => true, 'robots' => $private, 'it' => ['Candidatura Chi siamo', 'Manda i dati per apparire nella pagina Chi siamo. Ti rispondiamo nella posta del sito.'], 'en' => ['About us application', 'Send your details to appear on the About us page. We will reply in the site inbox.']],
     'banned' => ['robots' => $private, 'it' => ['Account sospeso', 'Il tuo account Cripsum™ è sospeso.'], 'en' => ['Account banned', 'Your Cripsum™ account is banned.']],
     'admin' => ['robots' => $private, 'it' => ['Admin', 'Il pannello dello staff di Cripsum™.'], 'en' => ['Admin', 'The Cripsum™ staff panel.']],
 
     // ── Profili e bio.cripsum.com (titolo, testo e indirizzo li danno loro) ──
-    'profile' => ['global' => true, 'canonical' => false, 'theme' => false, 'it' => ['Profilo', 'Profilo pubblico su Cripsum™.'], 'en' => ['Profile', 'Public profile on Cripsum™.']],
+    'profile' => ['card' => false, 'global' => true, 'canonical' => false, 'theme' => false, 'it' => ['Profilo', 'Profilo pubblico su Cripsum™.'], 'en' => ['Profile', 'Public profile on Cripsum™.']],
     'bio/index' => ['global' => true, 'raw' => true, 'path' => null, 'it' => ['bio.cripsum.com', 'Una pagina con la tua musica, i tuoi colori e tutti i tuoi link.'], 'en' => ['bio.cripsum.com', 'A page with your music, your colours and all your links.']],
     'bio/esplora' => ['global' => true, 'raw' => true, 'path' => null, 'it' => ['Esplora', 'Le pagine della community di Cripsum.'], 'en' => ['Explore', 'The pages of Cripsum\'s community.']],
-    'bio/editor' => ['login' => true, 'global' => true, 'robots' => $private, 'it' => ['Modifica profilo', 'Crea la tua bio o il tuo portfolio.'], 'en' => ['Edit profile', 'Build your bio or portfolio.']],
+    'bio/editor' => ['card' => '/img/profili2.png', 'login' => true, 'global' => true, 'robots' => $private, 'it' => ['Modifica profilo', 'Crea la tua bio o il tuo portfolio.'], 'en' => ['Edit profile', 'Build your bio or portfolio.']],
 ];
