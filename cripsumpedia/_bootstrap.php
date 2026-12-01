@@ -1123,7 +1123,7 @@ function cp_markdown_render(string $markdown, bool $nested = false): string
 }
 
 /** $ogPaths: l'indirizzo di una voce o di una categoria nelle due lingue (cambia anche il nome della categoria). */
-function cp_render_head(string $title, string $description, string $lang, string $bodyClass = 'cp-body', ?string $ogImage = null, ?array $ogPaths = null): void
+function cp_render_head(string $title, string $description, string $lang, string $bodyClass = 'cp-body', ?string $ogImage = null, ?array $ogPaths = null, string $ogType = 'website'): void
 {
     // Una voce senza banner prende l'anteprima del sito, quella di head-import.
     $ogImage = $ogImage ? cp_asset_url($ogImage) : null;

@@ -39,11 +39,23 @@ function cripsum_og_is_preview_request(): bool
 /**
  * La risposta ai bot: i tag della pagina e nient'altro. Non legge la sessione
  * e non stampa dati di nessuno, quindi chi si finge un bot vede solo questo.
- * $page come in cripsum_og_resolve().
+ * $page come in cripsum_og_resolve(). Col database, una pagina che ha un
+ * contenuto pubblico del momento (il banner della Lootbox) mostra quello.
  */
-function cripsum_og_preview_page(array $page = []): never
+function cripsum_og_preview_page(array $page = [], ?mysqli $mysqli = null): never
 {
     require_once __DIR__ . '/../cripsum_og.php';
+
+    $route = cripsum_og_route();
+    $content = $route['row']['content'] ?? null;
+    if ($mysqli !== null && $content !== null) {
+        try {
+            $page['meta'] = $content($mysqli, $route['lang']);
+        } catch (Throwable $e) {
+            // Restano i testi del registro.
+            error_log('[og] ' . $route['key'] . ': ' . $e->getMessage());
+        }
+    }
 
     $og = cripsum_og_resolve($page);
     $lang = $og['lang'];

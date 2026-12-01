@@ -12,6 +12,7 @@ if (!defined('CRIPSUM_OG_LOADED')) {
  */
 require_once __DIR__ . '/og/route.php';
 require_once __DIR__ . '/og/crawler.php';
+require_once __DIR__ . '/og/content.php';
 
 /**
  * L'immagine che esce quando una pagina non ne ha una sua.
@@ -40,6 +41,7 @@ function cripsum_og_abs(?string $url): string
         return cripsum_og_site_url() . CRIPSUM_OG_DEFAULT_IMAGE;
     }
 
+    $url = str_replace(' ', '%20', $url);
     if (preg_match('/^https?:\/\//i', $url)) {
         return $url;
     }
@@ -105,9 +107,6 @@ function cripsum_og_default(string $kind = 'site', ?string $lang = null): array
         'image' => cripsum_og_abs(CRIPSUM_OG_DEFAULT_IMAGE),
         'url' => cripsum_og_current_url(),
         'type' => 'website',
-        'image_type' => 'image/jpeg',
-        'image_width' => '1200',
-        'image_height' => '630',
     ];
 }
 
@@ -180,41 +179,29 @@ function cripsum_og_content(mysqli $mysqli, string $type): array
         return $default;
     }
 
-    if ($type === 'rimasto') {
-        if (!cripsum_og_table_exists($mysqli, 'toprimasti')) return $default;
+    $table = $type === 'rimasto' ? 'toprimasti' : 'shitposts';
+    $media = $type === 'rimasto' ? 'foto_rimasto' : 'foto_shitpost';
+    if (!cripsum_og_table_exists($mysqli, $table)) return $default;
 
-        $stmt = $mysqli->prepare("
-            SELECT
-                t.id,
-                t.titolo,
-                t.descrizione,
-                t.motivazione,
-                t.tipo_foto_rimasto AS media_mime,
-                t.approvato,
-                u.username
-            FROM toprimasti t
-            LEFT JOIN utenti u ON u.id = t.id_utente
-            WHERE t.id = ?
-            LIMIT 1
-        ");
-    } else {
-        if (!cripsum_og_table_exists($mysqli, 'shitposts')) return $default;
-
-        $stmt = $mysqli->prepare("
-            SELECT
-                s.id,
-                s.titolo,
-                s.descrizione,
-                NULL AS motivazione,
-                s.tipo_foto_shitpost AS media_mime,
-                s.approvato,
-                u.username
-            FROM shitposts s
-            LEFT JOIN utenti u ON u.id = s.id_utente
-            WHERE s.id = ?
-            LIMIT 1
-        ");
-    }
+    // Le colonne arrivate dopo possono mancare: senza, il post si comporta come prima.
+    $has = static fn(string $column): bool => cripsum_og_column_exists($mysqli, $table, $column);
+    $sized = $has('media_w');
+    $stmt = $mysqli->prepare("
+        SELECT
+            p.titolo,
+            p.descrizione,
+            " . ($type === 'rimasto' ? 'p.motivazione' : 'NULL') . " AS motivazione,
+            p.tipo_$media AS media_mime,
+            (p.$media IS NOT NULL) AS has_media,
+            " . ($sized ? 'p.media_w, p.media_h' : 'NULL AS media_w, NULL AS media_h') . ",
+            " . ($has('anteprima') ? '(p.anteprima IS NOT NULL)' : '0') . " AS has_poster,
+            " . ($has('is_spoiler') ? 'p.is_spoiler' : '0') . " AS is_spoiler,
+            u.username
+        FROM $table p
+        LEFT JOIN utenti u ON u.id = p.id_utente
+        WHERE p.id = ? AND p.approvato = 1
+        LIMIT 1
+    ");
 
     if (!$stmt) return $default;
 
@@ -223,51 +210,52 @@ function cripsum_og_content(mysqli $mysqli, string $type): array
     $post = $stmt->get_result()->fetch_assoc();
     $stmt->close();
 
-    if (!$post || (int)($post['approvato'] ?? 0) !== 1) {
+    if (!$post) {
         return $default;
     }
 
-    $title = trim((string)($post['titolo'] ?? ''));
-    $description = trim((string)($post['descrizione'] ?? ''));
-
-    if ($description === '' && $type === 'rimasto') {
+    // Di uno spoiler escono solo il titolo e chi l'ha scritto.
+    $spoiler = (int)$post['is_spoiler'] === 1;
+    $title = trim((string)$post['titolo']);
+    $description = $spoiler ? 'Spoiler' : trim((string)$post['descrizione']);
+    if ($description === '') {
         $description = trim((string)($post['motivazione'] ?? ''));
     }
-
     if ($description === '') {
         $description = $default['description'];
     }
-
     $username = trim((string)($post['username'] ?? ''));
-    $suffix = $type === 'rimasto' ? 'Top Rimasti' : 'Shitpost';
 
-    $mime = (string)($post['media_mime'] ?? '');
-    $isVideo = str_starts_with($mime, 'video/');
-
-    // Di un video si mostra la copertina, se chi l'ha caricato ne ha mandata una.
-    $image = cripsum_og_abs('/api/content/media.php?type=' . $type . '&id=' . $postId);
-    if ($isVideo) {
-        $image = cripsum_og_abs(CRIPSUM_OG_DEFAULT_IMAGE);
-        $table = $type === 'rimasto' ? 'toprimasti' : 'shitposts';
-        if (cripsum_og_column_exists($mysqli, $table, 'anteprima')) {
-            $check = $mysqli->query("SELECT 1 FROM `$table` WHERE id = " . (int)$postId . ' AND anteprima IS NOT NULL');
-            if ($check && $check->num_rows > 0) {
-                $image = cripsum_og_abs('/api/content/get_media.php?type=' . $type . '&id=' . $postId . '&v=poster');
-            }
-        }
-    }
-
-    return [
-        'title' => ($title !== '' ? $title : $suffix) . ' - Cripsum™',
+    $og = [
+        'title' => $title !== '' ? $title . ' - Cripsum™' : $default['title'],
         'description' => cripsum_og_trim(($username !== '' ? '@' . $username . ' · ' : '') . $description, 180),
-        'image' => $image,
+        'image' => $default['image'],
         'url' => $default['url'] . '?post=' . $postId,
         'paths' => array_map(static fn(string $path): string => $path . '?post=' . $postId, $default['paths']),
         'type' => 'article',
-        'image_type' => $isVideo ? 'image/jpeg' : ($mime ?: 'image/jpeg'),
-        'image_width' => '1200',
-        'image_height' => '630',
     ];
+
+    // Di un video si mostra la copertina, se chi l'ha caricato ne ha mandata una.
+    $mime = (string)$post['media_mime'];
+    $source = '/api/content/media.php?type=' . $type . '&id=' . $postId;
+    if ($spoiler || (int)$post['has_media'] !== 1) {
+        return $og;
+    }
+    if (str_starts_with($mime, 'video/')) {
+        if ((int)$post['has_poster'] === 1) {
+            $og['image'] = cripsum_og_abs($source . '&v=poster');
+            $og['image_type'] = 'image/jpeg';
+        }
+    } elseif (str_starts_with($mime, 'image/')) {
+        $og['image'] = cripsum_og_abs($source);
+        $og['image_type'] = $mime;
+        if ((int)$post['media_w'] > 0 && (int)$post['media_h'] > 0) {
+            $og['image_width'] = (string)(int)$post['media_w'];
+            $og['image_height'] = (string)(int)$post['media_h'];
+        }
+    }
+
+    return $og;
 }
 
 function cripsum_og_profile(mysqli $mysqli, ?array $profile = null, ?string $identifier = null): array
@@ -305,9 +293,6 @@ function cripsum_og_profile(mysqli $mysqli, ?array $profile = null, ?string $ide
             'image' => cripsum_og_abs(CRIPSUM_OG_DEFAULT_IMAGE),
             'url' => cripsum_og_current_url(),
             'type' => 'profile',
-            'image_type' => 'image/jpeg',
-            'image_width' => '1200',
-            'image_height' => '630',
         ];
     }
 
@@ -337,9 +322,6 @@ function cripsum_og_profile(mysqli $mysqli, ?array $profile = null, ?string $ide
         'image' => $id > 0 ? cripsum_og_abs('/includes/get_pfp.php?id=' . $id) : cripsum_og_abs(CRIPSUM_OG_DEFAULT_IMAGE),
         'url' => $url,
         'type' => 'profile',
-        'image_type' => 'image/jpeg',
-        'image_width' => '1200',
-        'image_height' => '630',
     ];
 }
 
@@ -347,7 +329,8 @@ function cripsum_og_profile(mysqli $mysqli, ?array $profile = null, ?string $ide
  * I valori finali dei tag di questa pagina, campo per campo. Dal piu' forte:
  * $ogMeta, poi $ogTitle e gli altri, poi la riga del registro, poi il
  * predefinito del sito. $page ha le chiavi meta, title, description, image,
- * url, type e paths (gli indirizzi per lingua, quando li sa solo la pagina).
+ * url, type, theme_color e paths (gli indirizzi per lingua, quando li sa solo
+ * la pagina).
  */
 function cripsum_og_resolve(array $page = []): array
 {
@@ -376,6 +359,7 @@ function cripsum_og_resolve(array $page = []): array
     $og['paths'] = $paths;
     $og['robots'] = cripsum_og_robots($row);
     $og['theme'] = ($row['theme'] ?? true) !== false;
+    $og['theme_color'] = (string)($page['theme_color'] ?? $meta['theme_color'] ?? '');
     // Pagine fuori dal registro, private o in errore: nessun indirizzo da indicare a un motore di ricerca.
     $og['canonical'] = $row !== null && ($row['canonical'] ?? true) !== false
         && $og['robots'] === '' && (int)http_response_code() < 400;
@@ -388,10 +372,12 @@ function cripsum_og_head(array $og): void
 {
     cripsum_og_print($og);
 
-    // Su Discord il theme-color e' la riga accanto all'anteprima; nel browser
+    // Su Discord il theme-color e' la riga accanto all'anteprima, del colore
+    // del contenuto quando ne ha uno suo (un banner, un player); nel browser
     // colora la barra in alto, che deve restare del colore del fondo.
     if ($og['theme'] ?? true) {
-        echo '    <meta name="theme-color" content="' . (cripsum_og_is_preview_bot() ? '#f5f5f7' : '#0a0a0b') . '">' . "\n";
+        $color = preg_match('/^#[0-9a-f]{6}$/iD', $og['theme_color'] ?? '') ? $og['theme_color'] : '#f5f5f7';
+        echo '    <meta name="theme-color" content="' . (cripsum_og_is_preview_bot() ? $color : '#0a0a0b') . '">' . "\n";
     }
     if (($og['robots'] ?? '') !== '') {
         echo '    <meta name="robots" content="' . cripsum_og_h($og['robots']) . '">' . "\n";
@@ -421,9 +407,8 @@ function cripsum_og_print(array $og): void
     $image = cripsum_og_h(cripsum_og_abs($og['image']));
     $url = cripsum_og_h($og['url']);
     $type = cripsum_og_h($og['type']);
-    $imageType = cripsum_og_h($og['image_type'] ?? 'image/jpeg');
-    $imageWidth = cripsum_og_h($og['image_width'] ?? '1200');
-    $imageHeight = cripsum_og_h($og['image_height'] ?? '630');
+    // Chi conosce le misure le dice, se no si leggono dal file. Se non si sanno non si dichiarano.
+    $info = isset($og['image_type']) ? $og : (cripsum_og_image_info(cripsum_og_abs($og['image'])) ?? []);
 
     echo "\n";
     echo '    <meta name="description" content="' . $description . '">' . "\n";
@@ -438,9 +423,11 @@ function cripsum_og_print(array $og): void
     echo '    <meta property="og:url" content="' . $url . '">' . "\n";
     echo '    <meta property="og:image" content="' . $image . '">' . "\n";
     echo '    <meta property="og:image:secure_url" content="' . $image . '">' . "\n";
-    echo '    <meta property="og:image:type" content="' . $imageType . '">' . "\n";
-    echo '    <meta property="og:image:width" content="' . $imageWidth . '">' . "\n";
-    echo '    <meta property="og:image:height" content="' . $imageHeight . '">' . "\n";
+    foreach (['type', 'width', 'height'] as $detail) {
+        if (!empty($info['image_' . $detail])) {
+            echo '    <meta property="og:image:' . $detail . '" content="' . cripsum_og_h($info['image_' . $detail]) . '">' . "\n";
+        }
+    }
     echo '    <meta property="og:image:alt" content="' . $title . '">' . "\n";
     echo '    <meta name="twitter:card" content="summary_large_image">' . "\n";
     echo '    <meta name="twitter:title" content="' . $title . '">' . "\n";

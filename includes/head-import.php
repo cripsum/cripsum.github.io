@@ -25,6 +25,7 @@
          *   $ogMeta = cripsum_og_profile($mysqli, $profilo);            // gia' pronta
          *   $ogTitle / $ogDescription / $ogImage / $ogUrl / $ogType;    // pezzo per pezzo
          *   $ogPaths = ['it' => '/it/…', 'en' => '/en/…'];              // il suo indirizzo
+         *   $ogThemeColor = '#rrggbb';                                  // la riga su Discord, se ha un colore suo
          *
          * Vince sempre quello che dice la pagina. I tag si stampano solo qui:
          * quando una pagina ne dichiara uno due volte i social prendono il primo.
@@ -39,6 +40,7 @@
             'url' => $ogUrl ?? null,
             'type' => $ogType ?? null,
             'paths' => $ogPaths ?? null,
+            'theme_color' => $ogThemeColor ?? null,
         ]);
         cripsum_og_head($ogMeta);
         ?>

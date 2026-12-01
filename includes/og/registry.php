@@ -20,6 +20,8 @@ declare(strict_types=1);
  *   global     pagina senza lingua nell'indirizzo
  *   login      si apre solo da collegati: ai bot delle anteprime si risponde
  *              con questi soli testi (includes/og/crawler.php)
+ *   content    la funzione di includes/og/content.php che, per quei bot,
+ *              legge dal database cosa c'e' adesso nella pagina
  *   image      l'immagine, quando non e' quella del sito
  *   robots     cosa dire ai motori di ricerca; senza, la pagina e' pubblica
  *              e stampa canonical e hreflang
@@ -121,6 +123,7 @@ return [
     // ── Gacha e negozio ──────────────────────────────────────────────────────
     'lootbox' => [
         'login' => true,
+        'content' => 'cripsum_og_lootbox',
         'it' => ['Lootbox', 'Apri lootbox e aggiungi personaggi alla tua collezione.'],
         'en' => ['Lootbox', 'Open lootboxes and add characters to your collection.'],
     ],

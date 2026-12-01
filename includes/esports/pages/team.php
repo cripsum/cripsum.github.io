@@ -96,6 +96,8 @@ if ($esPlayerSlug !== '') {
     $pageDescription = $esPlayer['tagline'] !== '' ? $esPlayer['tagline']
         : ($esPlayer['bio'] !== '' ? $esPlayer['bio'] : sprintf($S['player_fallback_desc'], $esPlayer['nickname'], $esPlayer['role_label'], $esTeam['label']));
     $pageImage = $esPlayer['photo'] !== '' ? $esPlayer['photo'] : ($esTeam['cover'] ?: $esTeam['logo']);
+    $ogType = 'profile';
+    $ogThemeColor = $esPlayer['accent_vars']['--es-accent'] ?? null;
     // Il colore del player, se ne ha uno, vale per tutta la sua pagina.
     $bodyStyle = esports_style(array_merge($esTeam['vars'], $esPlayer['accent_vars']));
 

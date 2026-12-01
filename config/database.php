@@ -86,5 +86,5 @@ cripsum_maintenance_guard($mysqli);
  * bot ricevono il 503.
  */
 if (defined('CRIPSUM_PREVIEW_REQUEST')) {
-    cripsum_og_preview_page();
+    cripsum_og_preview_page([], $mysqli);
 }
