@@ -5,7 +5,7 @@ require_once '../config/database.php';
 require_once '../includes/functions.php';
 checkBan($mysqli);
 
-$lastUpdated = '18 ottobre 2026';
+$lastUpdated = '1 dicembre 2026';
 ?>
 <!DOCTYPE html>
 <html lang="it"<?= cripsum_theme_html_attr() ?>>
@@ -91,6 +91,7 @@ $lastUpdated = '18 ottobre 2026';
                         <li>Indirizzo IP, browser e sistema operativo dei dispositivi con cui accedi, con una posizione approssimativa (città e paese) ricavata dall'IP, per mostrarti la lista dei dispositivi collegati e avvisarti dei nuovi accessi.</li>
                         <li>I tentativi di accesso (riusciti e falliti) con IP ed esito, per bloccare i tentativi di forzare gli account.</li>
                         <li>La verifica reCAPTCHA di Google durante la registrazione.</li>
+                        <li>Le chiavi delle API che crei e le app che colleghi o registri: nome, permessi, date di creazione, scadenza e ultimo utilizzo. Dei segreti teniamo solo un'impronta, non il valore. Per i limiti delle API contiamo le richieste al minuto usando un'impronta dell'indirizzo IP.</li>
                         <li>Le misure di moderazione (avvisi, mute, ban) e il registro delle azioni dello staff.</li>
                     </ul>
                     <h3>Profilo e community</h3>
@@ -167,6 +168,14 @@ $lastUpdated = '18 ottobre 2026';
                                     <td>Consenso (lett. a), che revochi scollegando Discord o spegnendo la Rich Presence</td>
                                 </tr>
                                 <tr>
+                                    <td>Rendere leggibili il tuo profilo e le tue statistiche di gioco tramite le API pubbliche, se il profilo è visibile a tutti</td>
+                                    <td>Legittimo interesse a far usare quei dati in siti, bot e widget della community (lett. f). Puoi opporti quando vuoi: spegni «Statistiche nelle API pubbliche» in Impostazioni, Sviluppatori, o rendi il profilo non visibile a tutti</td>
+                                </tr>
+                                <tr>
+                                    <td>Far leggere i tuoi dati alle app e alle chiavi che autorizzi tu</td>
+                                    <td>Esecuzione di quello che chiedi (lett. b): lo interrompi revocando la chiave o scollegando l'app</td>
+                                </tr>
+                                <tr>
                                     <td>Riservare GoonLand e le modalità 18+ a chi dichiara di essere maggiorenne</td>
                                     <td>Legittimo interesse a tenere i minori lontani dai contenuti per adulti (lett. f)</td>
                                 </tr>
@@ -202,7 +211,7 @@ $lastUpdated = '18 ottobre 2026';
                         <li>le voci della Cripsumpedia e la loro cronologia, con il nome di chi le ha scritte o modificate (bozze e proposte non ancora approvate le vedono solo lo staff e chi le ha scritte);</li>
                         <li>i messaggi della chat globale, visibili agli utenti del sito;</li>
                         <li>se colleghi Discord e attivi la Rich Presence, lo stato e le attività Discord sul profilo;</li>
-                        <li>i dati del profilo, le classifiche e la presenza Discord sono leggibili anche tramite le nostre <a href="api-docs">API pubbliche</a>;</li>
+                        <li>i dati del profilo, le statistiche di gioco, i personaggi, gli achievement, la posizione nelle classifiche (anche quelle di Godos e Shards) e la presenza Discord sono leggibili da siti e bot tramite le nostre <a href="api-docs">API pubbliche</a>, solo se il profilo è visibile a tutti e secondo le scelte che fai nel profilo. Le statistiche e le classifiche delle API le spegni quando vuoi in Impostazioni, Sviluppatori. Email, indirizzo IP, messaggi e dati di accesso non sono mai nelle API;</li>
                         <li>il Rewind, se lo condividi con il link pubblico. Il tuo username può comparire nel Rewind di un amico con cui hai interagito molto, se le vostre impostazioni lo permettono;</li>
                         <li>il ringraziamento sul nostro server Discord quando compri il Premium.</li>
                     </ul>
@@ -287,6 +296,11 @@ $lastUpdated = '18 ottobre 2026';
                                     <td>Vari, anche fuori UE</td>
                                 </tr>
                                 <tr>
+                                    <td>Le app esterne che colleghi con «Collega con Cripsum»</td>
+                                    <td>Leggono solo i dati elencati nella pagina in cui accetti, finché non le scolleghi tu o non le sospendiamo noi. Chi le gestisce è titolare autonomo: vale la sua informativa</td>
+                                    <td>Dipende dall'app</td>
+                                </tr>
+                                <tr>
                                     <td>Buy Me a Coffee</td>
                                     <td>Donazioni, se decidi di farne; titolare autonomo</td>
                                     <td>USA</td>
@@ -294,7 +308,7 @@ $lastUpdated = '18 ottobre 2026';
                             </tbody>
                         </table>
                     </div>
-                    <p>Possiamo comunicare dati alle autorità quando la legge lo impone o per difendere i nostri diritti. Non vendiamo né cediamo i dati a nessuno.</p>
+                    <p>Possiamo comunicare dati alle autorità quando la legge lo impone o per difendere i nostri diritti. Non vendiamo i dati e non li cediamo a nessuno, salvo alle app che scegli tu di collegare.</p>
                 </section>
 
                 <section class="static-legal-section static-reveal" id="trasferimenti">
@@ -332,6 +346,10 @@ $lastUpdated = '18 ottobre 2026';
                                 <tr>
                                     <td>Tentativi di accesso (IP ed esito)</td>
                                     <td>90 giorni</td>
+                                </tr>
+                                <tr>
+                                    <td>Chiavi delle API e app collegate</td>
+                                    <td>Finché non le revochi o cancelli l'account. Si revocano da sole con un ban, una richiesta di cancellazione o il recupero della password. I token scaduti o revocati si cancellano entro 30 giorni</td>
                                 </tr>
                                 <tr>
                                     <td>Registro delle azioni dello staff</td>
@@ -382,7 +400,7 @@ $lastUpdated = '18 ottobre 2026';
                         <li>opporti ai trattamenti basati sul legittimo interesse, per esempio Google Analytics o le statistiche del Rewind;</li>
                         <li>revocare il consenso quando vuoi, senza che questo tocchi quello che è stato fatto prima.</li>
                     </ul>
-                    <p>Molte cose le puoi fare da solo: in Impostazioni trovi «I tuoi dati» per scaricare tutto quello che abbiamo su di te ed «Elimina account» per cancellarlo. Gli altri strumenti sono lo scollegamento di Discord, la Rich Presence, le impostazioni del Rewind e della chat e il pulsante di Google Analytics nel footer.</p>
+                    <p>Molte cose le puoi fare da solo: in Impostazioni trovi «I tuoi dati» per scaricare tutto quello che abbiamo su di te ed «Elimina account» per cancellarlo. Gli altri strumenti sono lo scollegamento di Discord, la Rich Presence, le impostazioni del Rewind e della chat, la scheda Sviluppatori (API, chiavi e app collegate) e il pulsante di Google Analytics nel footer.</p>
                     <p>Per il resto scrivi a <a href="mailto:privacy@cripsum.com">privacy@cripsum.com</a>, possibilmente dall'email del tuo account, così possiamo verificare che sei tu. Rispondiamo entro un mese, prorogabile di altri due solo se la richiesta è complessa, e ti diciamo il motivo.</p>
                     <p>Puoi anche presentare reclamo al <strong>Garante per la protezione dei dati personali</strong> (<a href="https://www.garanteprivacy.it" target="_blank" rel="noopener">garanteprivacy.it</a>) o all'autorità del Paese UE in cui vivi.</p>
                 </section>

@@ -1,0 +1,2861 @@
+{
+ "users.profile": {
+  "success": true,
+  "data": {
+   "id": 1001,
+   "username": "cripsum",
+   "display_name": "cripsum™",
+   "avatar_url": "https://cripsum.com/includes/get_pfp.php?id=1001",
+   "premium": true,
+   "alias": "cri",
+   "bio": "Quello che ha fatto questo sito.",
+   "status": "in call",
+   "role": "staff",
+   "accent_color": "#f5f5f5",
+   "banner_url": null,
+   "profile_url": "https://bio.cripsum.com/cri",
+   "online": true,
+   "joined_at": "2025-10-27T20:05:00+01:00",
+   "profile_views": 18420,
+   "discord": {
+    "id": "123456789012345678",
+    "username": "cripsum",
+    "display_name": "Cripsum"
+   },
+   "badges": [
+    {
+     "type": "badge",
+     "name": "Fondatore",
+     "description": "Ha fatto il sito",
+     "image_url": "https://cripsum.com/img/badges/owner.png",
+     "color": "#ffd700"
+    }
+   ],
+   "socials": [
+    {
+     "platform": "youtube",
+     "label": "cripsum",
+     "url": "https://youtube.com/@cripsum"
+    }
+   ],
+   "links": [
+    {
+     "title": "Il server Discord",
+     "description": "Entra",
+     "url": "https://discord.gg/cripsum"
+    }
+   ]
+  },
+  "meta": {
+   "timestamp": "2026-12-03T18:30:00+01:00",
+   "cached": false,
+   "version": "1.0"
+  },
+  "error": null
+ },
+ "users.summary": {
+  "success": true,
+  "data": {
+   "user": {
+    "id": 1001,
+    "username": "cripsum",
+    "display_name": "cripsum™",
+    "avatar_url": "https://cripsum.com/includes/get_pfp.php?id=1001",
+    "premium": true,
+    "bio": "Quello che ha fatto questo sito.",
+    "online": true,
+    "profile_url": "https://bio.cripsum.com/cri"
+   },
+   "gacha": {
+    "pulls": 50,
+    "unique": 10,
+    "available": 16,
+    "completion": 62.5
+   },
+   "duels": {
+    "rating": 1642,
+    "rank": {
+     "key": "campione",
+     "label": "Campione",
+     "min": 1600,
+     "next": 1900
+    },
+    "wins": 41,
+    "losses": 18,
+    "winrate": 69.5,
+    "position": 1
+   },
+   "tower": {
+    "best_floor": 64,
+    "position": 1
+   },
+   "games": {
+    "subway_best_ms": 121900,
+    "animespot_won": 18,
+    "animespot_points": 1440,
+    "pullspot_won": 18,
+    "discord_streak": 12
+   },
+   "achievements": {
+    "unlocked": 3,
+    "total": 4,
+    "points": 450,
+    "points_total": 550,
+    "rank": {
+     "name": "Novellino",
+     "min": 0,
+     "next": {
+      "name": "Curioso",
+      "min": 500
+     }
+    }
+   }
+  },
+  "meta": {
+   "timestamp": "2026-12-03T18:30:00+01:00",
+   "cached": false,
+   "version": "1.0"
+  },
+  "error": null
+ },
+ "users.presence": {
+  "success": true,
+  "data": {
+   "discord_id": "123456789012345678",
+   "status": "online",
+   "activities": [
+    {
+     "type": 0,
+     "name": "Counter-Strike 2",
+     "details": "Mirage",
+     "state": "Competitiva"
+    }
+   ],
+   "listening_to_spotify": false
+  },
+  "meta": {
+   "timestamp": "2026-12-03T18:30:00+01:00",
+   "cached": false,
+   "version": "1.0"
+  },
+  "error": null
+ },
+ "users.gacha": {
+  "success": true,
+  "data": {
+   "pulls": 50,
+   "unique": 10,
+   "available": 16,
+   "completion": 62.5,
+   "by_rarity": [
+    {
+     "rarity": {
+      "key": "theone",
+      "label": "The One",
+      "color": "#60a5fa"
+     },
+     "unique": 1,
+     "available": 1,
+     "copies": 1
+    },
+    {
+     "rarity": {
+      "key": "segreto",
+      "label": "Segreto",
+      "color": "#a855f7"
+     },
+     "unique": 2,
+     "available": 2,
+     "copies": 3
+    }
+   ],
+   "fifty_fifty": {
+    "won": 9,
+    "lost": 9,
+    "winrate": 50
+   },
+   "favorites": [
+    {
+     "id": 1,
+     "name": "Rin",
+     "rarity": {
+      "key": "leggendario",
+      "label": "Leggendario",
+      "color": "#fbbf24"
+     },
+     "category": {
+      "key": "anime",
+      "name": "Anime"
+     },
+     "limited": false,
+     "secret": false,
+     "image_url": "https://cripsum.com/img/rin.png",
+     "level": 5
+    },
+    {
+     "id": 2,
+     "name": "Gojo",
+     "rarity": {
+      "key": "segreto",
+      "label": "Segreto",
+      "color": "#a855f7"
+     },
+     "category": {
+      "key": "anime",
+      "name": "Anime"
+     },
+     "limited": true,
+     "secret": false,
+     "image_url": "https://cripsum.com/img/gojo.png",
+     "level": 3
+    }
+   ],
+   "showcase": [
+    {
+     "id": 2,
+     "name": "Gojo",
+     "rarity": {
+      "key": "segreto",
+      "label": "Segreto",
+      "color": "#a855f7"
+     },
+     "category": {
+      "key": "anime",
+      "name": "Anime"
+     },
+     "limited": true,
+     "secret": false,
+     "image_url": "https://cripsum.com/img/gojo.png"
+    },
+    {
+     "id": 1,
+     "name": "Rin",
+     "rarity": {
+      "key": "leggendario",
+      "label": "Leggendario",
+      "color": "#fbbf24"
+     },
+     "category": {
+      "key": "anime",
+      "name": "Anime"
+     },
+     "limited": false,
+     "secret": false,
+     "image_url": "https://cripsum.com/img/rin.png"
+    }
+   ]
+  },
+  "meta": {
+   "timestamp": "2026-12-03T18:30:00+01:00",
+   "cached": false,
+   "version": "1.0"
+  },
+  "error": null
+ },
+ "users.inventory": {
+  "success": true,
+  "data": [
+   {
+    "character": {
+     "id": 6,
+     "name": "Paolo",
+     "rarity": {
+      "key": "theone",
+      "label": "The One",
+      "color": "#60a5fa"
+     },
+     "category": {
+      "key": "amici",
+      "name": "Amici"
+     },
+     "limited": false,
+     "secret": false,
+     "image_url": "https://cripsum.com/img/paolo.png"
+    },
+    "copies": 1,
+    "opened": 1,
+    "level": 1,
+    "favorite": true,
+    "obtained_at": "2026-10-07T20:05:00+02:00"
+   },
+   {
+    "character": {
+     "id": 16,
+     "name": null,
+     "rarity": {
+      "key": "segreto",
+      "label": "Segreto",
+      "color": "#a855f7"
+     },
+     "category": {
+      "key": "anime",
+      "name": "Anime"
+     },
+     "limited": false,
+     "secret": true,
+     "image_url": null
+    },
+    "copies": 1,
+    "opened": 1,
+    "level": 1,
+    "favorite": false,
+    "obtained_at": "2026-10-11T20:05:00+02:00"
+   }
+  ],
+  "meta": {
+   "timestamp": "2026-12-03T18:30:00+01:00",
+   "cached": false,
+   "version": "1.0",
+   "pagination": {
+    "page": 1,
+    "limit": 20,
+    "total": 10,
+    "pages": 1
+   }
+  },
+  "error": null
+ },
+ "users.duels": {
+  "success": true,
+  "data": {
+   "season": {
+    "number": 2,
+    "name": null,
+    "status": "active",
+    "starts_at": "2026-11-01T20:05:00+01:00",
+    "ends_at": "2026-12-31T20:05:00+01:00",
+    "days_left": 30
+   },
+   "rating": 1642,
+   "rank": {
+    "key": "campione",
+    "label": "Campione",
+    "min": 1600,
+    "next": 1900
+   },
+   "position": 1,
+   "record": {
+    "games": 59,
+    "wins": 41,
+    "losses": 18,
+    "winrate": 69.5,
+    "streak": 2,
+    "best_streak": 5
+   },
+   "season_record": {
+    "games": 12,
+    "wins": 8,
+    "losses": 4,
+    "peak": 1750,
+    "placement_left": 0
+   },
+   "team": {
+    "name": "Squadra A",
+    "characters": [
+     {
+      "id": 1,
+      "name": "Rin",
+      "rarity": {
+       "key": "leggendario",
+       "label": "Leggendario",
+       "color": "#fbbf24"
+      },
+      "category": {
+       "key": "anime",
+       "name": "Anime"
+      },
+      "limited": false,
+      "secret": false,
+      "image_url": "https://cripsum.com/img/rin.png"
+     },
+     {
+      "id": 2,
+      "name": "Gojo",
+      "rarity": {
+       "key": "segreto",
+       "label": "Segreto",
+       "color": "#a855f7"
+      },
+      "category": {
+       "key": "anime",
+       "name": "Anime"
+      },
+      "limited": true,
+      "secret": false,
+      "image_url": "https://cripsum.com/img/gojo.png"
+     }
+    ]
+   },
+   "tower": {
+    "best_floor": 64,
+    "floors": 100,
+    "reached_at": "2026-11-29T20:05:00+01:00",
+    "attempts": 74,
+    "wins": 64,
+    "position": 1
+   },
+   "daily": {
+    "played": 2,
+    "completed": 2
+   },
+   "recent_matches": [
+    {
+     "id": 41,
+     "mode": "ranked",
+     "result": "win",
+     "opponent": {
+      "id": 1002,
+      "username": "poppy",
+      "display_name": "Poppy",
+      "avatar_url": "https://cripsum.com/includes/get_pfp.php?id=1002",
+      "premium": false
+     },
+     "rating_change": 14,
+     "turns": 9,
+     "end_reason": "ko",
+     "finished_at": "2026-11-30T18:05:00+01:00"
+    },
+    {
+     "id": 42,
+     "mode": "casual",
+     "result": "loss",
+     "opponent": {
+      "id": 1002,
+      "username": "poppy",
+      "display_name": "Poppy",
+      "avatar_url": "https://cripsum.com/includes/get_pfp.php?id=1002",
+      "premium": false
+     },
+     "rating_change": null,
+     "turns": 9,
+     "end_reason": "ko",
+     "finished_at": "2026-11-30T17:05:00+01:00"
+    }
+   ]
+  },
+  "meta": {
+   "timestamp": "2026-12-03T18:30:00+01:00",
+   "cached": false,
+   "version": "1.0"
+  },
+  "error": null
+ },
+ "users.games": {
+  "success": true,
+  "data": {
+   "subway": {
+    "best_ms": 121900,
+    "position": 2,
+    "set_at": "2026-12-01T20:05:00+01:00"
+   },
+   "animespot": {
+    "played": 22,
+    "won": 18,
+    "winrate": 82,
+    "points": 1440,
+    "best_points": 80,
+    "streak": 0,
+    "best_streak": 18,
+    "by_level": [
+     {
+      "level": 1,
+      "played": 8,
+      "won": 6
+     },
+     {
+      "level": 2,
+      "played": 7,
+      "won": 6
+     }
+    ],
+    "position": 2
+   },
+   "pullspot": {
+    "played": 22,
+    "won": 18,
+    "winrate": 82,
+    "streak": 0,
+    "best_streak": 18,
+    "position": 2
+   },
+   "discord_daily": {
+    "streak": 12,
+    "best_streak": 31,
+    "claims": 140
+   }
+  },
+  "meta": {
+   "timestamp": "2026-12-03T18:30:00+01:00",
+   "cached": false,
+   "version": "1.0"
+  },
+  "error": null
+ },
+ "users.achievements": {
+  "success": true,
+  "data": {
+   "totals": {
+    "unlocked": 3,
+    "total": 4,
+    "points": 450,
+    "points_total": 550,
+    "rank": {
+     "name": "Novellino",
+     "min": 0,
+     "next": {
+      "name": "Curioso",
+      "min": 500
+     }
+    }
+   },
+   "series": [
+    {
+     "series": "lootbox",
+     "unlocked": 2,
+     "total": 2
+    }
+   ],
+   "achievements": [
+    {
+     "id": 2,
+     "name": "Cento Lootbox",
+     "description": "Cento Lootbox fatto",
+     "image_url": "https://cripsum.com/img/achievements/a.svg",
+     "category": {
+      "key": "gacha",
+      "name": "Gacha"
+     },
+     "tier": {
+      "key": "argento",
+      "name": "Argento"
+     },
+     "points": 250,
+     "secret": false,
+     "series": "lootbox",
+     "reward": 50,
+     "owned_by": 7.7,
+     "unlocked": true,
+     "unlocked_at": "2026-11-26T20:05:00+01:00"
+    },
+    {
+     "id": 4,
+     "name": null,
+     "description": null,
+     "image_url": null,
+     "category": {
+      "key": "gacha",
+      "name": "Gacha"
+     },
+     "tier": {
+      "key": "bronzo",
+      "name": "Bronzo"
+     },
+     "points": 100,
+     "secret": true,
+     "series": null,
+     "reward": null,
+     "owned_by": 30.8,
+     "unlocked": true,
+     "unlocked_at": "2026-11-21T20:05:00+01:00"
+    }
+   ]
+  },
+  "meta": {
+   "timestamp": "2026-12-03T18:30:00+01:00",
+   "cached": false,
+   "version": "1.0",
+   "pagination": {
+    "page": 1,
+    "limit": 50,
+    "total": 3,
+    "pages": 1
+   }
+  },
+  "error": null
+ },
+ "me.profile": {
+  "success": true,
+  "data": {
+   "id": 1001,
+   "username": "cripsum",
+   "display_name": "cripsum™",
+   "avatar_url": "https://cripsum.com/includes/get_pfp.php?id=1001",
+   "premium": true,
+   "alias": "cri",
+   "bio": "Quello che ha fatto questo sito.",
+   "status": "in call",
+   "role": "staff",
+   "accent_color": "#f5f5f5",
+   "banner_url": null,
+   "profile_url": "https://bio.cripsum.com/cri",
+   "online": true,
+   "joined_at": "2025-10-27T20:05:00+01:00",
+   "profile_views": 18420,
+   "discord": {
+    "id": "123456789012345678",
+    "username": "cripsum",
+    "display_name": "Cripsum"
+   },
+   "badges": [
+    {
+     "type": "badge",
+     "name": "Fondatore",
+     "description": "Ha fatto il sito",
+     "image_url": "https://cripsum.com/img/badges/owner.png",
+     "color": "#ffd700"
+    }
+   ],
+   "socials": [
+    {
+     "platform": "youtube",
+     "label": "cripsum",
+     "url": "https://youtube.com/@cripsum"
+    }
+   ],
+   "links": [
+    {
+     "title": "Il server Discord",
+     "description": "Entra",
+     "url": "https://discord.gg/cripsum"
+    }
+   ],
+   "visibility": "public",
+   "stats_public": true,
+   "token": {
+    "type": "key",
+    "app": null,
+    "scopes": [
+     "profile:read",
+     "games:read"
+    ],
+    "expires_at": "2027-12-03T18:30:00+01:00"
+   }
+  },
+  "meta": {
+   "timestamp": "2026-12-03T18:30:00+01:00",
+   "cached": false,
+   "version": "1.0"
+  },
+  "error": null
+ },
+ "me.summary": {
+  "success": true,
+  "data": {
+   "user": {
+    "id": 1001,
+    "username": "cripsum",
+    "display_name": "cripsum™",
+    "avatar_url": "https://cripsum.com/includes/get_pfp.php?id=1001",
+    "premium": true,
+    "bio": "Quello che ha fatto questo sito.",
+    "online": true,
+    "profile_url": "https://bio.cripsum.com/cri"
+   },
+   "gacha": {
+    "pulls": 50,
+    "unique": 10,
+    "available": 16,
+    "completion": 62.5
+   },
+   "duels": {
+    "rating": 1642,
+    "rank": {
+     "key": "campione",
+     "label": "Campione",
+     "min": 1600,
+     "next": 1900
+    },
+    "wins": 41,
+    "losses": 18,
+    "winrate": 69.5,
+    "position": 1
+   },
+   "tower": {
+    "best_floor": 64,
+    "position": 1
+   },
+   "games": {
+    "subway_best_ms": 121900,
+    "animespot_won": 18,
+    "animespot_points": 1440,
+    "pullspot_won": 18,
+    "discord_streak": 12
+   },
+   "achievements": {
+    "unlocked": 3,
+    "total": 4,
+    "points": 450,
+    "points_total": 550,
+    "rank": {
+     "name": "Novellino",
+     "min": 0,
+     "next": {
+      "name": "Curioso",
+      "min": 500
+     }
+    }
+   }
+  },
+  "meta": {
+   "timestamp": "2026-12-03T18:30:00+01:00",
+   "cached": false,
+   "version": "1.0"
+  },
+  "error": null
+ },
+ "me.gacha": {
+  "success": true,
+  "data": {
+   "pulls": 50,
+   "unique": 10,
+   "available": 16,
+   "completion": 62.5,
+   "by_rarity": [
+    {
+     "rarity": {
+      "key": "theone",
+      "label": "The One",
+      "color": "#60a5fa"
+     },
+     "unique": 1,
+     "available": 1,
+     "copies": 1
+    },
+    {
+     "rarity": {
+      "key": "segreto",
+      "label": "Segreto",
+      "color": "#a855f7"
+     },
+     "unique": 2,
+     "available": 2,
+     "copies": 3
+    }
+   ],
+   "fifty_fifty": {
+    "won": 9,
+    "lost": 9,
+    "winrate": 50
+   },
+   "favorites": [
+    {
+     "id": 1,
+     "name": "Rin",
+     "rarity": {
+      "key": "leggendario",
+      "label": "Leggendario",
+      "color": "#fbbf24"
+     },
+     "category": {
+      "key": "anime",
+      "name": "Anime"
+     },
+     "limited": false,
+     "secret": false,
+     "image_url": "https://cripsum.com/img/rin.png",
+     "level": 5
+    },
+    {
+     "id": 2,
+     "name": "Gojo",
+     "rarity": {
+      "key": "segreto",
+      "label": "Segreto",
+      "color": "#a855f7"
+     },
+     "category": {
+      "key": "anime",
+      "name": "Anime"
+     },
+     "limited": true,
+     "secret": false,
+     "image_url": "https://cripsum.com/img/gojo.png",
+     "level": 3
+    }
+   ],
+   "showcase": [
+    {
+     "id": 2,
+     "name": "Gojo",
+     "rarity": {
+      "key": "segreto",
+      "label": "Segreto",
+      "color": "#a855f7"
+     },
+     "category": {
+      "key": "anime",
+      "name": "Anime"
+     },
+     "limited": true,
+     "secret": false,
+     "image_url": "https://cripsum.com/img/gojo.png"
+    },
+    {
+     "id": 1,
+     "name": "Rin",
+     "rarity": {
+      "key": "leggendario",
+      "label": "Leggendario",
+      "color": "#fbbf24"
+     },
+     "category": {
+      "key": "anime",
+      "name": "Anime"
+     },
+     "limited": false,
+     "secret": false,
+     "image_url": "https://cripsum.com/img/rin.png"
+    }
+   ]
+  },
+  "meta": {
+   "timestamp": "2026-12-03T18:30:00+01:00",
+   "cached": false,
+   "version": "1.0"
+  },
+  "error": null
+ },
+ "me.inventory": {
+  "success": true,
+  "data": [
+   {
+    "character": {
+     "id": 6,
+     "name": "Paolo",
+     "rarity": {
+      "key": "theone",
+      "label": "The One",
+      "color": "#60a5fa"
+     },
+     "category": {
+      "key": "amici",
+      "name": "Amici"
+     },
+     "limited": false,
+     "secret": false,
+     "image_url": "https://cripsum.com/img/paolo.png"
+    },
+    "copies": 1,
+    "opened": 1,
+    "level": 1,
+    "favorite": true,
+    "obtained_at": "2026-10-07T20:05:00+02:00"
+   },
+   {
+    "character": {
+     "id": 17,
+     "name": "Nox",
+     "rarity": {
+      "key": "theone",
+      "label": "The One",
+      "color": "#60a5fa"
+     },
+     "category": {
+      "key": "amici",
+      "name": "Amici"
+     },
+     "limited": false,
+     "secret": false,
+     "image_url": "https://cripsum.com/img/kage.png"
+    },
+    "copies": 1,
+    "opened": 1,
+    "level": 1,
+    "favorite": false,
+    "obtained_at": "2026-10-12T20:05:00+02:00"
+   }
+  ],
+  "meta": {
+   "timestamp": "2026-12-03T18:30:00+01:00",
+   "cached": false,
+   "version": "1.0",
+   "pagination": {
+    "page": 1,
+    "limit": 20,
+    "total": 11,
+    "pages": 1
+   }
+  },
+  "error": null
+ },
+ "me.pulls": {
+  "success": true,
+  "data": [
+   {
+    "id": 480,
+    "at": "2026-10-18T20:05:00+02:00",
+    "banner": "standard",
+    "character": {
+     "id": 3,
+     "name": "Saber",
+     "rarity": {
+      "key": "epico",
+      "label": "Epico",
+      "color": "#c084fc"
+     },
+     "category": {
+      "key": "anime",
+      "name": "Anime"
+     },
+     "limited": false,
+     "secret": false,
+     "image_url": "https://cripsum.com/img/saber.png"
+    },
+    "rarity": {
+     "key": "epico",
+     "label": "Epico",
+     "color": "#c084fc"
+    },
+    "pity": 44,
+    "won_5050": null,
+    "featured": false,
+    "new": false,
+    "free": false,
+    "cost": 100
+   },
+   {
+    "id": 479,
+    "at": "2026-10-19T20:05:00+02:00",
+    "banner": "standard",
+    "character": {
+     "id": 2,
+     "name": "Gojo",
+     "rarity": {
+      "key": "segreto",
+      "label": "Segreto",
+      "color": "#a855f7"
+     },
+     "category": {
+      "key": "anime",
+      "name": "Anime"
+     },
+     "limited": true,
+     "secret": false,
+     "image_url": "https://cripsum.com/img/gojo.png"
+    },
+    "rarity": {
+     "key": "speciale",
+     "label": "Speciale",
+     "color": "#ffffff"
+    },
+    "pity": 43,
+    "won_5050": null,
+    "featured": false,
+    "new": false,
+    "free": false,
+    "cost": 100
+   }
+  ],
+  "meta": {
+   "timestamp": "2026-12-03T18:30:00+01:00",
+   "cached": false,
+   "version": "1.0",
+   "pagination": {
+    "page": 1,
+    "limit": 20,
+    "total": 45,
+    "pages": 3
+   }
+  },
+  "error": null
+ },
+ "me.duels": {
+  "success": true,
+  "data": {
+   "season": {
+    "number": 2,
+    "name": null,
+    "status": "active",
+    "starts_at": "2026-11-01T20:05:00+01:00",
+    "ends_at": "2026-12-31T20:05:00+01:00",
+    "days_left": 30
+   },
+   "rating": 1642,
+   "rank": {
+    "key": "campione",
+    "label": "Campione",
+    "min": 1600,
+    "next": 1900
+   },
+   "position": 1,
+   "record": {
+    "games": 59,
+    "wins": 41,
+    "losses": 18,
+    "winrate": 69.5,
+    "streak": 2,
+    "best_streak": 5
+   },
+   "season_record": {
+    "games": 12,
+    "wins": 8,
+    "losses": 4,
+    "peak": 1750,
+    "placement_left": 0
+   },
+   "team": {
+    "name": "Squadra A",
+    "characters": [
+     {
+      "id": 1,
+      "name": "Rin",
+      "rarity": {
+       "key": "leggendario",
+       "label": "Leggendario",
+       "color": "#fbbf24"
+      },
+      "category": {
+       "key": "anime",
+       "name": "Anime"
+      },
+      "limited": false,
+      "secret": false,
+      "image_url": "https://cripsum.com/img/rin.png"
+     },
+     {
+      "id": 2,
+      "name": "Gojo",
+      "rarity": {
+       "key": "segreto",
+       "label": "Segreto",
+       "color": "#a855f7"
+      },
+      "category": {
+       "key": "anime",
+       "name": "Anime"
+      },
+      "limited": true,
+      "secret": false,
+      "image_url": "https://cripsum.com/img/gojo.png"
+     }
+    ]
+   },
+   "tower": {
+    "best_floor": 64,
+    "floors": 100,
+    "reached_at": "2026-11-29T20:05:00+01:00",
+    "attempts": 74,
+    "wins": 64,
+    "position": 1
+   },
+   "daily": {
+    "played": 2,
+    "completed": 2
+   },
+   "recent_matches": [
+    {
+     "id": 41,
+     "mode": "ranked",
+     "result": "win",
+     "opponent": {
+      "id": 1002,
+      "username": "poppy",
+      "display_name": "Poppy",
+      "avatar_url": "https://cripsum.com/includes/get_pfp.php?id=1002",
+      "premium": false
+     },
+     "rating_change": 14,
+     "turns": 9,
+     "end_reason": "ko",
+     "finished_at": "2026-11-30T18:05:00+01:00"
+    },
+    {
+     "id": 42,
+     "mode": "casual",
+     "result": "loss",
+     "opponent": {
+      "id": 1002,
+      "username": "poppy",
+      "display_name": "Poppy",
+      "avatar_url": "https://cripsum.com/includes/get_pfp.php?id=1002",
+      "premium": false
+     },
+     "rating_change": null,
+     "turns": 9,
+     "end_reason": "ko",
+     "finished_at": "2026-11-30T17:05:00+01:00"
+    }
+   ]
+  },
+  "meta": {
+   "timestamp": "2026-12-03T18:30:00+01:00",
+   "cached": false,
+   "version": "1.0"
+  },
+  "error": null
+ },
+ "me.games": {
+  "success": true,
+  "data": {
+   "subway": {
+    "best_ms": 121900,
+    "position": 2,
+    "set_at": "2026-12-01T20:05:00+01:00"
+   },
+   "animespot": {
+    "played": 22,
+    "won": 18,
+    "winrate": 82,
+    "points": 1440,
+    "best_points": 80,
+    "streak": 0,
+    "best_streak": 18,
+    "by_level": [
+     {
+      "level": 1,
+      "played": 8,
+      "won": 6
+     },
+     {
+      "level": 2,
+      "played": 7,
+      "won": 6
+     }
+    ],
+    "position": 2
+   },
+   "pullspot": {
+    "played": 22,
+    "won": 18,
+    "winrate": 82,
+    "streak": 0,
+    "best_streak": 18,
+    "position": 2
+   },
+   "discord_daily": {
+    "streak": 12,
+    "best_streak": 31,
+    "claims": 140
+   },
+   "clickgoon": {
+    "clicks": 77
+   }
+  },
+  "meta": {
+   "timestamp": "2026-12-03T18:30:00+01:00",
+   "cached": false,
+   "version": "1.0"
+  },
+  "error": null
+ },
+ "me.achievements": {
+  "success": true,
+  "data": {
+   "totals": {
+    "unlocked": 3,
+    "total": 4,
+    "points": 450,
+    "points_total": 550,
+    "rank": {
+     "name": "Novellino",
+     "min": 0,
+     "next": {
+      "name": "Curioso",
+      "min": 500
+     }
+    }
+   },
+   "series": [
+    {
+     "series": "lootbox",
+     "unlocked": 2,
+     "total": 2
+    }
+   ],
+   "achievements": [
+    {
+     "id": 2,
+     "name": "Cento Lootbox",
+     "description": "Cento Lootbox fatto",
+     "image_url": "https://cripsum.com/img/achievements/a.svg",
+     "category": {
+      "key": "gacha",
+      "name": "Gacha"
+     },
+     "tier": {
+      "key": "argento",
+      "name": "Argento"
+     },
+     "points": 250,
+     "secret": false,
+     "series": "lootbox",
+     "reward": 50,
+     "owned_by": 7.7,
+     "unlocked": true,
+     "unlocked_at": "2026-11-26T20:05:00+01:00",
+     "progress": null
+    },
+    {
+     "id": 4,
+     "name": "Il codice segreto",
+     "description": "Una sequenza di tasti.",
+     "image_url": "https://cripsum.com/img/kage.svg",
+     "category": {
+      "key": "gacha",
+      "name": "Gacha"
+     },
+     "tier": {
+      "key": "bronzo",
+      "name": "Bronzo"
+     },
+     "points": 100,
+     "secret": true,
+     "series": "codici",
+     "reward": 50,
+     "owned_by": 30.8,
+     "unlocked": true,
+     "unlocked_at": "2026-11-21T20:05:00+01:00",
+     "progress": null
+    }
+   ]
+  },
+  "meta": {
+   "timestamp": "2026-12-03T18:30:00+01:00",
+   "cached": false,
+   "version": "1.0",
+   "pagination": {
+    "page": 1,
+    "limit": 50,
+    "total": 3,
+    "pages": 1
+   }
+  },
+  "error": null
+ },
+ "me.economy": {
+  "success": true,
+  "data": {
+   "godos": 184200,
+   "shards": 320,
+   "frammenti": 45,
+   "pity": [
+    {
+     "group": "evento",
+     "counter": 12,
+     "guaranteed": true
+    },
+    {
+     "group": "standard",
+     "counter": 34,
+     "guaranteed": false
+    }
+   ],
+   "missions": {
+    "daily": [
+     {
+      "key": "apri-5",
+      "title": "Apri 5 Lootbox",
+      "progress": 5,
+      "target": 5,
+      "reward": 50,
+      "completed": true,
+      "claimed": true
+     }
+    ],
+    "weekly": [
+     {
+      "key": "vinci-3",
+      "title": "Vinci 3 duelli",
+      "progress": 1,
+      "target": 3,
+      "reward": 200,
+      "completed": false,
+      "claimed": false
+     }
+    ]
+   }
+  },
+  "meta": {
+   "timestamp": "2026-12-03T18:30:00+01:00",
+   "cached": false,
+   "version": "1.0"
+  },
+  "error": null
+ },
+ "characters.list": {
+  "success": true,
+  "data": [
+   {
+    "id": 1,
+    "name": "Rin",
+    "rarity": {
+     "key": "leggendario",
+     "label": "Leggendario",
+     "color": "#fbbf24"
+    },
+    "category": {
+     "key": "anime",
+     "name": "Anime"
+    },
+    "limited": false,
+    "secret": false,
+    "image_url": "https://cripsum.com/img/rin.png"
+   },
+   {
+    "id": 2,
+    "name": "Gojo",
+    "rarity": {
+     "key": "segreto",
+     "label": "Segreto",
+     "color": "#a855f7"
+    },
+    "category": {
+     "key": "anime",
+     "name": "Anime"
+    },
+    "limited": true,
+    "secret": false,
+    "image_url": "https://cripsum.com/img/gojo.png"
+   }
+  ],
+  "meta": {
+   "timestamp": "2026-12-03T18:30:00+01:00",
+   "cached": false,
+   "version": "1.0",
+   "pagination": {
+    "page": 1,
+    "limit": 50,
+    "total": 16,
+    "pages": 1
+   }
+  },
+  "error": null
+ },
+ "characters.categories": {
+  "success": true,
+  "data": [
+   {
+    "key": "anime",
+    "name": "Anime",
+    "color": "#cccccc",
+    "characters": 6
+   },
+   {
+    "key": "amici",
+    "name": "Amici",
+    "color": "#cccccc",
+    "characters": 5
+   }
+  ],
+  "meta": {
+   "timestamp": "2026-12-03T18:30:00+01:00",
+   "cached": false,
+   "version": "1.0"
+  },
+  "error": null
+ },
+ "characters.rarities": {
+  "success": true,
+  "data": [
+   {
+    "key": "theone",
+    "label": "The One",
+    "color": "#60a5fa",
+    "weight": 0.001,
+    "tier": 6,
+    "characters": 1
+   },
+   {
+    "key": "segreto",
+    "label": "Segreto",
+    "color": "#a855f7",
+    "weight": 0.2,
+    "tier": 6,
+    "characters": 2
+   }
+  ],
+  "meta": {
+   "timestamp": "2026-12-03T18:30:00+01:00",
+   "cached": false,
+   "version": "1.0"
+  },
+  "error": null
+ },
+ "characters.get": {
+  "success": true,
+  "data": {
+   "id": 1,
+   "name": "Rin",
+   "rarity": {
+    "key": "leggendario",
+    "label": "Leggendario",
+    "color": "#fbbf24"
+   },
+   "category": {
+    "key": "anime",
+    "name": "Anime"
+   },
+   "limited": false,
+   "secret": false,
+   "image_url": "https://cripsum.com/img/rin.png",
+   "description": "La descrizione di Rin.",
+   "traits_text": "Forte",
+   "role": "DPS",
+   "in_standard_pool": true,
+   "added_at": "2026-08-23T20:05:00+02:00",
+   "owners": 2,
+   "owned_by": 10
+  },
+  "meta": {
+   "timestamp": "2026-12-03T18:30:00+01:00",
+   "cached": false,
+   "version": "1.0"
+  },
+  "error": null
+ },
+ "gacha.banners": {
+  "success": true,
+  "data": [
+   {
+    "key": "standard",
+    "type": "standard",
+    "status": "active",
+    "name": "Standard",
+    "description": "Solo per pochi giorni.",
+    "cost": {
+     "godos": 100,
+     "shards": 1
+    },
+    "premium_only": false,
+    "featured": [],
+    "pool_size": 16,
+    "pity": {
+     "group": "standard",
+     "soft": 70,
+     "hard": 90,
+     "threshold": {
+      "key": "speciale",
+      "label": "Speciale",
+      "color": "#ffffff"
+     },
+     "shared": false
+    },
+    "multi_guarantee": true,
+    "image_url": "https://cripsum.com/img/cassa.png",
+    "color": "#b91c1c",
+    "starts_at": null,
+    "ends_at": null
+   },
+   {
+    "key": "2",
+    "type": "evento",
+    "status": "active",
+    "name": "Il più forte",
+    "description": "Solo per pochi giorni.",
+    "cost": {
+     "godos": 160,
+     "shards": 2
+    },
+    "premium_only": false,
+    "featured": [
+     {
+      "id": 2,
+      "name": "Gojo",
+      "rarity": {
+       "key": "segreto",
+       "label": "Segreto",
+       "color": "#a855f7"
+      },
+      "limited": true,
+      "category": {
+       "key": "anime",
+       "name": "Anime"
+      },
+      "image_url": "https://cripsum.com/img/gojo.png"
+     }
+    ],
+    "pool_size": 17,
+    "pity": {
+     "group": "evento",
+     "soft": 65,
+     "hard": 80,
+     "threshold": {
+      "key": "segreto",
+      "label": "Segreto",
+      "color": "#a855f7"
+     },
+     "shared": true
+    },
+    "multi_guarantee": true,
+    "image_url": "https://cripsum.com/img/gojo.png",
+    "color": "#b91c1c",
+    "starts_at": "2026-11-28T20:05:00+01:00",
+    "ends_at": "2026-12-11T20:05:00+01:00"
+   }
+  ],
+  "meta": {
+   "timestamp": "2026-12-03T18:30:00+01:00",
+   "cached": false,
+   "version": "1.0"
+  },
+  "error": null
+ },
+ "gacha.banner": {
+  "success": true,
+  "data": {
+   "key": "standard",
+   "type": "standard",
+   "status": "active",
+   "name": "Standard",
+   "description": "Solo per pochi giorni.",
+   "cost": {
+    "godos": 100,
+    "shards": 1
+   },
+   "premium_only": false,
+   "featured": [],
+   "pool_size": 16,
+   "pity": {
+    "group": "standard",
+    "soft": 70,
+    "hard": 90,
+    "threshold": {
+     "key": "speciale",
+     "label": "Speciale",
+     "color": "#ffffff"
+    },
+    "shared": false
+   },
+   "multi_guarantee": true,
+   "image_url": "https://cripsum.com/img/cassa.png",
+   "color": "#b91c1c",
+   "starts_at": null,
+   "ends_at": null,
+   "rates": [
+    {
+     "rarity": {
+      "key": "theone",
+      "label": "The One",
+      "color": "#60a5fa"
+     },
+     "chance": 0.001,
+     "characters": 2
+    },
+    {
+     "rarity": {
+      "key": "segreto",
+      "label": "Segreto",
+      "color": "#a855f7"
+     },
+     "chance": 0.2,
+     "characters": 1
+    }
+   ],
+   "featured_share": null,
+   "featured_within": null,
+   "pool": [
+    {
+     "id": 6,
+     "name": "Paolo",
+     "rarity": {
+      "key": "theone",
+      "label": "The One",
+      "color": "#60a5fa"
+     },
+     "featured": false,
+     "chance": 0.0005
+    },
+    {
+     "id": null,
+     "name": null,
+     "rarity": {
+      "key": "segreto",
+      "label": "Segreto",
+      "color": "#a855f7"
+     },
+     "featured": false,
+     "chance": 0.2
+    }
+   ]
+  },
+  "meta": {
+   "timestamp": "2026-12-03T18:30:00+01:00",
+   "cached": false,
+   "version": "1.0"
+  },
+  "error": null
+ },
+ "gacha.events": {
+  "success": true,
+  "data": {
+   "active_banners": [
+    {
+     "key": "2",
+     "name": "Il più forte",
+     "starts_at": "2026-11-28T20:05:00+01:00",
+     "ends_at": "2026-12-11T20:05:00+01:00",
+     "featured": [
+      {
+       "id": 2,
+       "name": "Gojo",
+       "rarity": {
+        "key": "segreto",
+        "label": "Segreto",
+        "color": "#a855f7"
+       },
+       "limited": true,
+       "category": {
+        "key": "anime",
+        "name": "Anime"
+       },
+       "image_url": "https://cripsum.com/img/gojo.png"
+      }
+     ],
+     "image_url": "https://cripsum.com/img/gojo.png"
+    }
+   ],
+   "upcoming_banners": [
+    {
+     "key": "3",
+     "name": "Meme night",
+     "starts_at": "2026-12-13T20:05:00+01:00",
+     "ends_at": "2026-12-21T20:05:00+01:00",
+     "featured": [
+      {
+       "id": 11,
+       "name": "Doge",
+       "rarity": {
+        "key": "speciale",
+        "label": "Speciale",
+        "color": "#ffffff"
+       },
+       "limited": false,
+       "category": {
+        "key": "meme",
+        "name": "Meme"
+       },
+       "image_url": "https://cripsum.com/img/doge.png"
+      }
+     ],
+     "image_url": "https://cripsum.com/img/doge.png"
+    }
+   ],
+   "duel_season": {
+    "number": 2,
+    "name": null,
+    "status": "active",
+    "starts_at": "2026-11-01T20:05:00+01:00",
+    "ends_at": "2026-12-31T20:05:00+01:00",
+    "days_left": 30
+   },
+   "daily_challenge": {
+    "day": "2026-12-01",
+    "title": "Solo comuni",
+    "goal_turns": 10,
+    "reward": 300
+   }
+  },
+  "meta": {
+   "timestamp": "2026-12-03T18:30:00+01:00",
+   "cached": false,
+   "version": "1.0"
+  },
+  "error": null
+ },
+ "duels.season": {
+  "success": true,
+  "data": {
+   "season": {
+    "number": 2,
+    "name": null,
+    "status": "active",
+    "starts_at": "2026-11-01T20:05:00+01:00",
+    "ends_at": "2026-12-31T20:05:00+01:00",
+    "days_left": 30
+   },
+   "players": 5,
+   "placement_games": 5,
+   "rewards": [
+    {
+     "rank": {
+      "key": "bronzo",
+      "label": "Bronzo"
+     },
+     "godos": 100
+    },
+    {
+     "rank": {
+      "key": "argento",
+      "label": "Argento"
+     },
+     "godos": 250
+    }
+   ]
+  },
+  "meta": {
+   "timestamp": "2026-12-03T18:30:00+01:00",
+   "cached": false,
+   "version": "1.0"
+  },
+  "error": null
+ },
+ "duels.season_get": {
+  "success": true,
+  "data": {
+   "season": {
+    "number": 1,
+    "name": "Prima stagione",
+    "status": "closed",
+    "starts_at": "2026-09-02T20:05:00+02:00",
+    "ends_at": "2026-11-01T20:05:00+01:00",
+    "days_left": 0
+   },
+   "ranking": [
+    {
+     "position": 1,
+     "user": {
+      "id": 1001,
+      "username": "cripsum",
+      "display_name": "cripsum™",
+      "avatar_url": "https://cripsum.com/includes/get_pfp.php?id=1001",
+      "premium": true
+     },
+     "rating": 1700,
+     "peak": 1750,
+     "games": 30,
+     "wins": 20,
+     "losses": 10,
+     "rank": {
+      "key": "oro",
+      "label": "Oro"
+     }
+    },
+    {
+     "position": 2,
+     "user": {
+      "id": 1002,
+      "username": "poppy",
+      "display_name": "Poppy",
+      "avatar_url": "https://cripsum.com/includes/get_pfp.php?id=1002",
+      "premium": false
+     },
+     "rating": 1500,
+     "peak": 1510,
+     "games": 30,
+     "wins": 20,
+     "losses": 10,
+     "rank": {
+      "key": "oro",
+      "label": "Oro"
+     }
+    }
+   ]
+  },
+  "meta": {
+   "timestamp": "2026-12-03T18:30:00+01:00",
+   "cached": false,
+   "version": "1.0",
+   "pagination": {
+    "page": 1,
+    "limit": 20,
+    "total": 2,
+    "pages": 1
+   }
+  },
+  "error": null
+ },
+ "duels.daily": {
+  "success": true,
+  "data": {
+   "day": "2026-12-01",
+   "title": "Solo comuni",
+   "rules": {
+    "rarities": [
+     "comune",
+     "raro"
+    ],
+    "cost_max": 8,
+    "level": 5,
+    "text": "Solo Comuni e Rari · squadra fino a costo 8 · tutti al livello 5 · bot Normale"
+   },
+   "goal": {
+    "turns": 10,
+    "text": "Vinci entro 10 turni"
+   },
+   "reward": 300,
+   "bot_level": "normale",
+   "enemy": [
+    {
+     "id": 3,
+     "name": "Saber",
+     "rarity": "epico",
+     "role": "Tank",
+     "level": 5,
+     "image_url": "https://cripsum.com/img/saber.png"
+    },
+    {
+     "id": 4,
+     "name": "Asuka",
+     "rarity": "raro",
+     "role": "Support",
+     "level": 5,
+     "image_url": "https://cripsum.com/img/asuka.png"
+    }
+   ],
+   "players": 4,
+   "ranking": [
+    {
+     "position": 1,
+     "user": {
+      "id": 1001,
+      "username": "cripsum",
+      "display_name": "cripsum™",
+      "avatar_url": "https://cripsum.com/includes/get_pfp.php?id=1001",
+      "premium": true
+     },
+     "best_turns": 7,
+     "completed": true,
+     "attempts": 3
+    },
+    {
+     "position": 2,
+     "user": {
+      "id": 1002,
+      "username": "poppy",
+      "display_name": "Poppy",
+      "avatar_url": "https://cripsum.com/includes/get_pfp.php?id=1002",
+      "premium": false
+     },
+     "best_turns": 9,
+     "completed": true,
+     "attempts": 3
+    }
+   ]
+  },
+  "meta": {
+   "timestamp": "2026-12-03T18:30:00+01:00",
+   "cached": false,
+   "version": "1.0"
+  },
+  "error": null
+ },
+ "duels.daily_get": {
+  "success": true,
+  "data": {
+   "day": "2026-11-30",
+   "title": "Ieri",
+   "rules": {
+    "rarities": [],
+    "cost_max": null,
+    "level": 6,
+    "text": "Tutti al livello 6 · bot Normale"
+   },
+   "goal": {
+    "turns": 12,
+    "text": "Vinci entro 12 turni"
+   },
+   "reward": 250,
+   "bot_level": "normale",
+   "enemy": [
+    {
+     "id": 3,
+     "name": "Saber",
+     "rarity": "epico",
+     "role": "Tank",
+     "level": 5,
+     "image_url": "https://cripsum.com/img/saber.png"
+    },
+    {
+     "id": null,
+     "name": null,
+     "rarity": "segreto",
+     "role": null,
+     "level": 5,
+     "image_url": null
+    }
+   ],
+   "players": 1,
+   "ranking": [
+    {
+     "position": 1,
+     "user": {
+      "id": 1001,
+      "username": "cripsum",
+      "display_name": "cripsum™",
+      "avatar_url": "https://cripsum.com/includes/get_pfp.php?id=1001",
+      "premium": true
+     },
+     "best_turns": 8,
+     "completed": true,
+     "attempts": 1
+    }
+   ]
+  },
+  "meta": {
+   "timestamp": "2026-12-03T18:30:00+01:00",
+   "cached": false,
+   "version": "1.0"
+  },
+  "error": null
+ },
+ "duels.characters": {
+  "success": true,
+  "data": [
+   {
+    "id": 6,
+    "name": "Paolo",
+    "rarity": {
+     "key": "theone",
+     "label": "The One",
+     "color": "#60a5fa"
+    },
+    "category": {
+     "key": "amici",
+     "name": "Amici"
+    },
+    "limited": false,
+    "secret": false,
+    "image_url": "https://cripsum.com/img/paolo.png",
+    "role": "Controller",
+    "duel_rarity": "theone",
+    "cost": 7,
+    "traits": [],
+    "unique_kit": false
+   },
+   {
+    "id": 2,
+    "name": "Gojo",
+    "rarity": {
+     "key": "segreto",
+     "label": "Segreto",
+     "color": "#a855f7"
+    },
+    "category": {
+     "key": "anime",
+     "name": "Anime"
+    },
+    "limited": true,
+    "secret": false,
+    "image_url": "https://cripsum.com/img/gojo.png",
+    "role": "Burst DPS",
+    "duel_rarity": "segreto_limitato",
+    "cost": 6,
+    "traits": [
+     {
+      "key": "anime",
+      "name": "Anime"
+     },
+     {
+      "key": "xalx",
+      "name": "Xalx Andrea"
+     }
+    ],
+    "unique_kit": false
+   }
+  ],
+  "meta": {
+   "timestamp": "2026-12-03T18:30:00+01:00",
+   "cached": false,
+   "version": "1.0",
+   "pagination": {
+    "page": 1,
+    "limit": 100,
+    "total": 15,
+    "pages": 1
+   }
+  },
+  "error": null
+ },
+ "duels.character": {
+  "success": true,
+  "data": {
+   "id": 1,
+   "name": "Rin",
+   "rarity": {
+    "key": "leggendario",
+    "label": "Leggendario",
+    "color": "#fbbf24"
+   },
+   "category": {
+    "key": "anime",
+    "name": "Anime"
+   },
+   "limited": false,
+   "secret": false,
+   "image_url": "https://cripsum.com/img/rin.png",
+   "role": "DPS",
+   "duel_rarity": "leggendario",
+   "cost": 4,
+   "traits": [
+    {
+     "key": "anime",
+     "name": "Anime"
+    }
+   ],
+   "unique_kit": false,
+   "stats": {
+    "level_1": {
+     "hp": 1169,
+     "atk": 221,
+     "def": 105,
+     "spd": 111,
+     "crit": 20,
+     "cdmg": 160,
+     "prec": 0,
+     "ten": 0
+    },
+    "level_max": {
+     "hp": 1402,
+     "atk": 266,
+     "def": 125,
+     "spd": 111,
+     "crit": 20,
+     "cdmg": 160,
+     "prec": 0,
+     "ten": 0
+    }
+   },
+   "moves": {
+    "attack": {
+     "name": "Attacco",
+     "cost": "+1 PS",
+     "text": "Infligge 100% ATK al bersaglio."
+    },
+    "skill": {
+     "name": "Raffica",
+     "cost": "2 PS",
+     "text": "Infligge 302% ATK al bersaglio. Se è critico: +1 PS alla squadra."
+    },
+    "ultimate": {
+     "name": "Colpo finale",
+     "cost": "carica piena",
+     "text": "Infligge 414% ATK al bersaglio. Se mette KO: +2 PS alla squadra."
+    },
+    "passive": {
+     "name": "Slancio",
+     "cost": null,
+     "text": "Cariche «Slancio» (massimo 8): Critico +7,2 ciascuna. Dopo ogni sua mossa: se non è critico: +1 Slancio. Quando fa un critico: azzera le cariche di Slancio. Quando fa un critico: +10 di carica dell'ultimate a sé."
+    }
+   }
+  },
+  "meta": {
+   "timestamp": "2026-12-03T18:30:00+01:00",
+   "cached": false,
+   "version": "1.0"
+  },
+  "error": null
+ },
+ "duels.traits": {
+  "success": true,
+  "data": [
+   {
+    "key": "amici",
+    "name": "Amici di Cripsum",
+    "tiers": [
+     {
+      "members": 2,
+      "bonus": {
+       "hp": 6
+      }
+     },
+     {
+      "members": 3,
+      "bonus": {
+       "hp": 6,
+       "atk": 6
+      }
+     }
+    ],
+    "characters": []
+   },
+   {
+    "key": "meme",
+    "name": "Meme",
+    "tiers": [
+     {
+      "members": 2,
+      "bonus": {
+       "crit": 4
+      }
+     },
+     {
+      "members": 3,
+      "bonus": {
+       "crit": 4,
+       "cdmg": 12
+      }
+     }
+    ],
+    "characters": [
+     {
+      "id": 11,
+      "name": "Doge"
+     },
+     {
+      "id": 12,
+      "name": "Pepe"
+     }
+    ]
+   }
+  ],
+  "meta": {
+   "timestamp": "2026-12-03T18:30:00+01:00",
+   "cached": false,
+   "version": "1.0"
+  },
+  "error": null
+ },
+ "duels.rules": {
+  "success": true,
+  "data": {
+   "rules": {
+    "def_k": 300,
+    "variance_min": 95,
+    "variance_max": 105,
+    "crit_cap": 75,
+    "crit_dmg_base": 150,
+    "ps_start": 3,
+    "ps_max": 5,
+    "charge_max": 100,
+    "charge_on_hit": 10,
+    "charge_on_kill": 15,
+    "charge_guard_factor": 50,
+    "guard_reduction": 35,
+    "av_gauge": 10000,
+    "shield_cap": 60,
+    "shield_decay": 30,
+    "reduction_cap": 60,
+    "dodge_cap": 40,
+    "speed_up_cap": 60,
+    "speed_down_cap": 50,
+    "stat_down_cap": 70,
+    "tenacity_cut": 40,
+    "cc_resist_turns": 1,
+    "fatigue_turn": 40,
+    "fatigue_heal_cut": 60,
+    "fatigue_step": 10,
+    "fatigue_dmg": 25,
+    "turn_limit": 90,
+    "team_size": 3,
+    "ranked_budget": 14,
+    "level_max": 6,
+    "level_step": 4
+   },
+   "roles": [
+    {
+     "key": "Tank",
+     "stats": {
+      "hp": 1300,
+      "atk": 105,
+      "def": 145,
+      "spd": 88,
+      "crit": 5,
+      "cdmg": 150,
+      "prec": 0,
+      "ten": 30
+     }
+    },
+    {
+     "key": "Bruiser",
+     "stats": {
+      "hp": 1250,
+      "atk": 158,
+      "def": 115,
+      "spd": 95,
+      "crit": 10,
+      "cdmg": 150,
+      "prec": 0,
+      "ten": 15
+     }
+    }
+   ],
+   "rarities": [
+    {
+     "key": "comune",
+     "cost": 1
+    },
+    {
+     "key": "raro",
+     "cost": 2
+    }
+   ]
+  },
+  "meta": {
+   "timestamp": "2026-12-03T18:30:00+01:00",
+   "cached": false,
+   "version": "1.0"
+  },
+  "error": null
+ },
+ "duels.terrains": {
+  "success": true,
+  "data": [
+   {
+    "key": "notte",
+    "name": "Notte",
+    "text": "Critico +10% a tutti. La Furtività dura un turno in più."
+   },
+   {
+    "key": "tempesta",
+    "name": "Tempesta",
+    "text": "Velocità +10% a tutti. Chi è Elettrizzato perde 1 PS in più."
+   }
+  ],
+  "meta": {
+   "timestamp": "2026-12-03T18:30:00+01:00",
+   "cached": false,
+   "version": "1.0"
+  },
+  "error": null
+ },
+ "tower": {
+  "success": true,
+  "data": {
+   "floors": 100,
+   "sectors": [
+    {
+     "number": 1,
+     "name": "Il cortile",
+     "floors": [
+      1,
+      10
+     ]
+    },
+    {
+     "number": 2,
+     "name": "Le scale",
+     "floors": [
+      11,
+      20
+     ]
+    }
+   ],
+   "special_rules": [
+    {
+     "floor": 5,
+     "text": "Santuario da subito"
+    },
+    {
+     "floor": 15,
+     "text": "Solo Comuni e Rari"
+    }
+   ],
+   "climbers": 6,
+   "highest": {
+    "floor": 64,
+    "user": {
+     "id": 1001,
+     "username": "cripsum",
+     "display_name": "cripsum™",
+     "avatar_url": "https://cripsum.com/includes/get_pfp.php?id=1001",
+     "premium": true
+    }
+   }
+  },
+  "meta": {
+   "timestamp": "2026-12-03T18:30:00+01:00",
+   "cached": false,
+   "version": "1.0"
+  },
+  "error": null
+ },
+ "leaderboards.list": {
+  "success": true,
+  "data": [
+   {
+    "type": "pulls",
+    "name": "Lootbox aperte",
+    "value_label": "Lootbox aperte",
+    "periods": [
+     "all",
+     "week"
+    ],
+    "url": "https://cripsum.com/api/v1/leaderboards/pulls"
+   },
+   {
+    "type": "collection",
+    "name": "Collezione",
+    "value_label": "Personaggi trovati",
+    "periods": [
+     "all"
+    ],
+    "url": "https://cripsum.com/api/v1/leaderboards/collection"
+   }
+  ],
+  "meta": {
+   "timestamp": "2026-12-03T18:30:00+01:00",
+   "cached": false,
+   "version": "1.0"
+  },
+  "error": null
+ },
+ "leaderboards.get": {
+  "success": true,
+  "data": {
+   "leaderboard": {
+    "type": "duels",
+    "name": "Duelli, rating",
+    "value_label": "Rating",
+    "periods": [
+     "all"
+    ],
+    "period": "all"
+   },
+   "entries": [
+    {
+     "position": 1,
+     "user": {
+      "id": 1001,
+      "username": "cripsum",
+      "display_name": "cripsum™",
+      "avatar_url": "https://cripsum.com/includes/get_pfp.php?id=1001",
+      "premium": true
+     },
+     "value": 1642,
+     "wins": 41
+    },
+    {
+     "position": 2,
+     "user": {
+      "id": 1002,
+      "username": "poppy",
+      "display_name": "Poppy",
+      "avatar_url": "https://cripsum.com/includes/get_pfp.php?id=1002",
+      "premium": false
+     },
+     "value": 1380,
+     "wins": 22
+    }
+   ]
+  },
+  "meta": {
+   "timestamp": "2026-12-03T18:30:00+01:00",
+   "cached": false,
+   "version": "1.0",
+   "pagination": {
+    "page": 1,
+    "limit": 20,
+    "total": 4,
+    "pages": 1
+   }
+  },
+  "error": null
+ },
+ "achievements.list": {
+  "success": true,
+  "data": [
+   {
+    "id": 1,
+    "name": "Prima Lootbox",
+    "description": "Prima Lootbox fatto",
+    "image_url": "https://cripsum.com/img/achievements/a.svg",
+    "category": {
+     "key": "gacha",
+     "name": "Gacha"
+    },
+    "tier": {
+     "key": "bronzo",
+     "name": "Bronzo"
+    },
+    "points": 100,
+    "secret": false,
+    "series": "lootbox",
+    "reward": 50,
+    "owned_by": 100
+   },
+   {
+    "id": 2,
+    "name": "Cento Lootbox",
+    "description": "Cento Lootbox fatto",
+    "image_url": "https://cripsum.com/img/achievements/a.svg",
+    "category": {
+     "key": "gacha",
+     "name": "Gacha"
+    },
+    "tier": {
+     "key": "argento",
+     "name": "Argento"
+    },
+    "points": 250,
+    "secret": false,
+    "series": "lootbox",
+    "reward": 50,
+    "owned_by": 7.7
+   }
+  ],
+  "meta": {
+   "timestamp": "2026-12-03T18:30:00+01:00",
+   "cached": false,
+   "version": "1.0",
+   "pagination": {
+    "page": 1,
+    "limit": 50,
+    "total": 4,
+    "pages": 1
+   }
+  },
+  "error": null
+ },
+ "achievements.get": {
+  "success": true,
+  "data": {
+   "id": 1,
+   "name": "Prima Lootbox",
+   "description": "Prima Lootbox fatto",
+   "image_url": "https://cripsum.com/img/achievements/a.svg",
+   "category": {
+    "key": "gacha",
+    "name": "Gacha"
+   },
+   "tier": {
+    "key": "bronzo",
+    "name": "Bronzo"
+   },
+   "points": 100,
+   "secret": false,
+   "series": "lootbox",
+   "reward": 50,
+   "owned_by": 100,
+   "owners": 13
+  },
+  "meta": {
+   "timestamp": "2026-12-03T18:30:00+01:00",
+   "cached": false,
+   "version": "1.0"
+  },
+  "error": null
+ },
+ "cripsumpedia.list": {
+  "success": true,
+  "data": [
+   {
+    "id": 1,
+    "type": "person",
+    "slug": "cripsum",
+    "title": "Cripsum",
+    "subtitle": "Fondatore",
+    "description": "La storia di Cripsum",
+    "rarity": "legendary",
+    "canon": "canon",
+    "lore_date": "estate 2021",
+    "real_date": null,
+    "image_url": "https://cripsum.com/img/x.png",
+    "accent_color": "#cc0000",
+    "views": 100,
+    "updated_at": "2026-11-30T20:05:00+01:00",
+    "url": "https://cripsum.com/it/cripsumpedia/persone/cripsum",
+    "tags": [
+     {
+      "slug": "classici",
+      "name": "Classici"
+     }
+    ]
+   },
+   {
+    "id": 2,
+    "type": "event",
+    "slug": "la-grande-call",
+    "title": "La grande call",
+    "subtitle": "Fondatore",
+    "description": "La storia di La grande call",
+    "rarity": "legendary",
+    "canon": "canon",
+    "lore_date": "estate 2021",
+    "real_date": null,
+    "image_url": "https://cripsum.com/img/x.png",
+    "accent_color": "#cc0000",
+    "views": 200,
+    "updated_at": "2026-11-29T20:05:00+01:00",
+    "url": "https://cripsum.com/it/cripsumpedia/eventi/la-grande-call",
+    "tags": [
+     {
+      "slug": "classici",
+      "name": "Classici"
+     }
+    ]
+   }
+  ],
+  "meta": {
+   "timestamp": "2026-12-03T18:30:00+01:00",
+   "cached": false,
+   "version": "1.0",
+   "pagination": {
+    "page": 1,
+    "limit": 20,
+    "total": 3,
+    "pages": 1
+   }
+  },
+  "error": null
+ },
+ "cripsumpedia.get": {
+  "success": true,
+  "data": {
+   "id": 1,
+   "type": "person",
+   "slug": "cripsum",
+   "title": "Cripsum",
+   "subtitle": "Fondatore",
+   "description": "La storia di Cripsum",
+   "rarity": "legendary",
+   "canon": "canon",
+   "lore_date": "estate 2021",
+   "real_date": null,
+   "image_url": "https://cripsum.com/img/x.png",
+   "accent_color": "#cc0000",
+   "views": 100,
+   "updated_at": "2026-11-30T20:05:00+01:00",
+   "url": "https://cripsum.com/it/cripsumpedia/persone/cripsum",
+   "tags": [
+    {
+     "slug": "classici",
+     "name": "Classici"
+    }
+   ],
+   "aliases": [
+    "cri"
+   ],
+   "quotes": [
+    {
+     "text": "Ci penso io.",
+     "speaker": "Cripsum"
+    }
+   ],
+   "relations": [
+    {
+     "relation": "C'era",
+     "type": "event",
+     "slug": "la-grande-call",
+     "title": "La grande call"
+    }
+   ],
+   "user": {
+    "id": 1001,
+    "username": "cripsum",
+    "display_name": "cripsum™",
+    "avatar_url": "https://cripsum.com/includes/get_pfp.php?id=1001",
+    "premium": true
+   },
+   "content_md": "## Inizio\n\nTesto di Cripsum",
+   "banner_url": null,
+   "created_at": "2026-09-02T20:05:00+02:00"
+  },
+  "meta": {
+   "timestamp": "2026-12-03T18:30:00+01:00",
+   "cached": false,
+   "version": "1.0"
+  },
+  "error": null
+ },
+ "posts.list": {
+  "success": true,
+  "data": [
+   {
+    "id": 1,
+    "type": "shitpost",
+    "title": "Gatto al computer",
+    "description": "Descrizione di Gatto al computer",
+    "reason": null,
+    "author": {
+     "id": 1001,
+     "username": "cripsum",
+     "display_name": "cripsum™",
+     "avatar_url": "https://cripsum.com/includes/get_pfp.php?id=1001",
+     "premium": true
+    },
+    "tags": [
+     "meme",
+     "gatti"
+    ],
+    "spoiler": false,
+    "score": 2,
+    "reactions": {
+     "fire": 1,
+     "lol": 1
+    },
+    "comments": 0,
+    "media": [
+     {
+      "kind": "image",
+      "width": 800,
+      "height": 600,
+      "duration": null,
+      "url": "https://cripsum.com/api/content/media.php?type=shitpost&id=1",
+      "thumb_url": "https://cripsum.com/api/content/media.php?type=shitpost&id=1&v=thumb"
+     }
+    ],
+    "created_at": "2026-11-30T20:05:00+01:00",
+    "url": "https://cripsum.com/it/shitpost?post=1"
+   },
+   {
+    "id": 2,
+    "type": "shitpost",
+    "title": "Lunedi mattina",
+    "description": "Descrizione di Lunedi mattina",
+    "reason": null,
+    "author": {
+     "id": 1002,
+     "username": "poppy",
+     "display_name": "Poppy",
+     "avatar_url": "https://cripsum.com/includes/get_pfp.php?id=1002",
+     "premium": false
+    },
+    "tags": [
+     "meme",
+     "gatti"
+    ],
+    "spoiler": false,
+    "score": 0,
+    "reactions": {},
+    "comments": 0,
+    "media": [
+     {
+      "kind": "image",
+      "width": 800,
+      "height": 600,
+      "duration": null,
+      "url": "https://cripsum.com/api/content/media.php?type=shitpost&id=2",
+      "thumb_url": "https://cripsum.com/api/content/media.php?type=shitpost&id=2&v=thumb"
+     }
+    ],
+    "created_at": "2026-11-29T20:05:00+01:00",
+    "url": "https://cripsum.com/it/shitpost?post=2"
+   }
+  ],
+  "meta": {
+   "timestamp": "2026-12-03T18:30:00+01:00",
+   "cached": false,
+   "version": "1.0",
+   "pagination": {
+    "page": 1,
+    "limit": 20,
+    "total": 4,
+    "pages": 1
+   }
+  },
+  "error": null
+ },
+ "posts.get": {
+  "success": true,
+  "data": {
+   "id": 1,
+   "type": "shitpost",
+   "title": "Gatto al computer",
+   "description": "Descrizione di Gatto al computer",
+   "reason": null,
+   "author": {
+    "id": 1001,
+    "username": "cripsum",
+    "display_name": "cripsum™",
+    "avatar_url": "https://cripsum.com/includes/get_pfp.php?id=1001",
+    "premium": true
+   },
+   "tags": [
+    "meme",
+    "gatti"
+   ],
+   "spoiler": false,
+   "score": 2,
+   "reactions": {
+    "fire": 1,
+    "lol": 1
+   },
+   "comments": 0,
+   "media": [
+    {
+     "kind": "image",
+     "width": 800,
+     "height": 600,
+     "duration": null,
+     "url": "https://cripsum.com/api/content/media.php?type=shitpost&id=1",
+     "thumb_url": "https://cripsum.com/api/content/media.php?type=shitpost&id=1&v=thumb"
+    }
+   ],
+   "created_at": "2026-11-30T20:05:00+01:00",
+   "url": "https://cripsum.com/it/shitpost?post=1"
+  },
+  "meta": {
+   "timestamp": "2026-12-03T18:30:00+01:00",
+   "cached": false,
+   "version": "1.0"
+  },
+  "error": null
+ },
+ "esports.ohpy": {
+  "success": true,
+  "data": {
+   "name": "Team Ohpy",
+   "game": "Counter-Strike 2",
+   "tagline": "Rush B",
+   "description": "La squadra.",
+   "logo_url": "https://cripsum.com/img/ohpy.png",
+   "cover_url": null,
+   "accent_color": "#f5a524",
+   "socials": [
+    {
+     "network": "discord",
+     "url": "https://discord.gg/ohpy"
+    }
+   ],
+   "palmares": [
+    {
+     "tournament": "Torneo del bar",
+     "placement": "1",
+     "date": "2026-05",
+     "url": null
+    }
+   ],
+   "players": [
+    {
+     "slug": "zeffo",
+     "nickname": "Zeffo",
+     "status": "starter",
+     "role": {
+      "key": "rifler",
+      "name": "Rifler"
+     },
+     "country": "IT",
+     "photo_url": "https://cripsum.com/img/p.png",
+     "tagline": "ciao",
+     "premier": 15400,
+     "faceit": {
+      "level": 8,
+      "elo": 1600
+     },
+     "stats": [
+      {
+       "label": "K/D",
+       "value": "1.21"
+      }
+     ],
+     "url": "https://cripsum.com/it/ohpy/zeffo"
+    },
+    {
+     "slug": "salsa",
+     "nickname": "Salsa",
+     "status": "sub",
+     "role": {
+      "key": "rifler",
+      "name": "Rifler"
+     },
+     "country": "IT",
+     "photo_url": "https://cripsum.com/img/p.png",
+     "tagline": "ciao",
+     "premier": 15400,
+     "faceit": {
+      "level": 8,
+      "elo": 1600
+     },
+     "stats": [
+      {
+       "label": "K/D",
+       "value": "1.21"
+      }
+     ],
+     "url": "https://cripsum.com/it/ohpy/salsa"
+    }
+   ],
+   "url": "https://cripsum.com/it/ohpy"
+  },
+  "meta": {
+   "timestamp": "2026-12-03T18:30:00+01:00",
+   "cached": false,
+   "version": "1.0"
+  },
+  "error": null
+ },
+ "news.list": {
+  "success": true,
+  "data": [
+   {
+    "id": 1,
+    "version": "9.0",
+    "title": "Duelli 2.0",
+    "tag": "feature",
+    "content_html": "<p>Sono arrivati i <b>duelli</b>.</p>",
+    "image_url": null,
+    "pinned": false,
+    "date": "2026-12-01"
+   }
+  ],
+  "meta": {
+   "timestamp": "2026-12-03T18:30:00+01:00",
+   "cached": false,
+   "version": "1.0",
+   "pagination": {
+    "page": 1,
+    "limit": 20,
+    "total": 1,
+    "pages": 1
+   }
+  },
+  "error": null
+ },
+ "site.stats": {
+  "success": true,
+  "data": {
+   "users": {
+    "total": 17,
+    "online": 0,
+    "premium": 2,
+    "new_last_30_days": 0
+   },
+   "gacha": {
+    "pulls": 2197,
+    "pulls_last_24h": 32,
+    "characters": 16
+   },
+   "duels": {
+    "matches": 7,
+    "matches_last_7_days": 7,
+    "in_progress": 0
+   },
+   "community": {
+    "shitposts": 7,
+    "toprimasti": 7,
+    "cripsumpedia_entries": 3
+   },
+   "achievements_unlocked": 18
+  },
+  "meta": {
+   "timestamp": "2026-12-03T18:30:00+01:00",
+   "cached": false,
+   "version": "1.0"
+  },
+  "error": null
+ },
+ "site.status": {
+  "success": true,
+  "data": {
+   "status": "unknown",
+   "monitor": {
+    "stale": true,
+    "last_check_seconds_ago": 514
+   },
+   "services": [
+    {
+     "key": "website",
+     "name": "Sito web",
+     "status": "unknown",
+     "latency_ms": null,
+     "checked_seconds_ago": 514,
+     "uptime_90d": 99.8
+    },
+    {
+     "key": "database",
+     "name": "Database",
+     "status": "unknown",
+     "latency_ms": null,
+     "checked_seconds_ago": 514,
+     "uptime_90d": 99.8
+    }
+   ],
+   "incidents": [
+    {
+     "service": "discord",
+     "status": "outage",
+     "started_at": "2026-11-28T20:05:00+01:00",
+     "ended_at": "2026-11-28T21:05:00+01:00",
+     "duration_seconds": 3600
+    }
+   ],
+   "page": "https://cripsum.com/status"
+  },
+  "meta": {
+   "timestamp": "2026-12-03T18:30:00+01:00",
+   "cached": false,
+   "version": "1.0"
+  },
+  "error": null
+ }
+}

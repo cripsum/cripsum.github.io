@@ -5,7 +5,7 @@ require_once '../config/database.php';
 require_once '../includes/functions.php';
 checkBan($mysqli);
 
-$lastUpdated = 'October 18, 2026';
+$lastUpdated = 'December 1, 2026';
 ?>
 <!DOCTYPE html>
 <html lang="en"<?= cripsum_theme_html_attr() ?>>
@@ -91,6 +91,7 @@ $lastUpdated = 'October 18, 2026';
                         <li>IP address, browser and operating system of the devices you sign in with, with an approximate location (city and country) derived from the IP, to show you the list of connected devices and warn you about new sign-ins.</li>
                         <li>Sign-in attempts (successful and failed) with IP and outcome, to block attempts to break into accounts.</li>
                         <li>Google's reCAPTCHA check during sign-up.</li>
+                        <li>The API keys you create and the apps you connect or register: name, permissions, dates of creation, expiry and last use. We only keep a fingerprint of the secrets, not their value. For the API limits we count requests per minute using a fingerprint of the IP address.</li>
                         <li>Moderation measures (warnings, mutes, bans) and the log of staff actions.</li>
                     </ul>
                     <h3>Profile and community</h3>
@@ -167,6 +168,14 @@ $lastUpdated = 'October 18, 2026';
                                     <td>Consent (point a), which you withdraw by disconnecting Discord or turning off Rich Presence</td>
                                 </tr>
                                 <tr>
+                                    <td>Making your profile and game stats readable through the public API, if your profile is public</td>
+                                    <td>Legitimate interest in letting that data be used in community sites, bots and widgets (point f). You can object at any time: turn off «Stats in the public API» in Settings, Developers, or make your profile not public</td>
+                                </tr>
+                                <tr>
+                                    <td>Letting the apps and keys you authorise read your data</td>
+                                    <td>Performance of what you ask for (point b): you stop it by revoking the key or disconnecting the app</td>
+                                </tr>
+                                <tr>
                                     <td>Keeping GoonLand and the 18+ modes for users who state they are adults</td>
                                     <td>Legitimate interest in keeping minors away from adult content (point f)</td>
                                 </tr>
@@ -202,7 +211,7 @@ $lastUpdated = 'October 18, 2026';
                         <li>Cripsumpedia entries and their history, with the name of whoever wrote or edited them (drafts and suggestions not yet approved are seen only by the staff and by whoever wrote them);</li>
                         <li>global chat messages, visible to the site's users;</li>
                         <li>if you connect Discord and turn on Rich Presence, your Discord status and activities on your profile;</li>
-                        <li>profile data, leaderboards and Discord presence can also be read through our <a href="api-docs">public API</a>;</li>
+                        <li>profile data, game stats, characters, achievements, leaderboard positions (Godos and Shards included) and Discord presence can be read by sites and bots through our <a href="api-docs">public API</a>, only if your profile is public and following your profile choices. You can turn off stats and API leaderboards at any time in Settings, Developers. Email, IP address, messages and login data are never in the API;</li>
                         <li>your Rewind, if you share it with the public link. Your username may appear in the Rewind of a friend you interacted with a lot, if your settings allow it;</li>
                         <li>the thank-you on our Discord server when you buy Premium.</li>
                     </ul>
@@ -287,6 +296,11 @@ $lastUpdated = 'October 18, 2026';
                                     <td>Various, including outside the EU</td>
                                 </tr>
                                 <tr>
+                                    <td>The external apps you connect with «Connect with Cripsum»</td>
+                                    <td>They only read the data listed on the page where you accept, until you disconnect them or we suspend them. Whoever runs them is an independent controller: their own policy applies</td>
+                                    <td>Depends on the app</td>
+                                </tr>
+                                <tr>
                                     <td>Buy Me a Coffee</td>
                                     <td>Donations, if you choose to make one; independent controller</td>
                                     <td>USA</td>
@@ -294,7 +308,7 @@ $lastUpdated = 'October 18, 2026';
                             </tbody>
                         </table>
                     </div>
-                    <p>We may disclose data to authorities when the law requires it or to defend our rights. We do not sell or hand over data to anyone.</p>
+                    <p>We may disclose data to authorities when the law requires it or to defend our rights. We do not sell data or hand it over to anyone, except to the apps you choose to connect.</p>
                 </section>
 
                 <section class="static-legal-section static-reveal" id="transfers">
@@ -332,6 +346,10 @@ $lastUpdated = 'October 18, 2026';
                                 <tr>
                                     <td>Sign-in attempts (IP and outcome)</td>
                                     <td>90 days</td>
+                                </tr>
+                                <tr>
+                                    <td>API keys and connected apps</td>
+                                    <td>Until you revoke them or delete your account. They are revoked automatically by a ban, a deletion request or a password reset. Expired or revoked tokens are deleted within 30 days</td>
                                 </tr>
                                 <tr>
                                     <td>Log of staff actions</td>
@@ -382,7 +400,7 @@ $lastUpdated = 'October 18, 2026';
                         <li>object to processing based on legitimate interest, for example Google Analytics or Rewind statistics;</li>
                         <li>withdraw your consent at any time, without affecting what was done before.</li>
                     </ul>
-                    <p>You can do many of these things yourself: in Settings you find «Your data» to download everything we hold about you and «Delete account» to delete it. The other tools are disconnecting Discord, Rich Presence, the Rewind and chat settings and the Google Analytics button in the footer.</p>
+                    <p>You can do many of these things yourself: in Settings you find «Your data» to download everything we hold about you and «Delete account» to delete it. The other tools are disconnecting Discord, Rich Presence, the Rewind and chat settings, the Developers tab (API, keys and connected apps) and the Google Analytics button in the footer.</p>
                     <p>For everything else write to <a href="mailto:privacy@cripsum.com">privacy@cripsum.com</a>, preferably from your account email, so we can check it is you. We reply within one month, extendable by two more months only for complex requests, and we tell you why.</p>
                     <p>You can also lodge a complaint with the Italian Data Protection Authority, <strong>Garante per la protezione dei dati personali</strong> (<a href="https://www.garanteprivacy.it" target="_blank" rel="noopener">garanteprivacy.it</a>), or with the authority of the EU country where you live.</p>
                 </section>

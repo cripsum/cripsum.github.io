@@ -128,6 +128,8 @@ $stmt->close();
 if ($action === 'ban') {
     // Fuori subito da tutti i dispositivi, come dal pannello admin.
     auth_revoke_all_device_sessions($mysqli, $targetId);
+    require_once __DIR__ . '/../../../includes/api/revoke.php';
+    api_revoke_all($mysqli, $targetId);
 }
 
 bot_log_action($mysqli, $actor, $action === 'ban' ? 'ban_user' : 'unban_user', $targetId, [

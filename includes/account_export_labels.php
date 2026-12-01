@@ -18,7 +18,7 @@ function account_export_lang(?string $lang): string
 /** Tables whose every column is a credential: never exported at all. */
 function account_export_skip_tables(): array
 {
-    return ['utenti_2fa_backup_codes', 'user_data_exports', 'login_attempts'];
+    return ['utenti_2fa_backup_codes', 'user_data_exports', 'login_attempts', 'oauth_codes', 'oauth_tokens'];
 }
 
 /**
@@ -135,6 +135,9 @@ function account_friendly_table(string $table, string $lang = 'it'): string
             'site_ticket_messages' => 'Messaggi nei ticket',
             'site_message_recipients' => 'Messaggi ricevuti dal sito',
             'user_sessions' => 'Dispositivi e sessioni',
+            'api_keys' => 'Chiavi delle API',
+            'oauth_apps' => 'Le tue app',
+            'oauth_grants' => 'App collegate',
             'user_missions' => 'Missioni',
             'gacha_pull_history' => 'Storico gacha',
             'gacha_pity' => 'Pity dei banner gacha',
@@ -209,6 +212,9 @@ function account_friendly_table(string $table, string $lang = 'it'): string
             'site_ticket_messages' => 'Ticket messages',
             'site_message_recipients' => 'Messages from the site',
             'user_sessions' => 'Devices and sessions',
+            'api_keys' => 'API keys',
+            'oauth_apps' => 'Your apps',
+            'oauth_grants' => 'Connected apps',
             'user_missions' => 'Missions',
             'gacha_pull_history' => 'Gacha history',
             'gacha_pity' => 'Gacha banner pity',

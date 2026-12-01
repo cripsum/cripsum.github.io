@@ -61,6 +61,9 @@ try {
 
     // Fuori subito da tutti i dispositivi; al ritorno vedono la pagina del ban.
     auth_revoke_all_device_sessions($mysqli, $userId);
+    // E con lui chiavi delle API e app collegate.
+    require_once __DIR__ . '/../../includes/api/revoke.php';
+    api_revoke_all($mysqli, $userId);
 
     mod_on_ban($mysqli, $target, (int)$adminUser['id'], (string)$adminUser['username'], $reason, $duration, $bannedUntil);
     admin_log($mysqli, (int)$adminUser['id'], 'ban_user', $userId, ['reason' => $reason, 'duration' => $duration, 'banned_until' => $bannedUntil]);

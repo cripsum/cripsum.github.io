@@ -776,6 +776,9 @@ function authf_action_reset(mysqli $mysqli): array
     }
 
     auth_revoke_all_device_sessions($mysqli, $userId);
+    // Chi reimposta la password puo' averla persa: via anche chiavi e app collegate.
+    require_once __DIR__ . '/../api/revoke.php';
+    api_revoke_all($mysqli, $userId);
     auth_record_login_attempt($mysqli, $userId, $identifier, true, 'password_reset_submit_ok');
     unset($_SESSION['auth_forgot']);
     $_SESSION['auth_reset_done'] = time();

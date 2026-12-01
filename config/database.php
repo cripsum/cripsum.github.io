@@ -36,6 +36,10 @@ while (true) {
     $cripsumDbRetry = in_array($cripsumDbCode, [1040, 1203, 1226, 2002, 2006, 2013], true);
     if (!$cripsumDbRetry || $cripsumDbAttempt >= 6) {
         error_log('[database] connessione non riuscita dopo ' . $cripsumDbAttempt . ' tentativi (' . $cripsumDbCode . '): ' . $cripsumDbError);
+        if (function_exists('api_fail')) {
+            // API pubbliche v1: lo stesso errore, nella loro forma.
+            api_fail(new ApiError('BUSY', [], ['Retry-After' => '2']));
+        }
         if (!headers_sent()) {
             http_response_code(503);
             header('Retry-After: 2');

@@ -284,7 +284,13 @@ $lastUpdated = 'December 1, 2026';
 
                 <section class="static-legal-section static-reveal" id="api">
                     <h2>19. Public API</h2>
-                    <p>The public API described in <a href="api-docs">API Docs</a> is free and provided «as is», with no guarantee of availability. Do not use it to collect data in bulk, profile users or republish data out of context, and keep to reasonable request limits. We may block anyone who abuses it and change or shut down the API.</p>
+                    <p>The public API described in <a href="api-docs">API Docs</a> is free and provided «as is», with no guarantee of availability. Do not use it to collect data in bulk, profile users or republish data out of context, and respect the request limits. We may block anyone who abuses it and change or shut down the API.</p>
+                    <ul>
+                        <li>Keys are personal: keep them secret and do not put them in the code of a public page. You are responsible for what is done with your keys.</li>
+                        <li>Whoever registers an app for «Connect with Cripsum» must tell users who they are and what they do with their data, use it only for that, and delete it when the user disconnects the app or asks for it. They may not pretend to be Cripsum, sell the data or use it for advertising or to train artificial intelligence systems.</li>
+                        <li>The «verified» label only means staff checked who is behind an app: it is not a guarantee. We may suspend an app at any time.</li>
+                        <li>If a user makes their profile private, turns off their stats or disconnects an app, stop showing their data, including data you had already read.</li>
+                    </ul>
                 </section>
 
                 <section class="static-legal-section static-reveal" id="availability">

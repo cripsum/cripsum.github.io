@@ -934,6 +934,10 @@ function account_request_deletion(mysqli $mysqli, int $userId): array
         return ['ok' => true, 'message' => 'La cancellazione era già programmata.', 'scheduled_for' => $scheduled];
     }
 
+    // Chiavi delle API e app collegate non sopravvivono alla richiesta.
+    require_once __DIR__ . '/api/revoke.php';
+    api_revoke_all($mysqli, $userId);
+
     return ['ok' => true, 'message' => 'Cancellazione programmata.', 'scheduled_for' => $scheduled];
 }
 

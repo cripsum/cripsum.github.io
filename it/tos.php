@@ -284,7 +284,13 @@ $lastUpdated = '1 dicembre 2026';
 
                 <section class="static-legal-section static-reveal" id="api">
                     <h2>19. API pubbliche</h2>
-                    <p>Le API pubbliche descritte in <a href="api-docs">API Docs</a> sono gratuite e fornite «così come sono», senza garanzia di disponibilità. Non usarle per raccogliere dati in massa, profilare gli utenti o ripubblicare i dati fuori contesto, e non superare limiti di richieste ragionevoli. Possiamo bloccare chi ne abusa e modificare o chiudere le API.</p>
+                    <p>Le API pubbliche descritte in <a href="api-docs">API Docs</a> sono gratuite e fornite «così come sono», senza garanzia di disponibilità. Non usarle per raccogliere dati in massa, profilare gli utenti o ripubblicare i dati fuori contesto, e rispetta i limiti di richieste. Possiamo bloccare chi ne abusa e modificare o chiudere le API.</p>
+                    <ul>
+                        <li>Le chiavi sono personali: tienile segrete e non metterle nel codice di una pagina pubblica. Di quello che si fa con una tua chiave rispondi tu.</li>
+                        <li>Chi registra un'app per «Collega con Cripsum» deve dire agli utenti chi è e cosa fa dei loro dati, usarli solo per quello e cancellarli quando l'utente scollega l'app o lo chiede. Non può far credere di essere Cripsum, vendere i dati o usarli per pubblicità o per addestrare sistemi di intelligenza artificiale.</li>
+                        <li>La scritta «verificata» dice solo che lo staff ha controllato chi c'è dietro un'app: non la garantisce. Possiamo sospendere un'app in qualsiasi momento.</li>
+                        <li>Se un utente rende privato il profilo, spegne le statistiche o scollega un'app, smetti di mostrare i suoi dati, anche quelli che avevi già letto.</li>
+                    </ul>
                 </section>
 
                 <section class="static-legal-section static-reveal" id="disponibilita">

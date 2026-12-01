@@ -30,7 +30,7 @@ if (!preg_match('/^[a-zA-Z0-9_.-]{2,30}$/', $username)) {
 $stmt = $mysqli->prepare("
     SELECT
         u.id, u.username, u.display_name, u.bio, u.ruolo, u.is_premium,
-        u.discord_id,
+        " . cripsum_linked_discord_sql('u') . " AS discord_id, u.profile_show_discord,
         u.profile_visibility, u.profile_banner_type, u.accent_color,
         u.profile_views, u.data_creazione, u.ultimo_accesso, u.custom_alias,
         COALESCE(ach.num_achievement, 0) AS num_achievement,
@@ -46,7 +46,7 @@ $stmt = $mysqli->prepare("
                COALESCE(SUM(" . cripsum_boxes_sql($mysqli) . "), 0) AS total_personaggi
         FROM utenti_personaggi GROUP BY utente_id
     ) inv ON inv.utente_id = u.id
-    WHERE COALESCE(u.isBannato, 0) = 0
+    WHERE COALESCE(u.isBannato, 0) = 0" . (auth_column_exists($mysqli, 'utenti', 'deletion_requested_at') ? ' AND u.deletion_requested_at IS NULL' : '') . "
       AND (LOWER(u.username) = LOWER(?) OR LOWER(u.custom_alias) = LOWER(?))
     LIMIT 1
 ");
@@ -79,7 +79,9 @@ $publicData = [
 ];
 
 if (!$isPrivate) {
-    $discordId = trim((string)($profile['discord_id'] ?? ''));
+    // Solo il collegamento vero, e se il profilo lo mostra: l'ID scritto a mano
+    // potrebbe essere di un altro.
+    $discordId = (int)($profile['profile_show_discord'] ?? 1) === 1 ? trim((string)($profile['discord_id'] ?? '')) : '';
 
     $publicData += [
         'is_premium' => (int)$profile['is_premium'] === 1,

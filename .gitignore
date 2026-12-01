@@ -20,5 +20,7 @@ scratch/esports/
 /uploads/realtime/
 # Sessioni PHP del sito: la cartella la crea config/session_init.php.
 /secure/sessions/
+# Cache e conteggi delle API pubbliche: la cartella la crea includes/api/core.php.
+/secure/api/
 /.agents
 /.impeccable

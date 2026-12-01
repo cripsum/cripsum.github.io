@@ -85,6 +85,7 @@ if (admin_table_exists($mysqli, 'cripsumpedia_revisions') && ($pendingResult = $
                 <button type="button" data-section="logs"><i class="fa-solid fa-clock-rotate-left"></i><span>Log</span></button>
                 <span class="admin-nav-label">Site</span>
                 <button type="button" data-section="news"><i class="fa-solid fa-newspaper"></i><span>News</span></button>
+                <button type="button" data-section="apiapps"><i class="fa-solid fa-code"></i><span>Apps</span></button>
                 <button type="button" data-section="maintenance"<?php echo $maintenanceOn ? ' class="has-alert"' : ''; ?>><i class="fa-solid fa-screwdriver-wrench"></i><span>Maintenance</span></button>
             </nav>
 
@@ -471,6 +472,13 @@ if (admin_table_exists($mysqli, 'cripsumpedia_revisions') && ($pendingResult = $
                 <div class="admin-table-card" data-news-admin></div>
             </section>
 
+            <section class="admin-section" id="section-apiapps" data-section-panel="apiapps">
+                <div class="admin-toolbar">
+                    <div><strong>App</strong><small>Le app degli utenti che usano «Collega con Cripsum». Verificarne una cambia solo la scritta nella pagina di consenso; sospenderla chiude subito tutti i collegamenti.</small></div>
+                </div>
+                <div class="admin-table-card" data-api-admin></div>
+            </section>
+
             <section class="admin-section" id="section-maintenance" data-section-panel="maintenance">
                 <div class="admin-toolbar">
                     <div><strong>Manutenzione</strong><small>Chiude il sito a tutti tranne a chi scegli tu, con un motivo che legge chi arriva.</small></div>
@@ -560,6 +568,7 @@ if (admin_table_exists($mysqli, 'cripsumpedia_revisions') && ($pendingResult = $
     <script src="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin-community.js')); ?>"></script>
     <script src="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin-cripsumpedia.js')); ?>"></script>
     <script src="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin-maintenance.js')); ?>"></script>
+    <script src="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin-api.js')); ?>"></script>
     <script src="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin-news.js')); ?>"></script>
     <script src="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin-duels.js')); ?>"></script>
 </body>

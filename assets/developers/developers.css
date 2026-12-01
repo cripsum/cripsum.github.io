@@ -1,0 +1,451 @@
+/* ============================================================
+   Impostazioni, Sviluppatori (includes/settings_developers.php)
+   ============================================================ */
+
+html[data-theme="next"] #tab-developers .settings-panel + .settings-panel,
+html[data-theme="next"] #tab-developers .dev-msg + div {
+    margin-top: 1.125rem;
+}
+
+html[data-theme="next"] .dev-msg {
+    padding: 0.85rem 1.1rem;
+    border-radius: 14px;
+    background: var(--nx-surface-2);
+    color: var(--nx-text);
+    font-size: 0.9375rem;
+}
+
+html[data-theme="next"] .dev-msg.is-bad {
+    color: var(--nx-danger);
+}
+
+html[data-theme="next"] #tab-developers .dev-msg[hidden] + div {
+    margin-top: 0;
+}
+
+/* ── Interruttore della privacy ──────────────────────────── */
+
+html[data-theme="next"] .dev-switch {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    margin: 0;
+    cursor: pointer;
+}
+
+html[data-theme="next"] .dev-switch__text {
+    display: grid;
+    gap: 0.25rem;
+    max-width: 46rem;
+}
+
+html[data-theme="next"] .dev-switch strong {
+    font-size: 1.25rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+
+html[data-theme="next"] .dev-switch span span {
+    color: var(--nx-text-2);
+    font-size: 0.9375rem;
+}
+
+html[data-theme="next"] .dev-switch input {
+    position: relative;
+    flex: none;
+    width: 2.875rem;
+    height: 1.75rem;
+    margin: 0;
+    border: 0;
+    border-radius: var(--nx-pill);
+    background: var(--nx-surface-3);
+    appearance: none;
+    cursor: pointer;
+    transition: background-color 260ms var(--nx-ease);
+}
+
+html[data-theme="next"] .dev-switch input::after {
+    content: "";
+    position: absolute;
+    top: 0.1875rem;
+    left: 0.1875rem;
+    width: 1.375rem;
+    height: 1.375rem;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 260ms var(--nx-ease);
+}
+
+html[data-theme="next"] .dev-switch input:checked {
+    background: var(--nx-ok);
+}
+
+html[data-theme="next"] .dev-switch input:checked::after {
+    transform: translateX(1.125rem);
+}
+
+html[data-theme="next"] .dev-switch input:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+/* ── Elenchi ─────────────────────────────────────────────── */
+
+html[data-theme="next"] .dev-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1.25rem;
+}
+
+html[data-theme="next"] .dev-head h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+
+html[data-theme="next"] .dev-head p,
+html[data-theme="next"] .dev-empty {
+    margin: 0.25rem 0 0;
+    color: var(--nx-text-2);
+    font-size: 0.9375rem;
+}
+
+html[data-theme="next"] .dev-head + .dev-empty {
+    margin-top: 1rem;
+    color: var(--nx-text-3);
+}
+
+html[data-theme="next"] .dev-head .auth-btn,
+html[data-theme="next"] .dev-row .auth-btn {
+    flex: none;
+    width: auto;
+}
+
+html[data-theme="next"] .dev-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.25rem;
+    margin-top: 1.1rem;
+    padding-top: 1.1rem;
+    border-top: 1px solid var(--nx-line);
+}
+
+html[data-theme="next"] .dev-row__main {
+    min-width: 0;
+}
+
+html[data-theme="next"] .dev-row p {
+    margin: 0;
+}
+
+html[data-theme="next"] .dev-row__title {
+    overflow-wrap: anywhere;
+}
+
+html[data-theme="next"] .dev-row__title strong {
+    font-weight: 500;
+}
+
+html[data-theme="next"] .dev-row code {
+    padding: 0;
+    background: none;
+    color: var(--nx-text-2);
+    font-size: 0.8125rem;
+}
+
+html[data-theme="next"] .dev-row .dev-row__meta {
+    margin-top: 0.15rem;
+    color: var(--nx-text-2);
+    font-size: 0.875rem;
+}
+
+html[data-theme="next"] .dev-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.5rem;
+}
+
+html[data-theme="next"] .dev-tag {
+    padding: 0.15rem 0.6rem;
+    border-radius: var(--nx-pill);
+    background: var(--nx-surface-2);
+    color: var(--nx-text-2);
+    font-size: 0.8125rem;
+}
+
+html[data-theme="next"] .dev-foot {
+    margin: 1.25rem 0 0;
+    font-size: 0.9375rem;
+}
+
+html[data-theme="next"] .dev-foot a {
+    color: var(--nx-text-2);
+    text-decoration: underline;
+    text-decoration-color: var(--nx-text-3);
+    text-underline-offset: 3px;
+}
+
+html[data-theme="next"] .dev-foot a:hover {
+    color: var(--nx-text);
+}
+
+/* ── Finestre ────────────────────────────────────────────── */
+
+html[data-theme="next"] .dev-dialog {
+    width: min(31.25rem, calc(100vw - 2rem));
+    max-height: calc(100dvh - 2rem);
+    margin: auto;
+    padding: 2rem;
+    border: 0;
+    border-radius: var(--nx-radius);
+    background: var(--nx-surface);
+    color: var(--nx-text);
+    box-shadow: var(--nx-float);
+    overflow-y: auto;
+}
+
+html[data-theme="next"] .dev-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.6);
+}
+
+html[data-theme="next"] .dev-dialog[open] {
+    animation: dev-in 260ms var(--nx-ease);
+}
+
+@keyframes dev-in {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+}
+
+html[data-theme="next"] .dev-dialog [hidden] {
+    display: none;
+}
+
+html[data-theme="next"] .dev-dialog h2 {
+    margin: 0;
+    font-size: 1.625rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+}
+
+html[data-theme="next"] .dev-sub,
+html[data-theme="next"] .dev-note {
+    margin: 0.4rem 0 0;
+    color: var(--nx-text-2);
+    font-size: 0.9375rem;
+}
+
+html[data-theme="next"] .dev-note {
+    margin-top: 1.1rem;
+    font-size: 0.875rem;
+}
+
+html[data-theme="next"] .dev-form-error {
+    margin: 1rem 0 0;
+    color: var(--nx-danger);
+    font-size: 0.9375rem;
+}
+
+html[data-theme="next"] .dev-field {
+    display: block;
+    margin: 1.1rem 0 0;
+}
+
+html[data-theme="next"] .dev-field > span,
+html[data-theme="next"] .dev-scopes legend {
+    display: block;
+    margin: 0 0 0.4rem;
+    color: var(--nx-text-2);
+    font-size: 0.8125rem;
+}
+
+html[data-theme="next"] .dev-field > small {
+    display: block;
+    margin-top: 0.4rem;
+    color: var(--nx-text-2);
+    font-size: 0.8125rem;
+}
+
+html[data-theme="next"] .dev-field input,
+html[data-theme="next"] .dev-field select,
+html[data-theme="next"] .dev-field textarea {
+    display: block;
+    width: 100%;
+    min-height: 2.875rem;
+    margin: 0;
+    padding: 0 0.95rem;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    background: var(--nx-surface-2);
+    color: var(--nx-text);
+    font: inherit;
+    /* Sotto i 16px iOS ingrandisce la pagina appena si tocca il campo. */
+    font-size: 1rem;
+    box-shadow: none;
+    transition: border-color 240ms var(--nx-ease);
+}
+
+html[data-theme="next"] .dev-field textarea {
+    min-height: 0;
+    padding: 0.7rem 0.95rem;
+    font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    resize: vertical;
+}
+
+html[data-theme="next"] .dev-field select {
+    padding-right: 2.5rem;
+    background: var(--nx-surface-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='m1.5 1.5 4.5 4.5 4.5-4.5' fill='none' stroke='%23a1a1a6' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 0.95rem center / 0.75rem no-repeat;
+    appearance: none;
+}
+
+html[data-theme="next"] .dev-field input:focus,
+html[data-theme="next"] .dev-field select:focus,
+html[data-theme="next"] .dev-field textarea:focus {
+    border-color: var(--nx-text);
+    outline: none;
+}
+
+html[data-theme="next"] .dev-scopes {
+    display: grid;
+    gap: 0.35rem;
+    margin: 1.1rem 0 0;
+    padding: 0;
+    border: 0;
+}
+
+html[data-theme="next"] .dev-scopes .auth-check {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.85rem;
+}
+
+html[data-theme="next"] .dev-scopes small {
+    display: block;
+    color: var(--nx-text-2);
+    font-size: 0.8125rem;
+}
+
+html[data-theme="next"] .dev-scopes .auth-check input {
+    margin-top: 0.15rem;
+}
+
+html[data-theme="next"] .dev-scopes .auth-check input[type="checkbox"]:checked {
+    border-color: var(--nx-ok);
+    background-color: var(--nx-ok);
+}
+
+html[data-theme="next"] .dev-scopes .auth-check input[type="radio"] {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    border: 1px solid var(--nx-text-3);
+    border-radius: 50%;
+    background: transparent;
+    appearance: none;
+    cursor: pointer;
+}
+
+html[data-theme="next"] .dev-scopes .auth-check input[type="radio"]:checked {
+    border: 6px solid var(--nx-text);
+}
+
+html[data-theme="next"] .dev-actions {
+    display: grid;
+    grid-auto-columns: 1fr;
+    grid-auto-flow: column;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+}
+
+html[data-theme="next"] .dev-more {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1.25rem;
+}
+
+html[data-theme="next"] .dev-more .auth-btn {
+    width: auto;
+}
+
+html[data-theme="next"] .dev-value {
+    margin-top: 1rem;
+}
+
+html[data-theme="next"] .dev-value__label {
+    display: block;
+    margin-bottom: 0.4rem;
+    color: var(--nx-text-2);
+    font-size: 0.8125rem;
+}
+
+html[data-theme="next"] .dev-value__box {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem 0.4rem 0.4rem 0.95rem;
+    border-radius: 12px;
+    background: var(--nx-surface-2);
+}
+
+html[data-theme="next"] .dev-value code {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    background: none;
+    color: var(--nx-text);
+    font-size: 0.8125rem;
+    overflow-wrap: anywhere;
+}
+
+html[data-theme="next"] .dev-value button {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--nx-text-2);
+    cursor: pointer;
+}
+
+html[data-theme="next"] .dev-value button:hover {
+    background: var(--nx-surface-3);
+    color: var(--nx-text);
+}
+
+@media (max-width: 640px) {
+    html[data-theme="next"] .dev-dialog {
+        padding: 1.5rem;
+    }
+
+    html[data-theme="next"] .dev-row {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    html[data-theme="next"] .dev-row .auth-btn {
+        align-self: flex-start;
+    }
+
+    html[data-theme="next"] .dev-head {
+        flex-direction: column;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html[data-theme="next"] .dev-dialog[open] {
+        animation: none;
+    }
+}

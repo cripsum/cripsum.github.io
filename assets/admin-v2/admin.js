@@ -1053,6 +1053,10 @@
         maintenance_on: ['fa-solid fa-screwdriver-wrench', 'Sito messo in manutenzione'],
         maintenance_update: ['fa-solid fa-screwdriver-wrench', 'Manutenzione modificata'],
         maintenance_off: ['fa-solid fa-lock-open', 'Sito riaperto'],
+        api_app_verify: ['fa-solid fa-code', 'App verificata'],
+        api_app_unverify: ['fa-solid fa-code', 'Verifica di un\'app tolta'],
+        api_app_suspend: ['fa-solid fa-link-slash', 'App sospesa'],
+        api_app_restore: ['fa-solid fa-link', 'App riattivata'],
         news_create: ['fa-solid fa-newspaper', 'Novità pubblicata'],
         news_update: ['fa-solid fa-newspaper', 'Novità modificata'],
         news_visible: ['fa-solid fa-eye', 'Visibilità di una novità'],
@@ -1175,7 +1179,7 @@
         if (cat === 'users') return /^(update_user|lookup_user|adjust_balance|add_character|remove_character|add_achievement|remove_achievement|add_badge|remove_badge|export_users|create_message)/.test(a);
         if (cat === 'content') return /^(news_|chisiamo_|edits_|esports_|save_home_slide|delete_home_slide|reorder_home_slides|create_achievement|update_achievement|delete_achievement)/.test(a);
         if (cat === 'games') return /^(duel_|gacha_|shop_|create_character|update_character|delete_character)/.test(a);
-        if (cat === 'system') return /^(maintenance_|upload_media|discard_media)/.test(a);
+        if (cat === 'system') return /^(maintenance_|api_app_|upload_media|discard_media)/.test(a);
         return true;
     };
 

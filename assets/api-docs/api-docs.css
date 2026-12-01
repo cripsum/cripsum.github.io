@@ -1,692 +1,903 @@
-:root {
-    --docs-bg: #05060b;
-    --docs-bg-soft: #090d18;
-    --docs-card: rgba(9, 13, 25, 0.72);
-    --docs-card-strong: rgba(8, 11, 22, 0.94);
-    --docs-border: rgba(255, 255, 255, 0.12);
-    --docs-border-strong: rgba(255, 255, 255, 0.2);
-    --docs-text: #f8f9ff;
-    --docs-muted: #aab3c8;
-    --docs-muted-2: #778199;
-    --docs-blue: #2f6bff;
-    --docs-purple: #8b5cf6;
-    --docs-green: #22c55e;
-    --docs-red: #fb7185;
-    --docs-radius-xl: 34px;
-    --docs-radius-lg: 24px;
-    --docs-radius-md: 16px;
-    --docs-shadow: 0 24px 70px rgba(0, 0, 0, 0.38);
-}
-
-* {
-    box-sizing: border-box;
-}
-
-html {
-    scroll-behavior: smooth;
-    overflow-x: hidden;
-    max-width: 100%;
-}
-
-body.api-docs-body {
-    min-height: 100vh;
-    margin: 0;
-    color: var(--docs-text);
-    overflow-x: hidden;
-    max-width: 100%;
-}
-
-
-.docs-page {
-    width: min(1180px, calc(100% - 32px));
-    max-width: 100%;
-    box-sizing: border-box;
-    min-height: 100vh;
-    margin: 0 auto;
-    padding: 7.2rem 0 4rem;
-}
-
-.docs-hero,
-.docs-card,
-.docs-endpoint,
-.docs-sidebar {
-    background: linear-gradient(145deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.022)), var(--docs-card);
-    border: 1px solid var(--docs-border);
-    box-shadow: var(--docs-shadow);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-    max-width: 100%;
-    box-sizing: border-box;
-}
-
-.docs-hero {
-    position: relative;
-    display: grid;
-    grid-template-columns: minmax(0, 1.06fr) minmax(280px, 0.72fr);
-    gap: 1.2rem;
-    overflow: hidden;
-    padding: clamp(1.25rem, 3.4vw, 2.4rem);
-    max-width: 100%;
-}
-
-.docs-hero::after {
-    content: "";
-    position: absolute;
-    right: -8rem;
-    top: -8rem;
-    width: 25rem;
-    height: 25rem;
-    border-radius: 999px;
-    background: radial-gradient(circle, rgba(47, 107, 255, 0.25), transparent 65%);
-    pointer-events: none;
-}
-
-.docs-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    width: fit-content;
-    min-height: 2rem;
-    padding: 0.36rem 0.72rem;
-    border: 1px solid rgba(47, 107, 255, 0.36);
-    border-radius: 999px;
-    font-size: 0.72rem;
-}
-
-.docs-hero h1 {
-    max-width: 760px;
-    margin: 0.95rem 0 0.7rem;
-}
-
-.docs-hero p {
-    max-width: 44rem;
-    margin: 0;
-    line-height: 1.62;
-    font-size: clamp(0.98rem, 1.6vw, 1.12rem);
-}
-
-.docs-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.7rem;
-    margin-top: 1.3rem;
-}
-
-.docs-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.55rem;
-    min-height: 2.85rem;
-    padding: 0.78rem 1.05rem;
-    text-decoration: none;
-    transition: transform 180ms ease, border-color 180ms ease, background 180ms ease;
-}
-
-.docs-btn:hover {
-    color: #fff;
-}
-
-.docs-terminal {
-    position: relative;
-    z-index: 1;
-    align-self: center;
-    border-radius: 24px;
-    overflow: hidden;
-    border: 1px solid var(--docs-border-strong);
-}
-
-.docs-terminal__bar {
-    display: flex;
-    align-items: center;
-    gap: 0.45rem;
-    padding: 0.8rem 0.9rem;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.docs-dot {
-    width: 0.72rem;
-    height: 0.72rem;
-    border-radius: 999px;
-    background: var(--docs-red);
-}
-
-.docs-dot:nth-child(2) { background: #facc15; }
-.docs-dot:nth-child(3) { background: var(--docs-green); }
-
-.docs-terminal pre,
-.docs-code pre {
-    margin: 0;
-    padding: 1rem;
-    color: #dbeafe;
-    font-size: 0.88rem;
-    line-height: 1.58;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-}
-
-.docs-layout {
-    display: grid;
-    grid-template-columns: 280px minmax(0, 1fr);
-    gap: 1rem;
-    margin-top: 1rem;
-    align-items: start;
-}
-
-.docs-sidebar {
-    position: sticky;
-    top: 5.7rem;
-    border-radius: var(--docs-radius-lg);
-    padding: 1rem;
-}
-
-.docs-sidebar strong {
-    display: block;
-    margin-bottom: 0.7rem;
-}
-
-.docs-sidebar a {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.62rem 0.7rem;
-    border-radius: 14px;
-    text-decoration: none;
-    transition: background 180ms ease, color 180ms ease;
-}
-
-.docs-content {
-    display: grid;
-    gap: 1rem;
-    min-width: 0;
-}
-
-.docs-card,
-.docs-endpoint {
-    border-radius: var(--docs-radius-lg);
-    padding: clamp(1rem, 2.2vw, 1.35rem);
-    scroll-margin-top: 6rem; /* Offset to scroll nicely with headers */
-}
-
-.docs-section-title {
-    display: flex;
-    align-items: end;
-    justify-content: space-between;
-    gap: 1rem;
-    margin-bottom: 0.9rem;
-}
-
-.docs-section-title h2,
-.docs-card h2,
-.docs-endpoint h2,
-.docs-card h3,
-.docs-endpoint h3 {
-    margin: 0;
-    letter-spacing: -0.035em;
-}
-
-.docs-section-title p,
-.docs-card p,
-.docs-endpoint p,
-.docs-table-note {
-    margin: 0.55rem 0 0;
-    color: var(--docs-muted);
-    line-height: 1.62;
-}
-
-.docs-grid-cards {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.75rem;
-}
-
-.docs-mini-card {
-    min-height: 100%;
-    padding: 1rem;
-    border-radius: var(--docs-radius-md);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.docs-mini-card i {
-    display: inline-grid;
-    place-items: center;
-    width: 2.4rem;
-    height: 2.4rem;
-    margin-bottom: 0.75rem;
-    border-radius: 14px;
-}
-
-.docs-mini-card h3 {
-    font-size: 1rem;
-}
-
-.docs-mini-card p {
-    font-size: 0.92rem;
-}
-
-.docs-endpoint__top {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.65rem;
-    margin-bottom: 0.85rem;
-}
-
-.docs-method {
-    display: inline-flex;
-    align-items: center;
-    min-height: 1.8rem;
-    padding: 0.3rem 0.62rem;
-    border-radius: 999px;
-    background: rgba(34, 197, 94, 0.13);
-    color: #86efac;
-    border: 1px solid rgba(34, 197, 94, 0.28);
-    font-weight: 950;
-    font-size: 0.78rem;
-}
-
-.docs-path {
-    display: inline-flex;
-    min-width: 0;
-    max-width: 100%;
-    padding: 0.42rem 0.7rem;
-    border-radius: 12px;
-    background: rgba(2, 6, 23, 0.72);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-    overflow-wrap: anywhere;
-}
-
-.docs-badges {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.45rem;
-    margin-top: 0.8rem;
-}
-
-.docs-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    padding: 0.38rem 0.58rem;
-    border-radius: 999px;
-    border: 1px solid rgba(47, 107, 255, 0.24);
-    font-size: 0.82rem;
-}
-
-.docs-table-wrap {
-    margin-top: 0.9rem;
-    overflow-x: auto;
-    border-radius: 16px;
-    border: 1px solid rgba(255, 255, 255, 0.09);
-}
-
-.docs-table {
-    width: 100%;
-    border-collapse: collapse;
-    min-width: 560px;
-}
-
-.docs-table th,
-.docs-table td {
-    padding: 0.82rem 0.9rem;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    vertical-align: top;
-}
-
-.docs-table th {
-    font-size: 0.82rem;
-}
-
-.docs-table td {
-    color: var(--docs-muted);
-}
-
-.docs-table tr:last-child td {
-    border-bottom: 0;
-}
-
-.docs-table code,
-.docs-inline-code {
-    color: #dbeafe;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    background: rgba(2, 6, 23, 0.72);
-    border-radius: 8px;
-    padding: 0.12rem 0.32rem;
-}
-
-.docs-terminal,
-.docs-code {
-    max-width: 100%;
-}
-
-.docs-code {
-    position: relative;
-    margin-top: 0.9rem;
-    border-radius: 18px;
-    overflow: hidden;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.docs-code__head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: 0.7rem 0.8rem;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    color: var(--docs-muted);
-    font-size: 0.84rem;
-    font-weight: 850;
-}
-
-.docs-copy {
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    padding: 0.32rem 0.62rem;
-    cursor: pointer;
-    transition: background 180ms ease, border-color 180ms ease;
-}
-
-.docs-alert {
-    display: flex;
-    gap: 0.8rem;
-    padding: 0.95rem 1rem;
-    border-radius: 18px;
-    border: 1px solid rgba(47, 107, 255, 0.25);
-    color: #dbeafe;
-}
-
-.docs-alert i {
-    margin-top: 0.18rem;
-}
-
-.docs-footer-cta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-}
-
-@media (max-width: 980px) {
-    .docs-hero,
-    .docs-layout {
-        grid-template-columns: 1fr;
-    }
-
-    .docs-sidebar {
-        position: relative;
-        top: 0;
-        display: flex;
-        flex-direction: row;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 0.6rem;
-        padding: 0.9rem 1.2rem;
-        margin-bottom: 0.5rem;
-    }
-
-    .docs-sidebar strong {
-        margin-bottom: 0;
-        margin-right: 0.6rem;
-        font-size: 0.9rem;
-    }
-
-    .docs-sidebar a {
-        padding: 0.45rem 0.9rem;
-        border-radius: 999px;
-        font-size: 0.85rem;
-        border: 1px solid rgba(255, 255, 255, 0.05);
-    }
-
-    .docs-grid-cards {
-        grid-template-columns: 1fr;
-    }
-}
-
-@media (max-width: 620px) {
-    .docs-page {
-        width: min(100% - 22px, 1180px);
-        padding-top: 6.4rem;
-    }
-
-    .docs-terminal pre,
-    .docs-code pre {
-        font-size: 0.78rem;
-    }
-}
-
 /* ============================================================
-   L'aspetto di adesso
+   Documentazione delle API (includes/api-docs-template.php)
    ============================================================
 
-   Fino a ottobre 2026 queste regole stavano in un foglio a parte, quello del
-   tema, e correggevano da fuori le regole qui sopra. «html:root» e' sempre
-   vero: serve solo a dare a ogni regola il peso che aveva, cosi' continua a
-   vincere dove vinceva. I colori (--nx-…) sono quelli di
-   assets/global/theme.css.
-   ============================================================ */
+   Tre colonne: indice, spiegazione, codice. I colori (--nx-…) e il carattere
+   sono quelli di assets/global/theme.css. */
 
-/* Restano: il finto terminale con i tre pallini, i colori dei metodi
-   HTTP, il pulsante «Copia», l'indice che resta fermo di lato.
-   Il codice resta in monospazio. */
-html:root body.api-docs-body {
-    --docs-blue: var(--nx-text);
-    --docs-purple: var(--nx-text);
-    --docs-bg: var(--nx-bg);
-    --docs-bg-2: var(--nx-bg);
-    --docs-card: var(--nx-surface);
-    --docs-border: var(--nx-line);
-    --docs-text: var(--nx-text);
-    --docs-muted: var(--nx-text-2);
-    --docs-shadow: none;
-    background: var(--nx-bg);
+html[data-theme="next"] {
+    --dx-mono: ui-monospace, "Cascadia Code", "SF Mono", Consolas, "Liberation Mono", monospace;
+    /* Dove finisce la navbar, che e' fissa. */
+    --dx-top: 6.5rem;
+    --dx-blue: #8ab8ff;
+    --dx-green: #8fe0a8;
+    --dx-yellow: #ffc46b;
 }
 
-/* Macchie sfocate e griglia di linee sullo sfondo. */
-html:root .docs-hero::after {
+html[data-theme="next"] body.dx-body {
+    background: var(--nx-bg);
+    color: var(--nx-text);
+}
+
+html[data-theme="next"] .dx-page {
+    display: grid;
+    grid-template-columns: 15.5rem minmax(0, 1fr);
+    gap: 2.25rem;
+    width: min(100% - 4rem, 96rem);
+    min-height: 100vh;
+    margin: 0 auto;
+    padding: var(--dx-top) 0 5rem;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+}
+
+html[data-theme="next"] .dx-page [hidden] {
     display: none;
 }
 
-/* ── Riquadri ────────────────────────────────────────────── */
-html:root :is(.docs-hero, .docs-card, .docs-endpoint, .docs-sidebar) {
-    border-color: transparent;
-    background: var(--nx-surface);
-    box-shadow: none;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+html[data-theme="next"] .dx-hide {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
 
-/* La testata e l'indice non sono riquadri: stanno sul fondo. */
-html:root .docs-hero {
-    padding-left: 0;
-    padding-right: 0;
-    border-radius: 0;
+html[data-theme="next"] .dx-page :focus-visible {
+    outline: 2px solid var(--nx-text);
+    outline-offset: 2px;
+}
+
+html[data-theme="next"] .dx-page code,
+html[data-theme="next"] .dx-page pre {
+    padding: 0;
     background: none;
+    color: inherit;
+    font-family: var(--dx-mono);
+    font-size: inherit;
+    font-weight: inherit;
 }
 
-html:root .docs-sidebar {
-    padding-left: 0;
-    background: none;
+html[data-theme="next"] .dx-page p {
+    margin: 0;
 }
 
-/* Le sezioni («Panoramica», «Endpoint», «Errori») stanno sul fondo anche loro:
-   il riquadro resta agli endpoint e alle schede. */
-html:root .docs-card:not(.docs-footer-cta) {
-    padding-left: 0;
-    padding-right: 0;
-    border-radius: 0;
-    background: none;
+/* ── Indice ──────────────────────────────────────────────── */
+
+html[data-theme="next"] .dx-mobile {
+    display: none;
 }
 
-html:root .docs-hero h1 {
-    font-size: clamp(2.4rem, 5.2vw, 3.5rem);
-    font-weight: 600;
-    line-height: 1.05;
-    letter-spacing: -0.02em;
+html[data-theme="next"] .dx-nav {
+    position: sticky;
+    top: var(--dx-top);
+    align-self: start;
+    max-height: calc(100vh - var(--dx-top) - 1rem);
+    margin-left: -0.65rem;
+    padding: 0 0.65rem 2rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--nx-surface-3) transparent;
 }
 
-html:root .docs-hero p,
-html:root .docs-table-note {
-    color: var(--nx-text-2);
+html[data-theme="next"] .dx-search {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding-bottom: 1.25rem;
+    background: var(--nx-bg);
 }
 
-html:root .docs-pill {
-    border-color: transparent;
+html[data-theme="next"] .dx-search > i {
+    position: absolute;
+    top: 1.375rem;
+    left: 0.95rem;
+    color: var(--nx-text-3);
+    font-size: 0.875rem;
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+
+html[data-theme="next"] .dx-search input {
+    display: block;
+    width: 100%;
+    height: 2.75rem;
+    padding: 0 2.75rem 0 2.5rem;
+    border: 1px solid transparent;
+    border-radius: 12px;
     background: var(--nx-surface-2);
-    color: var(--nx-text-2);
-    font-weight: 500;
-    letter-spacing: 0;
-    text-transform: none;
-}
-
-html:root .docs-section-title,
-html:root .docs-endpoint h3,
-html:root .docs-mini-card h3 {
-    font-weight: 600;
-    letter-spacing: -0.01em;
-}
-
-/* ── Pulsanti ────────────────────────────────────────────── */
-html:root .docs-btn {
-    border: 1px solid var(--nx-line);
-    border-radius: var(--nx-pill);
-    background: transparent;
     color: var(--nx-text);
-    font-weight: 500;
-}
-
-html:root .docs-btn:hover {
-    border-color: var(--nx-text-3);
-    background: transparent;
-    transform: none;
-}
-
-html:root .docs-btn--primary,
-html:root .docs-btn--primary:hover {
-    border-color: transparent;
-    background: var(--nx-text);
+    font: inherit;
+    font-size: 0.875rem;
     box-shadow: none;
-    color: #000;
+    appearance: none;
 }
 
-html:root .docs-btn--primary:hover {
-    background: #fff;
+html[data-theme="next"] .dx-search input:focus {
+    border-color: var(--nx-text);
+    outline: none;
 }
 
-html:root .docs-copy {
-    border-color: var(--nx-line);
-    border-radius: var(--nx-pill);
-    background: transparent;
-    color: var(--nx-text);
-    font-weight: 500;
+html[data-theme="next"] .dx-search input::-webkit-search-cancel-button {
+    display: none;
 }
 
-html:root .docs-copy:hover {
-    border-color: var(--nx-text-3);
-    background: transparent;
-}
-
-/* ── Terminale e codice ──────────────────────────────────── */
-html:root .docs-terminal,
-html:root .docs-code {
-    border-color: transparent;
-    background: var(--nx-surface-2);
-    box-shadow: none;
-}
-
-html:root .docs-terminal {
-    background: var(--nx-surface);
-}
-
-html:root .docs-terminal__bar,
-html:root .docs-code__head {
-    border-color: var(--nx-line);
-    background: none;
-}
-
-html:root .docs-inline-code {
-    border-color: transparent;
-    background: var(--nx-surface-3);
-    color: var(--nx-text);
-}
-
-/* ── Indice, schede, tabelle ─────────────────────────────── */
-html:root .docs-sidebar strong {
-    color: var(--nx-text-2);
-    font-weight: 500;
-    letter-spacing: 0;
-    text-transform: none;
-}
-
-html:root .docs-sidebar a {
-    border-color: transparent;
-    background: none;
-    color: var(--nx-text-2);
-    font-weight: 500;
-}
-
-html:root .docs-sidebar a:hover {
-    border-color: transparent;
-    background: var(--nx-surface);
-    color: var(--nx-text);
-    transform: none;
-}
-
-html:root .docs-sidebar a i {
+html[data-theme="next"] .dx-search input::placeholder {
     color: var(--nx-text-3);
 }
 
-html:root .docs-mini-card {
-    border-color: transparent;
-    background: var(--nx-surface);
-}
-
-html:root .docs-mini-card i {
+html[data-theme="next"] .dx-search kbd {
+    position: absolute;
+    top: 1.375rem;
+    right: 0.75rem;
+    min-width: 1.4rem;
+    padding: 0.1rem 0.35rem;
+    border-radius: 6px;
     background: var(--nx-surface-3);
-    color: var(--nx-text);
-}
-
-html:root .docs-path {
-    color: var(--nx-text);
-}
-
-html:root .docs-badge {
-    border-color: transparent;
-    background: var(--nx-surface-2);
     color: var(--nx-text-2);
-    font-weight: 500;
-}
-
-html:root .docs-table-wrap {
-    border-color: var(--nx-line);
-    background: none;
-}
-
-html:root .docs-table th {
-    background: none;
-    color: var(--nx-text-2);
-    font-weight: 500;
-    letter-spacing: 0;
-    text-transform: none;
-}
-
-html:root .docs-table :is(th, td) {
-    border-color: var(--nx-line);
-}
-
-html:root .docs-alert {
-    border-color: transparent;
-    background: var(--nx-surface-2);
-}
-
-html:root .docs-footer-cta {
-    border-color: transparent;
-    background: var(--nx-surface);
+    font-family: var(--dx-mono);
+    font-size: 0.75rem;
+    text-align: center;
+    transform: translateY(-50%);
     box-shadow: none;
 }
 
-html:root :is(.docs-btn, .docs-copy, .docs-sidebar a):focus-visible {
-    outline: 2px solid var(--nx-text);
-    outline-offset: 2px;
+html[data-theme="next"] .dx-search input:focus ~ kbd {
+    display: none;
+}
+
+html[data-theme="next"] .dx-group + .dx-group {
+    margin-top: 1.25rem;
+}
+
+html[data-theme="next"] .dx-group > p {
+    margin-bottom: 0.3rem;
+    color: var(--nx-text-2);
+    font-size: 0.8125rem;
+    font-weight: 500;
+}
+
+html[data-theme="next"] .dx-group ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+html[data-theme="next"] .dx-group a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin: 0 -0.65rem;
+    padding: 0.3rem 0.65rem;
+    border-radius: 10px;
+    color: var(--nx-text-2);
+    font-size: 0.875rem;
+    text-decoration: none;
+    transition: color 180ms var(--nx-ease), background-color 180ms var(--nx-ease);
+}
+
+html[data-theme="next"] .dx-group a:hover {
+    color: var(--nx-text);
+}
+
+html[data-theme="next"] .dx-group a[aria-current="page"] {
+    background: var(--nx-surface-2);
+    color: var(--nx-text);
+    font-weight: 500;
+}
+
+html[data-theme="next"] .dx-group a i {
+    color: var(--nx-text-3);
+    font-size: 0.6875rem;
+}
+
+html[data-theme="next"] .dx-none {
+    color: var(--nx-text-3);
+    font-size: 0.875rem;
+}
+
+/* ── Una voce ────────────────────────────────────────────── */
+
+html[data-theme="next"] .dx-content {
+    min-width: 0;
+}
+
+html[data-theme="next"] .dx-section {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.82fr);
+    gap: 3rem;
+    align-items: start;
+    scroll-margin-top: var(--dx-top);
+}
+
+html[data-theme="next"] .dx-section + .dx-section {
+    margin-top: 5rem;
+}
+
+html[data-theme="next"] .is-js .dx-section + .dx-section {
+    margin-top: 0;
+}
+
+html[data-theme="next"] .dx-main {
+    min-width: 0;
+    max-width: 46rem;
+}
+
+html[data-theme="next"] .dx-side {
+    position: sticky;
+    top: var(--dx-top);
+    display: grid;
+    gap: 1.25rem;
+    min-width: 0;
+}
+
+/* La guida ha piu' riquadri di quanti ne stiano in una schermata. */
+html[data-theme="next"] #connect .dx-side {
+    position: static;
+}
+
+html[data-theme="next"] .dx-main h2 {
+    margin: 0;
+    font-size: clamp(1.75rem, 2.6vw, 2.125rem);
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+}
+
+html[data-theme="next"] .dx-main h2:focus,
+html[data-theme="next"] .dx-main h2:focus-visible {
+    outline: none;
+}
+
+html[data-theme="next"] .dx-main .dx-lead {
+    margin-top: 0.6rem;
+    color: var(--nx-text-2);
+    font-size: 1.0625rem;
+    text-wrap: pretty;
+}
+
+html[data-theme="next"] .dx-main h3 {
+    margin: 2rem 0 0.35rem;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+html[data-theme="next"] .dx-main .dx-path {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 1.1rem;
+    font-size: 1rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+html[data-theme="next"] .dx-path code span {
+    color: var(--nx-text-3);
+    font-weight: 400;
+}
+
+html[data-theme="next"] .dx-get {
+    flex: none;
+    padding: 0.1rem 0.6rem;
+    border-radius: 8px;
+    background: var(--nx-surface-2);
+    color: var(--nx-ok);
+    font-family: var(--dx-mono);
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+html[data-theme="next"] .dx-main .dx-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.5rem;
+    margin-top: 0.75rem;
+    color: var(--nx-text-2);
+}
+
+html[data-theme="next"] .dx-page b {
+    color: var(--nx-text);
+    font-weight: 500;
+}
+
+html[data-theme="next"] .dx-text {
+    display: grid;
+    gap: 0.9rem;
+    margin-top: 1.25rem;
+    color: var(--nx-text-2);
+}
+
+html[data-theme="next"] .dx-text code,
+html[data-theme="next"] .dx-steps code,
+html[data-theme="next"] .dx-lead code,
+html[data-theme="next"] .dx-params dd code {
+    color: var(--nx-text);
+    font-size: 0.875em;
+}
+
+html[data-theme="next"] .dx-main a {
+    color: var(--nx-text);
+    text-decoration: underline;
+    text-decoration-color: var(--nx-text-3);
+    text-underline-offset: 3px;
+}
+
+html[data-theme="next"] .dx-main a:hover {
+    text-decoration-color: var(--nx-text);
+}
+
+/* Parametri: nome a sinistra, spiegazione a destra, un filo sotto. */
+html[data-theme="next"] .dx-params {
+    margin: 0;
+}
+
+html[data-theme="next"] * + .dx-params {
+    margin-top: 0.5rem;
+}
+
+html[data-theme="next"] .dx-params + .dx-params {
+    margin-top: 1.5rem;
+}
+
+html[data-theme="next"] .dx-params > div {
+    display: grid;
+    grid-template-columns: 12rem minmax(0, 1fr);
+    gap: 1rem;
+    padding: 0.85rem 0;
+    border-bottom: 1px solid var(--nx-line);
+}
+
+html[data-theme="next"] .dx-params--wide > div {
+    grid-template-columns: 15rem minmax(0, 1fr);
+}
+
+html[data-theme="next"] .dx-params dt {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+html[data-theme="next"] .dx-params dt code {
+    font-size: 0.875rem;
+}
+
+html[data-theme="next"] .dx-params small {
+    display: block;
+    margin-top: 0.1rem;
+    color: var(--nx-text-3);
+    font-size: 0.8125rem;
+    font-weight: 400;
+}
+
+html[data-theme="next"] .dx-params dd {
+    margin: 0;
+    color: var(--nx-text-2);
+    overflow-wrap: anywhere;
+}
+
+html[data-theme="next"] .dx-values {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.9rem;
+    margin-top: 0.4rem;
+}
+
+html[data-theme="next"] .dx-errors {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 1.5rem;
+    margin: 0.4rem 0 0;
+    padding: 0;
+    color: var(--nx-text-3);
+    font-size: 0.875rem;
+    list-style: none;
+}
+
+html[data-theme="next"] .dx-errors a {
+    color: var(--nx-text-2);
+    text-decoration: none;
+}
+
+html[data-theme="next"] .dx-errors a:hover {
+    color: var(--nx-text);
+}
+
+/* Passi della guida. */
+html[data-theme="next"] .dx-steps {
+    display: grid;
+    gap: 1.35rem;
+    margin: 1.75rem 0 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: dx;
+}
+
+html[data-theme="next"] .dx-steps li {
+    display: grid;
+    grid-template-columns: 1.875rem minmax(0, 1fr);
+    gap: 1rem;
+    counter-increment: dx;
+}
+
+html[data-theme="next"] .dx-steps li::before {
+    content: counter(dx);
+    display: grid;
+    place-items: center;
+    width: 1.875rem;
+    height: 1.875rem;
+    border-radius: 50%;
+    background: var(--nx-surface-2);
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+html[data-theme="next"] .dx-steps strong {
+    font-weight: 500;
+}
+
+html[data-theme="next"] .dx-steps p {
+    margin-top: 0.1rem;
+    color: var(--nx-text-2);
+    overflow-wrap: anywhere;
+}
+
+html[data-theme="next"] .dx-list {
+    display: grid;
+    gap: 0.6rem;
+    margin: 0.5rem 0 0;
+    padding-left: 1.15rem;
+    color: var(--nx-text-2);
+    overflow-wrap: anywhere;
+}
+
+/* ── Prova live ──────────────────────────────────────────── */
+
+html[data-theme="next"] .dx-try {
+    margin: 0.75rem 0 0;
+    padding: 1.25rem;
+    border-radius: var(--nx-radius);
+    background: var(--nx-surface);
+}
+
+/* Senza JavaScript il modulo non farebbe niente. */
+html[data-theme="next"] .dx-page:not(.is-js) .dx-try {
+    display: none;
+}
+
+html[data-theme="next"] .dx-try__fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 12.5rem), 1fr));
+    gap: 0.85rem;
+}
+
+html[data-theme="next"] .dx-try__fields:not(:empty) + .dx-try__token {
+    margin-top: 0.85rem;
+}
+
+html[data-theme="next"] .dx-try label {
+    display: block;
+    margin: 0;
+    min-width: 0;
+}
+
+html[data-theme="next"] .dx-try label > span:first-child {
+    display: block;
+    margin-bottom: 0.3rem;
+    color: var(--nx-text-2);
+    font-size: 0.8125rem;
+}
+
+html[data-theme="next"] .dx-try input,
+html[data-theme="next"] .dx-try select,
+html[data-theme="next"] .dx-mobile select {
+    display: block;
+    width: 100%;
+    height: 2.75rem;
+    margin: 0;
+    padding: 0 0.95rem;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    background: var(--nx-surface-2);
+    color: var(--nx-text);
+    font-family: var(--dx-mono);
+    font-size: 0.875rem;
+    font-weight: 400;
+    box-shadow: none;
+    transition: border-color 200ms var(--nx-ease);
+}
+
+html[data-theme="next"] .dx-try select,
+html[data-theme="next"] .dx-mobile select {
+    padding-right: 2.25rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='m1.5 1.5 4.5 4.5 4.5-4.5' fill='none' stroke='%23a1a1a6' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-position: right 0.95rem center;
+    background-size: 0.75rem;
+    background-repeat: no-repeat;
+    appearance: none;
+}
+
+html[data-theme="next"] .dx-try input::placeholder {
+    color: var(--nx-text-3);
+    opacity: 1;
+}
+
+html[data-theme="next"] .dx-try input:focus,
+html[data-theme="next"] .dx-try select:focus {
+    border-color: var(--nx-text);
+    background-color: var(--nx-surface-2);
+    outline: none;
+}
+
+html[data-theme="next"] .dx-token {
+    position: relative;
+    display: block;
+}
+
+html[data-theme="next"] .dx-token input {
+    padding-right: 3.25rem;
+}
+
+html[data-theme="next"] .dx-token button {
+    position: absolute;
+    top: 0.125rem;
+    right: 0.25rem;
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--nx-text-2);
+    cursor: pointer;
+}
+
+html[data-theme="next"] .dx-token button:hover {
+    color: var(--nx-text);
+}
+
+html[data-theme="next"] .dx-try__run {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.25rem;
+    margin-top: 1rem;
+}
+
+html[data-theme="next"] .dx-run {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 2.75rem;
+    padding: 0 1.35rem;
+    border: 0;
+    border-radius: var(--nx-pill);
+    background: var(--nx-text);
+    color: #000;
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 200ms var(--nx-ease), transform 200ms var(--nx-ease);
+}
+
+html[data-theme="next"] .dx-run:hover {
+    background: #fff;
+}
+
+html[data-theme="next"] .dx-run:active {
+    transform: scale(0.97);
+}
+
+html[data-theme="next"] .dx-run:disabled {
+    background: var(--nx-surface-3);
+    color: var(--nx-text-2);
+    cursor: progress;
+}
+
+html[data-theme="next"] .dx-run i {
+    font-size: 0.75rem;
+}
+
+html[data-theme="next"] .dx-result {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2rem 1.1rem;
+    color: var(--nx-text-2);
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+}
+
+html[data-theme="next"] .dx-result b {
+    color: var(--nx-ok);
+    font-weight: 600;
+}
+
+html[data-theme="next"] .dx-result.is-bad,
+html[data-theme="next"] .dx-result.is-bad b {
+    color: var(--nx-danger);
+}
+
+html[data-theme="next"] .dx-result.is-bad span {
+    color: var(--nx-text-2);
+}
+
+/* ── Codice ──────────────────────────────────────────────── */
+
+html[data-theme="next"] .dx-code {
+    min-width: 0;
+    border-radius: var(--nx-radius);
+    background: var(--nx-surface);
+    overflow: hidden;
+}
+
+html[data-theme="next"] .dx-code__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-height: 3rem;
+    padding: 0.3rem 0.65rem 0.3rem 1.1rem;
+    border-bottom: 1px solid var(--nx-line);
+}
+
+html[data-theme="next"] .dx-code__title {
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+html[data-theme="next"] .dx-tabs {
+    display: flex;
+    gap: 0.15rem;
+    margin-left: -0.6rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+html[data-theme="next"] .dx-tabs button {
+    flex: none;
+    padding: 0.3rem 0.7rem;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    color: var(--nx-text-2);
+    font: inherit;
+    font-size: 0.8125rem;
+    cursor: pointer;
+    transition: color 180ms var(--nx-ease), background-color 180ms var(--nx-ease);
+}
+
+html[data-theme="next"] .dx-tabs button:hover {
+    color: var(--nx-text);
+}
+
+html[data-theme="next"] .dx-tabs button[aria-selected="true"] {
+    background: var(--nx-surface-2);
+    color: var(--nx-text);
+    font-weight: 500;
+}
+
+html[data-theme="next"] .dx-tabs button:focus-visible {
+    outline-offset: -2px;
+}
+
+html[data-theme="next"] .dx-copy {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--nx-text-2);
+    cursor: pointer;
+}
+
+html[data-theme="next"] .dx-copy:hover {
+    background: var(--nx-surface-2);
+    color: var(--nx-text);
+}
+
+html[data-theme="next"] .dx-code pre {
+    max-height: 22rem;
+    margin: 0;
+    padding: 1.1rem;
+    overflow: auto;
+    font-size: 0.8125rem;
+    line-height: 1.6;
+    white-space: pre;
+    tab-size: 2;
+    scrollbar-width: thin;
+    scrollbar-color: var(--nx-surface-3) transparent;
+}
+
+html[data-theme="next"] .dx-code[data-dx-response] pre {
+    max-height: min(34rem, calc(100vh - var(--dx-top) - 18rem));
+    min-height: 12rem;
+}
+
+html[data-theme="next"] .dx-code pre:focus-visible {
+    outline-offset: -2px;
+}
+
+html[data-theme="next"] .dx-code i {
+    font-style: normal;
+}
+
+html[data-theme="next"] .dx-code pre b {
+    color: var(--nx-text);
+    font-weight: 600;
+}
+
+html[data-theme="next"] .dx-code .c-com {
+    color: var(--nx-text-3);
+}
+
+html[data-theme="next"] .dx-code .c-str {
+    color: var(--dx-green);
+}
+
+html[data-theme="next"] .dx-code .c-key {
+    color: var(--dx-blue);
+}
+
+html[data-theme="next"] .dx-code .c-num {
+    color: var(--dx-yellow);
+}
+
+html[data-theme="next"] .dx-side .dx-side__label {
+    margin-bottom: -0.65rem;
+    color: var(--nx-text-2);
+    font-size: 0.875rem;
+}
+
+html[data-theme="next"] .dx-preview {
+    display: grid;
+    place-items: center;
+    padding: 1.75rem;
+    border-radius: var(--nx-radius);
+    background: var(--nx-surface);
+}
+
+html[data-theme="next"] .dx-connect {
+    padding: 0.7rem 1.4rem;
+    border-radius: var(--nx-pill);
+    background: var(--nx-text);
+    color: #000;
+    font-weight: 500;
+}
+
+/* ── Schermi larghi ──────────────────────────────────────── */
+
+@media (min-width: 2000px) {
+    html[data-theme="next"] .dx-page {
+        grid-template-columns: 17rem minmax(0, 1fr);
+        gap: 4rem;
+        width: min(100% - 8rem, 112rem);
+        font-size: 1rem;
+    }
+
+    html[data-theme="next"] .dx-section {
+        gap: 4.5rem;
+    }
+
+    html[data-theme="next"] .dx-code pre {
+        font-size: 0.875rem;
+    }
+}
+
+/* ── Due colonne ─────────────────────────────────────────── */
+
+@media (max-width: 1180px) {
+    html[data-theme="next"] .dx-section {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 1.75rem;
+    }
+
+    html[data-theme="next"] .dx-main {
+        max-width: none;
+    }
+
+    html[data-theme="next"] .dx-side {
+        position: static;
+    }
+
+    html[data-theme="next"] .dx-code[data-dx-response] pre {
+        max-height: 34rem;
+    }
+}
+
+/* ── Telefono ────────────────────────────────────────────── */
+
+@media (max-width: 820px) {
+    html[data-theme="next"] .dx-page {
+        display: block;
+        width: min(100% - 2rem, 46rem);
+        padding-top: 6rem;
+    }
+
+    html[data-theme="next"] .dx-mobile {
+        display: flex;
+        gap: 0.5rem;
+        margin-bottom: 1.75rem;
+    }
+
+    html[data-theme="next"] .dx-page:not(.is-js) .dx-mobile {
+        display: none;
+    }
+
+    html[data-theme="next"] .dx-mobile select {
+        flex: 1;
+        min-width: 0;
+        height: 2.875rem;
+        background-color: var(--nx-surface-2);
+        font-family: inherit;
+        font-size: 1rem;
+        text-overflow: ellipsis;
+    }
+
+    html[data-theme="next"] .dx-mobile button {
+        flex: none;
+        width: 2.875rem;
+        height: 2.875rem;
+        border: 0;
+        border-radius: 12px;
+        background: var(--nx-surface-2);
+        color: var(--nx-text);
+        cursor: pointer;
+    }
+
+    html[data-theme="next"] .dx-nav {
+        position: static;
+        max-height: none;
+        margin: 0 0 2rem;
+        padding: 0;
+    }
+
+    html[data-theme="next"] .is-js .dx-nav {
+        display: none;
+    }
+
+    html[data-theme="next"] .is-finding .dx-nav {
+        display: block;
+    }
+
+    html[data-theme="next"] .is-finding .dx-content {
+        display: none;
+    }
+
+    html[data-theme="next"] .dx-search input {
+        font-size: 1rem;
+    }
+
+    html[data-theme="next"] .dx-search kbd {
+        display: none;
+    }
+
+    html[data-theme="next"] .dx-group a {
+        padding-block: 0.6rem;
+        font-size: 1rem;
+    }
+
+    html[data-theme="next"] .dx-params > div,
+    html[data-theme="next"] .dx-params--wide > div {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.2rem;
+    }
+
+    /* Sotto i 16px iOS ingrandisce la pagina appena si tocca il campo. */
+    html[data-theme="next"] .dx-try input,
+    html[data-theme="next"] .dx-try select {
+        font-size: 1rem;
+    }
+
+    html[data-theme="next"] .dx-code[data-dx-response] pre {
+        min-height: 0;
+    }
 }

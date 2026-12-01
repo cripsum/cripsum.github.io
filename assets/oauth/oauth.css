@@ -1,0 +1,103 @@
+/* ============================================================
+   «Collega con Cripsum»: la pagina di consenso (oauth/authorize.php)
+   ============================================================
+   Sta nella card delle pagine d'accesso (assets/auth/flow.css). */
+
+html[data-theme="next"] .oa-card {
+    max-width: 31.25rem;
+}
+
+html[data-theme="next"] .oa-pair {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    margin-bottom: 1.25rem;
+    color: var(--nx-text-3);
+}
+
+html[data-theme="next"] .oa-mark {
+    display: grid;
+    place-items: center;
+    width: 3.25rem;
+    height: 3.25rem;
+    border-radius: 14px;
+    background: var(--nx-surface-2);
+    color: var(--nx-text);
+    font-size: 1.25rem;
+    font-weight: 600;
+}
+
+html[data-theme="next"] .oa-mark--user {
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+html[data-theme="next"] .oa-scopes {
+    display: grid;
+    gap: 1rem;
+    margin: 1.5rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+html[data-theme="next"] .oa-scopes li {
+    display: grid;
+    grid-template-columns: 1rem 1fr;
+    gap: 1.15rem;
+    margin: 0;
+}
+
+html[data-theme="next"] .oa-scopes i {
+    margin-top: 0.3rem;
+    font-size: 0.9375rem;
+}
+
+html[data-theme="next"] .oa-yes {
+    color: var(--nx-ok);
+}
+
+html[data-theme="next"] .oa-no {
+    color: var(--nx-text-3);
+}
+
+html[data-theme="next"] .oa-scopes small {
+    display: block;
+    margin-top: 0.1rem;
+    color: var(--nx-text-2);
+    font-size: 0.8125rem;
+}
+
+html[data-theme="next"] .oa-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+    margin: 1.5rem 0 0;
+}
+
+html[data-theme="next"] .oa-actions:has(> :only-child) {
+    grid-template-columns: 1fr;
+}
+
+html[data-theme="next"] .oa-actions .af-btn {
+    margin: 0;
+}
+
+html[data-theme="next"] .oa-deny {
+    border-color: var(--nx-line);
+}
+
+html[data-theme="next"] .oa-deny:hover {
+    border-color: var(--nx-text-3);
+}
+
+html[data-theme="next"] .oa-back b {
+    color: var(--nx-text);
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 420px) {
+    html[data-theme="next"] .oa-card {
+        padding: 1.5rem;
+    }
+}

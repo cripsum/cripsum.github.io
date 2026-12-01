@@ -397,11 +397,13 @@ unset($_SESSION['account_deletion_cancelled']);
     <title>Cripsum™ - Account settings</title>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <link rel="stylesheet" href="<?= cripsum_theme_asset('/assets/auth/auth.css') ?>">
+    <link rel="stylesheet" href="<?= cripsum_theme_asset('/assets/developers/developers.css') ?>">
     <?php if ($otpauthUri !== ''): ?>
         <!-- QR della 2FA disegnato nel browser: il segreto non esce dal sito. -->
         <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k" crossorigin="anonymous" defer></script>
     <?php endif; ?>
     <script src="/assets/auth/auth.js?v=1.7" defer></script>
+    <script src="<?= cripsum_theme_asset('/assets/developers/developers.js') ?>" defer></script>
 </head>
 
 <body class="auth-page settings-page">
@@ -489,6 +491,10 @@ unset($_SESSION['account_deletion_cancelled']);
                 <button class="settings-tab-btn" data-tab="rewind">
                     <i class="fa-solid fa-clock-rotate-left"></i>
                     <span>Rewind</span>
+                </button>
+                <button class="settings-tab-btn" data-tab="developers">
+                    <i class="fa-solid fa-code"></i>
+                    <span>Developers</span>
                 </button>
                 <button class="settings-tab-btn" data-tab="data">
                     <i class="fa-solid fa-box-archive"></i>
@@ -854,6 +860,8 @@ unset($_SESSION['account_deletion_cancelled']);
                 <?php include '../includes/settings_standing.php'; ?>
 
                 <?php include '../includes/settings_rewind.php'; ?>
+
+                <?php include '../includes/settings_developers.php'; ?>
 
                 <?php include '../includes/settings_account_data.php'; ?>
             </div>
