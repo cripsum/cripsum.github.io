@@ -8,23 +8,39 @@ require_once __DIR__ . '/totp_helpers.php';
 require_once __DIR__ . '/discord_notify.php';
 
 
-function sendVerificationEmail($email, $username, $token)
+/** Il link di verifica per chi si e' appena registrato. $lang e' la lingua della pagina da cui e' partito. */
+function sendVerificationEmail($email, $username, $token, $lang = 'it')
 {
     $site = defined('SITE_NAME') ? SITE_NAME : 'Cripsum™';
-    $subject = 'Verifica la tua email - ' . $site;
-    $verificationLink = SITE_URL . '/it/verifica-email?token=' . rawurlencode((string)$token);
+    $en = $lang === 'en';
+    $link = rtrim(SITE_URL, '/') . '/' . ($en ? 'en' : 'it') . '/verifica-email?token=' . rawurlencode((string)$token);
 
-    return cripsum_send_email((string)$email, $subject, [
+    return cripsum_send_email((string)$email, ($en ? 'Verify your email - ' : 'Verifica la tua email - ') . $site, [
         'category' => 'account',
-        'lang' => 'it',
-        'preheader' => 'Conferma il tuo indirizzo email per attivare il tuo account.',
-        'primary' => [
+        'lang' => $en ? 'en' : 'it',
+        'preheader' => $en ? 'Confirm your email address to activate your account.' : 'Conferma il tuo indirizzo email per attivare il tuo account.',
+        'primary' => $en ? [
+            'title' => 'Verify your email address',
+            'intro' => 'Hi **' . (string)$username . '**, thanks for signing up to **' . $site . '**!',
+            'body' => 'One click left: confirm your email address and your account is active.',
+            'cta' => [
+                'label' => 'Verify your email',
+                'url' => $link,
+                'show_fallback' => true,
+                'fallback_label' => 'If the button does not work, copy this link:',
+            ],
+            'callout' => [
+                'type' => 'info',
+                'text' => 'For your safety this link expires in **24 hours**.',
+            ],
+            'secondary_note' => 'If you did not sign up to ' . $site . ', you can safely ignore this email.',
+        ] : [
             'title' => 'Verifica il tuo indirizzo email',
             'intro' => 'Ciao **' . (string)$username . '**, grazie per esserti registrato su **' . $site . '**!',
             'body' => 'Ti manca solo un clic per confermare il tuo indirizzo email e attivare tutte le funzioni del tuo account.',
             'cta' => [
                 'label' => 'Verifica la tua email',
-                'url' => $verificationLink,
+                'url' => $link,
                 'show_fallback' => true,
                 'fallback_label' => 'Se il pulsante non funziona, copia questo link:',
             ],
@@ -37,38 +53,38 @@ function sendVerificationEmail($email, $username, $token)
     ]);
 }
 
-function getVerificationEmailTemplate($username, $verificationLink)
+/** Il link di verifica per chi ha cambiato email dalle Impostazioni. */
+function sendVerificationEmailChanged($email, $username, $token, $lang = 'it')
 {
     $site = defined('SITE_NAME') ? SITE_NAME : 'Cripsum™';
-    return cripsum_render_email([
-        'category' => 'account',
-        'lang' => 'it',
-        'primary' => [
-            'title' => 'Verifica il tuo indirizzo email',
-            'intro' => 'Ciao **' . (string)$username . '**, grazie per esserti registrato su **' . $site . '**!',
-            'cta' => ['label' => 'Verifica la tua email', 'url' => (string)$verificationLink, 'show_fallback' => true],
-            'callout' => ['type' => 'info', 'text' => 'Questo link scadrà tra **24 ore** per motivi di sicurezza.'],
-        ],
-    ])['html'];
-}
+    $en = $lang === 'en';
+    $link = rtrim(SITE_URL, '/') . '/' . ($en ? 'en' : 'it') . '/verifica-email?token=' . rawurlencode((string)$token);
 
-function sendVerificationEmailChanged($email, $username, $token)
-{
-    $site = defined('SITE_NAME') ? SITE_NAME : 'Cripsum™';
-    $subject = 'Conferma il nuovo indirizzo email - ' . $site;
-    $verificationLink = SITE_URL . '/it/verifica-email?token=' . rawurlencode((string)$token);
-
-    return cripsum_send_email((string)$email, $subject, [
+    return cripsum_send_email((string)$email, ($en ? 'Confirm your new email address - ' : 'Conferma il nuovo indirizzo email - ') . $site, [
         'category' => 'security',
-        'lang' => 'it',
-        'preheader' => 'Conferma la modifica del tuo indirizzo email su ' . $site . '.',
-        'primary' => [
+        'lang' => $en ? 'en' : 'it',
+        'preheader' => $en ? 'Confirm the change of your email address on ' . $site . '.' : 'Conferma la modifica del tuo indirizzo email su ' . $site . '.',
+        'primary' => $en ? [
+            'title' => 'Confirm your new email address',
+            'intro' => 'Hi **' . (string)$username . '**, the email address of your **' . $site . '** account was changed.',
+            'body' => 'To complete the change, confirm the new address with the button below.',
+            'cta' => [
+                'label' => 'Verify the new email',
+                'url' => $link,
+                'show_fallback' => true,
+                'fallback_label' => 'If the button does not work, copy this link:',
+            ],
+            'callout' => [
+                'type' => 'warn',
+                'text' => 'This link expires in **24 hours**. If you did not ask for this change, contact us right away at **tos@cripsum.com**.',
+            ],
+        ] : [
             'title' => 'Conferma il nuovo indirizzo email',
             'intro' => 'Ciao **' . (string)$username . '**, l\'indirizzo email associato al tuo account **' . $site . '** è stato aggiornato.',
             'body' => 'Per completare la modifica, conferma il nuovo indirizzo cliccando sul pulsante qui sotto.',
             'cta' => [
                 'label' => 'Verifica la nuova email',
-                'url' => $verificationLink,
+                'url' => $link,
                 'show_fallback' => true,
                 'fallback_label' => 'Se il pulsante non funziona, copia questo link:',
             ],
@@ -80,59 +96,30 @@ function sendVerificationEmailChanged($email, $username, $token)
     ]);
 }
 
-function getVerificationEmailChangedTemplate($username, $verificationLink)
+function sendWelcomeEmail($email, $username, $lang = 'it')
 {
     $site = defined('SITE_NAME') ? SITE_NAME : 'Cripsum™';
-    return cripsum_render_email([
-        'category' => 'security',
-        'lang' => 'it',
-        'primary' => [
-            'title' => 'Conferma il nuovo indirizzo email',
-            'intro' => 'Ciao **' . (string)$username . '**, la tua email su **' . $site . '** è stata modificata.',
-            'cta' => ['label' => 'Verifica la nuova email', 'url' => (string)$verificationLink, 'show_fallback' => true],
-            'callout' => ['type' => 'warn', 'text' => 'Questo link scadrà tra **24 ore**. Se non sei stato tu, scrivici a **tos@cripsum.com**.'],
-        ],
-    ])['html'];
-}
+    $en = $lang === 'en';
 
-function verifyEmail($mysqli, $token)
-{
-    $stmt = $mysqli->prepare("
-        SELECT id, username, email 
-        FROM utenti 
-        WHERE email_token = ? 
-        AND email_verificata = 0
-    ");
-    $stmt->bind_param("s", $token);
-    $stmt->execute();
-    $result = $stmt->get_result();
-    $user = $result->fetch_assoc();
-
-    if ($user) {
-        $updateStmt = $mysqli->prepare("UPDATE utenti SET email_verificata = 1, email_token = NULL WHERE id = ?");
-        $updateStmt->bind_param("i", $user['id']);
-
-        if ($updateStmt->execute()) {
-            $updateStmt->close();
-            $stmt->close();
-            return $user;
-        }
-        $updateStmt->close();
-    }
-
-    $stmt->close();
-    return false;
-}
-
-function sendWelcomeEmail($email, $username)
-{
-    $site = defined('SITE_NAME') ? SITE_NAME : 'Cripsum™';
-    $subject = 'Benvenuto su ' . $site . '!';
-    return cripsum_send_email((string)$email, $subject, [
+    return cripsum_send_email((string)$email, ($en ? 'Welcome to ' : 'Benvenuto su ') . $site . '!', [
         'category' => 'account',
-        'lang' => 'it',
-        'preheader' => 'Il tuo account è attivo! Scopri lootbox, profili e community.',
-        'primary' => [
+        'lang' => $en ? 'en' : 'it',
+        'preheader' => $en ? 'Your account is active! Discover lootboxes, profiles and the community.' : 'Il tuo account è attivo! Scopri lootbox, profili e community.',
+        'primary' => $en ? [
+            'title' => 'Welcome to ' . $site . '!',
+            'intro' => 'Hi **' . (string)$username . '**, your email address has been verified.',
+            'body' => 'You can now sign in and use everything the community has:',
+            'bullets' => [
+                'Customize your **profile** with avatar, music, badges and bio',
+                'Open **Lootboxes** and collect rare and secret characters',
+                'Complete **missions and achievements** to earn Godos',
+                'Join **chats, duels, Shitpost and Top Rimasti**',
+            ],
+            'cta' => [
+                'label' => 'Sign in',
+                'url' => rtrim(SITE_URL, '/') . '/en/accedi',
+            ],
+        ] : [
             'title' => 'Benvenuto su ' . $site . '!',
             'intro' => 'Ciao **' . (string)$username . '**, il tuo indirizzo email è stato verificato con successo.',
             'body' => 'Ora puoi accedere e usare tutte le funzioni della community:',
@@ -148,20 +135,6 @@ function sendWelcomeEmail($email, $username)
             ],
         ],
     ]);
-}
-
-function getWelcomeEmailTemplate($username)
-{
-    $site = defined('SITE_NAME') ? SITE_NAME : 'Cripsum™';
-    return cripsum_render_email([
-        'category' => 'account',
-        'lang' => 'it',
-        'primary' => [
-            'title' => 'Benvenuto su ' . $site . '!',
-            'intro' => 'Ciao **' . (string)$username . '**, il tuo account è stato verificato con successo.',
-            'cta' => ['label' => 'Accedi ora', 'url' => rtrim(SITE_URL, '/') . '/it/accedi'],
-        ],
-    ])['html'];
 }
 
 function sendPremiumGiftEmail($email, $recipientUsername, $senderUsername)
@@ -398,77 +371,6 @@ function logoutUser($database = null)
     exit();
 }
 
-function registerUser($mysqli, $username, $email, $password)
-{
-    $passwordPolicyError = auth_password_policy_error((string)$password, (string)$username, (string)$email);
-    if ($passwordPolicyError !== null) {
-        return auth_password_policy_message($passwordPolicyError, 'it');
-    }
-
-    $checkStmt = $mysqli->prepare("SELECT id FROM utenti WHERE username = ? OR email = ?");
-    $checkStmt->bind_param("ss", $username, $email);
-    $checkStmt->execute();
-    $result = $checkStmt->get_result();
-    if ($result->fetch_assoc()) {
-        return 'Username o email già in uso';
-    }
-    $checkStmt->close();
-
-    $passwordHash = auth_password_hash_secure((string)$password);
-
-    $emailToken = bin2hex(random_bytes(32));
-
-    $insertStmt = $mysqli->prepare("
-        INSERT INTO utenti (username, email, password, data_creazione, ruolo, email_verificata, email_token) VALUES (?, ?, ?, NOW(), 'utente', 0, ?)");
-    $insertStmt->bind_param("ssss", $username, $email, $passwordHash, $emailToken);
-
-    if ($insertStmt->execute()) {
-        $newUserId = $insertStmt->insert_id;
-        $insertStmt->close();
-
-        if (function_exists('notifyDiscordSiteLogs')) {
-            notifyDiscordSiteLogs('register', 'Nuova Registrazione Utente', "Un nuovo utente **{$username}** si è registrato sul sito!", [['name' => 'Email', 'value' => $email, 'inline' => true]], $newUserId);
-        }
-
-        if (sendVerificationEmail($email, $username, $emailToken)) {
-
-            return true;
-        } else {
-            return 'Registrazione completata ma errore nell\'invio dell\'email di verifica';
-        }
-    } else {
-        $insertStmt->close();
-        return 'Errore durante la registrazione';
-    }
-}
-
-function resendVerificationEmail($mysqli, $email)
-{
-    $stmt = $mysqli->prepare("SELECT id, username, email_token FROM utenti WHERE email = ? AND email_verificata = 0");
-    $stmt->bind_param("s", $email);
-    $stmt->execute();
-    $result = $stmt->get_result();
-    $user = $result->fetch_assoc();
-
-    if ($user) {
-        $newToken = bin2hex(random_bytes(32));
-
-        $updateStmt = $mysqli->prepare("UPDATE utenti SET email_token = ? WHERE id = ?");
-        $updateStmt->bind_param("si", $newToken, $user['id']);
-        $updateStmt->execute();
-        $updateStmt->close();
-
-        if (sendVerificationEmail($email, $user['username'], $newToken)) {
-            $stmt->close();
-            return true;
-        }
-    }
-
-    $stmt->close();
-    return false;
-}
-
-
 function getCurrentUser($mysqli)
 {
     if (!isLoggedIn()) {
@@ -533,13 +435,6 @@ function deleteUserAccount($mysqli, $userId)
         $stmt->close();
         return 'Errore durante l\'eliminazione dell\'account';
     }
-}
-
-function cleanExpiredTokens($mysqli)
-{
-    $stmt = $mysqli->prepare("UPDATE utenti SET email_token = NULL WHERE email_token IS NOT NULL AND data_creazione < DATE_SUB(NOW(), INTERVAL 24 HOUR)");
-    $stmt->execute();
-    $stmt->close();
 }
 
 function updateUserSettings($mysqli, $userId, $username, $email, $password, $nsfw, $richpresence)

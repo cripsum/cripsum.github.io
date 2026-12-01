@@ -237,7 +237,8 @@ function auth_password_policy_hint(string $lang = 'it'): string
 
 function auth_normalize_backup_code(string $code): string
 {
-    return strtoupper(preg_replace('/[^A-Z0-9]/', '', $code));
+    // Prima le maiuscole: al contrario i codici scritti in minuscolo sparivano.
+    return (string)preg_replace('/[^A-Z0-9]/', '', strtoupper($code));
 }
 
 function auth_generate_backup_code(): string
@@ -399,6 +400,38 @@ function auth_rate_limited(mysqli $mysqli, string $identifier, string $reason, i
     $stmt->close();
 
     return $total >= $max;
+}
+
+/** Tra quanti secondi si libera un posto, quando auth_rate_limited() dice basta. */
+function auth_rate_retry_after(mysqli $mysqli, string $identifier, string $reason, int $max, int $minutes): int
+{
+    $window = $minutes * 60;
+    if (!auth_table_exists($mysqli, 'login_attempts')) {
+        return $window;
+    }
+
+    $ip = auth_client_ip();
+    $identifier = mb_substr($identifier, 0, 190);
+    $offset = max(0, $max - 1);
+    $stmt = $mysqli->prepare("
+        SELECT TIMESTAMPDIFF(SECOND, created_at, NOW()) AS age
+        FROM login_attempts
+        WHERE success = 0
+          AND reason = ?
+          AND created_at >= DATE_SUB(NOW(), INTERVAL ? MINUTE)
+          AND (ip_address = ? OR email_or_username = ?)
+        ORDER BY created_at DESC
+        LIMIT 1 OFFSET ?
+    ");
+    if (!$stmt) {
+        return $window;
+    }
+    $stmt->bind_param('sissi', $reason, $minutes, $ip, $identifier, $offset);
+    $stmt->execute();
+    $age = $stmt->get_result()->fetch_assoc()['age'] ?? 0;
+    $stmt->close();
+
+    return max(1, $window - (int)$age);
 }
 
 function auth_session_rate_fail(string $identifier, string $reason): void
@@ -610,44 +643,29 @@ function auth_establish_session(array $user): void
  * Crea l'account di chi si registra con Google.
  *
  * Si chiama solo da conferma-registrazione, dopo la spunta su eta' minima e
- * Termini: google_callback non crea piu' account da solo. Lo username nasce
- * dal nome Google, con un numero in coda se e' gia' preso.
+ * Termini: google_callback non crea piu' account da solo. Lo username lo
+ * sceglie li' chi si registra ed e' gia' controllato.
  *
  * Restituisce la riga da passare ad auth_complete_login, oppure null.
  */
-function auth_google_create_account(mysqli $mysqli, string $email, string $googleId, string $name): ?array
+function auth_google_create_account(mysqli $mysqli, string $email, string $googleId, string $username): ?array
 {
-    $baseUsername = strtolower((string)preg_replace('/[^a-zA-Z0-9_]/', '', $name));
-    $username = $baseUsername;
-
-    $check = $mysqli->prepare("SELECT id FROM utenti WHERE username = ?");
-    if (!$check) {
-        return null;
-    }
-
-    $i = 1;
-    while (true) {
-        $check->bind_param("s", $username);
-        $check->execute();
-        if ($check->get_result()->num_rows == 0 && !cripsum_is_reserved_name($username)) {
-            break;
+    try {
+        $insert = $mysqli->prepare("INSERT INTO utenti (username, email, google_id, data_creazione, email_verificata, ruolo) VALUES (?, ?, ?, NOW(), 1, 'utente')");
+        if (!$insert) {
+            return null;
         }
-        $username = $baseUsername . $i;
-        $i++;
-    }
-    $check->close();
-
-    $insert = $mysqli->prepare("INSERT INTO utenti (username, email, google_id, data_creazione, email_verificata, ruolo) VALUES (?, ?, ?, NOW(), 1, 'utente')");
-    if (!$insert) {
-        return null;
-    }
-    $insert->bind_param("sss", $username, $email, $googleId);
-    if (!$insert->execute()) {
+        $insert->bind_param("sss", $username, $email, $googleId);
+        $ok = $insert->execute();
+        $newUserId = (int)$insert->insert_id;
         $insert->close();
+    } catch (mysqli_sql_exception $e) {
+        error_log('[auth_google_create_account] ' . $e->getMessage());
         return null;
     }
-    $newUserId = (int)$insert->insert_id;
-    $insert->close();
+    if (!$ok) {
+        return null;
+    }
 
     return [
         'id' => $newUserId,
@@ -661,16 +679,46 @@ function auth_google_create_account(mysqli $mysqli, string $email, string $googl
     ];
 }
 
+/** Uno username libero da proporre a chi si registra con Google, dal suo nome. */
+function auth_google_suggest_username(mysqli $mysqli, string $name): string
+{
+    $base = strtolower((string)preg_replace('/[^a-zA-Z0-9_]/', '', $name));
+    $base = trim(substr($base, 0, 16), '_');
+    if (strlen($base) < 3) {
+        $base = 'utente';
+    }
+
+    $username = $base;
+    for ($i = 1; $i <= 200; $i++) {
+        if (auth_username_state($mysqli, $username) === 'free') {
+            return $username;
+        }
+        $username = $base . $i;
+    }
+
+    return '';
+}
+
+/**
+ * Il primo passo del login. Se non va, 'code' dice perche' (empty, rate,
+ * google_only, credentials, unverified, banned): le pagine scelgono loro le
+ * parole, 'message' resta per chi le usa ancora.
+ */
 function auth_start_password_login(mysqli $mysqli, string $identifier, string $password): array
 {
     $identifier = trim($identifier);
 
     if ($identifier === '' || $password === '') {
-        return ['ok' => false, 'message' => 'Inserisci email/username e password.'];
+        return ['ok' => false, 'code' => 'empty', 'message' => 'Inserisci email/username e password.'];
     }
 
     if (auth_rate_limited($mysqli, $identifier, 'login_failed', 5, 15)) {
-        return ['ok' => false, 'message' => 'Troppi tentativi. Riprova tra qualche minuto.'];
+        return [
+            'ok' => false,
+            'code' => 'rate',
+            'retry_after' => auth_rate_retry_after($mysqli, $identifier, 'login_failed', 5, 15),
+            'message' => 'Troppi tentativi. Riprova tra qualche minuto.',
+        ];
     }
 
     $user = auth_get_user_by_identifier($mysqli, $identifier);
@@ -681,6 +729,7 @@ function auth_start_password_login(mysqli $mysqli, string $identifier, string $p
 
         return [
             'ok' => false,
+            'code' => 'google_only',
             'message' => 'Questo account è stato creato tramite Google e non ha una password. Utilizza "Accedi con Google" per continuare.'
         ];
     }
@@ -688,7 +737,7 @@ function auth_start_password_login(mysqli $mysqli, string $identifier, string $p
     if (!$user || !auth_password_verify_secure($password, (string)$user['password'])) {
         auth_record_login_attempt($mysqli, $user['id'] ?? null, $identifier, false, 'login_failed');
         auth_session_rate_fail($identifier, 'login_failed');
-        return ['ok' => false, 'message' => 'Credenziali non valide.'];
+        return ['ok' => false, 'code' => 'credentials', 'message' => 'Credenziali non valide.'];
     }
 
     if (auth_password_needs_rehash_secure((string)$user['password'])) {
@@ -704,7 +753,7 @@ function auth_start_password_login(mysqli $mysqli, string $identifier, string $p
 
     if ((int)($user['email_verificata'] ?? 1) === 0) {
         auth_record_login_attempt($mysqli, (int)$user['id'], $identifier, false, 'email_not_verified');
-        return ['ok' => false, 'message' => 'Devi verificare la tua email prima di accedere.'];
+        return ['ok' => false, 'code' => 'unverified', 'user' => $user, 'message' => 'Devi verificare la tua email prima di accedere.'];
     }
 
     if ((int)($user['isBannato'] ?? 0) === 1) {
@@ -718,7 +767,7 @@ function auth_start_password_login(mysqli $mysqli, string $identifier, string $p
             $user['banned_until'] = null;
         } else {
             auth_record_login_attempt($mysqli, (int)$user['id'], $identifier, false, 'banned');
-            return ['ok' => false, 'message' => 'Account bannato. Contatta il supporto.'];
+            return ['ok' => false, 'code' => 'banned', 'message' => 'Account bannato. Contatta il supporto.'];
         }
     }
 
@@ -742,7 +791,7 @@ function auth_start_password_login(mysqli $mysqli, string $identifier, string $p
 function auth_verify_2fa_login(mysqli $mysqli, string $code): array
 {
     if (empty($_SESSION['pending_2fa_user_id'])) {
-        return ['ok' => false, 'message' => 'Sessione 2FA scaduta. Accedi di nuovo.'];
+        return ['ok' => false, 'code' => 'expired', 'message' => 'Sessione 2FA scaduta. Accedi di nuovo.'];
     }
 
     $userId = (int)$_SESSION['pending_2fa_user_id'];
@@ -750,17 +799,22 @@ function auth_verify_2fa_login(mysqli $mysqli, string $code): array
 
     if (!empty($_SESSION['pending_2fa_started_at']) && time() - (int)$_SESSION['pending_2fa_started_at'] > 600) {
         unset($_SESSION['pending_2fa_user_id'], $_SESSION['pending_2fa_started_at'], $_SESSION['pending_2fa_identifier'], $_SESSION['pending_2fa_redirect']);
-        return ['ok' => false, 'message' => 'Codice scaduto. Accedi di nuovo.'];
+        return ['ok' => false, 'code' => 'expired', 'message' => 'Codice scaduto. Accedi di nuovo.'];
     }
 
     if (auth_rate_limited($mysqli, $identifier, '2fa_failed', 6, 10)) {
-        return ['ok' => false, 'message' => 'Troppi tentativi 2FA. Riprova tra qualche minuto.'];
+        return [
+            'ok' => false,
+            'code' => 'rate',
+            'retry_after' => auth_rate_retry_after($mysqli, $identifier, '2fa_failed', 6, 10),
+            'message' => 'Troppi tentativi 2FA. Riprova tra qualche minuto.',
+        ];
     }
 
     $user = auth_get_user_by_id($mysqli, $userId);
 
     if (!$user || (int)($user['twofa_enabled'] ?? 0) !== 1 || empty($user['twofa_secret'])) {
-        return ['ok' => false, 'message' => '2FA non disponibile. Accedi di nuovo.'];
+        return ['ok' => false, 'code' => 'expired', 'message' => '2FA non disponibile. Accedi di nuovo.'];
     }
 
     $valid = false;
@@ -776,7 +830,7 @@ function auth_verify_2fa_login(mysqli $mysqli, string $code): array
     if (!$valid) {
         auth_record_login_attempt($mysqli, $userId, $identifier, false, '2fa_failed');
         auth_session_rate_fail($identifier, '2fa_failed');
-        return ['ok' => false, 'message' => 'Codice non valido.'];
+        return ['ok' => false, 'code' => 'invalid', 'message' => 'Codice non valido.'];
     }
 
     auth_complete_login($user, $mysqli);
@@ -889,3 +943,4 @@ function auth_disable_2fa(mysqli $mysqli, int $userId): bool
 }
 
 require_once __DIR__ . '/device_session_helpers.php';
+require_once __DIR__ . '/auth/accounts.php';

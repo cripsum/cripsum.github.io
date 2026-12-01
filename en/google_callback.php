@@ -3,10 +3,26 @@ require_once '../config/session_init.php';
 require_once '../config/database.php';
 require_once '../auth/google_config.php';
 require_once '../includes/functions.php';
+require_once '../includes/auth/google_state.php';
 
-if (!isset($_GET['code'])) {
-    header('Location: accedi.php?error=Accesso+annullato');
+// Google torna sempre allo stesso indirizzo: la lingua e' quella da cui si e' partiti.
+$authLang = in_array($_SESSION['auth_lang'] ?? '', ['it', 'en'], true) ? $_SESSION['auth_lang'] : 'en';
+$authText = static fn(string $it, string $en): string => $authLang === 'en' ? $en : $it;
+$authStop = static function (string $message) use ($authLang): void {
+    $_SESSION['login_message'] = $message;
+    header('Location: /' . $authLang . '/accedi');
     exit();
+};
+
+$authState = auth_google_state_take($_GET['state'] ?? null);
+
+if (!isset($_GET['code']) || !is_string($_GET['code'])) {
+    $authStop($authText('Accesso con Google annullato.', 'Google sign in cancelled.'));
+}
+
+// Il giro deve essere partito da questo browser (includes/auth/google_state.php).
+if (!$authState) {
+    $authStop($authText('Accesso con Google scaduto. Riprova.', 'Google sign in expired. Please try again.'));
 }
 
 $ch = curl_init('https://oauth2.googleapis.com/token');
@@ -24,8 +40,7 @@ curl_close($ch);
 
 $tokenData = json_decode($response, true);
 if (!isset($tokenData['access_token'])) {
-    header('Location: accedi.php?error=Errore+autenticazione+Google');
-    exit();
+    $authStop($authText('Accesso con Google non riuscito. Riprova.', 'Google sign in failed. Please try again.'));
 }
 
 $ch = curl_init("https://www.googleapis.com/oauth2/v2/userinfo?access_token=" . $tokenData['access_token']);
@@ -35,8 +50,7 @@ curl_close($ch);
 
 $googleUser = json_decode($userInfoResponse, true);
 if (!isset($googleUser['email'])) {
-    header('Location: accedi.php?error=Impossibile+recuperare+dati+da+Google');
-    exit();
+    $authStop($authText('Accesso con Google non riuscito. Riprova.', 'Google sign in failed. Please try again.'));
 }
 
 $google_id = $googleUser['id'];
@@ -60,8 +74,7 @@ if ($row = $result->fetch_assoc()) {
             $row['banned_until'] = null;
         } else {
             auth_record_login_attempt($mysqli, (int)$row['id'], $email, false, 'google_login_banned');
-            header('Location: accedi.php?error=Account+bannato.+Contatta+il+supporto.');
-            exit();
+            $authStop($authText('Account sospeso. Contatta il supporto.', 'Account suspended. Contact support.'));
         }
     }
 
@@ -74,7 +87,7 @@ if ($row = $result->fetch_assoc()) {
             'redirect' => $_SESSION['redirect_after_login'] ?? 'home'
         ];
         auth_record_login_attempt($mysqli, (int)$row['id'], $email, true, 'google_ok_password_pending');
-        header('Location: confirm-google-password');
+        header('Location: /' . $authLang . '/confirm-google-password');
         exit();
     }
 
@@ -92,7 +105,7 @@ if ($row = $result->fetch_assoc()) {
 
         auth_record_login_attempt($mysqli, (int)$row['id'], $email, true, 'google_ok_2fa_pending');
 
-        header('Location: verifica-2fa');
+        header('Location: /' . $authLang . '/verifica-2fa');
         exit();
     }
 
@@ -109,11 +122,11 @@ if ($row = $result->fetch_assoc()) {
         'name' => (string)$name,
         'started_at' => time(),
     ];
-    header('Location: conferma-registrazione');
+    header('Location: /' . $authLang . '/conferma-registrazione');
     exit();
 }
 
-$redirect = $_SESSION['redirect_after_login'] ?? 'home';
+$redirect = (string)($_SESSION['redirect_after_login'] ?? 'home');
 unset($_SESSION['redirect_after_login']);
-header('Location: ' . $redirect);
+header('Location: ' . (preg_match('#^(/|https?://)#', $redirect) ? $redirect : '/' . $authLang . '/' . $redirect));
 exit();

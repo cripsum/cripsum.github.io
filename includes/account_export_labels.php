@@ -33,7 +33,7 @@ function account_export_skip_columns(): array
     return [
         'id', 'utente_id', 'user_id', 'id_utente', 'csrf_token',
         'deletion_requested_at', 'deletion_scheduled_for',
-        'email_verificata', 'verification_token',
+        'email_verificata', 'verification_token', 'email_last_sent_at',
     ];
 }
 

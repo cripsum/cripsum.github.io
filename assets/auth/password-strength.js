@@ -28,6 +28,12 @@
         return Math.min(3, score);
     };
 
+    // Per le pagine che disegnano da sole la loro barra (assets/auth/flow.js).
+    window.cripsumPasswordStrength = {
+        level: strengthLevel,
+        label: (level, lang) => translations[lang === 'en' ? 'en' : 'it'][level],
+    };
+
     const init = () => {
         const lang = document.documentElement.lang?.toLowerCase().startsWith('en') ? 'en' : 'it';
         const labels = translations[lang];

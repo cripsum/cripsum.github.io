@@ -38,22 +38,6 @@
         });
     };
 
-    const initPasswordToggles = () => {
-        $$('[data-password-wrap]').forEach((wrap) => {
-            const input = wrap.querySelector('input');
-            const button = wrap.querySelector('[data-toggle-password]');
-
-            if (!input || !button) return;
-
-            button.addEventListener('click', () => {
-                const isPassword = input.type === 'password';
-                input.type = isPassword ? 'text' : 'password';
-                button.innerHTML = isPassword ? '<i class="fa-solid fa-eye-slash"></i>' : '<i class="fa-solid fa-eye"></i>';
-                button.setAttribute('aria-label', isPassword ? 'Nascondi password' : 'Mostra password');
-            });
-        });
-    };
-
     const initFileNames = () => {
         $$('input[type="file"]').forEach((input) => {
             const output = document.createElement('div');
@@ -123,7 +107,6 @@
     document.addEventListener('DOMContentLoaded', () => {
         initNavbarDropdownFallback();
         initReveal();
-        initPasswordToggles();
         initFileNames();
         initTextareaAutoResize();
         initSubmitLoading();

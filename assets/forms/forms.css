@@ -42,7 +42,6 @@ body.form-page {
     overflow: hidden;
 }
 
-
 .form-shell {
     width: min(1120px, calc(100% - 32px));
     min-height: 100vh;
@@ -74,31 +73,17 @@ body.form-page {
     margin-bottom: 1.25rem;
 }
 
-.form-pill {
-    display: inline-flex;
-    align-items: center;
-    width: fit-content;
-    min-height: 2rem;
-    padding: .36rem .72rem;
-    border: 1px solid rgba(var(--forms-accent-rgb), .34);
-    border-radius: 999px;
-}
-
-.form-card h1,
-.form-success-card h1 {
+.form-card h1 {
     margin: .75rem 0 .45rem;
     color: var(--forms-text);
 }
 
-.form-card h2,
-.form-panel h2 {
+.form-card h2 {
     margin: 0 0 1rem;
     color: var(--forms-text);
 }
 
-.form-card p,
-.form-success-card p,
-.form-muted {
+.form-card p {
     margin: 0;
     color: var(--forms-muted);
     line-height: 1.55;
@@ -117,18 +102,6 @@ body.form-page {
     grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-.form-section {
-    margin-top: 1rem;
-    padding-top: 1rem;
-    border-top: 1px solid rgba(255, 255, 255, .09);
-}
-
-.form-section:first-child {
-    margin-top: 0;
-    padding-top: 0;
-    border-top: 0;
-}
-
 .form-field {
     display: grid;
     gap: .4rem;
@@ -136,15 +109,11 @@ body.form-page {
     text-align: left;
 }
 
-.form-field small,
-.form-hint {
+.form-field small {
     color: var(--forms-muted-2);
     line-height: 1.4;
 }
 
-.form-control,
-.form-select,
-.form-textarea,
 .form-page input[type="text"],
 .form-page input[type="email"],
 .form-page input[type="password"],
@@ -165,8 +134,7 @@ body.form-page {
     transition: border-color 180ms ease, box-shadow 180ms ease, background 180ms ease, transform 180ms ease;
 }
 
-.form-page textarea,
-.form-textarea {
+.form-page textarea {
     min-height: 130px;
     resize: vertical;
 }
@@ -176,9 +144,6 @@ body.form-page {
     color: var(--forms-muted-2);
 }
 
-.form-control:focus,
-.form-select:focus,
-.form-textarea:focus,
 .form-page input:focus,
 .form-page textarea:focus,
 .form-page select:focus {
@@ -202,44 +167,12 @@ body.form-page {
     cursor: pointer;
 }
 
-.form-check,
-.form-radio {
-    display: flex;
-    align-items: flex-start;
-    gap: .65rem;
-    margin: .55rem 0;
-    text-align: left;
-}
-
-.form-check input,
-.form-radio input {
-    width: 1.1rem;
-    height: 1.1rem;
-    min-height: 0;
-    margin-top: .15rem;
-    accent-color: var(--forms-accent);
-}
-
 .password-wrap {
     position: relative;
 }
 
 .password-wrap input {
     padding-right: 3.1rem;
-}
-
-.password-toggle {
-    position: absolute;
-    right: .55rem;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 2.2rem;
-    height: 2.2rem;
-    border: 0;
-    border-radius: 999px;
-    display: grid;
-    place-items: center;
-    cursor: pointer;
 }
 
 .form-alert {
@@ -254,10 +187,6 @@ body.form-page {
     gap: .65rem;
     align-items: center;
     margin-top: 1rem;
-}
-
-.form-actions--center {
-    justify-content: center;
 }
 
 .form-btn {
@@ -303,60 +232,6 @@ body.form-page {
     color: #fff;
     text-decoration: underline;
 }
-
-.form-panel {
-    padding: 1rem;
-}
-
-.checkout-layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 320px;
-    gap: 1rem;
-    align-items: start;
-}
-
-.checkout-summary {
-    position: sticky;
-    top: 6.5rem;
-}
-
-.summary-line {
-    display: flex;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: .65rem 0;
-    border-bottom: 1px solid rgba(255,255,255,.08);
-    color: var(--forms-muted);
-}
-
-.summary-line strong {
-    color: var(--forms-text);
-}
-
-.confirm-icon {
-    display: grid;
-    place-items: center;
-    width: 4.5rem;
-    height: 4.5rem;
-    margin: 0 auto 1rem;
-    font-size: 1.8rem;
-}
-
-.form-loader {
-    display: inline-flex;
-    gap: .35rem;
-    margin-top: 1rem;
-}
-
-.form-loader span {
-    width: .65rem;
-    height: .65rem;
-    border-radius: 999px;
-    animation: formBounce 900ms ease-in-out infinite alternate;
-}
-
-.form-loader span:nth-child(2) { animation-delay: 120ms; }
-.form-loader span:nth-child(3) { animation-delay: 240ms; }
 
 @keyframes formBounce {
     from { transform: translateY(0); opacity: .4; }
@@ -411,17 +286,6 @@ body.form-page .dropdown-menu button:hover {
     background: rgba(var(--forms-accent-rgb), .18) !important;
 }
 
-@media (max-width: 900px) {
-    .checkout-layout {
-        grid-template-columns: 1fr;
-    }
-
-    .checkout-summary {
-        position: static;
-        order: -1;
-    }
-}
-
 @media (max-width: 680px) {
     body.form-page::before {
         content: "";
@@ -460,7 +324,6 @@ body.form-page .dropdown-menu button:hover {
     .form-btn {
         width: 100%;
     }
-
 }
 
 @media (max-width: 380px) {
@@ -538,9 +401,7 @@ html:root .form-shell :focus-visible {
 }
 
 /* ── Riquadri e titoli ───────────────────────────────────── */
-html:root .form-card,
-html:root .form-panel,
-html:root .form-success-card {
+html:root .form-card {
     border: 0;
     border-radius: var(--nx-radius);
     background: var(--nx-surface);
@@ -549,8 +410,7 @@ html:root .form-success-card {
     backdrop-filter: none;
 }
 
-html:root .form-card h1,
-html:root .form-success-card h1 {
+html:root .form-card h1 {
     margin-top: 0;
     font-size: clamp(2rem, 4.5vw, 3rem);
     font-weight: 600;
@@ -558,26 +418,11 @@ html:root .form-success-card h1 {
     letter-spacing: -0.02em;
 }
 
-html:root .form-card h2,
-html:root .form-panel h2 {
+html:root .form-card h2 {
     font-size: 1.25rem;
     font-weight: 600;
     line-height: 1.2;
     letter-spacing: -0.01em;
-}
-
-html:root .form-pill {
-    border-color: var(--nx-surface-3);
-    background: none;
-    color: var(--nx-text-2);
-    font-size: 0.75rem;
-    font-weight: 500;
-    letter-spacing: 0;
-    text-transform: none;
-}
-
-html:root .form-section {
-    border-top-color: var(--nx-line);
 }
 
 /* ── Campi ───────────────────────────────────────────────── */
@@ -588,13 +433,11 @@ html:root .form-label {
     font-weight: 400;
 }
 
-html:root .form-field small,
-html:root .form-hint {
+html:root .form-field small {
     font-size: 0.8125rem;
 }
 
-html:root :is(.form-control, .form-select, .form-textarea),
-html:root .form-shell :is(input[type="text"], input[type="email"], input[type="password"], input[type="url"], input[type="number"], input[type="tel"], input[type="file"], textarea, select) {
+html:root .form-shell :is(input[type="text"],input[type="email"],input[type="password"],input[type="url"],input[type="number"],input[type="tel"],input[type="file"],textarea,select) {
     min-height: 2.75rem;
     border-color: transparent;
     border-radius: 12px;
@@ -604,8 +447,7 @@ html:root .form-shell :is(input[type="text"], input[type="email"], input[type="p
     transition: border-color 240ms var(--nx-ease);
 }
 
-html:root :is(.form-control, .form-select, .form-textarea):focus,
-html:root .form-shell :is(input, textarea, select):focus {
+html:root .form-shell :is(input,textarea,select):focus {
     border-color: var(--nx-text);
     background: var(--nx-surface-2);
     box-shadow: none;
@@ -622,50 +464,6 @@ html:root .form-shell input[type="file"]::file-selector-button {
     background: var(--nx-surface-3);
     color: var(--nx-text);
     font-weight: 500;
-}
-
-html:root .form-check,
-html:root .form-radio {
-    color: var(--nx-text);
-}
-
-html:root .form-shell :is(.form-check, .form-radio, .checkout-waiver, .checkout-option-card) input {
-    flex: none;
-    width: 1.25rem;
-    height: 1.25rem;
-    min-height: 0;
-    margin: 0.1rem 0 0;
-    border: 1px solid var(--nx-text-3);
-    border-radius: 6px;
-    background: transparent;
-    appearance: none;
-    cursor: pointer;
-    transition: background-color 200ms var(--nx-ease), border-color 200ms var(--nx-ease);
-}
-
-html:root .form-shell :is(.form-check, .form-radio, .checkout-waiver) input[type="checkbox"]:checked {
-    border-color: var(--nx-text);
-    background: var(--nx-text) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 10'%3E%3Cpath d='M1.5 5.2 4.6 8l6-6.4' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 0.7rem no-repeat;
-}
-
-html:root .form-shell :is(.form-radio, .checkout-option-card) input[type="radio"] {
-    width: 1.125rem;
-    height: 1.125rem;
-    border-radius: 50%;
-}
-
-html:root .form-shell :is(.form-radio, .checkout-option-card) input[type="radio"]:checked {
-    border: 5px solid var(--nx-text);
-}
-
-html:root .password-toggle {
-    background: none;
-    color: var(--nx-text-2);
-}
-
-html:root .password-toggle:hover {
-    background: var(--nx-surface-3);
-    color: var(--nx-text);
 }
 
 /* ── Pulsanti e link ─────────────────────────────────────── */
@@ -788,17 +586,6 @@ html:root .form-message--error i {
 
 html:root .form-alert--success i {
     color: var(--nx-ok);
-}
-
-html:root .confirm-icon {
-    border-radius: 50%;
-    background: var(--nx-surface-2);
-    box-shadow: none;
-    color: var(--nx-text);
-}
-
-html:root .form-loader span {
-    background: var(--nx-text-2);
 }
 
 /* ── Checkout Premium ────────────────────────────────────────
@@ -1150,8 +937,7 @@ html:root .ckx-panel .checkout-waiver-note {
 
 @media (max-width: 680px) {
     /* ── Telefono ────────────────────────────────────────────── */
-    html:root .form-card,
-    html:root .form-success-card {
+    html:root .form-card {
         border-radius: 20px;
     }
 
@@ -1159,8 +945,7 @@ html:root .ckx-panel .checkout-waiver-note {
         padding: 1.15rem;
     }
 
-    html:root .form-card h1,
-    html:root .form-success-card h1 {
+    html:root .form-card h1 {
         font-size: 2rem;
     }
 

@@ -399,35 +399,9 @@ function bio_showcase_ready(mysqli $mysqli): bool
 function bio_name_state(mysqli $mysqli, string $name, int $viewerId = 0): array
 {
     $name = trim($name);
-    if (!auth_is_valid_username($name)) {
-        return ['state' => 'invalid'];
-    }
-    if (cripsum_is_reserved_name($name)) {
-        return ['state' => 'reserved'];
-    }
+    $state = auth_username_state($mysqli, $name, $viewerId);
 
-    $stmt = $mysqli->prepare("
-        SELECT id, username, custom_alias
-        FROM utenti
-        WHERE LOWER(username) = LOWER(?) OR LOWER(custom_alias) = LOWER(?)
-        LIMIT 1
-    ");
-    if (!$stmt) {
-        return ['state' => 'invalid'];
-    }
-    $stmt->bind_param('ss', $name, $name);
-    $stmt->execute();
-    $row = $stmt->get_result()->fetch_assoc();
-    $stmt->close();
-
-    if (!$row) {
-        return ['state' => 'free'];
-    }
-    if ($viewerId > 0 && (int)$row['id'] === $viewerId) {
-        return ['state' => 'yours'];
-    }
-
-    return ['state' => 'taken', 'url' => '/' . rawurlencode($name)];
+    return $state === 'taken' ? ['state' => 'taken', 'url' => '/' . rawurlencode($name)] : ['state' => $state];
 }
 
 /** Il profilo di chi e' dentro, con quello che serve a «La tua pagina». */

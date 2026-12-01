@@ -146,11 +146,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             if ($result === true) {
                 auth_record_login_attempt($mysqli, $userId, $securityIdentifier, true, 'email_change_ok');
+                $emailSent = auth_verify_send($mysqli, ['id' => $userId, 'username' => $username, 'email' => $newEmail], 'en', true);
                 auth_revoke_current_device_session($mysqli);
-                session_destroy();
-                require_once __DIR__ . '/../config/session_init.php';
-                $_SESSION['login_message'] = 'Email changed. Check the new inbox to verify your account.';
-                header('Location: accedi');
+                // La sessione resta, vuota: ricorda solo quale account aspetta la verifica.
+                $_SESSION = [];
+                session_regenerate_id(true);
+                auth_pending_set($userId, false);
+                $_SESSION['auth_inbox_failed'] = !$emailSent;
+                header('Location: verifica-email');
                 exit();
             } else {
                 $error = is_string($result) ? $result : 'Error saving settings.';

@@ -174,7 +174,7 @@
                  del vecchio selettore dei temi lo rimetteva in pagina una seconda volta,
                  in questo punto. Spostarlo cambierebbe chi vince tra regole dello stesso peso. */ ?>
         <link rel="stylesheet" href="/css/style-dark.css?v=24" />
-        <script src="/assets/auth/password-strength.js?v=1.1" defer></script>
+        <script src="/assets/auth/password-strength.js?v=1.2" defer></script>
 
         <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
         <script src="/js/animations.js"></script>

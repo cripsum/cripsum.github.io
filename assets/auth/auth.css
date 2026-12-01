@@ -29,7 +29,6 @@ body.auth-page {
     overflow-x: hidden;
 }
 
-.auth-shell,
 .settings-shell {
     width: min(1040px, calc(100% - 32px));
     min-height: 100vh;
@@ -37,78 +36,15 @@ body.auth-page {
     padding: 7.2rem 0 3rem;
 }
 
-.auth-shell--narrow {
-    width: min(560px, calc(100% - 32px));
-}
-
-.auth-card {
-    display: grid;
-    grid-template-columns: minmax(280px, .85fr) minmax(0, 1fr);
-    overflow: hidden;
-}
-
-.auth-card--single {
-    grid-template-columns: 1fr;
-}
-
-.auth-card__side {
-    position: relative;
-    display: flex;
-    min-height: 520px;
-    flex-direction: column;
-    justify-content: center;
-    padding: clamp(1.2rem, 4vw, 2.4rem);
-    border-right: 1px solid var(--auth-border);
-    overflow: hidden;
-}
-
-.auth-card__side::after {
-    content: "";
-    position: absolute;
-    width: 16rem;
-    height: 16rem;
-    right: -6rem;
-    bottom: -6rem;
-    border-radius: 999px;
-    background: rgba(139, 92, 246, .22);
-    filter: blur(30px);
-}
-
-.auth-card__side h1,
-.auth-card__form h1,
 .settings-hero h1 {
     margin: .85rem 0 .45rem;
 }
 
-.auth-card__side p,
-.auth-card__form p,
 .settings-hero p,
-.settings-panel__head p,
-.auth-muted {
+.settings-panel__head p {
     margin: 0;
     color: var(--auth-muted);
     line-height: 1.55;
-}
-
-.auth-card__form {
-    min-width: 0;
-    padding: clamp(1.1rem, 4vw, 2rem);
-}
-
-.auth-pill {
-    display: inline-flex;
-    width: fit-content;
-    min-height: 2rem;
-    align-items: center;
-    padding: .35rem .7rem;
-    border: 1px solid rgba(var(--auth-accent-rgb), .34);
-    border-radius: 999px;
-    color: #9bb7ff;
-    background: rgba(var(--auth-accent-rgb), .1);
-    font-size: .72rem;
-    font-weight: 900;
-    letter-spacing: .08em;
-    text-transform: uppercase;
 }
 
 .auth-form {
@@ -157,12 +93,6 @@ body.auth-page {
     cursor: pointer;
 }
 
-.auth-code-input {
-    text-align: center;
-    letter-spacing: .25em;
-    font-size: 1.4rem;
-}
-
 .auth-check {
     display: flex;
     align-items: center;
@@ -194,10 +124,6 @@ body.auth-page {
     color: #fff;
 }
 
-.auth-recaptcha {
-    overflow: auto;
-}
-
 .auth-btn {
     display: inline-flex;
     align-items: center;
@@ -212,26 +138,6 @@ body.auth-page {
 .auth-btn.is-loading {
     opacity: .72;
     pointer-events: none;
-}
-
-.auth-links {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: .75rem;
-    margin-top: .25rem;
-}
-
-.auth-links a,
-.home-modal-content a {
-    color: #adc2ff;
-    text-decoration: none;
-    font-weight: 850;
-}
-
-.auth-links a:hover,
-.home-modal-content a:hover {
-    text-decoration: underline;
 }
 
 .auth-alert {
@@ -606,13 +512,11 @@ body.auth-page .dropdown-menu button:hover {
 }
 
 @media (max-width: 900px) {
-    .auth-shell,
     .settings-shell {
         width: min(100% - 22px, 720px);
         padding-top: 6rem;
     }
 
-    .auth-card,
     .settings-container {
         grid-template-columns: 1fr;
     }
@@ -629,12 +533,6 @@ body.auth-page .dropdown-menu button:hover {
 
     .settings-tab-btn {
         flex: 0 0 auto;
-    }
-
-    .auth-card__side {
-        min-height: auto;
-        border-right: 0;
-        border-bottom: 1px solid var(--auth-border);
     }
 
     .settings-container {
@@ -661,7 +559,6 @@ body.auth-page .dropdown-menu button:hover {
 }
 
 @media (max-width: 620px) {
-    .auth-shell,
     .settings-shell {
         width: 90%;
         padding-top: 5.4rem;
@@ -670,10 +567,6 @@ body.auth-page .dropdown-menu button:hover {
     .settings-checks,
     .backup-codes__grid {
         grid-template-columns: 1fr;
-    }
-
-    .auth-links {
-        flex-direction: column;
     }
 
     .twofa-setup img {
@@ -703,11 +596,6 @@ body.auth-page .dropdown-menu button:hover {
     .device-card__action,
     .device-card__action .auth-btn {
         width: 100%;
-    }
-
-    .auth-recaptcha {
-        max-width: 100%;
-        transform-origin: left top;
     }
 }
 
@@ -923,7 +811,6 @@ html:root .auth-page :focus-visible {
 }
 
 /* ── Riquadri ────────────────────────────────────────────── */
-html:root .auth-card,
 html:root .settings-panel,
 html:root .settings-sidebar {
     border: 0;
@@ -936,16 +823,7 @@ html:root .settings-sidebar {
 
 /* La meta' sinistra di accedi/registrati: via la sfumatura e la macchia
    sfocata nell'angolo, resta il titolo. */
-html:root .auth-card__side {
-    background: none;
-}
 
-html:root .auth-card__side::after {
-    display: none;
-}
-
-html:root .auth-card__side h1,
-html:root .auth-card__form h1,
 html:root .settings-hero h1 {
     font-size: clamp(2rem, 4vw, 3rem);
     font-weight: 600;
@@ -998,10 +876,6 @@ html:root .auth-password button {
 html:root .auth-password button:hover {
     background: var(--nx-surface-3);
     color: var(--nx-text);
-}
-
-html:root .auth-code-input {
-    font-weight: 600;
 }
 
 /* ── Spunte e scelte ─────────────────────────────────────── */
@@ -1164,11 +1038,6 @@ html:root .auth-btn--danger:hover {
 html:root .auth-form a.auth-btn[href$="google_login"] {
     background: transparent !important;
     color: var(--nx-text) !important;
-}
-
-html:root .auth-links a {
-    color: var(--nx-text);
-    font-weight: 500;
 }
 
 /* ── Avvisi ──────────────────────────────────────────────── */
@@ -1524,26 +1393,17 @@ html:root .account-data-ready ~ .account-data-form .auth-btn--primary:hover {
         border-radius: var(--nx-pill);
         font-size: 0.875rem;
     }
-
-    html:root .auth-card__side {
-        border-bottom-color: var(--nx-line);
-    }
 }
 
 @media (max-width: 620px) {
-    html:root .auth-card,
     html:root .settings-panel {
         border-radius: 20px;
     }
 
-    html:root .auth-card__side,
-    html:root .auth-card__form,
     html:root .settings-panel {
         padding: 1.15rem;
     }
 
-    html:root .auth-card__side h1,
-    html:root .auth-card__form h1,
     html:root .settings-hero h1 {
         font-size: 2rem;
     }
