@@ -2,6 +2,8 @@
 config/stripe_config.php
 config/paypal_config.php
 config/discord_oauth.php
+config/klipy_config.php
+config/email_config.php
 secure/config.php
 presence-bot/
 migrations/
