@@ -600,7 +600,15 @@ function updateUserSettings($mysqli, $userId, $username, $email, $password, $nsf
     if ($stmt->execute()) {
         $currentTime = date('d/m/Y H:i:s');
         $currentIp = function_exists('auth_client_ip') ? auth_client_ip() : ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
-        $userAgent = $_SERVER['HTTP_USER_AGENT'] ?? 'Dispositivo sconosciuto';
+        $deviceInfo = function_exists('auth_device_request_info') ? auth_device_request_info() : null;
+        $userAgent = !empty($deviceInfo['device_name'])
+            ? (string)$deviceInfo['device_name']
+            : ($_SERVER['HTTP_USER_AGENT'] ?? 'Dispositivo sconosciuto');
+        $locData = (!empty($password) || $emailChanged) && function_exists('auth_device_location_for_ip')
+            ? auth_device_location_for_ip($mysqli, (string)$currentIp)
+            : null;
+        $locationIt = function_exists('auth_device_format_location') ? auth_device_format_location($locData, 'it') : 'Non disponibile';
+        $locationEn = function_exists('auth_device_format_location') ? auth_device_format_location($locData, 'en') : 'Unavailable';
 
         if (!empty($password)) {
             // Una modifica della password invalida tutte le sessioni tranne quella corrente.
@@ -613,6 +621,7 @@ function updateUserSettings($mysqli, $userId, $username, $email, $password, $nsf
                 "**Dettagli dell'operazione:**\n" .
                 "- **Data e ora:** " . $currentTime . "\n" .
                 "- **Indirizzo IP:** " . $currentIp . "\n" .
+                "- **Posizione approssimativa:** " . $locationIt . "\n" .
                 "- **Dispositivo:** " . $userAgent . "\n\n" .
                 "Se sei stato tu, puoi ignorare questo messaggio. Se non riconosci questa operazione, ti consigliamo di contattare immediatamente il supporto.";
 
@@ -620,6 +629,7 @@ function updateUserSettings($mysqli, $userId, $username, $email, $password, $nsf
                 "**Details of the Operation:**\n" .
                 "- **Date and Time:** " . $currentTime . "\n" .
                 "- **IP Address:** " . $currentIp . "\n" .
+                "- **Approximate location:** " . $locationEn . "\n" .
                 "- **Device:** " . $userAgent . "\n\n" .
                 "If this was you, you can ignore this message. If you do not recognize this operation, we recommend contacting support immediately.";
 
@@ -635,6 +645,7 @@ function updateUserSettings($mysqli, $userId, $username, $email, $password, $nsf
                 "- **Nuovo indirizzo:** " . $email . "\n" .
                 "- **Data e ora:** " . $currentTime . "\n" .
                 "- **Indirizzo IP:** " . $currentIp . "\n" .
+                "- **Posizione approssimativa:** " . $locationIt . "\n" .
                 "- **Dispositivo:** " . $userAgent . "\n\n" .
                 "Se sei stato tu, ti preghiamo di verificare il nuovo indirizzo tramite il link inviato alla tua casella di posta. Se non riconosci questa operazione, contatta immediatamente il supporto.";
 
@@ -643,6 +654,7 @@ function updateUserSettings($mysqli, $userId, $username, $email, $password, $nsf
                 "- **New Email:** " . $email . "\n" .
                 "- **Date and Time:** " . $currentTime . "\n" .
                 "- **IP Address:** " . $currentIp . "\n" .
+                "- **Approximate location:** " . $locationEn . "\n" .
                 "- **Device:** " . $userAgent . "\n\n" .
                 "If this was you, please verify the new address using the link sent to your inbox. If you do not recognize this operation, contact support immediately.";
 
@@ -1009,6 +1021,39 @@ function sendSecurityNoticeEmail($email, $username, $subject, $contentIt, $conte
     $url = rtrim(defined('SITE_URL') ? SITE_URL : 'https://cripsum.com', '/');
     $name = trim((string)$username);
 
+    $parseBodyAndRows = static function (string $text): array {
+        $rows = [];
+        $paragraphs = [];
+        $buf = [];
+        foreach (preg_split('/\R/u', $text) ?: [] as $line) {
+            $trim = trim($line);
+            if (preg_match('/^[-*]\s*\*\*(.+?):?\*\*:?\s*(.+)$/u', $trim, $m)) {
+                if ($buf) {
+                    $paragraphs[] = implode("\n", $buf);
+                    $buf = [];
+                }
+                $rows[] = [rtrim(trim($m[1]), ':'), trim($m[2])];
+                continue;
+            }
+            if (preg_match('/^\*\*(Dettagli|Login Details|Details of)[^*]*\*\*$/iu', $trim)) {
+                continue;
+            }
+            if ($trim === '') {
+                if ($buf) {
+                    $paragraphs[] = implode("\n", $buf);
+                    $buf = [];
+                }
+            } else {
+                $buf[] = $trim;
+            }
+        }
+        if ($buf) {
+            $paragraphs[] = implode("\n", $buf);
+        }
+        return ['body' => $paragraphs, 'rows' => $rows];
+    };
+
+    $parsedIt = $parseBodyAndRows((string)$contentIt);
     $opts = [
         'category' => 'security',
         'lang' => 'it',
@@ -1016,7 +1061,8 @@ function sendSecurityNoticeEmail($email, $username, $subject, $contentIt, $conte
         'primary' => [
             'title' => (string)$subject,
             'intro' => $name !== '' ? "Ciao **{$name}**," : '',
-            'body' => (string)$contentIt,
+            'body' => $parsedIt['body'],
+            'rows' => $parsedIt['rows'],
             'cta' => [
                 'label' => 'Controlla le impostazioni',
                 'url' => $url . '/it/impostazioni',
@@ -1025,10 +1071,12 @@ function sendSecurityNoticeEmail($email, $username, $subject, $contentIt, $conte
     ];
 
     if (trim((string)$contentEn) !== '' && trim((string)$contentEn) !== trim((string)$contentIt)) {
+        $parsedEn = $parseBodyAndRows((string)$contentEn);
         $opts['secondary'] = [
             'title' => 'Security notice',
             'intro' => $name !== '' ? "Hi **{$name}**," : '',
-            'body' => (string)$contentEn,
+            'body' => $parsedEn['body'],
+            'rows' => $parsedEn['rows'],
             'cta' => [
                 'label' => 'Review security settings',
                 'url' => $url . '/en/impostazioni',

@@ -216,16 +216,7 @@ function cripsum_render_email(array $opts): array
                     </tr>
                     <tr>
                         <td style="padding:24px 32px 18px;border-bottom:1px solid #1f1f23;">
-                            <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
-                                <tr>
-                                    <td valign="middle">
-                                        <a href="' . $h($siteUrl) . '" style="text-decoration:none;color:#ffffff;font-size:20px;font-weight:800;letter-spacing:-0.03em;">' . $h($siteName) . '</a>
-                                    </td>
-                                    <td align="right" valign="middle">
-                                        <span style="display:inline-block;padding:5px 12px;border-radius:999px;background-color:' . $theme['accent_bg'] . ';border:1px solid ' . $theme['accent_border'] . ';color:' . $theme['accent'] . ';font-size:11px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;">' . $h($badgeText) . '</span>
-                                    </td>
-                                </tr>
-                            </table>
+                            <a href="' . $h($siteUrl) . '" style="text-decoration:none;color:#ffffff;font-size:20px;font-weight:800;letter-spacing:-0.03em;">' . $h($siteName) . '</a>
                         </td>
                     </tr>
                     <tr>
@@ -462,7 +453,8 @@ function cripsum_email_preview_catalog(): array
                     'rows' => [
                         ['Data e ora', date('d/m/Y H:i')],
                         ['Indirizzo IP', '93.70.100.179'],
-                        ['Dispositivo', 'Chrome su Windows 11'],
+                        ['Posizione approssimativa', 'Milano, Lombardia, Italia'],
+                        ['Dispositivo', 'Chrome · Windows 10/11'],
                     ],
                     'cta' => ['label' => 'Controlla i dispositivi', 'url' => $url . '/it/impostazioni'],
                     'callout' => ['type' => 'warn', 'text' => 'Se non sei stato tu, cambia subito password e scollega le sessioni attive dalle Impostazioni.'],

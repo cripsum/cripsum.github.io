@@ -1618,10 +1618,11 @@
             const loginsHtml = logins.length ? `
                 <div class="admin-table-wrap">
                     <table class="admin-table">
-                        <thead><tr><th>Esito</th><th>IP</th><th>Motivo / Evento</th><th>Data</th></tr></thead>
+                        <thead><tr><th>Esito</th><th>IP</th><th>Posizione appross.</th><th>Motivo / Evento</th><th>Data</th></tr></thead>
                         <tbody>${logins.map((l) => `<tr>
                             <td>${l.success ? '<span class="admin-badge admin-badge--success">OK</span>' : '<span class="admin-badge admin-badge--danger">Fallito</span>'}</td>
                             <td class="admin-nowrap"><code>${e(l.ip_address || '—')}</code></td>
+                            <td class="admin-nowrap">${l.location ? `<span class="admin-row-sub" style="color:var(--admin-text);"><i class="fa-solid fa-location-dot" style="opacity:.6;margin-right:4px;"></i>${e(l.location)}</span>` : '<span class="admin-muted">—</span>'}</td>
                             <td><span class="admin-row-sub">${e(l.reason || 'login')}</span></td>
                             <td class="admin-nowrap"><span class="admin-row-sub">${fmtStamp(l.created_at)}</span></td>
                         </tr>`).join('')}</tbody>

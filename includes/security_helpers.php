@@ -510,7 +510,20 @@ function auth_complete_login(array $user, $mysqli = null)
 
             if ($lastLogin && $lastLogin['ip_address'] !== $currentIp) {
                 $currentTime = date('d/m/Y H:i:s');
-                $userAgent = $_SERVER['HTTP_USER_AGENT'] ?? 'Dispositivo sconosciuto';
+                $deviceInfo = function_exists('auth_device_request_info') ? auth_device_request_info() : null;
+                $deviceLabel = !empty($deviceInfo['device_name'])
+                    ? (string)$deviceInfo['device_name']
+                    : ($_SERVER['HTTP_USER_AGENT'] ?? 'Dispositivo sconosciuto');
+
+                $locData = function_exists('auth_device_location_for_ip')
+                    ? auth_device_location_for_ip($mysqli, (string)$currentIp)
+                    : null;
+                $locationIt = function_exists('auth_device_format_location')
+                    ? auth_device_format_location($locData, 'it')
+                    : 'Non disponibile';
+                $locationEn = function_exists('auth_device_format_location')
+                    ? auth_device_format_location($locData, 'en')
+                    : 'Unavailable';
 
                 $titleIt = "Sicurezza: Nuovo accesso rilevato";
                 $titleEn = "Security: New login detected";
@@ -519,14 +532,16 @@ function auth_complete_login(array $user, $mysqli = null)
                              "**Dettagli dell'accesso:**\n" .
                              "- **Data e ora:** " . $currentTime . "\n" .
                              "- **Indirizzo IP:** " . $currentIp . "\n" .
-                             "- **Dispositivo:** " . $userAgent . "\n\n" .
+                             "- **Posizione approssimativa:** " . $locationIt . "\n" .
+                             "- **Dispositivo:** " . $deviceLabel . "\n\n" .
                              "Se sei stato tu, puoi ignorare questo messaggio. Se non riconosci questa attività, ti consigliamo di cambiare immediatamente la tua password nella sezione impostazioni.";
 
                 $contentEn = "We detected a new login to your Cripsum™ account from a device or IP address different from your last session.\n\n" .
                              "**Login Details:**\n" .
                              "- **Date and Time:** " . $currentTime . "\n" .
                              "- **IP Address:** " . $currentIp . "\n" .
-                             "- **Device:** " . $userAgent . "\n\n" .
+                             "- **Approximate location:** " . $locationEn . "\n" .
+                             "- **Device:** " . $deviceLabel . "\n\n" .
                              "If this was you, you can ignore this message. If you do not recognize this activity, we recommend changing your password immediately in your settings.";
 
                 if (function_exists('sendSecurityInboxMessage')) {

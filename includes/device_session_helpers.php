@@ -260,6 +260,28 @@ function auth_device_location_for_ip(mysqli $mysqli, string $ip): ?array
     return $memo[$ip] = $location;
 }
 
+function auth_device_format_location(?array $loc, string $lang = 'it'): string
+{
+    $isEn = $lang === 'en';
+    if (!$loc) {
+        return $isEn ? 'Unavailable' : 'Non disponibile';
+    }
+    if (!empty($loc['is_local'])) {
+        return $isEn ? 'Local network' : 'Rete locale';
+    }
+    $parts = [];
+    foreach (['city', 'region', 'country'] as $k) {
+        $v = trim((string)($loc[$k] ?? ''));
+        if ($v !== '' && !in_array($v, $parts, true)) {
+            $parts[] = $v;
+        }
+    }
+    if (!$parts && !empty($loc['country_code'])) {
+        $parts[] = strtoupper((string)$loc['country_code']);
+    }
+    return $parts ? implode(', ', $parts) : ($isEn ? 'Unavailable' : 'Non disponibile');
+}
+
 function auth_register_device_session(mysqli $mysqli, int $userId): bool
 {
     if ($userId <= 0 || !auth_device_sessions_available($mysqli)) {

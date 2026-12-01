@@ -100,8 +100,15 @@ try {
                     $lStmt->execute();
                     $lRes = $lStmt->get_result();
                     while ($lr = $lRes->fetch_assoc()) {
+                        $ipAddr = (string)($lr['ip_address'] ?? '');
+                        $locLabel = '';
+                        if ($ipAddr !== '' && function_exists('auth_device_location_for_ip') && function_exists('auth_device_format_location')) {
+                            $locData = auth_device_location_for_ip($mysqli, $ipAddr);
+                            $locLabel = $locData ? auth_device_format_location($locData, 'it') : '';
+                        }
                         $logins[] = [
-                            'ip_address' => (string)($lr['ip_address'] ?? ''),
+                            'ip_address' => $ipAddr,
+                            'location' => $locLabel,
                             'success' => isset($lr['success']) ? ((int)$lr['success'] === 1) : true,
                             'reason' => (string)($lr['reason'] ?? ''),
                             'user_agent' => (string)($lr['user_agent'] ?? ''),
