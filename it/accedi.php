@@ -11,6 +11,8 @@ if (function_exists('isLoggedIn') && isLoggedIn()) {
 
 $error = '';
 $success = '';
+// «Resta connesso» e' spuntato in partenza; dopo un errore resta come l'ha lasciato l'utente.
+$remember = $_SERVER['REQUEST_METHOD'] !== 'POST' || isset($_POST['remember']);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!csrf_validate($_POST['csrf_token'] ?? null)) {
@@ -18,6 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         $emailOrUsername = trim($_POST['email'] ?? '');
         $password = $_POST['password'] ?? '';
+        $_SESSION['auth_remember_choice'] = $remember ? 1 : 0;
 
         $result = auth_start_password_login($mysqli, $emailOrUsername, $password);
 
@@ -46,7 +49,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <title>Cripsum™ - Accedi</title>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <link rel="stylesheet" href="<?= cripsum_theme_asset('/assets/auth/auth.css') ?>">
-    <script src="/assets/auth/auth.js?v=1.2" defer></script>
+    <script src="/assets/auth/auth.js?v=1.8" defer></script>
 </head>
 
 <body class="auth-page">
@@ -98,11 +101,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         </div>
                     </label>
 
+                    <label class="auth-check">
+                        <input type="checkbox" name="remember" value="1" data-remember<?php echo $remember ? ' checked' : ''; ?>>
+                        <span>Resta connesso</span>
+                    </label>
+
                     <button class="auth-btn auth-btn--primary" type="submit" data-submit-text="Accedi">
                         <span>Accedi</span>
                     </button>
                     <div style="text-align: center; margin: 15px 0; color: var(--auth-muted);">oppure</div>
-                    <a href="google_login" class="auth-btn" style="background-color: white; color: black; text-decoration: none; text-align: center; display: flex; justify-content: center; align-items: center; gap: 10px;">
+                    <a href="google_login" data-google-login class="auth-btn" style="background-color: white; color: black; text-decoration: none; text-align: center; display: flex; justify-content: center; align-items: center; gap: 10px;">
                         <img src="https://developers.google.com/identity/images/g-logo.png" alt="Google" width="20" height="20">
                         <span>Accedi con Google</span>
                     </a>

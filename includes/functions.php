@@ -525,6 +525,7 @@ function deleteUserAccount($mysqli, $userId)
     $stmt = $mysqli->prepare("DELETE FROM utenti WHERE id = ?");
     $stmt->bind_param("i", $userId);
     if ($stmt->execute()) {
+        auth_remember_cookie_clear();
         session_destroy();
         $stmt->close();
         return true;

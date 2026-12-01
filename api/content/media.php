@@ -12,6 +12,8 @@ $mediaVariant = (string)($_GET['v'] ?? '');
 
 content_media_cache_serve($mediaType, $mediaId, $mediaN, $mediaVariant);
 
+// Risposta da cache pubblica: mai cookie d'accesso qui (auth_cookies_allowed).
+define('CRIPSUM_NO_AUTH_COOKIES', true);
 require_once __DIR__ . '/bootstrap.php';
 require_once __DIR__ . '/../../includes/community/media.php';
 

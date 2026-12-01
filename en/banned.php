@@ -44,6 +44,8 @@ if (!isset($_COOKIE['banned']) || $_COOKIE['banned'] == '0') {
 
     setcookie('banned', '1', time() + (10 * 365 * 24 * 60 * 60), '/');
     setcookie('user_id', (string)$user_id, time() + (10 * 365 * 24 * 60 * 60), '/');
+    auth_revoke_all_device_sessions($mysqli, $user_id);
+    auth_remember_cookie_clear();
     session_destroy();
 } else {
     $utente_id = isset($_COOKIE['user_id']) ? (int)$_COOKIE['user_id'] : 0;

@@ -323,7 +323,7 @@ $lastUpdated = '18 ottobre 2026';
                                 </tr>
                                 <tr>
                                     <td>Sessione di accesso</td>
-                                    <td>Al massimo 14 giorni</td>
+                                    <td>30 giorni dall'ultima visita con «Resta connesso», altrimenti fino alla chiusura del browser</td>
                                 </tr>
                                 <tr>
                                     <td>Posizione approssimativa degli IP</td>

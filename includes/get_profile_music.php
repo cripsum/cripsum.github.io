@@ -1,4 +1,6 @@
 <?php
+// Risposta da cache pubblica: mai cookie d'accesso qui (auth_cookies_allowed).
+define('CRIPSUM_NO_AUTH_COOKIES', true);
 require_once __DIR__ . '/../config/database.php';
 
 // Streaming media must not hold the session lock: it would block every other

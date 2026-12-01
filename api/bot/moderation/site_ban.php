@@ -125,6 +125,11 @@ if (!$stmt->execute()) {
 }
 $stmt->close();
 
+if ($action === 'ban') {
+    // Fuori subito da tutti i dispositivi, come dal pannello admin.
+    auth_revoke_all_device_sessions($mysqli, $targetId);
+}
+
 bot_log_action($mysqli, $actor, $action === 'ban' ? 'ban_user' : 'unban_user', $targetId, [
     'reason' => $reason,
     'duration' => $action === 'ban' ? $duration : null,

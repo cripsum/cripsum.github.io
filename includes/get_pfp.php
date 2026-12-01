@@ -227,6 +227,8 @@ if ($cached !== null) {
 }
 
 // ── SLOW PATH ───────────────────────────────────────────────────────────────
+// Risposta da cache pubblica: mai cookie d'accesso qui (auth_cookies_allowed).
+define('CRIPSUM_NO_AUTH_COOKIES', true);
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/discord_avatar_sync.php';
 require_once __DIR__ . '/avatar_thumbnail.php';

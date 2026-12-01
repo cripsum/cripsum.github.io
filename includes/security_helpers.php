@@ -551,10 +551,14 @@ function auth_complete_login(array $user, $mysqli = null)
         }
     }
 
+    // «Resta connesso», scelto nel login: passa anche attraverso Google e la 2FA.
+    $remember = auth_take_remember_choice();
+
     auth_establish_session($user);
 
     if (isset($mysqli) && $mysqli instanceof mysqli && function_exists('auth_register_device_session')) {
-        auth_register_device_session($mysqli, (int)$user['id']);
+        auth_register_device_session($mysqli, (int)$user['id'], $remember);
+        auth_apply_remember_choice($mysqli, $remember);
     }
 
     // Signing in cancels a pending account deletion: this is the single choke
@@ -574,9 +578,10 @@ function auth_complete_login(array $user, $mysqli = null)
 
 /**
  * Opens $user's session in this browser: a new session id and the fields the
- * site reads. Used by a real login (auth_complete_login above) and by
- * bio/callback.php, which is not a new login: no new-login message, no new
- * device row, no hint cookie.
+ * site reads. Used by a real login (auth_complete_login above), by
+ * bio/callback.php and by the «Resta connesso» cookie
+ * (includes/persistent_login.php). The last two are not new logins: no
+ * new-login message, no new device row, no hint cookie.
  */
 function auth_establish_session(array $user): void
 {

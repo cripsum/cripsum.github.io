@@ -32,6 +32,20 @@
         });
     };
 
+    // Il login con Google e' un link: «Resta connesso» ci passa come parametro.
+    const initRememberGoogle = () => {
+        const remember = $('[data-remember]');
+        const google = $('[data-google-login]');
+        if (!remember || !google) return;
+
+        const update = () => {
+            google.href = remember.checked ? 'google_login' : 'google_login?resta=0';
+        };
+        remember.addEventListener('change', update);
+        window.addEventListener('pageshow', update);
+        update();
+    };
+
     const initReveal = () => {
         const items = $$('.auth-reveal');
 
@@ -220,6 +234,7 @@
     document.addEventListener('DOMContentLoaded', () => {
         initPasswordToggles();
         initLoadingForms();
+        initRememberGoogle();
         initReveal();
         initDropdownFallback();
         initSettingsTabs();

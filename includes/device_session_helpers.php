@@ -1,8 +1,8 @@
 <?php
 
 require_once __DIR__ . '/bio.php';
+require_once __DIR__ . '/persistent_login.php';
 
-const AUTH_DEVICE_SESSION_LIFETIME = 1209600; // 2 settimane (14 giorni)
 const AUTH_DEVICE_GEO_SUCCESS_TTL = 2592000; // 30 days
 const AUTH_DEVICE_GEO_FAILURE_TTL = 21600;   // retry failures after 6 hours
 const AUTH_DEVICE_GEO_LOOKUPS_PER_REQUEST = 3;
@@ -282,7 +282,18 @@ function auth_device_format_location(?array $loc, string $lang = 'it'): string
     return $parts ? implode(', ', $parts) : ($isEn ? 'Unavailable' : 'Non disponibile');
 }
 
-function auth_register_device_session(mysqli $mysqli, int $userId): bool
+/**
+ * L'hash che lega questa sessione PHP alla sua riga: dal token del login, o
+ * copiato dalla riga quando la sessione e' stata ripristinata dal cookie.
+ */
+function auth_device_current_hash(): string
+{
+    $token = (string)($_SESSION['auth_device_token'] ?? '');
+
+    return $token !== '' ? auth_device_token_hash($token) : (string)($_SESSION['auth_device_token_hash'] ?? '');
+}
+
+function auth_register_device_session(mysqli $mysqli, int $userId, bool $remember = true): bool
 {
     if ($userId <= 0 || !auth_device_sessions_available($mysqli)) {
         return false;
@@ -291,7 +302,7 @@ function auth_register_device_session(mysqli $mysqli, int $userId): bool
     $token = bin2hex(random_bytes(32));
     $tokenHash = auth_device_token_hash($token);
     $info = auth_device_request_info();
-    $expiresAt = date('Y-m-d H:i:s', time() + AUTH_DEVICE_SESSION_LIFETIME);
+    $expiresAt = date('Y-m-d H:i:s', time() + auth_session_lifetime($remember));
 
     if (auth_device_key_supported($mysqli)) {
         $deviceKeyHash = auth_device_persistent_key();
@@ -404,6 +415,7 @@ function auth_register_device_session(mysqli $mysqli, int $userId): bool
     if ($ok) {
         $_SESSION['auth_device_token'] = $token;
         $_SESSION['auth_device_last_sync'] = time();
+        unset($_SESSION['auth_device_token_hash']);
     }
 
     return $ok;
@@ -443,16 +455,16 @@ function auth_sync_current_device_session(mysqli $mysqli): bool
         return auth_sync_linked_session($mysqli, $userId);
     }
 
-    $token = (string)($_SESSION['auth_device_token'] ?? '');
+    $tokenHash = auth_device_current_hash();
 
     // Adotta in modo trasparente le sessioni aperte prima dell'introduzione del registro dispositivi.
-    if ($token === '') {
-        return auth_register_device_session($mysqli, $userId);
+    if ($tokenHash === '') {
+        return auth_register_device_session($mysqli, $userId, empty($_SESSION['auth_temporary']));
     }
 
-    $tokenHash = auth_device_token_hash($token);
+    $rememberSelect = auth_remember_select($mysqli);
     $stmt = $mysqli->prepare("
-        SELECT id
+        SELECT id, token_hash, {$rememberSelect}
         FROM user_sessions
         WHERE user_id = ?
           AND token_hash = ?
@@ -471,16 +483,17 @@ function auth_sync_current_device_session(mysqli $mysqli): bool
     $stmt->close();
 
     if (!$row) {
-        auth_destroy_local_session();
+        auth_end_revoked_session($mysqli, $userId);
         return false;
     }
 
     if (time() - (int)($_SESSION['auth_device_last_sync'] ?? 0) >= 60) {
         $info = auth_device_request_info();
+        [$renewBefore, $renewTo] = auth_session_renewal(auth_remember_enabled($row));
         $update = $mysqli->prepare("
             UPDATE user_sessions
             SET last_seen_at = NOW(),
-                expires_at = DATE_ADD(NOW(), INTERVAL 14 DAY),
+                expires_at = IF(expires_at < ?, ?, expires_at),
                 device_name = ?,
                 device_type = ?,
                 browser = ?,
@@ -492,7 +505,9 @@ function auth_sync_current_device_session(mysqli $mysqli): bool
         if ($update) {
             $sessionId = (int)$row['id'];
             $update->bind_param(
-                'ssssssii',
+                'ssssssssii',
+                $renewBefore,
+                $renewTo,
                 $info['device_name'],
                 $info['device_type'],
                 $info['browser'],
@@ -508,6 +523,8 @@ function auth_sync_current_device_session(mysqli $mysqli): bool
         $_SESSION['auth_device_last_sync'] = time();
     }
 
+    auth_remember_keep_alive($mysqli, $userId, $row);
+
     // Chi era gia' dentro prima di bio.cripsum.com riceve l'indizio per
     // l'accesso automatico lassu' (auth_complete_login lo da' a chi entra ora).
     if (empty($_COOKIE[CRIPSUM_SSO_HINT_COOKIE]) && cripsum_site() === 'main' && !headers_sent()) {
@@ -515,6 +532,33 @@ function auth_sync_current_device_session(mysqli $mysqli): bool
     }
 
     return true;
+}
+
+/**
+ * Fino a quando portare expires_at, e sotto quale scadenza farlo: cosi' la data
+ * si sposta al massimo una volta ogni AUTH_RENEW_INTERVAL.
+ *
+ * @return array{0:string,1:string}
+ */
+function auth_session_renewal(bool $remember): array
+{
+    $to = time() + auth_session_lifetime($remember);
+
+    return [date('Y-m-d H:i:s', $to - AUTH_RENEW_INTERVAL), date('Y-m-d H:i:s', $to)];
+}
+
+/** La riga di questa sessione non vale piu' (uscita, revoca, ban, scadenza): finisce anche qui. */
+function auth_end_revoked_session(mysqli $mysqli, int $userId): void
+{
+    auth_destroy_local_session();
+    try {
+        auth_remember_drop_dead_cookie($mysqli);
+        if (auth_account_state($mysqli, $userId) === 'banned') {
+            auth_mark_banned_browser($userId);
+        }
+    } catch (Throwable $e) {
+        error_log('[device_session] ' . $e->getMessage());
+    }
 }
 
 /**
@@ -535,24 +579,27 @@ function auth_sync_linked_session(mysqli $mysqli, int $userId): bool
 
     $row = auth_session_row($mysqli, $userId, $parentId);
     if (!$row || !hash_equals((string)$row['token_hash'], (string)($_SESSION['auth_parent_token_hash'] ?? ''))) {
-        auth_destroy_local_session();
+        auth_end_revoked_session($mysqli, $userId);
         return false;
     }
 
     if (time() - (int)($_SESSION['auth_device_last_sync'] ?? 0) >= 60) {
+        [$renewBefore, $renewTo] = auth_session_renewal(auth_remember_enabled($row));
         $update = $mysqli->prepare("
             UPDATE user_sessions
             SET last_seen_at = NOW(),
-                expires_at = DATE_ADD(NOW(), INTERVAL 14 DAY)
+                expires_at = IF(expires_at < ?, ?, expires_at)
             WHERE id = ? AND user_id = ?
         ");
         if ($update) {
-            $update->bind_param('ii', $parentId, $userId);
+            $update->bind_param('ssii', $renewBefore, $renewTo, $parentId, $userId);
             $update->execute();
             $update->close();
         }
         $_SESSION['auth_device_last_sync'] = time();
     }
+
+    auth_remember_keep_alive($mysqli, $userId, $row);
 
     return true;
 }
@@ -560,8 +607,9 @@ function auth_sync_linked_session(mysqli $mysqli, int $userId): bool
 /** La riga $sessionId di user_sessions di $userId, se non e' revocata ne' scaduta. */
 function auth_session_row(mysqli $mysqli, int $userId, int $sessionId): ?array
 {
+    $rememberSelect = auth_remember_select($mysqli);
     $stmt = $mysqli->prepare("
-        SELECT id, token_hash
+        SELECT id, token_hash, {$rememberSelect}
         FROM user_sessions
         WHERE id = ?
           AND user_id = ?
@@ -585,14 +633,14 @@ function auth_session_row(mysqli $mysqli, int $userId, int $sessionId): ?array
 function auth_current_device_session(mysqli $mysqli): ?array
 {
     $userId = (int)($_SESSION['user_id'] ?? 0);
-    $token = (string)($_SESSION['auth_device_token'] ?? '');
-    if ($userId <= 0 || $token === '' || !auth_device_sessions_available($mysqli)) {
+    $tokenHash = auth_device_current_hash();
+    if ($userId <= 0 || $tokenHash === '' || !auth_device_sessions_available($mysqli)) {
         return null;
     }
 
-    $tokenHash = auth_device_token_hash($token);
+    $rememberSelect = auth_remember_select($mysqli);
     $stmt = $mysqli->prepare("
-        SELECT id, token_hash
+        SELECT id, token_hash, {$rememberSelect}
         FROM user_sessions
         WHERE user_id = ?
           AND token_hash = ?
@@ -618,9 +666,7 @@ function auth_get_device_sessions(mysqli $mysqli, int $userId): array
         return [];
     }
 
-    $currentHash = !empty($_SESSION['auth_device_token'])
-        ? auth_device_token_hash((string)$_SESSION['auth_device_token'])
-        : '';
+    $currentHash = auth_device_current_hash();
     $deviceKeySelect = auth_device_key_supported($mysqli)
         ? 'device_key_hash'
         : 'NULL AS device_key_hash';
@@ -704,9 +750,7 @@ function auth_revoke_device_session(mysqli $mysqli, int $userId, int $sessionId)
         return false;
     }
 
-    $currentHash = !empty($_SESSION['auth_device_token'])
-        ? auth_device_token_hash((string)$_SESSION['auth_device_token'])
-        : '';
+    $currentHash = auth_device_current_hash();
 
     $stmt = $mysqli->prepare("
         UPDATE user_sessions
@@ -736,9 +780,7 @@ function auth_revoke_other_device_sessions(mysqli $mysqli, int $userId): int
         return 0;
     }
 
-    $currentHash = !empty($_SESSION['auth_device_token'])
-        ? auth_device_token_hash((string)$_SESSION['auth_device_token'])
-        : '';
+    $currentHash = auth_device_current_hash();
 
     $stmt = $mysqli->prepare("
         UPDATE user_sessions
@@ -757,7 +799,44 @@ function auth_revoke_other_device_sessions(mysqli $mysqli, int $userId): int
     $count = max(0, $stmt->affected_rows);
     $stmt->close();
 
+    auth_rekey_current_device_session($mysqli, $userId);
+
     return $count;
+}
+
+/**
+ * Cambia le chiavi della riga di questo browser dopo aver scollegato gli altri:
+ * una copia del cookie o della sessione presa da qui non vale piu'. La sessione
+ * di bio di questo browser si riapre da sola (accesso automatico).
+ */
+function auth_rekey_current_device_session(mysqli $mysqli, int $userId): void
+{
+    $row = $userId === (int)($_SESSION['user_id'] ?? 0) ? auth_current_device_session($mysqli) : null;
+    if (!$row || session_status() !== PHP_SESSION_ACTIVE) {
+        return;
+    }
+
+    $rowId = (int)$row['id'];
+    $token = bin2hex(random_bytes(32));
+    $tokenHash = auth_device_token_hash($token);
+    $stmt = $mysqli->prepare('UPDATE user_sessions SET token_hash = ? WHERE id = ? AND user_id = ? AND revoked_at IS NULL LIMIT 1');
+    if (!$stmt) {
+        return;
+    }
+    $stmt->bind_param('sii', $tokenHash, $rowId, $userId);
+    $ok = $stmt->execute() && $stmt->affected_rows === 1;
+    $stmt->close();
+    if (!$ok) {
+        return;
+    }
+    $_SESSION['auth_device_token'] = $token;
+    unset($_SESSION['auth_device_token_hash']);
+
+    $remember = auth_remember_enabled($row);
+    auth_remember_forget($mysqli, $userId, $rowId, $remember);
+    if ($remember) {
+        auth_remember_issue($mysqli, $userId, $rowId, false);
+    }
 }
 
 function auth_revoke_all_device_sessions(mysqli $mysqli, int $userId): int
@@ -787,14 +866,15 @@ function auth_revoke_all_device_sessions(mysqli $mysqli, int $userId): int
 
 function auth_revoke_current_device_session(mysqli $mysqli): void
 {
-    $userId = (int)($_SESSION['user_id'] ?? 0);
-    $token = (string)($_SESSION['auth_device_token'] ?? '');
+    auth_remember_cookie_clear();
 
-    if ($userId <= 0 || $token === '' || !auth_device_sessions_available($mysqli)) {
+    $userId = (int)($_SESSION['user_id'] ?? 0);
+    $tokenHash = auth_device_current_hash();
+
+    if ($userId <= 0 || $tokenHash === '' || !auth_device_sessions_available($mysqli)) {
         return;
     }
 
-    $tokenHash = auth_device_token_hash($token);
     $stmt = $mysqli->prepare("
         UPDATE user_sessions
         SET revoked_at = NOW()

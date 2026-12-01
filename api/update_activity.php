@@ -23,6 +23,11 @@
 
 require_once __DIR__ . '/../config/session_init.php';
 
+// Sessione PHP sparita: se c'e' il cookie di «Resta connesso» il database la ripristina.
+if (cripsum_session_can_restore()) {
+    require_once __DIR__ . '/../config/database.php';
+}
+
 if (!isset($_SESSION['user_id'])) {
     http_response_code(204);
     exit;

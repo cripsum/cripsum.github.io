@@ -18,6 +18,8 @@
  * PNG o un errore 500 dentro l'anteprima di un social.
  */
 
+// Risposta da cache pubblica: mai cookie d'accesso qui (auth_cookies_allowed).
+define('CRIPSUM_NO_AUTH_COOKIES', true);
 require_once __DIR__ . '/../../config/session_init.php';
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../includes/rewind_helpers.php';

@@ -69,7 +69,12 @@ $lastUpdated = 'October 10, 2026';
                                 <tr>
                                     <td><code>__Host-cripsum_session</code></td>
                                     <td>Keeps you signed in and protects forms against forged requests</td>
-                                    <td>Up to 14 days</td>
+                                    <td>30 days from your last visit, or until you close the browser if you untick "Stay signed in"</td>
+                                </tr>
+                                <tr>
+                                    <td><code>__Host-cripsum_auth</code></td>
+                                    <td>Brings your sign-in back if you chose "Stay signed in"</td>
+                                    <td>30 days from your last visit</td>
                                 </tr>
                                 <tr>
                                     <td><code>__Host-cripsum_device</code></td>

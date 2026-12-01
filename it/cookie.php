@@ -69,7 +69,12 @@ $lastUpdated = '10 ottobre 2026';
                                 <tr>
                                     <td><code>__Host-cripsum_session</code></td>
                                     <td>Ti tiene connesso e protegge i moduli da richieste false</td>
-                                    <td>Fino a 14 giorni</td>
+                                    <td>30 giorni dall'ultima visita, o fino alla chiusura del browser se togli «Resta connesso»</td>
+                                </tr>
+                                <tr>
+                                    <td><code>__Host-cripsum_auth</code></td>
+                                    <td>Ti fa ritrovare l'accesso se hai scelto «Resta connesso»</td>
+                                    <td>30 giorni dall'ultima visita</td>
                                 </tr>
                                 <tr>
                                     <td><code>__Host-cripsum_device</code></td>

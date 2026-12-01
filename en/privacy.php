@@ -323,7 +323,7 @@ $lastUpdated = 'October 18, 2026';
                                 </tr>
                                 <tr>
                                     <td>Sign-in session</td>
-                                    <td>Up to 14 days</td>
+                                    <td>30 days from your last visit with "Stay signed in", otherwise until you close the browser</td>
                                 </tr>
                                 <tr>
                                     <td>Approximate IP location</td>

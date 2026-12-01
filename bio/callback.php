@@ -66,6 +66,14 @@ $_SESSION['auth_linked'] = true;
 $_SESSION['auth_parent_session_id'] = $parentId;
 $_SESSION['auth_parent_token_hash'] = $parent ? (string)$parent['token_hash'] : '';
 $_SESSION['auth_device_last_sync'] = time();
+// Chi su cripsum.com non ha scelto «Resta connesso» non ci resta neanche su bio.
+$remember = !$parent || auth_remember_enabled($parent);
+if ($remember) {
+    unset($_SESSION['auth_temporary']);
+} else {
+    $_SESSION['auth_temporary'] = true;
+}
+auth_session_cookie_send($remember);
 
 header('Location: ' . cripsum_safe_return_path((string)$data['return_path']));
 exit;

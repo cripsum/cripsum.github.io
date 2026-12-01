@@ -5,10 +5,12 @@ ini_set('display_startup_errors', '0');
 ini_set('log_errors', '1');
 error_reporting(E_ALL);
 
-const CRIPSUM_SESSION_ABSOLUTE_TIMEOUT = 1209600; // 2 settimane (14 giorni)
+// Quanto vive una sessione senza richieste. Scorre: ogni richiesta la rinnova,
+// e il cookie lo rinnova una volta al giorno includes/persistent_login.php.
+const CRIPSUM_SESSION_LIFETIME = 2592000; // 30 giorni
 
-ini_set('session.gc_maxlifetime', (string)CRIPSUM_SESSION_ABSOLUTE_TIMEOUT);
-ini_set('session.cookie_lifetime', (string)CRIPSUM_SESSION_ABSOLUTE_TIMEOUT);
+ini_set('session.gc_maxlifetime', (string)CRIPSUM_SESSION_LIFETIME);
+ini_set('session.cookie_lifetime', (string)CRIPSUM_SESSION_LIFETIME);
 ini_set('session.gc_probability', '1');
 ini_set('session.gc_divisor', '1000');
 ini_set('session.use_strict_mode', '1');
@@ -26,7 +28,7 @@ $isHttps = !$isLocalHost && (
 $sessionName = $isHttps ? '__Host-cripsum_session' : 'cripsum_session_dev';
 session_name($sessionName);
 session_set_cookie_params([
-    'lifetime' => CRIPSUM_SESSION_ABSOLUTE_TIMEOUT,
+    'lifetime' => CRIPSUM_SESSION_LIFETIME,
     'path' => '/',
     'domain' => '',
     'secure' => $isHttps,
@@ -48,6 +50,108 @@ if ($isHttps && isset($_COOKIE['cripsum_session'])) {
     unset($_COOKIE['cripsum_session']);
 }
 
+if (!function_exists('cripsum_auth_cookie_name')) {
+    /** Il cookie di «Resta connesso» (includes/persistent_login.php). */
+    function cripsum_auth_cookie_name(): string
+    {
+        return !empty(session_get_cookie_params()['secure']) ? '__Host-cripsum_auth' : 'cripsum_auth_dev';
+    }
+}
+
+if (!function_exists('cripsum_session_can_restore')) {
+    /**
+     * Qui non c'e' nessuno dentro, ma il browser ha il cookie di «Resta
+     * connesso»: includendo config/database.php la sessione torna. Serve agli
+     * endpoint che rispondono 401 prima di aprire il database.
+     */
+    function cripsum_session_can_restore(): bool
+    {
+        return empty($_SESSION['user_id']) && isset($_COOKIE[cripsum_auth_cookie_name()]);
+    }
+}
+
+if (!function_exists('cripsum_session_private_dir')) {
+    /**
+     * La cartella delle sessioni del sito, o '' se non si puo' usare. In quella
+     * di sistema, condivisa, l'hosting cancella i file dopo 24 minuti qualunque
+     * sia gc_maxlifetime. Sta in secure/, gia' chiusa dal .htaccess del sito, e
+     * ha il suo .htaccess: senza non la si usa.
+     */
+    function cripsum_session_private_dir(): string
+    {
+        if (ini_get('session.save_handler') !== 'files') {
+            return '';
+        }
+
+        $dir = dirname(__DIR__) . '/secure/sessions';
+        if (!is_dir($dir) && !@mkdir($dir, 0700, true) && !is_dir($dir)) {
+            return '';
+        }
+        if (!is_writable($dir)) {
+            return '';
+        }
+
+        $htaccess = $dir . '/.htaccess';
+        if (!is_file($htaccess)) {
+            $rules = "# Sessioni PHP: niente da servire via web.\n"
+                . "<IfModule mod_authz_core.c>\nRequire all denied\n</IfModule>\n"
+                . "<IfModule !mod_authz_core.c>\nOrder allow,deny\nDeny from all\n</IfModule>\n";
+            if (@file_put_contents($htaccess, $rules) === false) {
+                return '';
+            }
+        }
+
+        return $dir;
+    }
+
+    /**
+     * Le sessioni di chi era gia' dentro quando il sito e' passato alla sua
+     * cartella: il file si sposta alla prima richiesta, cosi' nessuno viene
+     * scollegato dal cambio.
+     */
+    function cripsum_session_adopt_file(string $oldPath, string $dir, string $sessionName): void
+    {
+        $sid = $_COOKIE[$sessionName] ?? '';
+        if (!is_string($sid) || !preg_match('/^[A-Za-z0-9,-]{22,256}$/D', $sid) || is_file($dir . '/sess_' . $sid)) {
+            return;
+        }
+
+        // Il percorso puo' avere davanti "livelli;" o "livelli;permessi;".
+        $old = substr((string)strrchr(';' . $oldPath, ';'), 1);
+        $old = rtrim($old !== '' ? $old : sys_get_temp_dir(), '/\\');
+        if ($old !== $dir && @is_file($old . '/sess_' . $sid)) {
+            @rename($old . '/sess_' . $sid, $dir . '/sess_' . $sid);
+        }
+    }
+
+    /**
+     * Ogni tanto toglie le sessioni degli ospiti ferme da un giorno. Chi non
+     * tiene i cookie (i bot) ne apre una a ogni richiesta, e con 30 giorni di
+     * vita si accumulerebbero a decine di migliaia. Quelle di chi e' dentro
+     * restano: le toglie PHP dopo gc_maxlifetime.
+     */
+    function cripsum_session_sweep(string $dir): void
+    {
+        $limit = time() - 86400;
+        $removed = 0;
+        $handle = @opendir($dir);
+        if (!$handle) {
+            return;
+        }
+        while ($removed < 3000 && ($name = readdir($handle)) !== false) {
+            $file = $dir . '/' . $name;
+            if (!str_starts_with($name, 'sess_') || (int)@filemtime($file) > $limit) {
+                continue;
+            }
+            $data = @file_get_contents($file);
+            if (is_string($data) && !preg_match('/(?:^|[;}])user_id\|/', $data) && @unlink($file)) {
+                $removed++;
+            }
+        }
+        closedir($handle);
+    }
+}
+
 /*
  * Le chiamate da server a server (il Presence Bot, api/bot/bootstrap.php) non
  * mandano cookie: aprire la sessione creava un file nuovo a ogni richiesta,
@@ -56,34 +160,38 @@ if ($isHttps && isset($_COOKIE['cripsum_session'])) {
  * di $_SESSION piu' sotto trovano semplicemente niente.
  */
 if (session_status() === PHP_SESSION_NONE && !defined('CRIPSUM_STATELESS_REQUEST')) {
-    session_start();
+    $sessionSystemPath = (string)session_save_path();
+    $sessionDir = cripsum_session_private_dir();
+    if ($sessionDir !== '') {
+        // L'hosting puo' bloccare save_path (php_admin_value): allora si resta
+        // dove si e', senza spostare niente.
+        session_save_path($sessionDir);
+        if (session_save_path() === $sessionDir) {
+            cripsum_session_adopt_file($sessionSystemPath, $sessionDir, $sessionName);
+        } else {
+            $sessionDir = '';
+        }
+    }
+
+    if (!@session_start() && $sessionDir !== '') {
+        // La cartella c'e' ma il file non si apre (disco pieno, permessi): si
+        // torna a quella di sistema invece di lasciare il sito senza sessioni.
+        error_log('[session_init] cartella privata delle sessioni non utilizzabile, uso quella di sistema');
+        session_save_path($sessionSystemPath);
+        session_start();
+        $sessionDir = '';
+    }
+
+    if ($sessionDir !== '' && random_int(1, 200) === 1) {
+        register_shutdown_function('cripsum_session_sweep', $sessionDir);
+    }
+    unset($sessionSystemPath, $sessionDir);
 }
 
+// Nessun limite fisso: chi usa il sito resta dentro. La scadenza vera e' quella
+// scorrevole della riga di user_sessions (includes/device_session_helpers.php).
 $sessionNow = time();
-$sessionCreatedAt = (int)($_SESSION['session_created_at'] ?? $sessionNow);
-$sessionExpired = !empty($_SESSION['user_id']) && (
-    ($sessionNow - $sessionCreatedAt) > CRIPSUM_SESSION_ABSOLUTE_TIMEOUT
-);
-
-if ($sessionExpired) {
-    $_SESSION = [];
-    setcookie($sessionName, '', [
-        'expires' => $sessionNow - 3600,
-        'path' => '/',
-        'domain' => '',
-        'secure' => $isHttps,
-        'httponly' => true,
-        'samesite' => 'Lax',
-    ]);
-    session_destroy();
-    unset($_COOKIE[$sessionName]);
-    session_id('');
-    session_start();
-    $_SESSION['login_message'] = 'Sessione scaduta dopo 2 settimane. Accedi di nuovo.';
-    $sessionCreatedAt = $sessionNow;
-}
-
-$_SESSION['session_created_at'] = $sessionCreatedAt;
+$_SESSION['session_created_at'] = (int)($_SESSION['session_created_at'] ?? $sessionNow);
 $_SESSION['session_last_activity'] = $sessionNow;
 
 if (!defined('CRIPSUM_SKIP_SPECIAL_SESSION_REDIRECT') && isset($_SESSION['user_id']) && (int)$_SESSION['user_id'] === 77) {

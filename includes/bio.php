@@ -200,7 +200,7 @@ function cripsum_sso_hint_cookie(bool $on): void
     $shared = $host === 'cripsum.com' || str_ends_with($host, '.cripsum.com');
 
     setcookie(CRIPSUM_SSO_HINT_COOKIE, $on ? '1' : '', [
-        'expires' => $on ? time() + 1209600 : time() - 3600,
+        'expires' => $on ? time() + 2592000 : time() - 3600, // 30 giorni, come «Resta connesso»
         'path' => '/',
         'domain' => $shared ? '.cripsum.com' : '',
         'secure' => $shared,

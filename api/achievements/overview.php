@@ -11,6 +11,11 @@
  */
 require_once __DIR__ . '/../../config/session_init.php';
 
+// Sessione PHP sparita: se c'e' il cookie di «Resta connesso» il database la ripristina.
+if (cripsum_session_can_restore()) {
+    require_once __DIR__ . '/../../config/database.php';
+}
+
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store, private');
 header('X-Content-Type-Options: nosniff');

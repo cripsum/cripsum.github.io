@@ -12,6 +12,11 @@
  * Chi ha bisogno del database lo include dopo, solo nel ramo in cui serve.
  */
 require_once __DIR__ . '/../../config/session_init.php';
+// L'unica eccezione: senza nessuno dentro ma col cookie di «Resta connesso» si
+// apre il database una volta, e la sessione torna (o il cookie sparisce).
+if (cripsum_session_can_restore()) {
+    require_once __DIR__ . '/../../config/database.php';
+}
 require_once __DIR__ . '/../../includes/realtime.php';
 // Manutenzione: qui il database non si apre, quindi vale quello che la
 // sessione sa dall'ultima richiesta passata da config/database.php.

@@ -57,8 +57,13 @@ $mysqli->query("SET time_zone = '" . date('P') . "'");
 
 // Valida il token del dispositivo su ogni richiesta autenticata che usa il database.
 require_once __DIR__ . '/../includes/security_helpers.php';
-if (session_status() === PHP_SESSION_ACTIVE && !empty($_SESSION['user_id'])) {
-    auth_sync_current_device_session($mysqli);
+if (session_status() === PHP_SESSION_ACTIVE) {
+    if (!empty($_SESSION['user_id'])) {
+        auth_sync_current_device_session($mysqli);
+    } else {
+        // Sessione PHP sparita, ma il browser ha il cookie di «Resta connesso».
+        auth_restore_session_from_cookie($mysqli);
+    }
 }
 
 /*

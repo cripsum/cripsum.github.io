@@ -16,5 +16,7 @@ scratch/esports/
 /subway-builds-br/
 # Timbri del tempo reale (chat, notifiche): il sito li crea da solo, cambiano di continuo.
 /uploads/realtime/
+# Sessioni PHP del sito: la cartella la crea config/session_init.php.
+/secure/sessions/
 /.agents
 /.impeccable

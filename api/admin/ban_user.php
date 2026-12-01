@@ -59,6 +59,9 @@ try {
     if (!$stmt->execute()) admin_fail('Non sono riuscito a bannare l’utente.', 500);
     $stmt->close();
 
+    // Fuori subito da tutti i dispositivi; al ritorno vedono la pagina del ban.
+    auth_revoke_all_device_sessions($mysqli, $userId);
+
     mod_on_ban($mysqli, $target, (int)$adminUser['id'], (string)$adminUser['username'], $reason, $duration, $bannedUntil);
     admin_log($mysqli, (int)$adminUser['id'], 'ban_user', $userId, ['reason' => $reason, 'duration' => $duration, 'banned_until' => $bannedUntil]);
     admin_ok(['message' => $bannedUntil ? 'Utente bannato fino al ' . date('d/m/Y H:i', strtotime($bannedUntil)) . '.' : 'Utente bannato per sempre.', 'banned_until' => $bannedUntil]);
