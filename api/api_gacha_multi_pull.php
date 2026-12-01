@@ -17,6 +17,7 @@ require_once __DIR__ . '/../config/session_init.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/functions.php';
 require_once __DIR__ . '/../includes/gacha/engine.php';
+require_once __DIR__ . '/../includes/gacha/anticheat.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
@@ -24,7 +25,8 @@ header('X-Content-Type-Options: nosniff');
 function gacha_multi_endpoint_fail(int $status, array $payload): void
 {
     http_response_code($status);
-    echo json_encode($payload, JSON_UNESCAPED_UNICODE);
+    echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    gacha_ac_flush_alerts();
     exit();
 }
 
@@ -51,9 +53,12 @@ if (!csrf_validate(is_string($csrf) ? $csrf : null)) {
 
 $now = time();
 if (isset($_SESSION['gacha_multi_last_ts']) && $now - (int)$_SESSION['gacha_multi_last_ts'] < GACHA_MULTI_RATE_LIMIT_S) {
+    $acRl = gacha_ac_record_rate_limit($mysqli, $userId, 'multi');
+    if ($acRl !== null) {
+        gacha_multi_endpoint_fail($acRl[0], $acRl[1]);
+    }
     gacha_multi_endpoint_fail(429, ['status' => 'error', 'message' => 'Aspetta qualche secondo prima di fare un altra multi!', 'code' => 'RATE_LIMIT']);
 }
-$_SESSION['gacha_multi_last_ts'] = $now;
 
 $bannerId = $input['banner_id'] ?? null;
 if ($bannerId === null || $bannerId === '') {
@@ -62,6 +67,14 @@ if ($bannerId === null || $bannerId === '') {
 if (!is_scalar($bannerId) || ($bannerId !== 'standard' && !ctype_digit((string)$bannerId))) {
     gacha_multi_endpoint_fail(400, ['status' => 'error', 'message' => 'banner_id non valido', 'code' => 'INVALID_BANNER']);
 }
+
+// Anti-cheat & check ban prima di scalare valute o eseguire la multi.
+$acFail = gacha_ac_check_pull($mysqli, $userId, $input, 'multi');
+if ($acFail !== null) {
+    gacha_multi_endpoint_fail($acFail[0], $acFail[1]);
+}
+
+$_SESSION['gacha_multi_last_ts'] = $now;
 
 $quantity = min(GACHA_MULTI_SIZE, max(1, (int)($input['quantity'] ?? GACHA_MULTI_SIZE)));
 
@@ -73,7 +86,9 @@ if (in_array($_SESSION['ruolo'] ?? 'utente', ['admin', 'owner'], true)) {
 
 try {
     $result = gacha_pull($mysqli, $userId, (string)$bannerId, $quantity, $opts);
-    echo json_encode(gacha_response_multi($result), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    $payload = gacha_response_multi($result);
+    $payload['ac_token'] = gacha_ac_rotate_token();
+    echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 } catch (Throwable $e) {
     [$status, $payload] = gacha_response_error($e);
     http_response_code($status);

@@ -18,6 +18,8 @@ try {
         'content_reports_total' => admin_table_exists($mysqli, 'content_reports') ? admin_safe_count($mysqli, "SELECT COUNT(*) AS total FROM content_reports") : 0,
         'chat_reports_open' => admin_table_exists($mysqli, 'chat_reports') ? admin_safe_count($mysqli, "SELECT COUNT(*) AS total FROM chat_reports WHERE status = 'open'") : 0,
         'chat_reports_total' => admin_table_exists($mysqli, 'chat_reports') ? admin_safe_count($mysqli, "SELECT COUNT(*) AS total FROM chat_reports") : 0,
+        'anticheat_reports_open' => admin_table_exists($mysqli, 'anticheat_reports') ? admin_safe_count($mysqli, "SELECT COUNT(*) AS total FROM anticheat_reports WHERE status = 'open'") : 0,
+        'anticheat_reports_total' => admin_table_exists($mysqli, 'anticheat_reports') ? admin_safe_count($mysqli, "SELECT COUNT(*) AS total FROM anticheat_reports") : 0,
     ];
 
     $latestUsers = [];

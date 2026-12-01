@@ -535,6 +535,7 @@
                 ['fa-solid fa-ranking-star', stats.toprimasti, 'Top Rimasti'],
                 ['fa-solid fa-flag', stats.content_reports_open, 'Report contenuti aperti'],
                 ['fa-solid fa-comments', stats.chat_reports_open, 'Report chat aperti'],
+                ['fa-solid fa-shield-halved', stats.anticheat_reports_open, 'Report Anti-Cheat aperti'],
             ].map(([icon, value, label]) => `
                 <article class="admin-stat-card"><i class="${icon}"></i><strong>${compactNumber(value)}</strong><span>${label}</span></article>
             `).join('');

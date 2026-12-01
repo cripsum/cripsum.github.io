@@ -354,8 +354,10 @@
     // Unico listener per tutti i pulsanti [data-pull-btn]
     // data-pull-qty="10" → multi, altrimenti singola
     $$('[data-pull-btn][data-banner-id]').forEach(btn => {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', (e) => {
         if (!canStartPull()) return;
+        if (window.GachaAntiCheat?.checkPreLocked?.()) return;
+        window.GachaAntiCheat?.capture?.(e, 'pointer');
         const bannerId = btn.dataset.bannerId;
         const qty = btn.dataset.pullQty === '10' ? 10 : 1;
         checkGachaBalanceAndConfirm(bannerId, qty, () => {
@@ -413,7 +415,8 @@
     setRarityOnOverlay('comune');
     hideSkipBtn();
 
-    const payload = { banner_id: bannerId, quantity: 1 };
+    const payload = { banner_id: bannerId, quantity: 1, lang };
+    if (window.GachaAntiCheat?.buildPayload) payload.ac = window.GachaAntiCheat.buildPayload();
     if (state.adminForceRarity) payload.force_rarity = state.adminForceRarity;
     if (state.adminForceCharacterId) payload.force_character_id = state.adminForceCharacterId;
 
@@ -426,10 +429,16 @@
       });
       if (!resp.ok) {
         const err = await resp.json().catch(() => ({}));
+        if (err.code === 'ANTICHEAT_CHALLENGE' && window.GachaAntiCheat?.handleBlocked) {
+          closeOverlay();
+          window.GachaAntiCheat.handleBlocked(err);
+          return;
+        }
         throw new Error(err.message ?? t.err_http(resp.status));
       }
       const data = await resp.json();
       if (data.status !== 'success') throw new Error(data.message ?? t.err_unknown);
+      if (data.ac_token) window.GachaAntiCheat?.setToken?.(data.ac_token);
 
       state.soldi        = data.soldi_rimasti ?? state.soldi;
       state.godoshards   = data.shards_rimaste ?? state.godoshards;
@@ -494,7 +503,8 @@
     showPhase('opening');
     setRarityOnOverlay('comune');
 
-    const payload = { banner_id: bannerId, quantity: 10 };
+    const payload = { banner_id: bannerId, quantity: 10, lang };
+    if (window.GachaAntiCheat?.buildPayload) payload.ac = window.GachaAntiCheat.buildPayload();
     if (state.adminForceRarity) payload.force_rarity = state.adminForceRarity;
     if (state.adminForceCharacterId) payload.force_character_id = state.adminForceCharacterId;
 
@@ -508,10 +518,18 @@
       });
       if (!resp.ok) {
         const err = await resp.json().catch(() => ({}));
+        if (err.code === 'ANTICHEAT_CHALLENGE' && window.GachaAntiCheat?.handleBlocked) {
+          state.isMulti = false;
+          state.isPulling = false;
+          closeOverlay();
+          window.GachaAntiCheat.handleBlocked(err);
+          return;
+        }
         throw new Error(err.message ?? t.err_http(resp.status));
       }
       const data = await resp.json();
       if (data.status !== 'success') throw new Error(data.message ?? t.err_unknown);
+      if (data.ac_token) window.GachaAntiCheat?.setToken?.(data.ac_token);
 
       // Aggiorna stato globale con i dati finali del server
       state.soldi        = data.soldi_rimasti ?? state.soldi;
@@ -1089,13 +1107,22 @@
       state.multiSkipping = false;
       closeOverlay();
     });
-    $('btn-multi-again')?.addEventListener('click', () => {
-      if (!canStartPull()) return;
-      // Il riepilogo lo toglie startMultiPull quando parte davvero (se il
-      // saldo non basta e si annulla, resta dov'era).
-      checkGachaBalanceAndConfirm(state.activeBannerId, 10, () => startMultiPull(state.activeBannerId));
+    $('btn-multi-again')?.addEventListener('click', (e) => {
+      triggerMultiAgain(e, 'pointer');
     });
     state.phase = 'summary';
+  }
+
+  function triggerMultiAgain(e, hint = 'pointer') {
+    if (!canStartPull()) return;
+    if (window.GachaAntiCheat?.checkPreLocked?.()) {
+      closeOverlay();
+      return;
+    }
+    window.GachaAntiCheat?.capture?.(e, hint);
+    // Il riepilogo lo toglie startMultiPull quando parte davvero (se il
+    // saldo non basta e si annulla, resta dov'era).
+    checkGachaBalanceAndConfirm(state.activeBannerId, 10, () => startMultiPull(state.activeBannerId));
   }
 
 
@@ -1243,16 +1270,8 @@
       abortVideo();
       closeOverlay();
     });
-    cloneAgain?.addEventListener('click', () => {
-      if (state.phase !== 'card') return;
-      abortVideo(); // interrompe il video e rimuove card-over-video
-      gachaCard.classList.remove('is-revealed','is-idle');
-      showPhase('opening');
-      setRarityOnOverlay('comune');
-      hideSkipBtn();
-      state.isFastPull = false;
-      if (btnPullAgain) btnPullAgain.style.display = '';
-      setTimeout(() => pullAgainFromOverlay(), 80);
+    cloneAgain?.addEventListener('click', (e) => {
+      triggerPullAgain(e, 'pointer', true);
     });
     cloneMulti.forEach(b => b.style.display = 'none');
 
@@ -1556,32 +1575,45 @@
   /* ════════════════════════════════════════════════════
      OVERLAY BUTTONS
   ════════════════════════════════════════════════════ */
-  function initOverlayButtons() {
-    btnPullAgain?.addEventListener('click', () => {
-      // Solo dalla carta di una pull finita (mai dal riepilogo o durante un'altra).
-      if (state.isPulling || state.phase !== 'card') return;
-      const { shards: costShards } = pullCost(state.activeBannerId, 1);
+  function triggerPullAgain(e, hint = 'pointer', fromVideo = false) {
+    // Solo dalla carta di una pull finita (mai dal riepilogo o durante un'altra).
+    if (state.isPulling || state.phase !== 'card') return;
+    if (window.GachaAntiCheat?.checkPreLocked?.()) {
+      abortVideo();
+      closeOverlay();
+      return;
+    }
+    window.GachaAntiCheat?.capture?.(e, hint);
 
-      // Check balance first BEFORE changing overlay phase to opening
-      if (state.godoshards < costShards) {
-        const pointsCost = (costShards - state.godoshards) * state.godosPerShard;
-        if (state.soldi < pointsCost) {
-          closeOverlay();
-          showFundsModal({ bannerId: state.activeBannerId, quantity: 1, missingShards: costShards - state.godoshards, pointsCost, canConvert: false, onConfirm: () => {} });
-          return;
-        }
+    const { shards: costShards } = pullCost(state.activeBannerId, 1);
+
+    // Check balance first BEFORE changing overlay phase to opening
+    if (state.godoshards < costShards) {
+      const pointsCost = (costShards - state.godoshards) * state.godosPerShard;
+      if (state.soldi < pointsCost) {
+        abortVideo();
+        closeOverlay();
+        showFundsModal({ bannerId: state.activeBannerId, quantity: 1, missingShards: costShards - state.godoshards, pointsCost, canConvert: false, onConfirm: () => {} });
+        return;
       }
+    }
 
-      checkGachaBalanceAndConfirm(state.activeBannerId, 1, () => {
-        stopAudio();
-        abortVideo(); // cancella eventuale video in corso e pulisce il DOM
-        gachaCard.classList.remove('is-revealed','is-idle');
-        showPhase('opening');
-        setRarityOnOverlay('comune');
-        hideSkipBtn();
-        state.isFastPull = false;
-        setTimeout(() => pullAgainFromOverlay(), 80);
-      });
+    checkGachaBalanceAndConfirm(state.activeBannerId, 1, () => {
+      stopAudio();
+      abortVideo(); // cancella eventuale video in corso e pulisce il DOM
+      gachaCard.classList.remove('is-revealed','is-idle');
+      showPhase('opening');
+      setRarityOnOverlay('comune');
+      hideSkipBtn();
+      state.isFastPull = false;
+      if (fromVideo && btnPullAgain) btnPullAgain.style.display = '';
+      setTimeout(() => pullAgainFromOverlay(), 80);
+    });
+  }
+
+  function initOverlayButtons() {
+    btnPullAgain?.addEventListener('click', (e) => {
+      triggerPullAgain(e, 'pointer', false);
     });
 
     btnClose?.addEventListener('click', () => {
@@ -1605,7 +1637,8 @@
     abortVideo();
     $('card-over-video')?.remove();
 
-    const payload = { banner_id: state.activeBannerId, quantity: 1 };
+    const payload = { banner_id: state.activeBannerId, quantity: 1, lang };
+    if (window.GachaAntiCheat?.buildPayload) payload.ac = window.GachaAntiCheat.buildPayload();
     if (state.adminForceRarity) payload.force_rarity = state.adminForceRarity;
     if (state.adminForceCharacterId) payload.force_character_id = state.adminForceCharacterId;
 
@@ -1616,8 +1649,18 @@
         body: JSON.stringify(payload),
         credentials: 'same-origin',
       });
+      if (!resp.ok) {
+        const err = await resp.json().catch(() => ({}));
+        if (err.code === 'ANTICHEAT_CHALLENGE' && window.GachaAntiCheat?.handleBlocked) {
+          closeOverlay();
+          window.GachaAntiCheat.handleBlocked(err);
+          return;
+        }
+        throw new Error(err.message ?? t.err_http(resp.status));
+      }
       const data = await resp.json();
       if (data.status !== 'success') throw new Error(data.message);
+      if (data.ac_token) window.GachaAntiCheat?.setToken?.(data.ac_token);
 
       state.soldi        = data.soldi_rimasti ?? state.soldi;
       state.godoshards   = data.shards_rimaste ?? state.godoshards;
@@ -2074,6 +2117,8 @@
         if (e.target?.closest?.('input, textarea, select, button, a, [contenteditable], .modal, dialog')) return;
         e.preventDefault();
         if (!canStartPull()) return;
+        if (window.GachaAntiCheat?.checkPreLocked?.()) return;
+        window.GachaAntiCheat?.capture?.(e, 'keyboard');
         const bannerId = state.activeBannerId;
         checkGachaBalanceAndConfirm(bannerId, 1, () => {
           state.isFastPull = false;
@@ -2088,7 +2133,7 @@
 
       switch (state.phase) {
         case 'card':
-          if (activate) overlayButton('btn-pull-again')?.click();
+          if (activate) triggerPullAgain(e, 'keyboard', !!document.querySelector('#card-over-video'));
           else if (e.code === 'Escape') overlayButton('btn-close-overlay')?.click();
           break;
         case 'multi-wait': {
@@ -2102,7 +2147,7 @@
           break;
         }
         case 'summary':
-          if (e.code === 'Enter' || e.code === 'NumpadEnter') $('btn-multi-again')?.click();
+          if (e.code === 'Enter' || e.code === 'NumpadEnter') triggerMultiAgain(e, 'keyboard');
           else if (e.code === 'Escape') $('btn-summary-close')?.click();
           break;
         default:

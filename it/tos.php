@@ -5,7 +5,7 @@ require_once '../config/database.php';
 require_once '../includes/functions.php';
 checkBan($mysqli);
 
-$lastUpdated = '2 ottobre 2026';
+$lastUpdated = '1 dicembre 2026';
 ?>
 <!DOCTYPE html>
 <html lang="it"<?= cripsum_theme_html_attr() ?>>
@@ -216,6 +216,7 @@ $lastUpdated = '2 ottobre 2026';
                         <li>Non è gioco d'azzardo: i premi sono oggetti digitali senza valore economico e non si possono convertire in denaro. Alcune estrazioni però usano Shards che si possono comprare: se sei minorenne parlane con un genitore e fissate un limite di spesa.</li>
                         <li>Il Gambling Arcade usa crediti finti salvati solo nel tuo browser: non c'è denaro in gioco e non si vince niente.</li>
                         <li>Classifiche e punteggi sono pubblici. Possiamo togliere punteggi, premi o oggetti ottenuti con cheat, exploit o bug.</li>
+                        <li>È vietato usare software di terze parti, estensioni del browser, script, bot, macro o autoclicker per barare o automatizzare le pull delle lootbox e qualsiasi altro gioco del sito. Possiamo applicare controlli anti-automazione che bloccano temporaneamente le pull o richiedono una verifica manuale se rilevano attività sospette; la violazione di questa regola comporta la rimozione dei premi o punteggi ottenuti indebitamente e il ban dell'account.</li>
                     </ul>
                 </section>
 

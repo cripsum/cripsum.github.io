@@ -23,6 +23,7 @@ require_once __DIR__ . '/../../../config/database.php';
 require_once __DIR__ . '/../../functions.php';
 require_once __DIR__ . '/../../mission_generator.php';
 require_once __DIR__ . '/../public.php';
+require_once __DIR__ . '/../anticheat.php';
 require_once __DIR__ . '/../../theme.php';
 
 $gLang = ($gachaLang ?? 'it') === 'en' ? 'en' : 'it';
@@ -809,12 +810,14 @@ $gClaimLeft = strtotime('tomorrow') - time();
                 'speciale' => lb_tier_label('speciale', $G, $gLang),
                 'segreto' => lb_tier_label('segreto', $G, $gLang),
             ],
+            'anticheat' => gacha_ac_public_init($gLang),
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?>;
     </script>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"
         crossorigin="anonymous"></script>
     <script src="<?= $h(cripsum_asset('/js/lootbox-modal.js')) ?>"></script>
+    <script src="<?= $h(cripsum_asset('/js/gacha-anticheat.js')) ?>"></script>
     <script src="<?= $h(cripsum_asset('/js/gacha-effects.js')) ?>"></script>
     <script src="<?= $h(cripsum_asset('/js/gacha.js')) ?>"></script>
     <script src="<?= $h(cripsum_asset('/js/lootbox-ui.js')) ?>"></script>

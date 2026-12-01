@@ -5,7 +5,7 @@ require_once '../config/database.php';
 require_once '../includes/functions.php';
 checkBan($mysqli);
 
-$lastUpdated = 'October 2, 2026';
+$lastUpdated = 'December 1, 2026';
 ?>
 <!DOCTYPE html>
 <html lang="en"<?= cripsum_theme_html_attr() ?>>
@@ -216,6 +216,7 @@ $lastUpdated = 'October 2, 2026';
                         <li>It is not gambling: prizes are digital items with no economic value and cannot be converted into money. However, some pulls use Shards that can be bought: if you are a minor, talk to a parent and agree on a spending limit.</li>
                         <li>The Gambling Arcade uses fake credits stored only in your browser: no money is involved and there is nothing to win.</li>
                         <li>Leaderboards and scores are public. We may remove scores, prizes or items obtained through cheats, exploits or bugs.</li>
+                        <li>Using third-party software, browser extensions, scripts, bots, macros or autoclickers to cheat or automate lootbox pulls or any other game on the site is forbidden. We may run anti-automation checks that temporarily block pulls or ask for a manual check when suspicious activity is detected; breaking this rule leads to the removal of unfairly obtained prizes or scores and an account ban.</li>
                     </ul>
                 </section>
 

@@ -27,6 +27,8 @@ $M = $gEn ? [
     'history' => 'History', 'details' => 'Details & rates',
     'd_rates' => 'Rates', 'd_chars' => 'Characters', 'd_rules' => 'Rules',
     'funds' => 'Complete the pull',
+    'ac_title' => 'Security check',
+    'ac_sub' => 'Automated activity detected',
 ] : [
     'close' => 'Chiudi',
     'settings' => 'Impostazioni', 'settings_sub' => 'Suoni, comandi e codici',
@@ -44,6 +46,8 @@ $M = $gEn ? [
     'history' => 'Cronologia', 'details' => 'Dettagli e probabilità',
     'd_rates' => 'Probabilità', 'd_chars' => 'Personaggi', 'd_rules' => 'Regole',
     'funds' => 'Completa la pull',
+    'ac_title' => 'Verifica di sicurezza',
+    'ac_sub' => 'Attività automatica rilevata',
 ];
 
 $mHead = static function (string $icon, string $title, string $sub, string $id, bool $subDynamic = false) use ($h, $M): string {
@@ -220,5 +224,14 @@ $mMax = max(array_map(static fn($k) => $mWeights[$k]['peso'], $gRateRows));
         <?= $mHead('fa-wand-magic-sparkles', $M['funds'], '', 'lm-funds-title', true) ?>
         <div class="lm__body" data-funds-body></div>
         <footer class="lm__foot" data-funds-foot></footer>
+    </div>
+</dialog>
+
+<dialog class="lm lm--small" id="gachaAnticheatModal" aria-labelledby="lm-ac-title">
+    <div class="lm__scrim" data-lm-close></div>
+    <div class="lm__panel" style="--lm-w:460px;--lm-c:#ef4444;--lm-c2:#f59e0b">
+        <?= $mHead('fa-shield-halved', $M['ac_title'], $M['ac_sub'], 'lm-ac-title') ?>
+        <div class="lm__body" data-ac-body></div>
+        <footer class="lm__foot" data-ac-foot></footer>
     </div>
 </dialog>

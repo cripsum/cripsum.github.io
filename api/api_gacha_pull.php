@@ -22,6 +22,7 @@ require_once __DIR__ . '/../config/session_init.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/functions.php';
 require_once __DIR__ . '/../includes/gacha/engine.php';
+require_once __DIR__ . '/../includes/gacha/anticheat.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
@@ -29,7 +30,8 @@ header('X-Content-Type-Options: nosniff');
 function gacha_pull_endpoint_fail(int $status, array $payload): void
 {
     http_response_code($status);
-    echo json_encode($payload, JSON_UNESCAPED_UNICODE);
+    echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    gacha_ac_flush_alerts();
     exit();
 }
 
@@ -67,6 +69,10 @@ $now = microtime(true);
 if (isset($_SESSION['gacha_last_pull_ts'])) {
     $elapsed = ($now - (float)$_SESSION['gacha_last_pull_ts']) * 1000;
     if ($elapsed < GACHA_PULL_RATE_LIMIT_MS) {
+        $acRl = gacha_ac_record_rate_limit($mysqli, $userId, 'single');
+        if ($acRl !== null) {
+            gacha_pull_endpoint_fail($acRl[0], $acRl[1]);
+        }
         gacha_pull_endpoint_fail(429, [
             'status' => 'error',
             'message' => 'Aspetta un momento prima di pullare ancora!',
@@ -75,6 +81,13 @@ if (isset($_SESSION['gacha_last_pull_ts'])) {
         ]);
     }
 }
+
+// Anti-cheat & check ban prima di scalare valute o eseguire la pull.
+$acFail = gacha_ac_check_pull($mysqli, $userId, $input, 'single');
+if ($acFail !== null) {
+    gacha_pull_endpoint_fail($acFail[0], $acFail[1]);
+}
+
 $_SESSION['gacha_last_pull_ts'] = $now;
 
 // Forzature di prova: solo admin e owner, decise qui e non dal client.
@@ -86,7 +99,9 @@ if (in_array($_SESSION['ruolo'] ?? 'utente', ['admin', 'owner'], true)) {
 
 try {
     $result = gacha_pull($mysqli, $userId, (string)$bannerId, 1, $opts);
-    echo json_encode(gacha_response_single($result), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    $payload = gacha_response_single($result);
+    $payload['ac_token'] = gacha_ac_rotate_token();
+    echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 } catch (Throwable $e) {
     [$status, $payload] = gacha_response_error($e);
     http_response_code($status);

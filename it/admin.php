@@ -416,7 +416,7 @@ if (admin_table_exists($mysqli, 'cripsumpedia_revisions') && ($pendingResult = $
                 <div class="admin-toolbar">
                     <div>
                         <strong>Segnalazioni</strong>
-                        <small>Controlla report su Shitpost, Top Rimasti, Chat e Profili.</small>
+                        <small>Controlla report su Shitpost, Top Rimasti, Chat, Profili e Anti-Cheat.</small>
                     </div>
                     <div class="admin-toolbar-actions">
                         <select id="reportsSourceFilter" class="admin-input">
@@ -424,6 +424,7 @@ if (admin_table_exists($mysqli, 'cripsumpedia_revisions') && ($pendingResult = $
                             <option value="content">Contenuti</option>
                             <option value="chat">Chat</option>
                             <option value="profile">Profili</option>
+                            <option value="anticheat">Anti-Cheat</option>
                         </select>
                         <select id="reportsStatusFilter" class="admin-input">
                             <option value="open">Aperte</option>

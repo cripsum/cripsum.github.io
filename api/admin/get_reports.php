@@ -116,6 +116,39 @@ try {
         }
     }
 
+    if (($source === 'all' || $source === 'anticheat') && admin_table_exists($mysqli, 'anticheat_reports')) {
+        $sql = "
+            SELECT
+                ar.id,
+                'anticheat' AS report_source,
+                ar.source AS content_type,
+                ar.user_id AS post_id,
+                0 AS reporter_id,
+                CONCAT('[', UPPER(ar.severity), ' · ', ar.strikes, ' strike · score ', ar.score, '] ', ar.reasons) AS reason,
+                ar.status,
+                ar.created_at,
+                ar.reviewed_at,
+                ar.reviewed_by,
+                'Sistema Anti-Cheat' AS reporter_username,
+                CONCAT('Anti-Cheat Lootbox · ', COALESCE(tu.username, CONCAT('Utente #', ar.user_id))) AS target_title,
+                tu.username AS target_username
+            FROM anticheat_reports ar
+            LEFT JOIN utenti tu ON tu.id = ar.user_id
+            ORDER BY ar.created_at DESC
+            LIMIT 500
+        ";
+        $result = $mysqli->query($sql);
+        if ($result) {
+            while ($row = $result->fetch_assoc()) {
+                $row['report_source_label'] = 'Anti-Cheat';
+                $row['target_url'] = !empty($row['target_username'])
+                    ? '/u/' . rawurlencode(strtolower((string)$row['target_username']))
+                    : '';
+                $reports[] = $row;
+            }
+        }
+    }
+
     $reports = array_values(array_filter($reports, function ($row) use ($q, $status) {
         if ($status !== 'all' && ($row['status'] ?? '') !== $status) return false;
         if ($q === '') return true;

@@ -381,6 +381,7 @@ function cripsum_report_tables(): array
         'content' => 'content_reports',
         'chat' => 'chat_reports',
         'profile' => 'profile_reports',
+        'anticheat' => 'anticheat_reports',
     ];
 }
 
@@ -450,6 +451,7 @@ function cripsum_report_target_columns(): array
         'content' => 'post_id',
         'chat' => 'message_id',
         'profile' => 'reported_user_id',
+        'anticheat' => 'user_id',
     ];
 }
 
