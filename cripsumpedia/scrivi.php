@@ -212,7 +212,6 @@ $renderYours = static function (array $yours) use ($lang, $w): void {
 
 <head>
     <?php cp_render_head($pageTitle . ' - Cripsumpedia', $lead, $lang); ?>
-    <meta name="robots" content="noindex">
     <?php if ($view === 'form' || $view === 'sent' || $yours): ?>
         <script>window.CpWrite = <?= json_encode($config, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?>;</script>
         <script src="<?= cripsum_theme_asset('/cripsumpedia/scrivi.js') ?>" defer></script>

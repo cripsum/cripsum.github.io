@@ -110,7 +110,6 @@ $dConfig = [
     <?php include __DIR__ . '/../../head-import.php'; ?>
     <title><?= $h($dReplay ? $dT('Replay · Cripsum™', 'Replay · Cripsum™') : $dT('Duello · Cripsum™', 'Duel · Cripsum™')) ?></title>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#0a0a0b">
     <link rel="stylesheet" href="<?= $h(cripsum_asset('/assets/duel/arena.css')) ?>">
     <?php cripsum_theme_head(); ?>
 </head>

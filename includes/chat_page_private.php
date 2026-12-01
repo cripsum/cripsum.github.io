@@ -38,7 +38,6 @@ if (!isLoggedIn()) {
 $T = [
     'it' => [
         'title' => 'Chat',
-        'description' => 'Le tue chat private e di gruppo su Cripsum.',
         'search' => 'Cerca chat o persone...',
         'new_chat' => 'Nuova chat',
         'new_group' => 'Nuovo gruppo',
@@ -50,7 +49,6 @@ $T = [
     ],
     'en' => [
         'title' => 'Chats',
-        'description' => 'Your private and group chats on Cripsum.',
         'search' => 'Search chats or people...',
         'new_chat' => 'New chat',
         'new_group' => 'New group',
@@ -99,7 +97,6 @@ $jsVer = @filemtime(__DIR__ . '/../assets/chat/private.js') ?: 1;
 <html lang="<?= $lang ?>"<?= cripsum_theme_html_attr() ?>>
 
 <head>
-    <?php $ogDescription = $T['description']; ?>
     <?php include __DIR__ . '/head-import.php'; ?>
     <title><?= $pcE($T['title']) ?> - Cripsum&trade;</title>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">

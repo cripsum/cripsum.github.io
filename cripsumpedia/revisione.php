@@ -93,7 +93,6 @@ $kindLabel = static fn(array $row): string => $row['kind'] === 'new'
 
 <head>
     <?php cp_render_head($w['queue'] . ' - Cripsumpedia', $w['queue'], $lang); ?>
-    <meta name="robots" content="noindex">
 </head>
 
 <body class="cp-body cp-page-review">

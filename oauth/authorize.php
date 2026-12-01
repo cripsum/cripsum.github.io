@@ -121,7 +121,6 @@ $oaSees = [
     <?php cripsum_theme_head(); ?>
     <title><?= $oaH($oaTitle) ?> - Cripsum™</title>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="robots" content="noindex">
     <link rel="stylesheet" href="<?= cripsum_theme_asset('/assets/auth/flow.css') ?>">
     <link rel="stylesheet" href="<?= cripsum_theme_asset('/assets/oauth/oauth.css') ?>">
 </head>

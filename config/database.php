@@ -79,3 +79,12 @@ if (session_status() === PHP_SESSION_ACTIVE) {
  */
 require_once __DIR__ . '/../includes/maintenance.php';
 cripsum_maintenance_guard($mysqli);
+
+/*
+ * Bot delle anteprime su una pagina che vuole il login (lo ha deciso
+ * config/session_init.php). Sta dopo la manutenzione: a sito chiuso anche i
+ * bot ricevono il 503.
+ */
+if (defined('CRIPSUM_PREVIEW_REQUEST')) {
+    cripsum_og_preview_page();
+}

@@ -31,7 +31,6 @@ if (!isLoggedIn()) {
 $T = [
     'it' => [
         'title' => 'Amici',
-        'description' => 'I tuoi amici su Cripsum: richieste, persone suggerite e ricerca utenti.',
         'lead' => 'Chi c\'è online, le richieste in arrivo e le persone che potresti conoscere.',
         'search' => 'Cerca un utente per nome...',
         'clear' => 'Cancella la ricerca',
@@ -41,7 +40,6 @@ $T = [
     ],
     'en' => [
         'title' => 'Friends',
-        'description' => 'Your friends on Cripsum: requests, suggested people and user search.',
         'lead' => 'Who is online, incoming requests and people you may know.',
         'search' => 'Search a user by name...',
         'clear' => 'Clear search',
@@ -64,7 +62,6 @@ $jsVer = @filemtime(__DIR__ . '/../assets/social/social-ui.js') ?: 1;
 <html lang="<?= $lang ?>"<?= cripsum_theme_html_attr() ?>>
 
 <head>
-    <?php $ogDescription = $T['description']; ?>
     <?php include __DIR__ . '/head-import.php'; ?>
     <title><?= $spE($T['title']) ?> - Cripsum&trade;</title>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">

@@ -278,8 +278,6 @@ $stripeSession = (string)($_GET['session_id'] ?? '');
 $pendingSession = ($paymentStatus === 'success' && preg_match('/^cs_[A-Za-z0-9_]{8,250}$/', $stripeSession) && gacha_orders_ready($mysqli))
     ? $stripeSession
     : '';
-
-$ogTitle = 'Cripsum™ - ' . $G['title'];
 ?>
 <!DOCTYPE html>
 <html lang="<?php echo $en ? 'en' : 'it'; ?>"<?php echo cripsum_theme_html_attr(); ?>>

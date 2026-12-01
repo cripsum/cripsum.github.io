@@ -79,7 +79,7 @@ if ($entry) {
 <html lang="<?= cp_h($lang) ?>"<?= cripsum_theme_html_attr() ?>>
 
 <head>
-    <?php cp_render_head($titleText . ' - Cripsumpedia', $metaDescription, $lang, 'cp-body', $entry ? (($entry['image_url'] ?? '') ?: ($entry['banner_url'] ?? null)) : null); ?>
+    <?php cp_render_head($titleText . ' - Cripsumpedia', $metaDescription, $lang, 'cp-body', $entry ? (($entry['image_url'] ?? '') ?: ($entry['banner_url'] ?? null)) : null, $entry ? ['it' => cp_entry_url($entry, 'it'), 'en' => cp_entry_url($entry, 'en')] : null); ?>
 </head>
 
 <body class="cp-body cp-page-entry">

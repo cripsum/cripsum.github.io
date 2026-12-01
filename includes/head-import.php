@@ -14,44 +14,33 @@
 
         <?php
         /**
-         * Anteprima per le condivisioni, per tutte le pagine.
+         * Anteprima per le condivisioni e tag per i motori di ricerca, per
+         * tutte le pagine. Titolo, descrizione, canonical, hreflang e robots
+         * vengono dalla riga della pagina in includes/og/registry.php: una
+         * pagina nuova si aggiunge li' e qui non serve scrivere niente.
          *
-         * Prima ce l'avevano diciassette pagine su centoquaranta: tutte le
-         * altre, incollate su Discord o WhatsApp, uscivano come un link nudo.
-         * Qui la riceve chiunque includa questo file, cioe' tutto il sito.
+         * Una pagina con un contenuto suo (un post, un prodotto, un profilo)
+         * lo prepara **prima** dell'include, in una di queste forme:
          *
-         * Una pagina che ha un'anteprima sua la prepara **prima** dell'include,
-         * in una di queste due forme:
+         *   $ogMeta = cripsum_og_profile($mysqli, $profilo);            // gia' pronta
+         *   $ogTitle / $ogDescription / $ogImage / $ogUrl / $ogType;    // pezzo per pezzo
+         *   $ogPaths = ['it' => '/it/…', 'en' => '/en/…'];              // il suo indirizzo
          *
-         *   $ogMeta = cripsum_og_profile($mysqli, $profilo);   // gia' pronta
-         *   $ogTitle / $ogDescription / $ogImage / $ogType;     // pezzo per pezzo
-         *
-         * Va fatto prima e non dopo perche' quando una pagina dichiara due
-         * volte og:image i social prendono la prima, e la prima e' questa.
+         * Vince sempre quello che dice la pagina. I tag si stampano solo qui:
+         * quando una pagina ne dichiara uno due volte i social prendono il primo.
          */
         require_once __DIR__ . '/cripsum_og.php';
 
-        if (!isset($ogMeta) || !is_array($ogMeta)) {
-            $ogMeta = cripsum_og_default('site');
-
-            if (!empty($ogTitle)) {
-                $ogMeta['title'] = (string)$ogTitle;
-            }
-            if (!empty($ogDescription)) {
-                $ogMeta['description'] = cripsum_og_trim((string)$ogDescription);
-            }
-            if (!empty($ogImage)) {
-                $ogMeta['image'] = cripsum_og_abs((string)$ogImage);
-            }
-            if (!empty($ogUrl)) {
-                $ogMeta['url'] = (string)$ogUrl;
-            }
-            if (!empty($ogType)) {
-                $ogMeta['type'] = (string)$ogType;
-            }
-        }
-
-        cripsum_og_print($ogMeta);
+        $ogMeta = cripsum_og_resolve([
+            'meta' => $ogMeta ?? null,
+            'title' => $ogTitle ?? null,
+            'description' => $ogDescription ?? null,
+            'image' => $ogImage ?? null,
+            'url' => $ogUrl ?? null,
+            'type' => $ogType ?? null,
+            'paths' => $ogPaths ?? null,
+        ]);
+        cripsum_og_head($ogMeta);
         ?>
 
         <script>

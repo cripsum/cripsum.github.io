@@ -35,12 +35,6 @@ $heroDesc   = $isEn
     ? 'Complete missions, earn Godos, unlock rewards. New challenges every day.'
     : 'Completa le missioni, guadagna Godos, sblocca ricompense. Nuove sfide ogni giorno.';
 
-$ogDescription = $isEn
-    ? 'Your daily and weekly missions on Cripsum™.'
-    : 'Le tue missioni giornaliere e settimanali su Cripsum™.';
-
-$ogUrl = 'https://cripsum.com' . strtok((string)($_SERVER['REQUEST_URI'] ?? '/it/missions'), '#');
-
 function msn_h(mixed $v): string
 {
     return htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -53,12 +47,6 @@ function msn_h(mixed $v): string
     <?php include '../includes/head-import.php'; ?>
     <title>Cripsum™ — <?php echo msn_h($pageTitle); ?></title>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta property="og:site_name" content="Cripsum™">
-    <meta property="og:type" content="website">
-    <meta property="og:title" content="<?php echo msn_h($pageTitle); ?> — Cripsum™">
-    <meta property="og:description" content="<?php echo msn_h($ogDescription); ?>">
-    <meta property="og:url" content="<?php echo msn_h($ogUrl); ?>">
-    <meta name="twitter:card" content="summary_large_image">
 
     <link rel="stylesheet" href="<?php echo cripsum_asset('/assets/missions/missions.css'); ?>">
     <?php cripsum_theme_head(); ?>

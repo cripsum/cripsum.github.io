@@ -72,10 +72,6 @@ $profileUrl = ($isLoggedIn && $currentUsername)
     ? '/u/' . rawurlencode(strtolower((string)$currentUsername))
     : 'accedi';
 
-$ogDescription = 'Cripsum™ Homepage. Edits, memes, gambling, custom profiles, lots of games and plenty of gooning.';
-$ogTitle = 'Cripsum™ — memes, edits, lootboxes and community profiles';
-$ogUrl = 'https://cripsum.com' . strtok((string)($_SERVER['REQUEST_URI'] ?? '/en/home'), '#');
-
 // Questo file prepara i dati; la pagina la disegna includes/home_next.php,
 // la stessa per le due lingue.
 require_once __DIR__ . '/../includes/theme.php';

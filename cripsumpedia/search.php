@@ -26,7 +26,6 @@ $tabUrl = static fn(?string $tab): string => cp_url('search', ['q' => $query, 't
 <html lang="<?= cp_h($lang) ?>"<?= cripsum_theme_html_attr() ?>>
 <head>
     <?php cp_render_head($title, $description, $lang); ?>
-    <meta name="robots" content="noindex">
 </head>
 <body class="cp-body cp-page-search">
 <?php cp_render_topbar($lang, 'search'); ?>

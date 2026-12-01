@@ -39,7 +39,6 @@ $botPanelTitle = $botPanelLang === 'en' ? 'Poppy, the Cripsum bot' : 'Poppy, il 
     <?php cripsum_theme_head(); ?>
     <title>Cripsum™ - Poppy</title>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="robots" content="noindex">
     <link rel="stylesheet" href="<?= cripsum_theme_asset('/assets/bot/panel.css') ?>">
     <script src="<?= cripsum_theme_asset('/assets/bot/panel.js') ?>" defer></script>
     <script src="<?= cripsum_theme_asset('/assets/bot/panel-sections.js') ?>" defer></script>

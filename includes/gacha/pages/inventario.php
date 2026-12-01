@@ -43,10 +43,6 @@ try {
 
 $h = static fn($v) => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
-$ogDescription = $gEn ? 'Your Character inventory on Cripsum™.' : 'Il tuo inventario personaggi su Cripsum™.';
-$ogUrl = 'https://cripsum.com' . strtok((string)($_SERVER['REQUEST_URI'] ?? '/' . $gLang . '/inventario'), '#');
-$ogTitle = $gEn ? 'Character Inventory - Cripsum™' : 'Inventario Personaggi - Cripsum™';
-$ogImage = '/img/waguri.jpeg';
 ?>
 <!DOCTYPE html>
 <html lang="<?= $gLang ?>"<?= cripsum_theme_html_attr() ?>>

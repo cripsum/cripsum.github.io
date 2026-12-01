@@ -85,9 +85,6 @@ $authCard = authf_card($authScreen, $authData);
     <?php cripsum_theme_head(); ?>
     <title><?= authf_h(authf_title($authScreen)) ?></title>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <?php if (!in_array($authPage, ['accedi', 'registrati'], true)): ?>
-        <meta name="robots" content="noindex">
-    <?php endif; ?>
     <link rel="stylesheet" href="<?= cripsum_theme_asset('/assets/auth/flow.css') ?>">
     <script src="<?= cripsum_theme_asset('/assets/auth/flow.js') ?>" defer></script>
 </head>

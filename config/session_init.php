@@ -153,13 +153,23 @@ if (!function_exists('cripsum_session_private_dir')) {
 }
 
 /*
+ * Un bot delle anteprime (Discord, WhatsApp...) su una pagina che vuole il
+ * login: gli risponde config/database.php coi soli testi pubblici della
+ * pagina. La sessione non si apre, non avrebbe niente da metterci.
+ */
+require_once __DIR__ . '/../includes/og/crawler.php';
+if (cripsum_og_is_preview_request()) {
+    define('CRIPSUM_PREVIEW_REQUEST', true);
+}
+
+/*
  * Le chiamate da server a server (il Presence Bot, api/bot/bootstrap.php) non
  * mandano cookie: aprire la sessione creava un file nuovo a ogni richiesta,
  * lasciato su disco due settimane. Con il bot che chiama piu' volte al minuto
  * erano migliaia di file al giorno per l'hosting, senza alcun uso. Le letture
  * di $_SESSION piu' sotto trovano semplicemente niente.
  */
-if (session_status() === PHP_SESSION_NONE && !defined('CRIPSUM_STATELESS_REQUEST')) {
+if (session_status() === PHP_SESSION_NONE && !defined('CRIPSUM_STATELESS_REQUEST') && !defined('CRIPSUM_PREVIEW_REQUEST')) {
     $sessionSystemPath = (string)session_save_path();
     $sessionDir = cripsum_session_private_dir();
     if ($sessionDir !== '') {

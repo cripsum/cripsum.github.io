@@ -15,7 +15,6 @@ if (!function_exists('inbox_strings')) {
             'it' => [
                 // ── pagina ─────────────────────────────────────────
                 'page_title'     => 'Posta',
-                'og_description' => 'La tua posta su Cripsum™: comunicazioni del sito, premi da riscattare e ticket di supporto.',
                 'sec_messages'   => 'Messaggi',
                 'sec_tickets'    => 'Ticket',
                 'search'         => 'Cerca nella posta...',
@@ -120,7 +119,6 @@ if (!function_exists('inbox_strings')) {
 
             'en' => [
                 'page_title'     => 'Inbox',
-                'og_description' => 'Your Cripsum™ inbox: site announcements, rewards to claim and support tickets.',
                 'sec_messages'   => 'Messages',
                 'sec_tickets'    => 'Tickets',
                 'search'         => 'Search your inbox...',

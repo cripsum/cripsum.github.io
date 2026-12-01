@@ -1122,7 +1122,8 @@ function cp_markdown_render(string $markdown, bool $nested = false): string
     return implode("\n", $html);
 }
 
-function cp_render_head(string $title, string $description, string $lang, string $bodyClass = 'cp-body', ?string $ogImage = null): void
+/** $ogPaths: l'indirizzo di una voce o di una categoria nelle due lingue (cambia anche il nome della categoria). */
+function cp_render_head(string $title, string $description, string $lang, string $bodyClass = 'cp-body', ?string $ogImage = null, ?array $ogPaths = null): void
 {
     // Una voce senza banner prende l'anteprima del sito, quella di head-import.
     $ogImage = $ogImage ? cp_asset_url($ogImage) : null;
@@ -1133,7 +1134,6 @@ function cp_render_head(string $title, string $description, string $lang, string
     $ogDescription = $description;
 ?>
     <?php include __DIR__ . '/../includes/head-import.php'; ?>
-    <meta name="theme-color" content="#0a0a0b">
     <title><?= cp_h($title) ?></title>
     <link rel="icon" href="/img/Susremaster.png" type="image/png">
     <link rel="preconnect" href="https://fonts.googleapis.com">

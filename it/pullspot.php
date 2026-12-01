@@ -60,7 +60,6 @@ $copy = [
             'Se due personaggi condividono la stessa musica valgono tutti e due.',
             'La traccia è sempre a caso e non ci sono limiti: finita una partita ne parte un\'altra.',
         ],
-        'description' => 'Indovina il personaggio Cripsum dalla musica della sua animazione di pull: sei tentativi, un frammento più lungo a ogni errore.',
     ],
     'en' => [
         'attempts'   => 'Guesses',
@@ -85,7 +84,6 @@ $copy = [
             'If two characters share the same track, both of them count as right.',
             'The track is always random and there is no limit: when a round ends, another one starts.',
         ],
-        'description' => 'Guess the Cripsum character from their pull animation track: six tries, a longer snippet after every miss.',
     ],
 ][$lang];
 ?>
@@ -93,15 +91,9 @@ $copy = [
 <html lang="<?php echo $lang; ?>"<?php echo cripsum_theme_html_attr(); ?>>
 
 <head>
-    <?php $ogDescription = $copy['description']; ?>
     <?php include '../includes/head-import.php'; ?>
     <title>Cripsum™ — Pullspot</title>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#0a0a0b">
-    <meta property="og:site_name" content="Cripsum™">
-    <meta property="og:type" content="website">
-    <meta property="og:title" content="Pullspot — Cripsum™">
-    <meta property="og:description" content="<?php echo ps_h($copy['description']); ?>">
 
     <link rel="stylesheet" href="<?php echo pullspot_asset('/assets/pullspot/pullspot.css'); ?>">
     <?php cripsum_theme_head(); ?>

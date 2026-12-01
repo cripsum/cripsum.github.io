@@ -347,7 +347,6 @@ function bio_page_open(string $title, string $description, string $lang, string 
 <html lang="<?= bio_h($lang) ?>"<?= cripsum_theme_html_attr() ?>>
 <head>
     <?php include __DIR__ . '/head-import.php'; ?>
-    <meta name="theme-color" content="#0a0a0b">
     <title><?= bio_h($title) ?></title>
     <?php cripsum_theme_head(); ?>
     <link rel="stylesheet" href="<?= bio_h(cripsum_theme_asset('/assets/bio/bio.css')) ?>">

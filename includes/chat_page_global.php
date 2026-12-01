@@ -136,7 +136,6 @@ $jsVer = @filemtime(__DIR__ . '/../assets/chat/global.js') ?: 1;
 <html lang="<?= $lang ?>"<?= cripsum_theme_html_attr() ?>>
 
 <head>
-    <?php $ogDescription = $T['gate_text']; ?>
     <?php include __DIR__ . '/head-import.php'; ?>
     <title><?= $gcE($T['title']) ?> - Cripsum&trade;</title>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">

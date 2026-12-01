@@ -69,6 +69,10 @@ if ($eOpen) {
         $ogImage = $eOpen['cover'];
     }
 } else {
+    if ($eNotFound) {
+        // Un edit che non c'e' apre la pagina di tutti: il suo indirizzo e' quello.
+        $ogPaths = ['it' => '/it/edits', 'en' => '/en/edits'];
+    }
     $ogTitle = 'Cripsum™ - ' . $S['page_title'];
     $ogDescription = $eTexts['subtitle'] !== '' ? $eTexts['subtitle'] : $S['meta_description'];
 }

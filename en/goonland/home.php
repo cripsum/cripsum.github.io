@@ -8,21 +8,6 @@ require_once '../../includes/functions.php';
 require_once '../../includes/theme.php';
 checkBan($mysqli);
 
-$ua = $_SERVER['HTTP_USER_AGENT'] ?? '';
-$bot = preg_match('/(facebookexternalhit|Facebot|Discordbot|Twitterbot|TelegramBot|WhatsApp)/i', $ua);
-
-if ($bot) {
-    echo '
-    <html><head>
-      <meta property="og:title" content="Cripsum™ GoonLand - Home">
-      <meta property="og:description" content="Welcome to GoonLand: the place on Cripsum where you can goon as much as you want.">
-      <meta property="og:image" content="https://cripsum.com/img/raspberry-chan16gb.png">
-      <meta property="og:url" content="https://cripsum.com/it/goonland/home">
-      <meta property="og:type" content="website">
-    </head><body></body></html>';
-    exit;
-}
-
 if (!isLoggedIn()) {
     $_SESSION['redirect_after_login'] = $_SERVER['REQUEST_URI'];
     $_SESSION['login_message'] = "You need to be logged in to access GoonLand";
@@ -40,7 +25,6 @@ if ((int)($_SESSION['nsfw'] ?? 0) !== 1) {
 <html lang="it"<?= cripsum_theme_html_attr() ?>>
 
 <head>
-    <?php $ogTitle = 'Cripsum™ GoonLand - Home'; $ogDescription = 'Welcome to GoonLand: the place on Cripsum where you can goon as much as you want.'; $ogImage = '/img/raspberry-chan16gb.png'; ?>
     <?php include '../../includes/head-import.php'; ?>
     <title>GoonLand™ - Home</title>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">

@@ -86,7 +86,6 @@ $baseQuizUrl = 'https://cripsum.com/it/goonland/anime-girl-quiz';
 $ogUrl = $baseQuizUrl;
 $ogTitle = 'Cripsum™ GoonLand - Waifu Quiz';
 $ogDescription = 'Rispondi a 10 domande e trova la tua waifu ideale.';
-$ogImage = 'https://cripsum.com/img/raspberry-chan16gb.png';
 $pageTitle = 'GoonLand™ - Waifu Quiz';
 
 if ($sharedProfile) {
@@ -101,24 +100,10 @@ if ($sharedProfile) {
     $pageTitle = $sharedProfile['title'] . ' - GoonLand™ Waifu Quiz';
 }
 
-$ua = $_SERVER['HTTP_USER_AGENT'] ?? '';
-$bot = preg_match('/(facebookexternalhit|Facebot|Discordbot|Twitterbot|TelegramBot|WhatsApp)/i', $ua);
-
-if ($bot) {
-    echo '<!DOCTYPE html><html lang="it"><head>' .
-        '<meta charset="UTF-8">' .
-        '<title>' . gl_safe_html($pageTitle) . '</title>' .
-        '<meta property="og:title" content="' . gl_safe_html($ogTitle) . '">' .
-        '<meta property="og:description" content="' . gl_safe_html($ogDescription) . '">' .
-        '<meta property="og:image" content="' . gl_safe_html($ogImage) . '">' .
-        '<meta property="og:url" content="' . gl_safe_html($ogUrl) . '">' .
-        '<meta property="og:type" content="website">' .
-        '<meta name="twitter:card" content="summary_large_image">' .
-        '<meta name="twitter:title" content="' . gl_safe_html($ogTitle) . '">' .
-        '<meta name="twitter:description" content="' . gl_safe_html($ogDescription) . '">' .
-        '<meta name="twitter:image" content="' . gl_safe_html($ogImage) . '">' .
-        '</head><body></body></html>';
-    exit;
+// Un risultato condiviso ha la sua anteprima: la prepara la pagina, non il registro.
+require_once '../../includes/cripsum_og.php';
+if (!isLoggedIn() && cripsum_og_is_preview_bot()) {
+    cripsum_og_preview_page(['title' => $ogTitle, 'description' => $ogDescription, 'url' => $ogUrl]);
 }
 
 if (!isLoggedIn()) {

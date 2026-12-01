@@ -43,9 +43,6 @@ if (!rewind_user_can_view($mysqli)) {
 }
 
 $pageTitle = 'Cripsum Rewind';
-$ogDescription = $isEn
-    ? 'Your year on Cripsum, in one story.'
-    : 'Il tuo anno su Cripsum, raccontato in una storia.';
 
 function rw_h(mixed $value): string
 {
@@ -59,13 +56,6 @@ function rw_h(mixed $value): string
     <?php include '../includes/head-import.php'; ?>
     <title>Cripsum™ — <?php echo rw_h($pageTitle); ?></title>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-    <meta name="theme-color" content="#0a0a0b">
-    <meta property="og:site_name" content="Cripsum™">
-    <meta property="og:type" content="website">
-    <meta property="og:title" content="<?php echo rw_h($pageTitle); ?> — Cripsum™">
-    <meta property="og:description" content="<?php echo rw_h($ogDescription); ?>">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="robots" content="noindex">
 
     <link rel="stylesheet" href="<?php echo rewind_asset('/assets/rewind/rewind.css'); ?>">
     <?php cripsum_theme_head(); ?>

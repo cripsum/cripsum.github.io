@@ -81,7 +81,6 @@ $achS = $achEn ? [
     'tracking_cta' => 'Open settings',
     'noscript'     => 'This page needs JavaScript to show your achievements.',
     'close'        => 'Close',
-    'og'           => 'Your achievements on Cripsum™.',
 ] : [
     'title'        => 'Achievement',
     'subtitle'     => 'Cosa hai sbloccato, cosa ti manca e cosa aspetta ancora di essere riscosso.',
@@ -119,13 +118,8 @@ $achS = $achEn ? [
     'tracking_cta' => 'Apri le impostazioni',
     'noscript'     => 'Questa pagina ha bisogno di JavaScript per mostrare i tuoi achievement.',
     'close'        => 'Chiudi',
-    'og'           => 'I tuoi achievement su Cripsum™.',
 ];
 
-$ogTitle = $achS['title'] . ' - Cripsum™';
-$ogDescription = $achS['og'];
-$ogImage = '/img/achievement-default.png';
-$ogUrl = 'https://cripsum.com' . strtok((string)($_SERVER['REQUEST_URI'] ?? '/' . $achLang . '/achievements'), '#');
 
 $achCssVer = @filemtime(__DIR__ . '/../../assets/achievements/achievements.css') ?: 3;
 $achJsVer = @filemtime(__DIR__ . '/../../assets/achievements/achievements.js') ?: 3;

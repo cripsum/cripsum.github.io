@@ -56,7 +56,7 @@ $description = cp_ui('lead_' . $type, $lang);
 <html lang="<?= cp_h($lang) ?>"<?= cripsum_theme_html_attr() ?>>
 
 <head>
-    <?php cp_render_head($pageTitle, $description, $lang); ?>
+    <?php cp_render_head($pageTitle, $description, $lang, ogPaths: ['it' => cp_url('category', ['type' => $type], 'it'), 'en' => cp_url('category', ['type' => $type], 'en')]); ?>
 </head>
 
 <body class="cp-body cp-page-category cp-page-<?= cp_h($type) ?>">

@@ -163,12 +163,6 @@ $dxEndpoint = static function (array $route) use ($dxH, $dxT, $dxLi, $dxLang, $d
 <html lang="<?= $dxLang ?>"<?= cripsum_theme_html_attr() ?>>
 
 <head>
-    <?php
-    // I tag dell'anteprima li stampa head-import: qui si passano solo i valori.
-    $ogTitle = 'Cripsum™ API';
-    $ogDescription = $dxT('Le API pubbliche di Cripsum™: profili, statistiche, personaggi, duelli, classifiche, e «Collega con Cripsum» per il tuo sito.', 'The public Cripsum™ API: profiles, stats, characters, duels, leaderboards, and "Connect with Cripsum" for your site.');
-    $ogUrl = 'https://cripsum.com/' . $dxLang . '/api-docs';
-    ?>
     <?php include __DIR__ . '/head-import.php'; ?>
     <title>Cripsum™ API</title>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">

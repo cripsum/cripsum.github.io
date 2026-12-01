@@ -42,6 +42,10 @@ checkBan($mysqli);
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Opendata™</title>
+  <?php
+  require_once '../includes/cripsum_og.php';
+  cripsum_og_head(cripsum_og_resolve());
+  ?>
   <script src="../js/nomePagina.js"></script>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0">

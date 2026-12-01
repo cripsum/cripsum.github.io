@@ -18,9 +18,6 @@ if (!isLoggedIn()) {
     exit();
 }
 
-$ogDescription = 'Gioca a Subway Surfers su Cripsum: 25 città World Tour, No-Coin Challenge con classifica, modalità allenamento e controlli configurabili.';
-$ogUrl = 'https://cripsum.com' . strtok((string)($_SERVER['REQUEST_URI'] ?? '/it/subway'), '#');
-
 // La pagina e' una sola per le due lingue: includes/subway/page.php.
 $subwayLang = 'it';
 require __DIR__ . '/../includes/subway/page.php';

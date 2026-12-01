@@ -83,7 +83,6 @@ $copy = [
             'Puoi spegnere i frammenti che non ti servono: partire da due secondi vale meno punti ma è più facile.',
             'Le sigle sono sempre a caso e non ci sono limiti: si gioca quanto si vuole.',
         ],
-        'description' => 'Indovina l\'anime dalla sua sigla: cinque tentativi, un frammento più lungo a ogni errore, cinque difficoltà.',
     ],
     'en' => [
         'attempts'   => 'Guesses',
@@ -124,7 +123,6 @@ $copy = [
             'You can turn off the clips you do not need: starting at two seconds is worth fewer points but is easier.',
             'Themes are always random and there is no limit: play as much as you like.',
         ],
-        'description' => 'Guess the anime from its opening or ending: five tries, a longer clip after every miss, five difficulties.',
     ],
 ][$lang];
 ?>
@@ -132,15 +130,9 @@ $copy = [
 <html lang="<?php echo $lang; ?>"<?php echo cripsum_theme_html_attr(); ?>>
 
 <head>
-    <?php $ogDescription = $copy['description']; ?>
     <?php include '../includes/head-import.php'; ?>
     <title>Cripsum™ — Animespot</title>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#0a0a0b">
-    <meta property="og:site_name" content="Cripsum™">
-    <meta property="og:type" content="website">
-    <meta property="og:title" content="Animespot — Cripsum™">
-    <meta property="og:description" content="<?php echo as_h($copy['description']); ?>">
 
     <link rel="stylesheet" href="<?php echo animespot_asset('/assets/animespot/animespot.css'); ?>">
     <?php cripsum_theme_head(); ?>

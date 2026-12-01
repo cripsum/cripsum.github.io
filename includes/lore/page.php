@@ -6,14 +6,12 @@ $loreLang = ($loreLang ?? 'it') === 'en' ? 'en' : 'it';
 $loreStrings = [
     'it' => [
         'title' => 'La lore di cripsum.com',
-        'description' => 'Le origini di cripsum.com, la sua evoluzione e la community.',
         'index' => 'Capitoli',
         'skip' => 'Vai alla storia',
         'related' => 'Approfondimenti',
     ],
     'en' => [
         'title' => 'The cripsum.com lore',
-        'description' => 'The origins of cripsum.com, its evolution and community.',
         'index' => 'Chapters',
         'skip' => 'Skip to the story',
         'related' => 'Related pages',
@@ -39,20 +37,12 @@ if (!function_exists('lore_h')) {
 }
 
 require_once __DIR__ . '/images.php';
-
-$ogTitle = $loreStrings['title'];
-$ogDescription = $loreStrings['description'];
-$ogUrl = 'https://cripsum.com/' . $loreLang . '/lore';
 ?>
 <!DOCTYPE html>
 <html lang="<?= lore_h($loreLang) ?>"<?= cripsum_theme_html_attr() ?>>
 <head>
     <?php include __DIR__ . '/../head-import.php'; ?>
     <title><?= lore_h($loreStrings['title']) ?></title>
-    <meta name="description" content="<?= lore_h($loreStrings['description']) ?>">
-    <link rel="canonical" href="<?= lore_h($ogUrl) ?>">
-    <link rel="alternate" hreflang="it" href="https://cripsum.com/it/lore">
-    <link rel="alternate" hreflang="en" href="https://cripsum.com/en/lore">
     <link rel="stylesheet" href="<?= lore_h(cripsum_theme_asset('/assets/lore/lore.css')) ?>">
     <?php cripsum_theme_head(); ?>
     <script src="<?= lore_h(cripsum_theme_asset('/assets/lore/lore.js')) ?>" defer></script>

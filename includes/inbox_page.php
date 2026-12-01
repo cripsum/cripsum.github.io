@@ -61,11 +61,9 @@ $jsVer      = @filemtime(__DIR__ . '/../assets/inbox/inbox.js') ?: 1;
 <html lang="<?= $lang ?>"<?= cripsum_theme_html_attr() ?>>
 
 <head>
-    <?php $ogDescription = $T['og_description']; ?>
     <?php include __DIR__ . '/head-import.php'; ?>
     <title><?= $ibE($T['page_title']) ?> - Cripsum&trade;</title>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-    <meta property="og:url" content="https://cripsum.com/<?= $lang ?>/inbox">
     <link rel="stylesheet" href="/assets/chat/kit.css?v=<?= $kitCssVer ?>">
     <link rel="stylesheet" href="/css/inbox.css?v=<?= $cssVer ?>">
     <?php cripsum_theme_head(); ?>

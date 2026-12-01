@@ -48,7 +48,6 @@ $who = static fn(array $row): string => (string)(($row['display_name'] ?? '') ?:
 
 <head>
     <?php cp_render_head($title . ' - Cripsumpedia', $w['history_lead'], $lang); ?>
-    <meta name="robots" content="noindex">
 </head>
 
 <body class="cp-body cp-page-history">
