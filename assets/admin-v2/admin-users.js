@@ -1376,14 +1376,16 @@
                         else if (item.is_expired) stateBadge = '<span class="admin-badge">Scaduto</span>';
                         else stateBadge = `<span class="admin-badge admin-badge--warning">Attivo · ${e(SEV_LABELS[item.severity] || `${item.points} pt`)}</span>`;
                     }
+                    const noteText = item.private_note || item.staff_note || '';
                     return `<article class="admin-mod-entry${item.is_revoked || item.is_expired ? ' is-inactive' : ''}">
                         <div class="admin-mod-entry__head">
                             <span class="admin-badge ${meta.cls}"><i class="${meta.icon}"></i>${e(meta.label)}</span>
                             ${stateBadge}
                             <span class="admin-row-sub" style="margin-left:auto;">${e(item.admin_username || 'Staff')} · ${fmtStamp(item.created_at)}</span>
                         </div>
-                        ${item.reason ? `<p class="admin-mod-entry__reason">${e(item.reason)}</p>` : ''}
-                        ${item.staff_note ? `<div class="admin-mod-entry__note"><i class="fa-solid fa-lock"></i> Nota staff: ${e(item.staff_note)}</div>` : ''}
+                        ${item.action_type === 'note'
+                            ? (noteText ? `<p class="admin-mod-entry__reason">${e(noteText)}</p>` : '')
+                            : `${item.reason ? `<p class="admin-mod-entry__reason">${e(item.reason)}</p>` : ''}${noteText ? `<div class="admin-mod-entry__note"><i class="fa-solid fa-lock"></i> Nota staff: ${e(noteText)}</div>` : ''}`}
                         <div class="admin-mod-entry__foot">
                             <span class="admin-row-sub">
                                 ${item.expires_at ? `Scade il ${fmtDay(item.expires_at)}` : (item.action_type === 'warn' ? 'Senza scadenza' : '')}

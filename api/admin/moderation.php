@@ -27,11 +27,16 @@ try {
         $severity = trim((string)($input['severity'] ?? 'low'));
         $expiresRaw = $input['expires_days'] ?? 90;
         $expiresDays = ($expiresRaw === '' || $expiresRaw === null || (int)$expiresRaw <= 0) ? null : min(3650, (int)$expiresRaw);
-        $privateNote = trim((string)($input['private_note'] ?? ''));
+        $privateNote = trim((string)($input['private_note'] ?? $input['staff_note'] ?? ''));
         $sendEmail = !array_key_exists('send_email', $input) || filter_var($input['send_email'], FILTER_VALIDATE_BOOLEAN);
-        $reportSource = is_string($input['report_source'] ?? null) && $input['report_source'] !== '' ? trim($input['report_source']) : null;
-        $reportId = !empty($input['report_id']) ? (int)$input['report_id'] : null;
-        $closeReport = !empty($input['close_report']);
+        $closeRaw = $input['close_report'] ?? false;
+        $reportSource = is_string($input['report_source'] ?? null) && $input['report_source'] !== ''
+            ? trim($input['report_source'])
+            : (is_array($closeRaw) && !empty($closeRaw['source']) ? trim((string)$closeRaw['source']) : null);
+        $reportId = !empty($input['report_id'])
+            ? (int)$input['report_id']
+            : (is_array($closeRaw) && !empty($closeRaw['id']) ? (int)$closeRaw['id'] : null);
+        $closeReport = is_array($closeRaw) ? ($reportSource !== null && $reportId !== null) : !empty($closeRaw);
 
         if ($userId <= 0) admin_fail('ID utente non valido.');
         if ($reason === '') admin_fail('Inserisci il motivo del warn.');
@@ -79,7 +84,7 @@ try {
 
     if ($action === 'revoke_warn') {
         $warnId = (int)($input['warn_id'] ?? 0);
-        $reason = trim((string)($input['reason'] ?? ''));
+        $reason = trim((string)($input['reason'] ?? $input['revoke_reason'] ?? ''));
         if ($warnId <= 0) admin_fail('ID warn non valido.');
 
         $res = mod_revoke_warn($mysqli, $warnId, (int)$adminUser['id'], (string)$adminUser['username'], $reason);
