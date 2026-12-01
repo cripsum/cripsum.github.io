@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/bootstrap.php';
 require_once __DIR__ . '/../../includes/gacha/config.php';
+require_once __DIR__ . '/../../includes/moderation.php';
 
 /*
  * Tutto quello che serve alla scheda utente del pannello, letto dal database
@@ -172,6 +173,8 @@ try {
         $rarities[$key] = ['label' => $def['it'], 'color' => $def['color']];
     }
 
+    $moderation = mod_user_summary($mysqli, $userId, true);
+
     admin_ok([
         'user' => $user,
         'permissions' => $permissions,
@@ -182,6 +185,7 @@ try {
         'badges' => $badges,
         'gacha' => $gacha,
         'logs' => $logs,
+        'moderation' => $moderation,
         'rarities' => $rarities,
     ]);
 } catch (Throwable $e) {

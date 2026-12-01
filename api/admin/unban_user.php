@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/bootstrap.php';
+require_once __DIR__ . '/../../includes/moderation.php';
 
 try {
     $input = admin_input();
@@ -23,6 +24,7 @@ try {
     if (!$stmt->execute()) admin_fail('Non sono riuscito a sbannare l’utente.', 500);
     $stmt->close();
 
+    mod_on_unban($mysqli, $target, (int)$adminUser['id'], (string)$adminUser['username']);
     admin_log($mysqli, (int)$adminUser['id'], 'unban_user', $userId);
     admin_ok(['message' => 'Utente sbannato.']);
 } catch (Throwable $e) {

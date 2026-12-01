@@ -856,42 +856,57 @@ function account_notify_deletion_scheduled(mysqli $mysqli, int $userId, ?string 
         . "logging in cancels the deletion automatically.\n\n"
         . "If this wasn't you, sign in now and change your password.";
 
+    // Invia in posta come categoria 'system' per non duplicare l'email automatica di 'security',
+    // poi manda una sola email formattata col design system Cripsum™.
     if (function_exists('sendSecurityInboxMessage')) {
         try {
-            sendSecurityInboxMessage($mysqli, $userId, $titleIt, $titleEn, $bodyIt, $bodyEn, 'security');
+            sendSecurityInboxMessage($mysqli, $userId, $titleIt, $titleEn, $bodyIt, $bodyEn, 'system');
         } catch (Throwable $e) {
             error_log('[account_notify_deletion_scheduled] inbox: ' . $e->getMessage());
         }
     }
 
+    if (function_exists('cripsum_log_activity')) {
+        cripsum_log_activity($mysqli, $userId, 'deletion_request', 'Richiesta cancellazione account', ['scheduled_for' => $scheduledFor]);
+    }
+
     $email = trim((string)($user['email'] ?? ''));
-    if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || !defined('FROM_EMAIL')) {
+    if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
         return;
     }
 
+    require_once __DIR__ . '/email_template.php';
     $isIt = $lang !== 'en';
     $subject = ($isIt ? 'Cancellazione account programmata - ' : 'Account deletion scheduled - ') . $site;
-    $body = nl2br(htmlspecialchars($isIt ? $bodyIt : $bodyEn, ENT_QUOTES, 'UTF-8'));
-    $cta = $isIt ? 'Accedi per annullare' : 'Sign in to cancel';
 
-    $html = '<!DOCTYPE html><html><body style="font-family:Arial,sans-serif;background:#f4f4f4;padding:24px;">'
-        . '<div style="max-width:560px;margin:0 auto;background:#fff;border-radius:10px;padding:28px;">'
-        . '<h2 style="margin-top:0;">' . htmlspecialchars($isIt ? $titleIt : $titleEn, ENT_QUOTES, 'UTF-8') . '</h2>'
-        . '<p style="line-height:1.6;color:#333;">' . $body . '</p>'
-        . '<p style="margin:26px 0;"><a href="' . htmlspecialchars($loginUrl, ENT_QUOTES, 'UTF-8') . '" '
-        . 'style="background:#0f5bff;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;">'
-        . htmlspecialchars($cta, ENT_QUOTES, 'UTF-8') . '</a></p>'
-        . '<p style="font-size:12px;color:#888;">' . htmlspecialchars($site, ENT_QUOTES, 'UTF-8') . '</p>'
-        . '</div></body></html>';
-
-    $headers = [
-        'MIME-Version: 1.0',
-        'Content-type: text/html; charset=UTF-8',
-        'From: ' . (defined('FROM_NAME') ? FROM_NAME : $site) . ' <' . FROM_EMAIL . '>',
-        'Reply-To: ' . FROM_EMAIL,
-    ];
-
-    @mail($email, $subject, $html, implode("\r\n", $headers));
+    cripsum_send_email($email, $subject, [
+        'category' => 'security',
+        'lang' => $isIt ? 'it' : 'en',
+        'preheader' => $isIt
+            ? "Il tuo account verrà eliminato il {$when}. Accedi prima per annullare."
+            : "Your account will be removed on {$when}. Sign in before then to cancel.",
+        'primary' => $isIt ? [
+            'title' => $titleIt,
+            'intro' => "Ciao **{$username}**, abbiamo ricevuto la richiesta di eliminazione del tuo account.",
+            'rows' => [
+                ['Eliminazione definitiva', $when],
+                ['Periodo di ripensamento', ACCOUNT_DELETION_GRACE_DAYS . ' giorni'],
+            ],
+            'body' => 'Hai cambiato idea? Ti basta accedere di nuovo prima di quella data: il login annulla automaticamente la cancellazione.',
+            'cta' => ['label' => 'Accedi per annullare', 'url' => $loginUrl],
+            'callout' => ['type' => 'warn', 'text' => 'Se non sei stato tu a richiedere la cancellazione, accedi subito e cambia la tua password.'],
+        ] : [
+            'title' => $titleEn,
+            'intro' => "Hi **{$username}**, we received a request to delete your account.",
+            'rows' => [
+                ['Permanent removal date', $when],
+                ['Grace period', ACCOUNT_DELETION_GRACE_DAYS . ' days'],
+            ],
+            'body' => 'Changed your mind? Just sign in again before that date: logging in cancels the deletion automatically.',
+            'cta' => ['label' => 'Sign in to cancel', 'url' => $loginUrl],
+            'callout' => ['type' => 'warn', 'text' => 'If this was not you, sign in immediately and change your password.'],
+        ],
+    ]);
 }
 
 /** Schedules the deletion and deactivates the account. */

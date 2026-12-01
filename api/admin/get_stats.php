@@ -20,6 +20,9 @@ try {
         'chat_reports_total' => admin_table_exists($mysqli, 'chat_reports') ? admin_safe_count($mysqli, "SELECT COUNT(*) AS total FROM chat_reports") : 0,
         'anticheat_reports_open' => admin_table_exists($mysqli, 'anticheat_reports') ? admin_safe_count($mysqli, "SELECT COUNT(*) AS total FROM anticheat_reports WHERE status = 'open'") : 0,
         'anticheat_reports_total' => admin_table_exists($mysqli, 'anticheat_reports') ? admin_safe_count($mysqli, "SELECT COUNT(*) AS total FROM anticheat_reports") : 0,
+        'profile_reports_open' => admin_table_exists($mysqli, 'profile_reports') ? admin_safe_count($mysqli, "SELECT COUNT(*) AS total FROM profile_reports WHERE status = 'open'") : 0,
+        'active_warns' => admin_table_exists($mysqli, 'user_moderation_actions') ? admin_safe_count($mysqli, "SELECT COUNT(*) AS total FROM user_moderation_actions WHERE action_type = 'warn' AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > NOW())") : 0,
+        'tickets_open' => admin_table_exists($mysqli, 'support_tickets') ? admin_safe_count($mysqli, "SELECT COUNT(*) AS total FROM support_tickets WHERE status = 'open'") : 0,
     ];
 
     $latestUsers = [];

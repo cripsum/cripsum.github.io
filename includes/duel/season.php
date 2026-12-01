@@ -100,6 +100,10 @@ function duel_reward_grant(mysqli $m, int $userId, string $kind, string $ref, in
         return false;
     }
     duel_exec($m, 'UPDATE utenti SET soldi = soldi + ? WHERE id = ?', 'ii', [$amount, $userId]);
+    if (!function_exists('cripsum_log_currency')) {
+        require_once __DIR__ . '/../user_audit.php';
+    }
+    cripsum_log_currency($m, $userId, 'godos', $amount, 'duel_season', $kind . ':' . $ref, 'Premio Duelli (' . $kind . ')');
     return true;
 }
 

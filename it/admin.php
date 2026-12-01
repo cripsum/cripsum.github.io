@@ -52,7 +52,7 @@ if (admin_table_exists($mysqli, 'cripsumpedia_revisions') && ($pendingResult = $
                 <button type="button" data-section="characters"><i class="fa-solid fa-box-open"></i><span>Personaggi</span></button>
                 <button type="button" data-section="achievements"><i class="fa-solid fa-trophy"></i><span>Achievement</span></button>
                 <button type="button" data-section="messages"><i class="fa-solid fa-envelope"></i><span>Centro Messaggi</span></button>
-                <button type="button" data-section="tickets"><i class="fa-solid fa-headset"></i><span>Ticket Supporto</span></button>
+                <button type="button" data-section="tickets"><i class="fa-solid fa-headset"></i><span>Ticket Supporto</span><em class="cmod-navcount" data-nav-count="tickets" hidden>0</em></button>
                 <button type="button" data-section="homeslides"><i class="fa-solid fa-house-laptop"></i><span>Slide homepage</span></button>
                 <span class="admin-nav-label">Pagine</span>
                 <button type="button" data-section="chisiamo"><i class="fa-solid fa-people-group"></i><span>Chi siamo</span></button>
@@ -80,7 +80,7 @@ if (admin_table_exists($mysqli, 'cripsumpedia_revisions') && ($pendingResult = $
                 <button type="button" data-section="shitposts"><i class="fa-solid fa-image"></i><span>Shitpost</span></button>
                 <button type="button" data-section="toprimasti"><i class="fa-solid fa-ranking-star"></i><span>Top Rimasti</span></button>
                 <button type="button" data-section="cripsumpedia"><i class="fa-solid fa-book-open"></i><span>Cripsumpedia</span><?php if ($cripsumpediaPending > 0): ?><em class="cmod-navcount" title="<?php echo (int)$cripsumpediaPending; ?> da approvare"><?php echo $cripsumpediaPending > 99 ? '99+' : (int)$cripsumpediaPending; ?></em><?php endif; ?></button>
-                <button type="button" data-section="reports"><i class="fa-solid fa-flag"></i><span>Segnalazioni</span></button>
+                <button type="button" data-section="reports"><i class="fa-solid fa-flag"></i><span>Segnalazioni</span><em class="cmod-navcount" data-nav-count="reports" hidden>0</em></button>
                 <button type="button" data-section="logs"><i class="fa-solid fa-clock-rotate-left"></i><span>Log</span></button>
                 <span class="admin-nav-label">Sito</span>
                 <button type="button" data-section="news"><i class="fa-solid fa-newspaper"></i><span>Novità</span></button>
@@ -106,6 +106,7 @@ if (admin_table_exists($mysqli, 'cripsumpedia_revisions') && ($pendingResult = $
                         <i class="fa-solid fa-search"></i>
                         <input type="search" id="adminGlobalSearch" placeholder="Cerca nel pannello (utenti: nome, email o #ID)">
                     </label>
+                    <button type="button" class="admin-icon-btn" id="headerEmailPreviewBtn" title="Anteprima template email"><i class="fa-solid fa-envelope-open-text"></i></button>
                     <button type="button" class="admin-icon-btn" id="adminRefreshBtn" title="Aggiorna"><i class="fa-solid fa-rotate"></i></button>
                 </div>
             </header>
@@ -441,6 +442,16 @@ if (admin_table_exists($mysqli, 'cripsumpedia_revisions') && ($pendingResult = $
             <section class="admin-section" id="section-logs" data-section-panel="logs">
                 <div class="admin-toolbar">
                     <div><strong>Log admin</strong><small>Azioni recenti del pannello.</small></div>
+                    <div class="admin-toolbar-actions">
+                        <select id="logsCategoryFilter" class="admin-input" aria-label="Filtra categoria log">
+                            <option value="all">Tutte le azioni</option>
+                            <option value="moderation">Moderazione (Warn / Ban / Report)</option>
+                            <option value="users">Utenti &amp; Saldi</option>
+                            <option value="content">Contenuti, News &amp; Pagine</option>
+                            <option value="games">Gacha, Duelli &amp; Shop</option>
+                            <option value="system">Sistema &amp; Media</option>
+                        </select>
+                    </div>
                 </div>
                 <div id="logsTable" class="admin-table-card"></div>
             </section>
@@ -469,9 +480,14 @@ if (admin_table_exists($mysqli, 'cripsumpedia_revisions') && ($pendingResult = $
                         <strong>Centro Messaggi</strong>
                         <small>Invia comunicazioni ufficiali e assegna ricompense agli utenti.</small>
                     </div>
-                    <button type="button" class="admin-btn admin-btn--primary" id="sendNewMessageBtn">
-                        <i class="fa-solid fa-paper-plane"></i> Nuovo Messaggio
-                    </button>
+                    <div class="admin-toolbar-actions">
+                        <button type="button" class="admin-btn" id="openEmailPreviewBtn">
+                            <i class="fa-solid fa-envelope-open-text"></i> Anteprima Email
+                        </button>
+                        <button type="button" class="admin-btn admin-btn--primary" id="sendNewMessageBtn">
+                            <i class="fa-solid fa-paper-plane"></i> Nuovo Messaggio
+                        </button>
+                    </div>
                 </div>
                 <div id="messagesTable" class="admin-table-card"></div>
             </section>

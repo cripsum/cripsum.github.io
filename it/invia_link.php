@@ -13,13 +13,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)
         && !auth_rate_limited($mysqli, $email, 'password_reset_request', 3, 30)) {
-        $stmt = $mysqli->prepare("SELECT id FROM utenti WHERE email = ?");
+        $stmt = $mysqli->prepare("SELECT id, username FROM utenti WHERE email = ?");
         $stmt->bind_param("s", $email);
         $stmt->execute();
         $stmt->store_result();
 
         if ($stmt->num_rows > 0) {
-            $stmt->bind_result($userId);
+            $stmt->bind_result($userId, $resetUsername);
             $stmt->fetch();
             $stmt->close();
             $token = bin2hex(random_bytes(32));
@@ -29,13 +29,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt = $mysqli->prepare("UPDATE utenti SET reset_token = ?, token_scadenza = ? WHERE email = ?");
             $stmt->bind_param("sss", $tokenHash, $scadenza, $email);
             $stmt->execute();
+            $stmt->close();
 
-            $link = "https://cripsum.com/it/reset_password.php?token=" . rawurlencode($token);
-            $subject = "Reimposta la tua password";
-            $message = "Clicca il link per reimpostare la tua password:\n$link\n\nIl link scade tra 1 ora.";
-            $headers = "From: no-reply@cripsum.com";
-
-            mail($email, $subject, $message, $headers);
+            $link = rtrim(defined('SITE_URL') ? SITE_URL : 'https://cripsum.com', '/') . "/it/reset_password.php?token=" . rawurlencode($token);
+            cripsum_send_password_reset_email($email, (string)$resetUsername, $link, 'it');
+            if (function_exists('cripsum_log_activity')) {
+                cripsum_log_activity($mysqli, (int)$userId, 'password_reset_request', 'Richiesto link di reset password');
+            }
         } else {
             $stmt->close();
         }

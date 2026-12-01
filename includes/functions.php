@@ -1,6 +1,8 @@
 <?php
 
 require_once __DIR__ . '/../config/email_config.php';
+require_once __DIR__ . '/email_template.php';
+require_once __DIR__ . '/user_audit.php';
 require_once __DIR__ . '/security_helpers.php';
 require_once __DIR__ . '/totp_helpers.php';
 require_once __DIR__ . '/discord_notify.php';
@@ -8,250 +10,89 @@ require_once __DIR__ . '/discord_notify.php';
 
 function sendVerificationEmail($email, $username, $token)
 {
-    $subject = 'Verifica la tua email - ' . SITE_NAME;
-    $verificationLink = SITE_URL . '/it/verifica-email?token=' . $token;
+    $site = defined('SITE_NAME') ? SITE_NAME : 'Cripsum™';
+    $subject = 'Verifica la tua email - ' . $site;
+    $verificationLink = SITE_URL . '/it/verifica-email?token=' . rawurlencode((string)$token);
 
-    $htmlBody = getVerificationEmailTemplate($username, $verificationLink);
-
-    $textBody = "Ciao $username,\n\nGrazie per esserti registrato su " . SITE_NAME . ".\n\nPer completare la registrazione, visita questo link: $verificationLink\n\nSe non ti sei registrato, ignora questa email.\n\nCordiali saluti,\nIl team di " . SITE_NAME;
-
-    $headers = array();
-    $headers[] = 'MIME-Version: 1.0';
-    $headers[] = 'Content-type: text/html; charset=UTF-8';
-    $headers[] = 'From: ' . FROM_NAME . ' <' . FROM_EMAIL . '>';
-    $headers[] = 'Reply-To: ' . FROM_EMAIL;
-    $headers[] = 'Return-Path: ' . FROM_EMAIL;
-    $headers[] = 'X-Mailer: PHP/' . phpversion();
-
-    if (mail($email, $subject, $htmlBody, implode("\r\n", $headers))) {
-        return true;
-    } else {
-        error_log("Errore invio email di verifica a: $email");
-        return false;
-    }
+    return cripsum_send_email((string)$email, $subject, [
+        'category' => 'account',
+        'lang' => 'it',
+        'preheader' => 'Conferma il tuo indirizzo email per attivare il tuo account.',
+        'primary' => [
+            'title' => 'Verifica il tuo indirizzo email',
+            'intro' => 'Ciao **' . (string)$username . '**, grazie per esserti registrato su **' . $site . '**!',
+            'body' => 'Ti manca solo un clic per confermare il tuo indirizzo email e attivare tutte le funzioni del tuo account.',
+            'cta' => [
+                'label' => 'Verifica la tua email',
+                'url' => $verificationLink,
+                'show_fallback' => true,
+                'fallback_label' => 'Se il pulsante non funziona, copia questo link:',
+            ],
+            'callout' => [
+                'type' => 'info',
+                'text' => 'Questo link scadrà automaticamente tra **24 ore** per motivi di sicurezza.',
+            ],
+            'secondary_note' => 'Se non ti sei registrato su ' . $site . ', puoi tranquillamente ignorare questa email.',
+        ],
+    ]);
 }
 
 function getVerificationEmailTemplate($username, $verificationLink)
 {
-    return "
-    <!DOCTYPE html>
-    <html lang='it'>
-    <head>
-        <meta charset='UTF-8'>
-        <meta name='viewport' content='width=device-width, initial-scale=1.0'>
-        <title>Verifica Email - " . SITE_NAME . "</title>
-        <style>
-            body {
-                font-family: 'Poppins', Arial, sans-serif;
-                line-height: 1.6;
-                color: #333;
-                max-width: 600px;
-                margin: 0 auto;
-                padding: 20px;
-                background-color: #f4f4f4;
-            }
-            .container {
-                background-color: #ffffff;
-                border-radius: 10px;
-                padding: 30px;
-                box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-            }
-            .header {
-                text-align: center;
-                margin-bottom: 30px;
-            }
-            .logo {
-                font-size: 24px;
-                font-weight: bold;
-                color: #007bff;
-            }
-            .button {
-                display: inline-block;
-                padding: 15px 30px;
-                background-color: #007bff;
-                color: white;
-                text-decoration: none;
-                border-radius: 5px;
-                font-weight: bold;
-                margin: 20px 0;
-            }
-            .button:hover {
-                background-color: #0056b3;
-            }
-            .footer {
-                margin-top: 30px;
-                padding-top: 20px;
-                border-top: 1px solid #eee;
-                font-size: 12px;
-                color: #666;
-                text-align: center;
-            }
-            .warning {
-                background-color: #fff3cd;
-                border: 1px solid #ffeaa7;
-                padding: 15px;
-                border-radius: 5px;
-                margin: 20px 0;
-            }
-        </style>
-    </head>
-    <body>
-        <div class='container'>
-            <div class='header'>
-                <div class='logo'>" . SITE_NAME . "</div>
-            </div>
-
-            <h2>Ciao " . htmlspecialchars($username) . "!</h2>
-
-            <p>Grazie per esserti registrato su " . SITE_NAME . ". Siamo felici di averti nella nostra community!</p>
-
-            <p>Per completare la registrazione e iniziare a utilizzare il tuo account, devi verificare il tuo indirizzo email cliccando sul pulsante sottostante:</p>
-
-            <div style='text-align: center;'>
-                <a href='" . $verificationLink . "' class='button'>Verifica la tua Email</a>
-            </div>
-
-            <p>Se non riesci a cliccare sul pulsante, copia e incolla questo link nel tuo browser:</p>
-            <p style='word-break: break-all; background-color: #f8f9fa; padding: 10px; border-radius: 5px;'>" . $verificationLink . "</p>
-
-            <div class='warning'>
-                <strong>Importante:</strong> Questo link scadrà tra 24 ore per motivi di sicurezza.
-            </div>
-
-            <p>Se non ti sei registrato su " . SITE_NAME . ", puoi tranquillamente ignorare questa email.</p>
-
-            <div class='footer'>
-                <p>Cordiali saluti,<br>Il team di " . SITE_NAME . "</p>
-                <p>Questa è una email automatica, non rispondere a questo messaggio.</p>
-            </div>
-        </div>
-    </body>
-    </html>
-    ";
+    $site = defined('SITE_NAME') ? SITE_NAME : 'Cripsum™';
+    return cripsum_render_email([
+        'category' => 'account',
+        'lang' => 'it',
+        'primary' => [
+            'title' => 'Verifica il tuo indirizzo email',
+            'intro' => 'Ciao **' . (string)$username . '**, grazie per esserti registrato su **' . $site . '**!',
+            'cta' => ['label' => 'Verifica la tua email', 'url' => (string)$verificationLink, 'show_fallback' => true],
+            'callout' => ['type' => 'info', 'text' => 'Questo link scadrà tra **24 ore** per motivi di sicurezza.'],
+        ],
+    ])['html'];
 }
 
 function sendVerificationEmailChanged($email, $username, $token)
 {
-    $subject = 'Verifica la tua email - ' . SITE_NAME;
-    $verificationLink = SITE_URL . '/it/verifica-email?token=' . $token;
+    $site = defined('SITE_NAME') ? SITE_NAME : 'Cripsum™';
+    $subject = 'Conferma il nuovo indirizzo email - ' . $site;
+    $verificationLink = SITE_URL . '/it/verifica-email?token=' . rawurlencode((string)$token);
 
-    $htmlBody = getVerificationEmailChangedTemplate($username, $verificationLink);
-
-    $textBody = "Ciao $username,\n\nGrazie per esserti registrato su " . SITE_NAME . ".\n\nPer completare la registrazione, visita questo link: $verificationLink\n\nSe non ti sei registrato, ignora questa email.\n\nCordiali saluti,\nIl team di " . SITE_NAME;
-
-    $headers = array();
-    $headers[] = 'MIME-Version: 1.0';
-    $headers[] = 'Content-type: text/html; charset=UTF-8';
-    $headers[] = 'From: ' . FROM_NAME . ' <' . FROM_EMAIL . '>';
-    $headers[] = 'Reply-To: ' . FROM_EMAIL;
-    $headers[] = 'Return-Path: ' . FROM_EMAIL;
-    $headers[] = 'X-Mailer: PHP/' . phpversion();
-
-    if (mail($email, $subject, $htmlBody, implode("\r\n", $headers))) {
-        return true;
-    } else {
-        error_log("Errore invio email di verifica a: $email");
-        return false;
-    }
+    return cripsum_send_email((string)$email, $subject, [
+        'category' => 'security',
+        'lang' => 'it',
+        'preheader' => 'Conferma la modifica del tuo indirizzo email su ' . $site . '.',
+        'primary' => [
+            'title' => 'Conferma il nuovo indirizzo email',
+            'intro' => 'Ciao **' . (string)$username . '**, l\'indirizzo email associato al tuo account **' . $site . '** è stato aggiornato.',
+            'body' => 'Per completare la modifica, conferma il nuovo indirizzo cliccando sul pulsante qui sotto.',
+            'cta' => [
+                'label' => 'Verifica la nuova email',
+                'url' => $verificationLink,
+                'show_fallback' => true,
+                'fallback_label' => 'Se il pulsante non funziona, copia questo link:',
+            ],
+            'callout' => [
+                'type' => 'warn',
+                'text' => 'Questo link scadrà tra **24 ore**. Se non hai richiesto tu questa modifica, contattaci subito a **tos@cripsum.com**.',
+            ],
+        ],
+    ]);
 }
 
 function getVerificationEmailChangedTemplate($username, $verificationLink)
 {
-    return "
-    <!DOCTYPE html>
-    <html lang='it'>
-    <head>
-        <meta charset='UTF-8'>
-        <meta name='viewport' content='width=device-width, initial-scale=1.0'>
-        <title>Verifica Email - " . SITE_NAME . "</title>
-        <style>
-            body {
-                font-family: 'Poppins', Arial, sans-serif;
-                line-height: 1.6;
-                color: #333;
-                max-width: 600px;
-                margin: 0 auto;
-                padding: 20px;
-                background-color: #f4f4f4;
-            }
-            .container {
-                background-color: #ffffff;
-                border-radius: 10px;
-                padding: 30px;
-                box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-            }
-            .header {
-                text-align: center;
-                margin-bottom: 30px;
-            }
-            .logo {
-                font-size: 24px;
-                font-weight: bold;
-                color: #007bff;
-            }
-            .button {
-                display: inline-block;
-                padding: 15px 30px;
-                background-color: #007bff;
-                color: white;
-                text-decoration: none;
-                border-radius: 5px;
-                font-weight: bold;
-                margin: 20px 0;
-            }
-            .button:hover {
-                background-color: #0056b3;
-            }
-            .footer {
-                margin-top: 30px;
-                padding-top: 20px;
-                border-top: 1px solid #eee;
-                font-size: 12px;
-                color: #666;
-                text-align: center;
-            }
-            .warning {
-                background-color: #fff3cd;
-                border: 1px solid #ffeaa7;
-                padding: 15px;
-                border-radius: 5px;
-                margin: 20px 0;
-            }
-        </style>
-    </head>
-    <body>
-        <div class='container'>
-            <div class='header'>
-                <div class='logo'>" . SITE_NAME . "</div>
-            </div>
-
-            <h2>Ciao " . htmlspecialchars($username) . "!</h2>
-
-            <p>La tua email su " . SITE_NAME . "é stata modificata!</p>
-
-            <p>Per completare la modifica della email devi verificare il tuo indirizzo email cliccando sul pulsante sottostante:</p>
-
-            <div style='text-align: center;'>
-                <a href='" . $verificationLink . "' class='button'>Verifica la tua Email</a>
-            </div>
-
-            <p>Se non riesci a cliccare sul pulsante, copia e incolla questo link nel tuo browser:</p>
-            <p style='word-break: break-all; background-color: #f8f9fa; padding: 10px; border-radius: 5px;'>" . $verificationLink . "</p>
-
-            <div class='warning'>
-                <strong>Importante:</strong> Questo link scadrà tra 24 ore per motivi di sicurezza.
-            </div>
-
-            <p>Se non hai cambiato tu la tua email su " . SITE_NAME . ", contattaci subito a cripsum@cripsum.com per assistenza</p>
-
-            <div class='footer'>
-                <p>Cordiali saluti,<br>Il team di " . SITE_NAME . "</p>
-                <p>Questa è una email automatica, non rispondere a questo messaggio.</p>
-            </div>
-        </div>
-    </body>
-    </html>
-    ";
+    $site = defined('SITE_NAME') ? SITE_NAME : 'Cripsum™';
+    return cripsum_render_email([
+        'category' => 'security',
+        'lang' => 'it',
+        'primary' => [
+            'title' => 'Conferma il nuovo indirizzo email',
+            'intro' => 'Ciao **' . (string)$username . '**, la tua email su **' . $site . '** è stata modificata.',
+            'cta' => ['label' => 'Verifica la nuova email', 'url' => (string)$verificationLink, 'show_fallback' => true],
+            'callout' => ['type' => 'warn', 'text' => 'Questo link scadrà tra **24 ore**. Se non sei stato tu, scrivici a **tos@cripsum.com**.'],
+        ],
+    ])['html'];
 }
 
 function verifyEmail($mysqli, $token)
@@ -285,239 +126,93 @@ function verifyEmail($mysqli, $token)
 
 function sendWelcomeEmail($email, $username)
 {
-    $subject = 'Benvenuto su ' . SITE_NAME . '!';
-    $htmlBody = getWelcomeEmailTemplate($username);
-    $textBody = "Benvenuto su " . SITE_NAME . ", $username!\n\nIl tuo account è stato verificato con successo.\n\nPuoi ora accedere e iniziare a utilizzare tutti i nostri servizi.\n\nGrazie per esserti unito a noi!\n\nCordiali saluti,\nIl team di " . SITE_NAME;
-
-    $headers = array();
-    $headers[] = 'MIME-Version: 1.0';
-    $headers[] = 'Content-type: text/html; charset=UTF-8';
-    $headers[] = 'From: ' . FROM_NAME . ' <' . FROM_EMAIL . '>';
-    $headers[] = 'Reply-To: ' . FROM_EMAIL;
-    $headers[] = 'Return-Path: ' . FROM_EMAIL;
-    $headers[] = 'X-Mailer: PHP/' . phpversion();
-
-    if (mail($email, $subject, $htmlBody, implode("\r\n", $headers))) {
-        return true;
-    } else {
-        error_log("Errore invio email di benvenuto a: $email");
-        return false;
-    }
+    $site = defined('SITE_NAME') ? SITE_NAME : 'Cripsum™';
+    $subject = 'Benvenuto su ' . $site . '!';
+    return cripsum_send_email((string)$email, $subject, [
+        'category' => 'account',
+        'lang' => 'it',
+        'preheader' => 'Il tuo account è attivo! Scopri lootbox, profili e community.',
+        'primary' => [
+            'title' => 'Benvenuto su ' . $site . '!',
+            'intro' => 'Ciao **' . (string)$username . '**, il tuo indirizzo email è stato verificato con successo.',
+            'body' => 'Ora puoi accedere e usare tutte le funzioni della community:',
+            'bullets' => [
+                'Personalizza il tuo **profilo** con avatar, musica, badge e bio',
+                'Apri le **Lootbox** e colleziona personaggi rari e segreti',
+                'Completa **missioni e achievement** per guadagnare Godos',
+                'Partecipa a **chat, duelli, Shitpost e Top Rimasti**',
+            ],
+            'cta' => [
+                'label' => 'Accedi ora',
+                'url' => rtrim(SITE_URL, '/') . '/it/accedi',
+            ],
+        ],
+    ]);
 }
 
 function getWelcomeEmailTemplate($username)
 {
-    return "
-    <!DOCTYPE html>
-    <html lang='it'>
-    <head>
-        <meta charset='UTF-8'>
-        <meta name='viewport' content='width=device-width, initial-scale=1.0'>
-        <title>Benvenuto - " . SITE_NAME . "</title>
-        <style>
-            body {
-                font-family: 'Poppins', Arial, sans-serif;
-                line-height: 1.6;
-                color: #333;
-                max-width: 600px;
-                margin: 0 auto;
-                padding: 20px;
-                background-color: #f4f4f4;
-            }
-            .container {
-                background-color: #ffffff;
-                border-radius: 10px;
-                padding: 30px;
-                box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-            }
-            .header {
-                text-align: center;
-                margin-bottom: 30px;
-            }
-            .logo {
-                font-size: 24px;
-                font-weight: bold;
-                color: #28a745;
-            }
-            .success-icon {
-                font-size: 48px;
-                color: #28a745;
-                margin: 20px 0;
-            }
-            .button {
-                display: inline-block;
-                padding: 15px 30px;
-                background-color: #28a745;
-                color: white;
-                text-decoration: none;
-                border-radius: 5px;
-                font-weight: bold;
-                margin: 20px 0;
-            }
-            .footer {
-                margin-top: 30px;
-                padding-top: 20px;
-                border-top: 1px solid #eee;
-                font-size: 12px;
-                color: #666;
-                text-align: center;
-            }
-        </style>
-    </head>
-    <body>
-        <div class='container'>
-            <div class='header'>
-                <div class='logo'>" . SITE_NAME . "</div>
-                <div class='success-icon'>🎉</div>
-            </div>
-
-            <h2>Benvenuto " . htmlspecialchars($username) . "!</h2>
-
-            <p>Il tuo account è stato verificato con successo. Ora puoi accedere e iniziare a utilizzare tutti i nostri servizi.</p>
-
-            <div style='text-align: center;'>
-                <a href='" . SITE_URL . "/it/accedi' class='button'>Accedi ora</a>
-            </div>
-
-            <p>Se hai domande o hai bisogno di assistenza, non esitare a contattarci.</p>
-
-            <div class='footer'>
-                <p>Cordiali saluti,<br>Il team di " . SITE_NAME . "</p>
-                <p>Questa è una email automatica, non rispondere a questo messaggio.</p>
-            </div>
-        </div>
-    </body>
-    </html>
-    ";
+    $site = defined('SITE_NAME') ? SITE_NAME : 'Cripsum™';
+    return cripsum_render_email([
+        'category' => 'account',
+        'lang' => 'it',
+        'primary' => [
+            'title' => 'Benvenuto su ' . $site . '!',
+            'intro' => 'Ciao **' . (string)$username . '**, il tuo account è stato verificato con successo.',
+            'cta' => ['label' => 'Accedi ora', 'url' => rtrim(SITE_URL, '/') . '/it/accedi'],
+        ],
+    ])['html'];
 }
 
 function sendPremiumGiftEmail($email, $recipientUsername, $senderUsername)
 {
-    $subject = $senderUsername . ' ti ha regalato il Premium su ' . SITE_NAME . '!';
-    $htmlBody = getPremiumGiftEmailTemplate($recipientUsername, $senderUsername);
+    $site = defined('SITE_NAME') ? SITE_NAME : 'Cripsum™';
+    $subject = (string)$senderUsername . ' ti ha regalato il Premium su ' . $site . '!';
+    $url = rtrim(SITE_URL, '/');
 
-    $headers = array();
-    $headers[] = 'MIME-Version: 1.0';
-    $headers[] = 'Content-type: text/html; charset=UTF-8';
-    $headers[] = 'From: ' . FROM_NAME . ' <' . FROM_EMAIL . '>';
-    $headers[] = 'Reply-To: ' . FROM_EMAIL;
-    $headers[] = 'Return-Path: ' . FROM_EMAIL;
-    $headers[] = 'X-Mailer: PHP/' . phpversion();
-
-    if (mail($email, $subject, $htmlBody, implode("\r\n", $headers))) {
-        return true;
-    } else {
-        error_log("Errore invio email regalo a: $email");
-        return false;
-    }
+    return cripsum_send_email((string)$email, $subject, [
+        'category' => 'premium',
+        'lang' => 'it',
+        'preheader' => $senderUsername . ' ti ha regalato Cripsum™ Premium!',
+        'primary' => [
+            'title' => 'Hai ricevuto Cripsum™ Premium in regalo!',
+            'intro' => 'Ciao **' . (string)$recipientUsername . '**, l\'utente **' . (string)$senderUsername . '** ti ha appena regalato **Cripsum™ Premium**!',
+            'body' => 'Tutti i vantaggi sono già attivi sul tuo account:',
+            'bullets' => [
+                '**Badge Premium** esclusivo sul tuo profilo',
+                '**25.000 Godos** bonus aggiunti subito al tuo saldo',
+                '**500 Godos al giorno** riscattabili nelle Lootbox + **boost ×2** sulle missioni',
+                '**Personalizzazione avanzata**: temi, cursori, musica, sfondi e **Cripsum Rewind** sempre sbloccato',
+            ],
+            'cta' => [
+                'label' => 'Personalizza il tuo profilo',
+                'url' => $url . '/it/edit-profile',
+            ],
+        ],
+        'secondary' => [
+            'title' => 'You received Cripsum™ Premium as a gift!',
+            'intro' => 'Hi **' . (string)$recipientUsername . '**, **' . (string)$senderUsername . '** just gifted you **Cripsum™ Premium**!',
+            'body' => 'Your Premium badge, 25,000 bonus Godos, daily lootbox claims, 2× mission rewards and full profile customization are already active.',
+            'cta' => [
+                'label' => 'Customize your profile',
+                'url' => $url . '/en/edit-profile',
+            ],
+        ],
+    ]);
 }
 
 function getPremiumGiftEmailTemplate($recipientUsername, $senderUsername)
 {
-    $siteName = SITE_NAME;
-    $siteUrl = SITE_URL;
-    $escRecipient = htmlspecialchars($recipientUsername);
-    $escSender = htmlspecialchars($senderUsername);
-
-    return <<<HTML
-<!DOCTYPE html>
-<html lang="it">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Un regalo per te! - {$siteName}</title>
-</head>
-<body style="margin: 0; padding: 0; background-color: #0b0f19; font-family: 'Poppins', 'Segoe UI', Arial, sans-serif; -webkit-font-smoothing: antialiased; color: #f8fafc;">
-    <table border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #0b0f19; padding: 40px 10px;">
-        <tr>
-            <td align="center">
-                <!-- Card Container -->
-                <table border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width: 550px; background-color: #121829; border-radius: 16px; border: 1px solid #1e294b; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.5);">
-                    <!-- Header Image / Accent -->
-                    <tr>
-                        <td align="center" style="background: linear-gradient(135deg, #7c3aed 0%, #d946ef 100%); padding: 35px 20px; text-align: center;">
-                            <div style="font-size: 32px; font-weight: 800; letter-spacing: 2px; color: #ffffff; margin-bottom: 10px; text-transform: uppercase;">
-                                {$siteName}
-                            </div>
-                            <div style="font-size: 64px; line-height: 1; margin: 15px 0;">🎁 💎</div>
-                            <h1 style="color: #ffffff; margin: 0; font-size: 24px; font-weight: 700; text-shadow: 0 2px 4px rgba(0,0,0,0.3);">Un regalo speciale per te!</h1>
-                        </td>
-                    </tr>
-                    <!-- Main Body -->
-                    <tr>
-                        <td style="padding: 40px 30px;">
-                            <h2 style="color: #ffffff; font-size: 20px; margin-top: 0; margin-bottom: 20px; font-weight: 600;">Ciao {$escRecipient}!</h2>
-                            
-                            <p style="color: #94a3b8; font-size: 15px; line-height: 1.6; margin-bottom: 25px;">
-                                Abbiamo una splendida notizia! L'utente <strong style="color: #eab308; text-shadow: 0 0 10px rgba(234,179,8,0.2);">{$escSender}</strong> ti ha appena fatto un regalo speciale: ti ha donato l'abbonamento <strong style="color: #d946ef;">Cripsum™ Premium</strong>!
-                            </p>
-
-                            <!-- Perks Card -->
-                            <div style="background-color: #1a2238; border-radius: 12px; padding: 25px; border: 1px solid #2e3b5e; margin-bottom: 30px;">
-                                <h3 style="color: #ffffff; font-size: 16px; margin-top: 0; margin-bottom: 15px; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; color: #eab308;">Cosa hai sbloccato:</h3>
-                                <table width="100%" cellpadding="0" cellspacing="0" border="0">
-                                    <tr>
-                                        <td style="vertical-align: top; width: 30px; font-size: 18px; padding-bottom: 15px;">💎</td>
-                                        <td style="color: #f8fafc; font-size: 14px; padding-bottom: 15px; line-height: 1.5;">
-                                            <strong style="color: #ffffff;">Cripsum™ Premium Status</strong><br>
-                                            <span style="color: #94a3b8;">Personalizzazione totale del profilo con sfondi video, musiche, effetti cursori, layout personalizzati e altro!</span>
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td style="vertical-align: top; width: 30px; font-size: 18px; padding-bottom: 15px;">🪙</td>
-                                        <td style="color: #f8fafc; font-size: 14px; padding-bottom: 15px; line-height: 1.5;">
-                                            <strong style="color: #ffffff;">Bonus di 25.000 Soldi</strong><br>
-                                            <span style="color: #94a3b8;">Aggiunti istantaneamente al tuo bilancio per pullare nel Gacha dei personaggi!</span>
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td style="vertical-align: top; width: 30px; font-size: 18px; padding-bottom: 15px;">🏅</td>
-                                        <td style="color: #f8fafc; font-size: 14px; padding-bottom: 15px; line-height: 1.5;">
-                                            <strong style="color: #ffffff;">Badge Premium</strong><br>
-                                            <span style="color: #94a3b8;">Un luccicante badge Premium a forma di diamante visualizzato con orgoglio sul tuo profilo.</span>
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td style="vertical-align: top; width: 30px; font-size: 18px;">⏪</td>
-                                        <td style="color: #f8fafc; font-size: 14px; line-height: 1.5;">
-                                            <strong style="color: #ffffff;">Cripsum Rewind</strong><br>
-                                            <span style="color: #94a3b8;">Il racconto del tuo anno sul sito, quando vuoi: per tutti gli altri si apre solo una settimana all'anno.</span>
-                                        </td>
-                                    </tr>
-                                </table>
-                            </div>
-
-                            <!-- CTA Button -->
-                            <div style="text-align: center; margin-bottom: 30px;">
-                                <a href="{$siteUrl}/it/edit-profile" style="display: inline-block; background: linear-gradient(135deg, #7c3aed 0%, #d946ef 100%); color: #ffffff; font-weight: 700; font-size: 15px; text-decoration: none; padding: 16px 36px; border-radius: 30px; box-shadow: 0 4px 15px rgba(124, 58, 237, 0.4); text-transform: uppercase; letter-spacing: 1px;">
-                                    Personalizza Profilo
-                                </a>
-                            </div>
-
-                            <p style="color: #94a3b8; font-size: 14px; line-height: 1.6; text-align: center; margin-bottom: 0;">
-                                Divertiti con le tue nuove feature Premium! ✨
-                            </p>
-                        </td>
-                    </tr>
-                    <!-- Footer -->
-                    <tr>
-                        <td style="background-color: #0d1220; padding: 25px 30px; text-align: center; border-top: 1px solid #1e294b;">
-                            <p style="color: #64748b; font-size: 12px; line-height: 1.5; margin: 0;">
-                                Cordiali saluti,<br>
-                                <strong style="color: #94a3b8;">Il team di {$siteName}</strong>
-                            </p>
-                            <p style="color: #475569; font-size: 11px; margin-top: 12px; margin-bottom: 0;">
-                                Questa è una email automatica, si prega di non rispondere direttamente a questo messaggio.
-                            </p>
-                        </td>
-                    </tr>
-                </table>
-            </td>
-        </tr>
-    </table>
-</body>
-</html>
-HTML;
+    $url = rtrim(SITE_URL, '/');
+    return cripsum_render_email([
+        'category' => 'premium',
+        'lang' => 'it',
+        'primary' => [
+            'title' => 'Hai ricevuto Cripsum™ Premium in regalo!',
+            'intro' => 'Ciao **' . (string)$recipientUsername . '**, **' . (string)$senderUsername . '** ti ha regalato **Cripsum™ Premium**!',
+            'cta' => ['label' => 'Personalizza il tuo profilo', 'url' => $url . '/it/edit-profile'],
+        ],
+    ])['html'];
 }
 
 function loginUser($mysqli, $email_or_username, $password)
@@ -864,14 +559,17 @@ function updateUserSettings($mysqli, $userId, $username, $email, $password, $nsf
         return "L'email è già in uso";
     }
 
-    $currentEmailStmt = $mysqli->prepare("SELECT email FROM utenti WHERE id = ?");
+    $currentEmailStmt = $mysqli->prepare("SELECT username, email, nsfw, richpresence FROM utenti WHERE id = ?");
     $currentEmailStmt->bind_param("i", $userId);
     $currentEmailStmt->execute();
     $currentEmailResult = $currentEmailStmt->get_result();
     $currentUser = $currentEmailResult->fetch_assoc();
     $currentEmailStmt->close();
 
-    $emailChanged = ($currentUser['email'] !== $email);
+    $oldUsername = (string)($currentUser['username'] ?? '');
+    $oldEmail = (string)($currentUser['email'] ?? '');
+    $emailChanged = ($oldEmail !== $email);
+    $usernameChanged = (strcasecmp($oldUsername, (string)$username) !== 0);
 
 
     if (!empty($password)) {
@@ -949,6 +647,23 @@ function updateUserSettings($mysqli, $userId, $username, $email, $password, $nsf
                 "If this was you, please verify the new address using the link sent to your inbox. If you do not recognize this operation, contact support immediately.";
 
             sendSecurityInboxMessage($mysqli, $userId, $titleIt, $titleEn, $contentIt, $contentEn);
+        }
+
+        if ($usernameChanged && function_exists('cripsum_log_activity')) {
+            cripsum_log_activity($mysqli, (int)$userId, 'username_change', "Username cambiato da @{$oldUsername} a @{$username}", ['from' => $oldUsername, 'to' => $username]);
+        }
+        if ($emailChanged && function_exists('cripsum_log_activity')) {
+            cripsum_log_activity($mysqli, (int)$userId, 'email_change', "Indirizzo email modificato", ['from' => $oldEmail, 'to' => $email]);
+        }
+        if (!empty($password) && function_exists('cripsum_log_activity')) {
+            cripsum_log_activity($mysqli, (int)$userId, 'password_change', 'Password modificata dalle impostazioni');
+        }
+        if (!$usernameChanged && !$emailChanged && empty($password) && function_exists('cripsum_log_activity')) {
+            $oldNsfw = (int)($currentUser['nsfw'] ?? 0);
+            $oldRp = (int)($currentUser['richpresence'] ?? 0);
+            if ($oldNsfw !== (int)$nsfw || $oldRp !== (int)$richpresence) {
+                cripsum_log_activity($mysqli, (int)$userId, 'profile_update', 'Preferenze profilo aggiornate', ['nsfw' => (int)$nsfw, 'richpresence' => (int)$richpresence]);
+            }
         }
 
         if ($emailChanged) {
@@ -1272,6 +987,15 @@ function claimMessageRewards($mysqli, $userId, $messageId)
         }
 
         $mysqli->commit();
+        if (function_exists('cripsum_log_currency')) {
+            foreach ($claimedList as $cl) {
+                if (($cl['type'] ?? '') === 'points' && (int)($cl['amount'] ?? 0) > 0) {
+                    cripsum_log_currency($mysqli, (int)$userId, 'godos', (int)$cl['amount'], 'inbox_reward', 'msg#' . $messageId, 'Premio riscattato dalla posta (#' . $messageId . ')');
+                } elseif (($cl['type'] ?? '') === 'godoshards' && (int)($cl['amount'] ?? 0) > 0) {
+                    cripsum_log_currency($mysqli, (int)$userId, 'shards', (int)$cl['amount'], 'inbox_reward', 'msg#' . $messageId, 'Premio riscattato dalla posta (#' . $messageId . ')');
+                }
+            }
+        }
         return ['ok' => true, 'rewards' => $claimedList];
     } catch (Throwable $e) {
         $mysqli->rollback();
@@ -1280,51 +1004,39 @@ function claimMessageRewards($mysqli, $userId, $messageId)
     }
 }
 
-function sendSecurityNoticeEmail($email, $username, $subject, $contentIt, $contentEn)
+function sendSecurityNoticeEmail($email, $username, $subject, $contentIt, $contentEn = '')
 {
-    if (empty($email) || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-        return false;
+    $url = rtrim(defined('SITE_URL') ? SITE_URL : 'https://cripsum.com', '/');
+    $name = trim((string)$username);
+
+    $opts = [
+        'category' => 'security',
+        'lang' => 'it',
+        'preheader' => (string)$subject,
+        'primary' => [
+            'title' => (string)$subject,
+            'intro' => $name !== '' ? "Ciao **{$name}**," : '',
+            'body' => (string)$contentIt,
+            'cta' => [
+                'label' => 'Controlla le impostazioni',
+                'url' => $url . '/it/impostazioni',
+            ],
+        ],
+    ];
+
+    if (trim((string)$contentEn) !== '' && trim((string)$contentEn) !== trim((string)$contentIt)) {
+        $opts['secondary'] = [
+            'title' => 'Security notice',
+            'intro' => $name !== '' ? "Hi **{$name}**," : '',
+            'body' => (string)$contentEn,
+            'cta' => [
+                'label' => 'Review security settings',
+                'url' => $url . '/en/impostazioni',
+            ],
+        ];
     }
 
-    $siteName = defined('SITE_NAME') ? SITE_NAME : 'Cripsum';
-    $fromName = defined('FROM_NAME') ? FROM_NAME : 'Cripsum Security';
-    $fromEmail = defined('FROM_EMAIL') ? FROM_EMAIL : 'noreply@cripsum.com';
-
-    $bodyHtml = "
-    <!DOCTYPE html>
-    <html lang='it'>
-    <head>
-        <meta charset='UTF-8'>
-        <meta name='viewport' content='width=device-width, initial-scale=1.0'>
-        <title>" . htmlspecialchars($subject, ENT_QUOTES, 'UTF-8') . "</title>
-        <style>
-            body { font-family: 'Poppins', Arial, sans-serif; line-height: 1.6; color: #1e293b; max-width: 600px; margin: 0 auto; padding: 20px; background-color: #0f172a; }
-            .container { background-color: #1e293b; border-radius: 12px; padding: 30px; border: 1px solid #334155; color: #f8fafc; }
-            .header { text-align: center; margin-bottom: 25px; font-size: 22px; font-weight: bold; color: #38bdf8; }
-            .content { font-size: 15px; color: #e2e8f0; line-height: 1.7; }
-            .footer { margin-top: 30px; padding-top: 20px; border-top: 1px solid #334155; font-size: 12px; color: #94a3b8; text-align: center; }
-        </style>
-    </head>
-    <body>
-        <div class='container'>
-            <div class='header'>" . htmlspecialchars($siteName, ENT_QUOTES, 'UTF-8') . " - Sicurezza Account</div>
-            <div class='content'>" . nl2br(htmlspecialchars($contentIt, ENT_QUOTES, 'UTF-8')) . "</div>
-            <div class='footer'>
-                <p>Questa è un'email automatica di sicurezza inviata da " . htmlspecialchars($siteName, ENT_QUOTES, 'UTF-8') . ".</p>
-            </div>
-        </div>
-    </body>
-    </html>
-    ";
-
-    $headers = array();
-    $headers[] = 'MIME-Version: 1.0';
-    $headers[] = 'Content-type: text/html; charset=UTF-8';
-    $headers[] = 'From: ' . $fromName . ' <' . $fromEmail . '>';
-    $headers[] = 'Reply-To: ' . $fromEmail;
-    $headers[] = 'X-Mailer: PHP/' . phpversion();
-
-    return @mail($email, $subject, $bodyHtml, implode("\r\n", $headers));
+    return cripsum_send_email((string)$email, (string)$subject, $opts);
 }
 
 function sendSecurityInboxMessage($mysqli, $recipientId, $titleIt, $titleEn, $contentIt, $contentEn, $category = 'security')

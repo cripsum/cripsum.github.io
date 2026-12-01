@@ -1,0 +1,680 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Cripsum™ — Motore di Moderazione unificato (Warn, Mute, Ban, Unban, Note staff,
+ * Stato dell'account in stile Discord "Account Standing").
+ *
+ * Ogni provvedimento:
+ *  - viene registrato in `user_moderation_actions` (storico completo con revoche/scadenze)
+ *  - aggiorna `user_activity_log` (audit account)
+ *  - invia notifica coerente in posta del sito (`category = 'moderation'`) + realtime/push
+ *  - invia email formattata col design system Cripsum™ (Warn, Ban, Unban)
+ *  - invia log allo staff su Discord (`#site-logs`)
+ */
+
+require_once __DIR__ . '/email_template.php';
+require_once __DIR__ . '/user_audit.php';
+
+function mod_ensure_table(mysqli $mysqli): bool
+{
+    static $ready = null;
+    if ($ready !== null) {
+        return $ready;
+    }
+
+    if (function_exists('auth_table_exists') && auth_table_exists($mysqli, 'user_moderation_actions')) {
+        return $ready = true;
+    }
+
+    try {
+        return $ready = (bool)$mysqli->query("
+            CREATE TABLE IF NOT EXISTS `user_moderation_actions` (
+              `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+              `user_id` int(11) NOT NULL,
+              `admin_id` int(11) DEFAULT NULL,
+              `action_type` enum('warn','mute','unmute','ban','unban','note') NOT NULL DEFAULT 'warn',
+              `severity` enum('low','medium','high') NOT NULL DEFAULT 'low',
+              `points` tinyint(3) unsigned NOT NULL DEFAULT 1,
+              `reason` varchar(500) NOT NULL DEFAULT '',
+              `private_note` varchar(500) DEFAULT NULL,
+              `related_report_source` varchar(32) DEFAULT NULL,
+              `related_report_id` int(10) unsigned DEFAULT NULL,
+              `expires_at` datetime DEFAULT NULL,
+              `revoked_at` datetime DEFAULT NULL,
+              `revoked_by` int(11) DEFAULT NULL,
+              `revoke_reason` varchar(255) DEFAULT NULL,
+              `created_at` datetime NOT NULL DEFAULT current_timestamp(),
+              PRIMARY KEY (`id`),
+              KEY `idx_mod_user_created` (`user_id`, `created_at`),
+              KEY `idx_mod_user_active` (`user_id`, `action_type`, `revoked_at`, `expires_at`),
+              KEY `idx_mod_admin` (`admin_id`, `created_at`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+        ");
+    } catch (Throwable $e) {
+        error_log('[moderation] ensure table: ' . $e->getMessage());
+        return $ready = false;
+    }
+}
+
+function mod_severity_points(string $severity): int
+{
+    return match ($severity) {
+        'high' => 3,
+        'medium' => 2,
+        default => 1,
+    };
+}
+
+function mod_severity_label(string $severity, string $lang = 'it'): string
+{
+    $en = $lang === 'en';
+    return match ($severity) {
+        'high'   => $en ? 'High (3 pts)' : 'Grave (3 punti)',
+        'medium' => $en ? 'Medium (2 pts)' : 'Media (2 punti)',
+        default  => $en ? 'Low (1 pt)' : 'Lieve (1 punto)',
+    };
+}
+
+/**
+ * Calcola lo stato dell'account stile Discord (5 livelli: 0..4).
+ *   0 = all_good      (In regola)
+ *   1 = limited       (Avvisato — 1-2 punti attivi)
+ *   2 = very_limited  (Limitato — 3-4 punti attivi o mute attivo)
+ *   3 = at_risk       (A rischio — 5+ punti o 3+ warn attivi)
+ *   4 = suspended     (Sospeso — ban attivo)
+ */
+function mod_compute_standing(bool $isBanned, int $activeWarns, int $activePoints, bool $isMuted = false): array
+{
+    if ($isBanned) {
+        return [
+            'level' => 4,
+            'key' => 'suspended',
+            'color' => '#ef4444',
+            'label_it' => 'sospeso',
+            'label_en' => 'suspended',
+            'escalation' => true,
+        ];
+    }
+    if ($activeWarns >= 3 || $activePoints >= 5) {
+        return [
+            'level' => 3,
+            'key' => 'at_risk',
+            'color' => '#f97316',
+            'label_it' => 'a rischio',
+            'label_en' => 'at risk',
+            'escalation' => true,
+        ];
+    }
+    if ($activePoints >= 3 || $isMuted) {
+        return [
+            'level' => 2,
+            'key' => 'very_limited',
+            'color' => '#f59e0b',
+            'label_it' => 'limitato',
+            'label_en' => 'very limited',
+            'escalation' => false,
+        ];
+    }
+    if ($activeWarns >= 1 || $activePoints >= 1) {
+        return [
+            'level' => 1,
+            'key' => 'limited',
+            'color' => '#eab308',
+            'label_it' => 'con avvisi',
+            'label_en' => 'limited',
+            'escalation' => false,
+        ];
+    }
+    return [
+        'level' => 0,
+        'key' => 'all_good',
+        'color' => '#22c55e',
+        'label_it' => 'in regola',
+        'label_en' => 'all good',
+        'escalation' => false,
+    ];
+}
+
+/** Riepilogo completo di moderazione e stato account per un utente (usato da Admin e Impostazioni). */
+function mod_user_summary(mysqli $mysqli, int $userId, bool $includeStaffNotes = false): array
+{
+    $isBanned = false;
+    $banInfo = null;
+    try {
+        $hasUntil = function_exists('auth_column_exists') && auth_column_exists($mysqli, 'utenti', 'banned_until');
+        $hasReason = function_exists('auth_column_exists') && auth_column_exists($mysqli, 'utenti', 'motivo_ban');
+        $cols = 'isBannato' . ($hasUntil ? ', banned_until' : ', NULL AS banned_until') . ($hasReason ? ', motivo_ban' : ', NULL AS motivo_ban');
+        $stmt = $mysqli->prepare("SELECT {$cols} FROM utenti WHERE id = ? LIMIT 1");
+        if ($stmt) {
+            $stmt->bind_param('i', $userId);
+            $stmt->execute();
+            $u = $stmt->get_result()->fetch_assoc();
+            $stmt->close();
+            if ($u && (int)$u['isBannato'] === 1) {
+                $until = $u['banned_until'] ?? null;
+                if ($until === null || $until === '' || strtotime((string)$until) > time()) {
+                    $isBanned = true;
+                    $banInfo = [
+                        'reason' => (string)($u['motivo_ban'] ?? ''),
+                        'banned_until' => $until,
+                    ];
+                }
+            }
+        }
+    } catch (Throwable $e) {
+    }
+
+    // Controlla eventuale mute attivo nella chat globale.
+    $isMuted = false;
+    $mutedUntil = null;
+    if (function_exists('auth_table_exists') && auth_table_exists($mysqli, 'chat_mutes')) {
+        try {
+            $stmt = $mysqli->prepare("SELECT muted_until FROM chat_mutes WHERE user_id = ? AND (muted_until IS NULL OR muted_until > NOW()) ORDER BY id DESC LIMIT 1");
+            if ($stmt) {
+                $stmt->bind_param('i', $userId);
+                $stmt->execute();
+                $m = $stmt->get_result()->fetch_assoc();
+                $stmt->close();
+                if ($m) {
+                    $isMuted = true;
+                    $mutedUntil = $m['muted_until'] ?? null;
+                }
+            }
+        } catch (Throwable $e) {
+        }
+    }
+
+    $history = [];
+    $activeWarnings = [];
+    $activePoints = 0;
+
+    if (mod_ensure_table($mysqli)) {
+        try {
+            $whereNote = $includeStaffNotes ? '' : "AND a.action_type <> 'note'";
+            $stmt = $mysqli->prepare("
+                SELECT a.id, a.user_id, a.admin_id, a.action_type, a.severity, a.points,
+                       a.reason, a.private_note, a.related_report_source, a.related_report_id,
+                       a.expires_at, a.revoked_at, a.revoked_by, a.revoke_reason, a.created_at,
+                       ad.username AS admin_username, rv.username AS revoked_by_username
+                FROM user_moderation_actions a
+                LEFT JOIN utenti ad ON ad.id = a.admin_id
+                LEFT JOIN utenti rv ON rv.id = a.revoked_by
+                WHERE a.user_id = ? {$whereNote}
+                ORDER BY a.created_at DESC, a.id DESC
+                LIMIT 80
+            ");
+            if ($stmt) {
+                $stmt->bind_param('i', $userId);
+                $stmt->execute();
+                $res = $stmt->get_result();
+                $now = time();
+                while ($row = $res->fetch_assoc()) {
+                    $isRevoked = !empty($row['revoked_at']);
+                    $isExpired = !empty($row['expires_at']) && strtotime((string)$row['expires_at']) <= $now;
+                    $isActive = ($row['action_type'] === 'warn') && !$isRevoked && !$isExpired;
+
+                    $item = [
+                        'id' => (int)$row['id'],
+                        'action_type' => (string)$row['action_type'],
+                        'severity' => (string)$row['severity'],
+                        'points' => (int)$row['points'],
+                        'reason' => (string)$row['reason'],
+                        'expires_at' => $row['expires_at'],
+                        'revoked_at' => $row['revoked_at'],
+                        'revoke_reason' => $row['revoke_reason'],
+                        'created_at' => $row['created_at'],
+                        'is_active' => $isActive,
+                        'is_expired' => $isExpired,
+                        'is_revoked' => $isRevoked,
+                    ];
+                    if ($includeStaffNotes) {
+                        $item['private_note'] = $row['private_note'];
+                        $item['admin_id'] = $row['admin_id'] !== null ? (int)$row['admin_id'] : null;
+                        $item['admin_username'] = $row['admin_username'];
+                        $item['revoked_by_username'] = $row['revoked_by_username'];
+                        $item['related_report_source'] = $row['related_report_source'];
+                        $item['related_report_id'] = $row['related_report_id'] !== null ? (int)$row['related_report_id'] : null;
+                    }
+                    $history[] = $item;
+                    if ($isActive) {
+                        $activeWarnings[] = $item;
+                        $activePoints += (int)$row['points'];
+                    }
+                }
+                $stmt->close();
+            }
+        } catch (Throwable $e) {
+            error_log('[moderation] summary: ' . $e->getMessage());
+        }
+    }
+
+    $standing = mod_compute_standing($isBanned, count($activeWarnings), $activePoints, $isMuted);
+
+    return [
+        'standing' => $standing,
+        'is_banned' => $isBanned,
+        'ban_info' => $banInfo,
+        'is_muted' => $isMuted,
+        'muted_until' => $mutedUntil,
+        'active_warnings_count' => count($activeWarnings),
+        'active_points' => $activePoints,
+        'active_warnings' => $activeWarnings,
+        'history' => $history,
+    ];
+}
+
+/** Emette un Warn su un utente e invia posta + realtime + email (opzionale) + log Discord. */
+function mod_issue_warn(
+    mysqli $mysqli,
+    int $userId,
+    int $adminId,
+    string $adminUsername,
+    string $reason,
+    string $severity = 'low',
+    ?int $expiresDays = 90,
+    string $privateNote = '',
+    bool $sendEmail = true,
+    ?string $reportSource = null,
+    ?int $reportId = null
+): array {
+    if (!mod_ensure_table($mysqli)) {
+        return ['ok' => false, 'error' => 'Tabella moderazione non disponibile.'];
+    }
+
+    $reason = trim($reason);
+    if ($reason === '') {
+        return ['ok' => false, 'error' => 'Inserisci il motivo del warn.'];
+    }
+    if (!in_array($severity, ['low', 'medium', 'high'], true)) {
+        $severity = 'low';
+    }
+    $points = mod_severity_points($severity);
+    $expiresAt = ($expiresDays !== null && $expiresDays > 0)
+        ? date('Y-m-d H:i:s', time() + $expiresDays * 86400)
+        : null;
+    $priv = trim($privateNote) !== '' ? mb_substr(trim($privateNote), 0, 500, 'UTF-8') : null;
+    $reasonClean = mb_substr($reason, 0, 500, 'UTF-8');
+
+    $stmt = $mysqli->prepare("
+        INSERT INTO user_moderation_actions
+            (user_id, admin_id, action_type, severity, points, reason, private_note, related_report_source, related_report_id, expires_at, created_at)
+        VALUES (?, ?, 'warn', ?, ?, ?, ?, ?, ?, ?, NOW())
+    ");
+    if (!$stmt) {
+        return ['ok' => false, 'error' => 'Impossibile salvare il warn.'];
+    }
+    $stmt->bind_param('iisisssis', $userId, $adminId, $severity, $points, $reasonClean, $priv, $reportSource, $reportId, $expiresAt);
+    $ok = $stmt->execute();
+    $warnId = (int)$stmt->insert_id;
+    $stmt->close();
+
+    if (!$ok) {
+        return ['ok' => false, 'error' => 'Salvataggio warn fallito.'];
+    }
+
+    // Rilegge riepilogo aggiornato + dati destinatario.
+    $summary = mod_user_summary($mysqli, $userId, false);
+    $user = null;
+    $uStmt = $mysqli->prepare('SELECT username, email FROM utenti WHERE id = ? LIMIT 1');
+    if ($uStmt) {
+        $uStmt->bind_param('i', $userId);
+        $uStmt->execute();
+        $user = $uStmt->get_result()->fetch_assoc() ?: null;
+        $uStmt->close();
+    }
+    $targetUsername = (string)($user['username'] ?? ('Utente #' . $userId));
+    $targetEmail = trim((string)($user['email'] ?? ''));
+
+    $sevIt = mod_severity_label($severity, 'it');
+    $sevEn = mod_severity_label($severity, 'en');
+    $expIt = $expiresAt ? date('d/m/Y', strtotime($expiresAt)) : 'Nessuna scadenza';
+    $expEn = $expiresAt ? date('M j, Y', strtotime($expiresAt)) : 'No expiry';
+    $activeCount = $summary['active_warnings_count'];
+    $activePts = $summary['active_points'];
+
+    // 1. Messaggio in Posta del sito (categoria moderation) + notifica realtime/push
+    $titleIt = 'Avviso di moderazione (Warn)';
+    $titleEn = 'Moderation warning';
+    $bodyIt = "Ciao **{$targetUsername}**,\n\n"
+        . "Lo staff di Cripsum™ ha emesso un avviso disciplinare sul tuo account.\n\n"
+        . "- **Gravità:** {$sevIt}\n"
+        . "- **Motivo:** {$reasonClean}\n"
+        . "- **Scadenza avviso:** {$expIt}\n"
+        . "- **Avvisi attivi totali:** {$activeCount} ({$activePts} punti)\n\n"
+        . "Puoi controllare lo stato completo del tuo account in **Impostazioni → Stato dell'account**.\n"
+        . "Ulteriori violazioni dei Termini di servizio possono comportare la sospensione o il ban definitivo. Se ritieni si tratti di un errore, puoi scrivere a **tos@cripsum.com**.";
+    $bodyEn = "Hi **{$targetUsername}**,\n\n"
+        . "The Cripsum™ staff issued a warning on your account.\n\n"
+        . "- **Severity:** {$sevEn}\n"
+        . "- **Reason:** {$reasonClean}\n"
+        . "- **Expires:** {$expEn}\n"
+        . "- **Total active warnings:** {$activeCount} ({$activePts} pts)\n\n"
+        . "You can check your account standing anytime under **Settings → Account standing**.\n"
+        . "Further breaches of our Terms of Service may lead to suspension or a permanent ban. If you believe this is a mistake, you can appeal by writing to **tos@cripsum.com**.";
+
+    if (function_exists('sendSecurityInboxMessage')) {
+        try {
+            sendSecurityInboxMessage($mysqli, $userId, $titleIt, $titleEn, $bodyIt, $bodyEn, 'moderation');
+        } catch (Throwable $e) {
+            error_log('[moderation] warn inbox: ' . $e->getMessage());
+        }
+    }
+
+    // 2. Email formattata col design system Cripsum™
+    if ($sendEmail && $targetEmail !== '' && filter_var($targetEmail, FILTER_VALIDATE_EMAIL)) {
+        $site = defined('SITE_NAME') ? (string)SITE_NAME : 'Cripsum™';
+        $url = rtrim(defined('SITE_URL') ? (string)SITE_URL : 'https://cripsum.com', '/');
+        cripsum_send_email($targetEmail, "Avviso di moderazione / Moderation warning - {$site}", [
+            'category' => 'warn',
+            'lang' => 'it',
+            'preheader' => "Hai ricevuto un avviso sul tuo account {$site}: {$reasonClean}",
+            'primary' => [
+                'title' => 'Hai ricevuto un avviso (Warn)',
+                'intro' => "Ciao **{$targetUsername}**, lo staff ha registrato un avviso disciplinare sul tuo account per violazione dei Termini di servizio.",
+                'rows' => [
+                    ['Gravità', $sevIt],
+                    ['Motivo', $reasonClean],
+                    ['Scadenza avviso', $expIt],
+                    ['Avvisi attivi totali', "{$activeCount} ({$activePts} punti)"],
+                ],
+                'cta' => ['label' => 'Controlla lo stato dell\'account', 'url' => $url . '/it/impostazioni#stato-account'],
+                'callout' => [
+                    'type' => 'warn',
+                    'text' => 'Ulteriori violazioni possono comportare la sospensione o il ban definitivo. Se ritieni sia un errore puoi chiedere un riesame scrivendo a **tos@cripsum.com**.',
+                ],
+            ],
+            'secondary' => [
+                'title' => 'You received a moderation warning',
+                'intro' => "Hi **{$targetUsername}**, staff issued a warning on your account for breaching our Terms of Service.",
+                'rows' => [
+                    ['Severity', $sevEn],
+                    ['Reason', $reasonClean],
+                    ['Expires', $expEn],
+                    ['Total active warnings', "{$activeCount} ({$activePts} pts)"],
+                ],
+                'cta' => ['label' => 'View account standing', 'url' => $url . '/en/impostazioni#stato-account'],
+                'callout' => [
+                    'type' => 'warn',
+                    'text' => 'Further violations may lead to suspension or a permanent ban. To appeal, contact **tos@cripsum.com**.',
+                ],
+            ],
+        ], 'tos@cripsum.com');
+    }
+
+    // 3. Audit utente + Log Discord #site-logs
+    cripsum_log_activity($mysqli, $userId, 'warn_received', "Warn ({$sevIt}): {$reasonClean}", [
+        'warn_id' => $warnId,
+        'severity' => $severity,
+        'points' => $points,
+        'admin_id' => $adminId,
+        'admin_username' => $adminUsername,
+        'expires_at' => $expiresAt,
+    ]);
+
+    if (function_exists('notifyDiscordSiteLogs')) {
+        try {
+            notifyDiscordSiteLogs(
+                'moderation',
+                '⚠️ Nuovo Warn emesso',
+                "Lo staff (**{$adminUsername}**) ha assegnato un warn a **{$targetUsername}**.",
+                [
+                    ['name' => 'Utente', 'value' => "@{$targetUsername} (#{$userId})", 'inline' => true],
+                    ['name' => 'Gravità', 'value' => $sevIt, 'inline' => true],
+                    ['name' => 'Warn attivi', 'value' => "{$activeCount} ({$activePts} pt)", 'inline' => true],
+                    ['name' => 'Motivo', 'value' => $reasonClean, 'inline' => false],
+                ],
+                $userId
+            );
+        } catch (Throwable $e) {
+            error_log('[moderation] discord warn log: ' . $e->getMessage());
+        }
+    }
+
+    return [
+        'ok' => true,
+        'warn_id' => $warnId,
+        'summary' => $summary,
+    ];
+}
+
+/** Revoca un warn esistente mantenendolo nello storico. */
+function mod_revoke_warn(mysqli $mysqli, int $warnId, int $adminId, string $adminUsername, string $revokeReason = ''): array
+{
+    if (!mod_ensure_table($mysqli)) {
+        return ['ok' => false, 'error' => 'Tabella moderazione non disponibile.'];
+    }
+
+    $sel = $mysqli->prepare("SELECT id, user_id, reason, revoked_at FROM user_moderation_actions WHERE id = ? AND action_type = 'warn' LIMIT 1");
+    if (!$sel) return ['ok' => false, 'error' => 'Query non valida.'];
+    $sel->bind_param('i', $warnId);
+    $sel->execute();
+    $row = $sel->get_result()->fetch_assoc();
+    $sel->close();
+
+    if (!$row) return ['ok' => false, 'error' => 'Warn non trovato.'];
+    if (!empty($row['revoked_at'])) return ['ok' => false, 'error' => 'Questo warn è già stato revocato.'];
+
+    $cleanReason = trim($revokeReason) !== '' ? mb_substr(trim($revokeReason), 0, 255, 'UTF-8') : null;
+    $upd = $mysqli->prepare("UPDATE user_moderation_actions SET revoked_at = NOW(), revoked_by = ?, revoke_reason = ? WHERE id = ? LIMIT 1");
+    if (!$upd) return ['ok' => false, 'error' => 'Aggiornamento non valido.'];
+    $upd->bind_param('isi', $adminId, $cleanReason, $warnId);
+    $ok = $upd->execute();
+    $upd->close();
+
+    if (!$ok) return ['ok' => false, 'error' => 'Impossibile revocare il warn.'];
+
+    $userId = (int)$row['user_id'];
+    cripsum_log_activity($mysqli, $userId, 'warn_revoked', "Warn #{$warnId} revocato da {$adminUsername}", [
+        'warn_id' => $warnId,
+        'revoke_reason' => $cleanReason,
+    ]);
+
+    if (function_exists('sendSecurityInboxMessage')) {
+        try {
+            $bodyIt = "Un avviso di moderazione sul tuo account (#{$warnId}) è stato revocato dallo staff." . ($cleanReason ? "\n\n**Nota:** {$cleanReason}" : '');
+            $bodyEn = "A moderation warning on your account (#{$warnId}) has been revoked by staff." . ($cleanReason ? "\n\n**Note:** {$cleanReason}" : '');
+            sendSecurityInboxMessage($mysqli, $userId, 'Avviso di moderazione revocato', 'Moderation warning revoked', $bodyIt, $bodyEn, 'moderation');
+        } catch (Throwable $e) {
+        }
+    }
+
+    return ['ok' => true, 'user_id' => $userId];
+}
+
+/** Aggiunge una nota interna visibile solo allo staff. */
+function mod_add_staff_note(mysqli $mysqli, int $userId, int $adminId, string $note): array
+{
+    if (!mod_ensure_table($mysqli)) {
+        return ['ok' => false, 'error' => 'Tabella moderazione non disponibile.'];
+    }
+    $clean = trim($note);
+    if ($clean === '') return ['ok' => false, 'error' => 'Scrivi una nota.'];
+    $clean = mb_substr($clean, 0, 500, 'UTF-8');
+
+    $stmt = $mysqli->prepare("INSERT INTO user_moderation_actions (user_id, admin_id, action_type, severity, points, reason, private_note, created_at) VALUES (?, ?, 'note', 'low', 0, '', ?, NOW())");
+    if (!$stmt) return ['ok' => false, 'error' => 'Query non valida.'];
+    $stmt->bind_param('iis', $userId, $adminId, $clean);
+    $ok = $stmt->execute();
+    $id = (int)$stmt->insert_id;
+    $stmt->close();
+
+    return $ok ? ['ok' => true, 'note_id' => $id] : ['ok' => false, 'error' => 'Salvataggio nota fallito.'];
+}
+
+/** Registra un ban nella cronologia + invia email coerente + audit + Discord #site-logs. */
+function mod_on_ban(mysqli $mysqli, array $target, int $adminId, string $adminUsername, string $reason, string $duration, ?string $bannedUntil): void
+{
+    $userId = (int)$target['id'];
+    $username = (string)($target['username'] ?? ('Utente #' . $userId));
+    $email = trim((string)($target['email'] ?? ''));
+
+    if (mod_ensure_table($mysqli)) {
+        try {
+            $reasonClean = mb_substr(trim($reason), 0, 500, 'UTF-8');
+            $stmt = $mysqli->prepare("INSERT INTO user_moderation_actions (user_id, admin_id, action_type, severity, points, reason, expires_at, created_at) VALUES (?, ?, 'ban', 'high', 0, ?, ?, NOW())");
+            if ($stmt) {
+                $stmt->bind_param('iiss', $userId, $adminId, $reasonClean, $bannedUntil);
+                $stmt->execute();
+                $stmt->close();
+            }
+        } catch (Throwable $e) {
+            error_log('[moderation] on_ban insert: ' . $e->getMessage());
+        }
+    }
+
+    cripsum_log_activity($mysqli, $userId, 'ban_applied', $bannedUntil ? "Account sospeso fino al " . date('d/m/Y H:i', strtotime($bannedUntil)) : 'Account bannato permanentemente', [
+        'reason' => $reason,
+        'duration' => $duration,
+        'banned_until' => $bannedUntil,
+        'admin_id' => $adminId,
+        'admin_username' => $adminUsername,
+    ]);
+
+    $durIt = $bannedUntil ? 'Sospensione temporanea (fino al ' . date('d/m/Y H:i', strtotime($bannedUntil)) . ')' : 'Ban permanente';
+    $durEn = $bannedUntil ? 'Temporary suspension (until ' . date('M j, Y H:i', strtotime($bannedUntil)) . ')' : 'Permanent ban';
+    $reasonShowIt = trim($reason) !== '' ? trim($reason) : 'Violazione dei Termini di servizio';
+    $reasonShowEn = trim($reason) !== '' ? trim($reason) : 'Breach of the Terms of Service';
+
+    if (function_exists('sendSecurityInboxMessage')) {
+        try {
+            sendSecurityInboxMessage(
+                $mysqli,
+                $userId,
+                'Account sospeso',
+                'Account suspended',
+                "Il tuo account è stato sospeso.\n\n- **Provvedimento:** {$durIt}\n- **Motivo:** {$reasonShowIt}\n\nPer chiedere un riesame scrivi a **tos@cripsum.com**.",
+                "Your account has been suspended.\n\n- **Action:** {$durEn}\n- **Reason:** {$reasonShowEn}\n\nTo appeal, write to **tos@cripsum.com**.",
+                'moderation'
+            );
+        } catch (Throwable $e) {
+        }
+    }
+
+    if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $site = defined('SITE_NAME') ? (string)SITE_NAME : 'Cripsum™';
+        cripsum_send_email($email, "Account sospeso / Account suspended - {$site}", [
+            'category' => 'ban',
+            'lang' => 'it',
+            'preheader' => "Il tuo account {$site} è stato sospeso.",
+            'primary' => [
+                'title' => 'Il tuo account è stato sospeso',
+                'intro' => "Ciao **{$username}**, il tuo account su **{$site}** è stato sospeso dallo staff.",
+                'rows' => [
+                    ['Provvedimento', $durIt],
+                    ['Motivo', $reasonShowIt],
+                ],
+                'callout' => [
+                    'type' => 'danger',
+                    'text' => 'Non è consentito creare altri account per aggirare il ban. Se ritieni che questa decisione sia errata, puoi chiedere un riesame entro 6 mesi scrivendo a **tos@cripsum.com**.',
+                ],
+            ],
+            'secondary' => [
+                'title' => 'Your account has been suspended',
+                'intro' => "Hi **{$username}**, your **{$site}** account has been suspended by staff.",
+                'rows' => [
+                    ['Action', $durEn],
+                    ['Reason', $reasonShowEn],
+                ],
+                'callout' => [
+                    'type' => 'danger',
+                    'text' => 'Creating another account to evade a ban is not allowed. If you disagree, you can request a review within 6 months by emailing **tos@cripsum.com**.',
+                ],
+            ],
+        ], 'tos@cripsum.com');
+    }
+
+    if (function_exists('notifyDiscordSiteLogs')) {
+        try {
+            notifyDiscordSiteLogs(
+                'moderation',
+                '🔨 Utente bannato',
+                "**{$adminUsername}** ha bannato **{$username}**.",
+                [
+                    ['name' => 'Utente', 'value' => "@{$username} (#{$userId})", 'inline' => true],
+                    ['name' => 'Durata', 'value' => $durIt, 'inline' => true],
+                    ['name' => 'Motivo', 'value' => $reasonShowIt, 'inline' => false],
+                ],
+                $userId
+            );
+        } catch (Throwable $e) {
+        }
+    }
+}
+
+/** Registra un unban nella cronologia + invia posta, email e log Discord. */
+function mod_on_unban(mysqli $mysqli, array $target, int $adminId, string $adminUsername): void
+{
+    $userId = (int)$target['id'];
+    $username = (string)($target['username'] ?? ('Utente #' . $userId));
+    $email = trim((string)($target['email'] ?? ''));
+
+    if (mod_ensure_table($mysqli)) {
+        try {
+            $stmt = $mysqli->prepare("INSERT INTO user_moderation_actions (user_id, admin_id, action_type, severity, points, reason, created_at) VALUES (?, ?, 'unban', 'low', 0, 'Sospensione rimossa dallo staff', NOW())");
+            if ($stmt) {
+                $stmt->bind_param('ii', $userId, $adminId);
+                $stmt->execute();
+                $stmt->close();
+            }
+        } catch (Throwable $e) {
+        }
+    }
+
+    cripsum_log_activity($mysqli, $userId, 'unban_applied', "Sospensione rimossa da {$adminUsername}", [
+        'admin_id' => $adminId,
+        'admin_username' => $adminUsername,
+    ]);
+
+    if (function_exists('sendSecurityInboxMessage')) {
+        try {
+            sendSecurityInboxMessage(
+                $mysqli,
+                $userId,
+                'Sospensione rimossa',
+                'Suspension lifted',
+                "La sospensione sul tuo account è stata rimossa dallo staff. Ora puoi tornare a usare Cripsum™ normalmente.",
+                "The suspension on your account has been lifted by staff. You can now use Cripsum™ normally again.",
+                'moderation'
+            );
+        } catch (Throwable $e) {
+        }
+    }
+
+    if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $site = defined('SITE_NAME') ? (string)SITE_NAME : 'Cripsum™';
+        $url = rtrim(defined('SITE_URL') ? (string)SITE_URL : 'https://cripsum.com', '/');
+        cripsum_send_email($email, "Sospensione rimossa / Suspension lifted - {$site}", [
+            'category' => 'unban',
+            'lang' => 'it',
+            'preheader' => "La sospensione sul tuo account {$site} è stata rimossa.",
+            'primary' => [
+                'title' => 'Sospensione rimossa',
+                'intro' => "Ciao **{$username}**, il ban sul tuo account **{$site}** è stato rimosso dallo staff.",
+                'body' => 'Ora puoi tornare ad accedere normalmente al sito.',
+                'cta' => ['label' => 'Accedi a ' . $site, 'url' => $url . '/it/accedi'],
+                'callout' => ['type' => 'success', 'text' => 'Ti invitiamo a rispettare i Termini di servizio per mantenere il tuo account in regola.'],
+            ],
+            'secondary' => [
+                'title' => 'Suspension lifted',
+                'intro' => "Hi **{$username}**, the ban on your **{$site}** account has been lifted by staff.",
+                'body' => 'You can now sign in normally again.',
+                'cta' => ['label' => 'Sign in to ' . $site, 'url' => $url . '/en/accedi'],
+            ],
+        ], 'tos@cripsum.com');
+    }
+
+    if (function_exists('notifyDiscordSiteLogs')) {
+        try {
+            notifyDiscordSiteLogs(
+                'moderation',
+                '🔓 Utente sbannato',
+                "**{$adminUsername}** ha rimosso il ban da **{$username}**.",
+                [['name' => 'Utente', 'value' => "@{$username} (#{$userId})", 'inline' => true]],
+                $userId
+            );
+        } catch (Throwable $e) {
+        }
+    }
+}

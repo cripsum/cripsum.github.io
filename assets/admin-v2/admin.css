@@ -31,12 +31,12 @@ body.admin-v2-body {
 
 
 .admin-shell {
-    width: min(1480px, calc(100% - 28px));
+    width: min(1920px, calc(100% - 48px));
     margin: 0 auto;
-    padding: 7.8rem 0 3rem;
+    padding: 7.5rem 0 3rem;
     display: grid;
-    grid-template-columns: 270px minmax(0, 1fr);
-    gap: 1rem;
+    grid-template-columns: 252px minmax(0, 1fr);
+    gap: 1.25rem;
 }
 
 .admin-sidebar,
@@ -105,7 +105,7 @@ body.admin-v2-body {
 .admin-section.is-active { display: grid; animation: adminIn 220ms ease; }
 @keyframes adminIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 
-.admin-stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem; }
+.admin-stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(205px, 1fr)); gap: .85rem; }
 .admin-stat-card { min-height: 8rem; padding: 1rem; overflow: hidden; }
 .admin-stat-card i {  font-size: 1.2rem; margin-bottom: 1rem; }
 .admin-stat-card strong { display: block; font-size: clamp(1.6rem, 3vw, 2.4rem); line-height: 1;  }
@@ -144,7 +144,7 @@ body.admin-v2-body {
 .admin-strong { font-weight: 900; }
 .admin-nowrap { white-space: nowrap; }
 
-.admin-badge { display: inline-flex; align-items: center; gap: .35rem; min-height: 1.75rem; padding: .25rem .52rem; border-radius: 999px; border: 1px solid var(--admin-border); background: rgba(255,255,255,.06); color: var(--admin-text); font-size: .76rem; font-weight: 900; }
+.admin-badge { display: inline-flex; align-items: center; gap: .35rem; min-height: 1.7rem; padding: .22rem .58rem; border-radius: 999px; border: 1px solid var(--admin-border); background: rgba(255,255,255,.06); color: var(--admin-text); font-size: .75rem; font-weight: 700; white-space: nowrap; max-width: 220px; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0; line-height: 1.2; }
 .admin-badge--success { color: #b7ffd4; border-color: rgba(34,197,94,.34); background: rgba(34,197,94,.1); }
 .admin-badge--danger { color: #ffd0d9; border-color: rgba(244,63,94,.38); background: rgba(244,63,94,.11); }
 .admin-badge--warning { color: #ffe0a6; border-color: rgba(245,158,11,.38); background: rgba(245,158,11,.11); }
@@ -2355,4 +2355,455 @@ select.dz-chip[multiple] { height: auto; padding: .2rem; }
 .ac-detail-raw pre { margin: .6rem 0 0; max-height: 240px; overflow: auto; font-size: .74rem; line-height: 1.4; white-space: pre-wrap; word-break: break-word; }
 @media (max-width: 640px) {
     .ac-detail-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ── Restyling layout, tabelle, moderazione, ledger ed Email Preview ── */
+@media (min-width: 1200px) {
+    .admin-modal .modal-dialog.modal-xl {
+        max-width: min(1240px, calc(100vw - 3rem));
+    }
+}
+
+.admin-stat-card.is-clickable {
+    cursor: pointer;
+    transition: transform 160ms ease, border-color 160ms ease, background 160ms ease;
+}
+
+.admin-stat-card.is-clickable:hover {
+    transform: translateY(-2px);
+    border-color: rgba(255, 255, 255, 0.24);
+}
+
+.admin-table-card {
+    overflow-x: auto;
+}
+
+.admin-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+html:root .admin-table th,
+html:root .admin-table td {
+    padding: .82rem .9rem;
+}
+
+.admin-table th {
+    white-space: nowrap;
+}
+
+.admin-badge-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .38rem;
+}
+
+.admin-badge.cat-ticket {
+    background: rgba(139, 92, 246, 0.14);
+    color: #c4b5fd;
+    border-color: rgba(139, 92, 246, 0.28);
+}
+
+.admin-report-reason {
+    margin-top: .25rem;
+    font-size: .86rem;
+    line-height: 1.45;
+    color: var(--nx-text, var(--admin-text));
+    max-width: 62ch;
+    overflow-wrap: anywhere;
+}
+
+.admin-inline-links {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    margin-top: .2rem;
+}
+
+.admin-rateup-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .3rem;
+    max-width: 240px;
+}
+
+.admin-table--logs .admin-log-details {
+    max-width: 62ch;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.4;
+}
+
+.admin-table--reports .admin-row-actions,
+.admin-table--banners .admin-row-actions,
+.admin-table--tickets .admin-row-actions {
+    flex-wrap: nowrap;
+}
+
+/* Moderazione: Account Standing & Warn nella scheda utente */
+.admin-mod-standing {
+    padding: 1rem 1.1rem;
+    border-radius: 16px;
+    background: var(--nx-surface-2, rgba(255, 255, 255, 0.04));
+    border: 1px solid var(--nx-line, rgba(255, 255, 255, 0.1));
+    margin-bottom: .9rem;
+}
+
+.admin-mod-standing__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .65rem;
+}
+
+.admin-mod-standing__title {
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin-top: .1rem;
+}
+
+.admin-mod-standing__pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4rem;
+}
+
+.admin-mod-track {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: .25rem;
+    margin-top: .95rem;
+}
+
+.admin-mod-step {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .35rem;
+    text-align: center;
+    z-index: 1;
+}
+
+.admin-mod-step::before {
+    content: "";
+    position: absolute;
+    top: 7px;
+    left: -50%;
+    right: 50%;
+    height: 2px;
+    background: rgba(255, 255, 255, 0.14);
+    z-index: -1;
+}
+
+.admin-mod-step:first-child::before { display: none; }
+
+.admin-mod-step.is-passed::before,
+.admin-mod-step.is-current::before {
+    background: var(--st-color, #22c55e);
+}
+
+.admin-mod-step__dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.18);
+    border: 2px solid var(--nx-surface-2, #18181b);
+}
+
+.admin-mod-step.is-passed .admin-mod-step__dot,
+.admin-mod-step.is-current .admin-mod-step__dot {
+    background: var(--st-color, #22c55e);
+}
+
+.admin-mod-step.is-current .admin-mod-step__dot {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--st-color, #22c55e) 26%, transparent);
+}
+
+.admin-mod-step small {
+    font-size: .72rem;
+    color: var(--nx-text-2, var(--admin-muted));
+}
+
+.admin-mod-step.is-current small {
+    color: var(--nx-text, #fff);
+    font-weight: 700;
+}
+
+.admin-mod-escalation {
+    display: flex;
+    align-items: center;
+    gap: .85rem;
+    padding: .9rem 1rem;
+    margin-bottom: .9rem;
+    border-radius: 14px;
+    background: rgba(239, 68, 68, 0.12);
+    border: 1px solid rgba(239, 68, 68, 0.42);
+    color: #fecaca;
+}
+
+.admin-mod-escalation > i {
+    font-size: 1.25rem;
+    color: #f87171;
+    flex-shrink: 0;
+}
+
+.admin-mod-escalation > div {
+    flex: 1;
+    min-width: 0;
+}
+
+.admin-mod-escalation strong {
+    display: block;
+    font-size: .9rem;
+    color: #fff;
+}
+
+.admin-mod-escalation small {
+    display: block;
+    margin-top: .15rem;
+    font-size: .8rem;
+    color: #fca5a5;
+}
+
+.admin-mod-history {
+    margin: 1rem 0;
+}
+
+.admin-mod-list {
+    display: grid;
+    gap: .6rem;
+}
+
+.admin-mod-entry {
+    padding: .85rem .95rem;
+    border-radius: 14px;
+    background: var(--nx-surface-2, rgba(255, 255, 255, 0.04));
+    border: 1px solid var(--nx-line, rgba(255, 255, 255, 0.09));
+}
+
+.admin-mod-entry.is-inactive {
+    opacity: .68;
+}
+
+.admin-mod-entry__head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .45rem;
+}
+
+.admin-mod-entry__reason {
+    margin: .45rem 0 .35rem;
+    font-size: .88rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.admin-mod-entry__note {
+    margin: .3rem 0;
+    padding: .42rem .65rem;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.05);
+    font-size: .8rem;
+    color: var(--nx-text-2, var(--admin-muted));
+}
+
+.admin-mod-entry__foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    margin-top: .35rem;
+}
+
+/* Registro movimenti valute (Currency Ledger) */
+.admin-ledger-wrap {
+    margin-top: 1.35rem;
+    padding-top: 1.1rem;
+    border-top: 1px solid var(--nx-line, var(--admin-border));
+}
+
+.admin-ledger-filters {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .55rem;
+    margin-bottom: .75rem;
+}
+
+.admin-ledger-totals {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .6rem 1rem;
+    padding: .65rem .9rem;
+    margin-bottom: .75rem;
+    border-radius: 12px;
+    background: var(--nx-surface-2, rgba(255, 255, 255, 0.04));
+    border: 1px solid var(--nx-line, var(--admin-border));
+    font-size: .84rem;
+}
+
+.admin-ledger-stat {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+}
+
+.admin-ledger-stat.is-in b,
+.admin-ledger-delta.is-in {
+    color: #4ade80;
+}
+
+.admin-ledger-stat.is-out b,
+.admin-ledger-delta.is-out {
+    color: #f87171;
+}
+
+.admin-ledger-delta {
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    margin-right: .35rem;
+}
+
+.admin-ledger-curr {
+    display: inline-flex;
+    align-items: center;
+    gap: .25rem;
+    font-size: .78rem;
+    color: var(--nx-text-2, var(--admin-muted));
+}
+
+.admin-activity-subtabs {
+    margin-bottom: 1rem;
+}
+
+/* Anteprima Template Email */
+.admin-email-preview {
+    display: grid;
+    grid-template-columns: 270px minmax(0, 1fr);
+    gap: 1rem;
+    min-height: 62vh;
+}
+
+.admin-email-preview__list {
+    display: flex;
+    flex-direction: column;
+    gap: .4rem;
+    max-height: 68vh;
+    overflow-y: auto;
+    padding-right: .25rem;
+}
+
+.admin-email-preview__item {
+    text-align: left;
+    padding: .7rem .85rem;
+    border-radius: 12px;
+    border: 1px solid var(--nx-line, var(--admin-border));
+    background: var(--nx-surface-2, rgba(255, 255, 255, 0.03));
+    color: var(--nx-text, var(--admin-text));
+    cursor: pointer;
+    transition: border-color 160ms ease, background 160ms ease;
+}
+
+.admin-email-preview__item:hover {
+    border-color: rgba(255, 255, 255, 0.25);
+}
+
+.admin-email-preview__item.is-active {
+    border-color: var(--nx-text, #fff);
+    background: var(--nx-surface-3, rgba(255, 255, 255, 0.09));
+}
+
+.admin-email-preview__item strong {
+    display: block;
+    font-size: .88rem;
+    font-weight: 700;
+}
+
+.admin-email-preview__item small {
+    display: block;
+    margin-top: .18rem;
+    font-size: .75rem;
+    color: var(--nx-text-2, var(--admin-muted));
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.admin-email-preview__stage {
+    display: flex;
+    flex-direction: column;
+    gap: .7rem;
+    min-width: 0;
+}
+
+.admin-email-preview__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .8rem;
+    padding: .65rem .9rem;
+    border-radius: 12px;
+    background: var(--nx-surface-2, rgba(255, 255, 255, 0.04));
+    border: 1px solid var(--nx-line, var(--admin-border));
+}
+
+.admin-email-preview__bar strong {
+    display: block;
+    font-size: .9rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.admin-email-preview__framewrap {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    padding: .75rem;
+    border-radius: 16px;
+    background: #050507;
+    border: 1px solid var(--nx-line, var(--admin-border));
+    min-height: 540px;
+}
+
+.admin-email-preview__framewrap iframe {
+    width: 100%;
+    height: 580px;
+    border: 0;
+    border-radius: 12px;
+    background: #0b0b0e;
+    transition: width 200ms ease;
+}
+
+.admin-email-preview__framewrap.is-mobile iframe {
+    width: 390px;
+    max-width: 100%;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+
+@media (max-width: 900px) {
+    .admin-email-preview {
+        grid-template-columns: 1fr;
+    }
+    .admin-email-preview__list {
+        flex-direction: row;
+        overflow-x: auto;
+        max-height: none;
+        padding-bottom: .35rem;
+    }
+    .admin-email-preview__item {
+        min-width: 190px;
+    }
+    .admin-ledger-filters {
+        grid-template-columns: 1fr;
+    }
+    .admin-table--reports .admin-row-actions,
+    .admin-table--banners .admin-row-actions,
+    .admin-table--tickets .admin-row-actions {
+        flex-wrap: wrap;
+    }
 }

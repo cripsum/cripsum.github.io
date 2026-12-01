@@ -78,6 +78,24 @@ try {
     ], static fn($v) => $v !== null));
 
     $diff = $after - $before;
+    if ($diff !== 0) {
+        if (!function_exists('cripsum_log_currency')) {
+            require_once __DIR__ . '/../../includes/user_audit.php';
+        }
+        $auditNote = ($note !== '' ? $note : "Operazione {$mode}") . ' (da ' . ($adminUser['username'] ?? ('#' . $adminUser['id'])) . ')';
+        cripsum_log_currency(
+            $mysqli,
+            $userId,
+            $currency,
+            $diff,
+            'admin_adjust',
+            $mode,
+            $auditNote,
+            $before,
+            $after,
+            (int)$adminUser['id']
+        );
+    }
     admin_ok([
         'message' => $diff === 0
             ? "Saldo $label invariato."

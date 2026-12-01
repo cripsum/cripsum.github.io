@@ -102,6 +102,10 @@ try {
 }
 
 $newSoldi = (int)$user['soldi'] + 500;
+if (!function_exists('cripsum_log_currency')) {
+    require_once __DIR__ . '/../includes/user_audit.php';
+}
+cripsum_log_currency($mysqli, $userId, 'godos', 500, 'premium_daily', $today, 'Bonus giornaliero Premium', (int)$user['soldi'], $newSoldi);
 $secondsLeft = strtotime('tomorrow') - time();
 echo json_encode([
     'success' => true,

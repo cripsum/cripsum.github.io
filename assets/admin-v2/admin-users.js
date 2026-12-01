@@ -380,6 +380,10 @@
         if (key === 'inventory') return d.inventory_stats?.characters ?? d.inventory.length;
         if (key === 'achievements') return d.achievements.length;
         if (key === 'badges') return d.badges ? d.badges.filter((b) => b.owned).length : '';
+        if (key === 'moderation') {
+            const w = Number(d.moderation?.active_warnings_count || 0);
+            return w > 0 ? w : '';
+        }
         return '';
     };
 
@@ -395,7 +399,16 @@
         const body = $('#adminModalBody');
         if (!body) return;
         const user = data.user;
-        sheet = { data, tab, rarities: data.rarities || RARITY_FALLBACK, original: null, closeWarnedAt: 0, pickers: {} };
+        sheet = {
+            data,
+            tab,
+            rarities: data.rarities || RARITY_FALLBACK,
+            original: null,
+            closeWarnedAt: 0,
+            pickers: {},
+            ledger: { loaded: false, page: 1, currency: '', direction: '', source: '', sources: null },
+            actAudit: { loaded: false, subtab: 'staff' },
+        };
 
         const title = $('#adminModalTitle');
         const subtitle = $('#adminModalSubtitle');
@@ -436,6 +449,12 @@
             btn.setAttribute('aria-selected', active ? 'true' : 'false');
         });
         $$('[data-panel]', root).forEach((p) => { p.hidden = p.dataset.panel !== key; });
+        if (key === 'economy' && !sheet.ledger.loaded) {
+            loadCurrencyLedger(1);
+        }
+        if (key === 'activity' && sheet.actAudit.subtab === 'account' && !sheet.actAudit.loaded) {
+            loadAccountAudit();
+        }
     };
 
     const loginMethods = (user) => {
@@ -447,7 +466,12 @@
     };
 
     const sideHtml = () => {
-        const { user: u, currencies } = sheet.data;
+        const { user: u, currencies, moderation } = sheet.data;
+        const activeWarns = Number(moderation?.active_warnings_count || 0);
+        const activePts = Number(moderation?.active_points || 0);
+        const warnBadge = activeWarns > 0
+            ? `<span class="admin-badge ${moderation?.standing?.escalation ? 'admin-badge--danger' : 'admin-badge--warning'}"><i class="fa-solid fa-triangle-exclamation"></i>${activeWarns} warn · ${activePts} pt</span>`
+            : '';
         return `
             <div class="admin-user-id">
                 <span class="admin-avatar-wrap${u.is_online ? ' is-online' : ''}"><img class="admin-user-avatar" src="${e(u.avatar_url)}" alt=""></span>
@@ -457,7 +481,7 @@
                 </div>
             </div>
             <div class="admin-user-tags">
-                ${roleBadge(u.ruolo)}${banBadge(u)}${premiumBadge(u)}${onlineBadge(u)}
+                ${roleBadge(u.ruolo)}${banBadge(u)}${warnBadge}${premiumBadge(u)}${onlineBadge(u)}
                 ${'email_verificata' in u ? (flag(u.email_verificata)
                     ? '<span class="admin-badge admin-badge--info"><i class="fa-solid fa-envelope-circle-check"></i>Verificato</span>'
                     : '<span class="admin-badge"><i class="fa-solid fa-envelope"></i>Non verificato</span>') : ''}
@@ -705,7 +729,138 @@
                         <button type="button" class="admin-btn admin-btn--small admin-btn--primary" data-wallet-apply disabled>Applica</button>
                     </footer>
                 </article>`).join('')}
+            </div>
+
+            <div class="admin-ledger-wrap" data-ledger-box>
+                <div class="admin-user-panel-head">
+                    <div>
+                        <strong>Registro movimenti valute</strong>
+                        <small>Da dove arrivano e dove vengono spesi Godos, Godo Shards e Frammenti (missioni, achievement, codici, shop, pull, admin).</small>
+                    </div>
+                    <button type="button" class="admin-btn admin-btn--small" data-ledger-refresh><i class="fa-solid fa-rotate"></i> Aggiorna</button>
+                </div>
+                <div class="admin-ledger-filters">
+                    <select class="admin-input" data-ledger-currency aria-label="Filtra per valuta">
+                        <option value="">Tutte le valute</option>
+                        <option value="godos">Godos</option>
+                        <option value="shards">Godo Shards</option>
+                        <option value="frammenti">Frammenti</option>
+                    </select>
+                    <select class="admin-input" data-ledger-direction aria-label="Filtra per direzione">
+                        <option value="">Entrate e uscite</option>
+                        <option value="in">Solo accrediti (+)</option>
+                        <option value="out">Solo spese (−)</option>
+                    </select>
+                    <select class="admin-input" data-ledger-source aria-label="Filtra per sorgente">
+                        <option value="">Tutte le origini</option>
+                    </select>
+                </div>
+                <div class="admin-ledger-totals" data-ledger-totals hidden></div>
+                <div data-ledger-list><div class="admin-muted" style="padding:1rem;text-align:center;">Caricamento registro…</div></div>
+                <div class="admin-pagination" id="userLedgerPages" data-ledger-pages></div>
             </div>`;
+    };
+
+    const CURRENCY_LABELS = {
+        godos: { label: 'Godos', img: '/img/godos.png' },
+        shards: { label: 'Shards', img: '/img/godoshards.png' },
+        frammenti: { label: 'Frammenti', img: '' },
+    };
+
+    const loadCurrencyLedger = async (page = 1) => {
+        const root = sheetRoot();
+        if (!root || !sheet) return;
+        const listEl = $('[data-ledger-list]', root);
+        const totalsEl = $('[data-ledger-totals]', root);
+        const pagesEl = $('[data-ledger-pages]', root);
+        if (!listEl) return;
+
+        sheet.ledger.page = page;
+        sheet.ledger.loaded = true;
+        listEl.innerHTML = '<div class="admin-muted" style="padding:1rem;text-align:center;"><i class="fa-solid fa-spinner fa-spin"></i> Caricamento movimenti…</div>';
+
+        try {
+            const params = new URLSearchParams({
+                type: 'currency',
+                user_id: String(sheet.data.user.id),
+                page: String(page),
+                limit: '25',
+            });
+            if (sheet.ledger.currency) params.set('currency', sheet.ledger.currency);
+            if (sheet.ledger.direction) params.set('direction', sheet.ledger.direction);
+            if (sheet.ledger.source) params.set('source', sheet.ledger.source);
+
+            const data = await api(`user_ledger.php?${params}`);
+            if (!sheetRoot() || !sheet) return;
+
+            if (data.sources && !sheet.ledger.sources) {
+                sheet.ledger.sources = data.sources;
+                const srcSel = $('[data-ledger-source]', root);
+                if (srcSel) {
+                    srcSel.innerHTML = '<option value="">Tutte le origini</option>' + Object.entries(data.sources)
+                        .map(([k, m]) => `<option value="${e(k)}">${e(m.label)}</option>`).join('');
+                    srcSel.value = sheet.ledger.source;
+                }
+            }
+
+            const totals = data.totals || { total_in: 0, total_out: 0, net: 0, count: 0 };
+            if (totalsEl) {
+                totalsEl.hidden = totals.count === 0;
+                totalsEl.innerHTML = `
+                    <span class="admin-ledger-stat is-in"><i class="fa-solid fa-arrow-trend-up"></i> Entrate: <b>+${num(totals.total_in)}</b></span>
+                    <span class="admin-ledger-stat is-out"><i class="fa-solid fa-arrow-trend-down"></i> Uscite: <b>−${num(totals.total_out)}</b></span>
+                    <span class="admin-ledger-stat">Netto: <b>${totals.net >= 0 ? '+' : '−'}${num(Math.abs(totals.net))}</b></span>
+                    <span class="admin-ledger-stat admin-muted">${num(totals.count)} movimenti</span>`;
+            }
+
+            const items = data.items || [];
+            if (!items.length) {
+                listEl.innerHTML = emptyState(
+                    'fa-solid fa-receipt',
+                    'Nessun movimento registrato',
+                    'Nessun movimento corrisponde ai filtri. I movimenti di Godos, Shards e Frammenti vengono registrati dal 1 dicembre 2026 in poi.'
+                );
+                if (pagesEl) pagesEl.innerHTML = '';
+                return;
+            }
+
+            listEl.innerHTML = `
+                <div class="admin-table-wrap">
+                    <table class="admin-table admin-ledger-table">
+                        <thead><tr><th>Variazione</th><th>Origine</th><th>Dettaglio</th><th>Saldo</th><th>Data</th></tr></thead>
+                        <tbody>${items.map((row) => {
+                            const pos = Number(row.delta) > 0;
+                            const cMeta = CURRENCY_LABELS[row.currency] || { label: row.currency, img: '' };
+                            const balHtml = row.balance_before !== null && row.balance_after !== null
+                                ? `<span class="admin-nowrap admin-muted">${num(row.balance_before)} → <b style="color:var(--admin-text)">${num(row.balance_after)}</b></span>`
+                                : (row.balance_after !== null ? `<b>${num(row.balance_after)}</b>` : '<span class="admin-muted">—</span>');
+                            return `<tr>
+                                <td class="admin-nowrap">
+                                    <span class="admin-ledger-delta ${pos ? 'is-in' : 'is-out'}">${pos ? '+' : '−'}${num(Math.abs(row.delta))}</span>
+                                    <span class="admin-ledger-curr">${cMeta.img ? `<img class="admin-currency" src="${e(cMeta.img)}" alt="">` : ''}${e(cMeta.label)}</span>
+                                </td>
+                                <td>
+                                    <span class="admin-badge" style="border-color:color-mix(in srgb, ${e(row.source_color || '#94a3b8')} 38%, transparent); color:${e(row.source_color || '#e5e7eb')};">
+                                        <i class="${e(row.source_icon || 'fa-solid fa-coins')}"></i>${e(row.source_label || row.source)}
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="admin-row-title" style="font-weight:500;">${e(row.note || '—')}</div>
+                                    ${row.source_ref ? `<div class="admin-row-sub">rif: <code>${e(row.source_ref)}</code>${row.actor_username ? ` · staff: @${e(row.actor_username)}` : ''}</div>` : (row.actor_username ? `<div class="admin-row-sub">staff: @${e(row.actor_username)}</div>` : '')}
+                                </td>
+                                <td class="admin-nowrap">${balHtml}</td>
+                                <td class="admin-nowrap"><span class="admin-row-sub">${fmtStamp(row.created_at)}</span></td>
+                            </tr>`;
+                        }).join('')}</tbody>
+                    </table>
+                </div>`;
+
+            if (pagesEl && data.pagination) {
+                pagination('#userLedgerPages', data.pagination, (nextPage) => loadCurrencyLedger(nextPage));
+            }
+        } catch (error) {
+            listEl.innerHTML = emptyState('fa-solid fa-triangle-exclamation', 'Errore registro movimenti', error.message);
+        }
     };
 
     const walletCurrency = (card) => sheet.data.currencies.find((c) => c.key === card.dataset.wallet);
@@ -775,6 +930,7 @@
             $('[data-wallet-note]', card).value = '';
             setWalletValue(card.dataset.wallet, Number(res.balance));
             showToast(`${walletCurrency(card)?.label || 'Saldo'}: ${res.message}`);
+            if (sheet?.ledger?.loaded) loadCurrencyLedger(1);
         });
     };
 
@@ -1090,13 +1246,60 @@
 
     const BAN_DURATIONS = [['1h', '1 ora'], ['1d', '1 giorno'], ['3d', '3 giorni'], ['7d', '7 giorni'], ['30d', '30 giorni'], ['permanent', 'Per sempre'], ['custom', 'Fino al…']];
     const BAN_REASONS = ['Spam', 'Linguaggio offensivo', 'Contenuti inappropriati', 'Multi-account', 'Abuso di bug', 'Molestie'];
+    const WARN_REASONS = ['Autoclicker / Cheat Lootbox', 'Spam', 'Linguaggio offensivo', 'Contenuti inappropriati', 'Comportamento tossico', 'Violazione ToS'];
+    const STANDING_STEPS = ['In regola', 'Con avvisi', 'Limitato', 'A rischio', 'Sospeso'];
+    const MOD_ACTION_LABELS = {
+        warn: { label: 'Warn', icon: 'fa-solid fa-triangle-exclamation', cls: 'admin-badge--warning' },
+        mute: { label: 'Mute chat', icon: 'fa-solid fa-comment-slash', cls: 'admin-badge--warning' },
+        unmute: { label: 'Unmute', icon: 'fa-solid fa-comment', cls: 'admin-badge--info' },
+        ban: { label: 'Ban', icon: 'fa-solid fa-ban', cls: 'admin-badge--danger' },
+        unban: { label: 'Unban', icon: 'fa-solid fa-unlock', cls: 'admin-badge--success' },
+        note: { label: 'Nota staff', icon: 'fa-solid fa-note-sticky', cls: 'admin-badge--info' },
+    };
+    const SEV_LABELS = { low: 'Leggero (1 pt)', medium: 'Medio (2 pt)', high: 'Grave (3 pt)' };
 
     const renderModeration = () => {
         const box = panel('moderation');
         if (!box) return;
-        const { user: u, permissions } = sheet.data;
+        const { user: u, permissions, moderation } = sheet.data;
         const banned = Number(u.isBannato) === 1;
         const canBan = !!permissions.can_ban;
+        const mod = moderation || {};
+        const st = mod.standing || { level: banned ? 4 : 0, color: banned ? '#ef4444' : '#22c55e', label_it: banned ? 'sospeso' : 'in regola', escalation: false };
+        const activeWarns = Number(mod.active_warnings_count || 0);
+        const activePts = Number(mod.active_points || 0);
+        const history = Array.isArray(mod.history) ? mod.history : [];
+
+        const standingCard = `
+            <div class="admin-mod-standing" style="--st-color:${e(st.color || '#22c55e')}">
+                <div class="admin-mod-standing__head">
+                    <div>
+                        <small class="admin-muted">Stato dell'account</small>
+                        <div class="admin-mod-standing__title">Account <strong style="color:${e(st.color || '#22c55e')}">${e(st.label_it || 'in regola')}</strong></div>
+                    </div>
+                    <div class="admin-mod-standing__pills">
+                        <span class="admin-badge ${activeWarns > 0 ? 'admin-badge--warning' : 'admin-badge--success'}"><i class="fa-solid fa-triangle-exclamation"></i>${activeWarns} warn attivi</span>
+                        <span class="admin-badge ${activePts >= 5 ? 'admin-badge--danger' : (activePts > 0 ? 'admin-badge--warning' : '')}">${activePts} pt attivi</span>
+                        ${mod.is_muted ? '<span class="admin-badge admin-badge--warning"><i class="fa-solid fa-comment-slash"></i>Mutato</span>' : ''}
+                    </div>
+                </div>
+                <div class="admin-mod-track">
+                    ${STANDING_STEPS.map((lbl, idx) => {
+                        const cls = idx === Number(st.level) ? 'is-current' : (idx < Number(st.level) ? 'is-passed' : '');
+                        return `<div class="admin-mod-step ${cls}"><span class="admin-mod-step__dot"></span><small>${e(lbl)}</small></div>`;
+                    }).join('')}
+                </div>
+            </div>`;
+
+        const escalationBanner = (!banned && st.escalation) ? `
+            <div class="admin-mod-escalation">
+                <i class="fa-solid fa-shield-exclamation fa-triangle-exclamation"></i>
+                <div>
+                    <strong>Soglia di attenzione superata (${activeWarns} warn attivi · ${activePts} punti)</strong>
+                    <small>L'utente ha raggiunto o superato la soglia di 3 warn attivi o 5 punti. Valuta una sospensione dell'account.</small>
+                </div>
+                ${canBan ? '<button type="button" class="admin-btn admin-btn--small admin-btn--danger" data-scroll-ban><i class="fa-solid fa-gavel"></i> Vai al Ban</button>' : ''}
+            </div>` : '';
 
         const banCard = banned ? `
             <div class="admin-user-ban">
@@ -1113,9 +1316,106 @@
             </div>`
             : '<div class="admin-user-ok"><i class="fa-solid fa-circle-check"></i><div><strong>Nessun ban attivo</strong><small>L\'account può accedere normalmente.</small></div></div>';
 
+        const warnForm = canBan ? `
+            <form class="admin-user-banform" data-warn-form novalidate>
+                <div class="admin-user-panel-head">
+                    <div>
+                        <strong><i class="fa-solid fa-triangle-exclamation" style="color:#f59e0b;margin-right:6px;"></i>Emetti un Warn</strong>
+                        <small>Avviso ufficiale: compare nella posta del sito, nello Stato account dell'utente, su Discord #site-logs e via email.</small>
+                    </div>
+                </div>
+                <div class="admin-form-grid">
+                    <div class="admin-field">
+                        <label>Gravità</label>
+                        <div class="admin-user-chips" role="radiogroup" aria-label="Gravità warn">
+                            <label class="admin-user-chip admin-user-radio"><input type="radio" name="severity" value="low"><span>Leggero (1 pt)</span></label>
+                            <label class="admin-user-chip admin-user-radio"><input type="radio" name="severity" value="medium" checked><span>Medio (2 pt)</span></label>
+                            <label class="admin-user-chip admin-user-radio"><input type="radio" name="severity" value="high"><span>Grave (3 pt)</span></label>
+                        </div>
+                    </div>
+                    <div class="admin-field">
+                        <label>Scadenza automatica</label>
+                        <div class="admin-user-chips" role="radiogroup" aria-label="Scadenza warn">
+                            <label class="admin-user-chip admin-user-radio"><input type="radio" name="expires_days" value="30"><span>30 giorni</span></label>
+                            <label class="admin-user-chip admin-user-radio"><input type="radio" name="expires_days" value="90" checked><span>90 giorni</span></label>
+                            <label class="admin-user-chip admin-user-radio"><input type="radio" name="expires_days" value="180"><span>180 giorni</span></label>
+                            <label class="admin-user-chip admin-user-radio"><input type="radio" name="expires_days" value="0"><span>Mai</span></label>
+                        </div>
+                    </div>
+                </div>
+                <div class="admin-field">
+                    <label for="warn-reason">Motivo <small class="admin-muted">(visibile all'utente)</small></label>
+                    <textarea id="warn-reason" name="reason" maxlength="500" rows="2" placeholder="Spiega chiaramente la violazione o il comportamento rilevato"></textarea>
+                    <div class="admin-user-chips">${WARN_REASONS.map((r) => `<button type="button" class="admin-user-chip" data-ban-reason="${e(r)}">${e(r)}</button>`).join('')}</div>
+                </div>
+                <div class="admin-field">
+                    <label for="warn-staff-note">Nota interna staff <small class="admin-muted">(facoltativa, solo per gli admin)</small></label>
+                    <input id="warn-staff-note" type="text" name="staff_note" maxlength="500" placeholder="Es. ID segnalazione, prove o contesto interno">
+                </div>
+                <label class="admin-user-check" style="margin-top:0.25rem;">
+                    <input type="checkbox" name="send_email" checked> Invia anche notifica email all'utente
+                </label>
+                <div class="admin-user-actions">
+                    <button type="submit" class="admin-btn admin-btn--primary" data-warn-submit><i class="fa-solid fa-triangle-exclamation"></i> Emetti Warn</button>
+                </div>
+            </form>` : '';
+
+        const historyBlock = `
+            <div class="admin-mod-history">
+                <div class="admin-user-panel-head">
+                    <div>
+                        <strong>Cronologia disciplinare e note staff</strong>
+                        <small>${history.length ? `${history.length} provvedimenti o note registrate.` : 'Nessun provvedimento registrato finora.'}</small>
+                    </div>
+                </div>
+                ${history.length ? `<div class="admin-mod-list">${history.map((item) => {
+                    const meta = MOD_ACTION_LABELS[item.action_type] || { label: item.action_type, icon: 'fa-solid fa-shield', cls: '' };
+                    let stateBadge = '';
+                    if (item.action_type === 'warn') {
+                        if (item.is_revoked) stateBadge = '<span class="admin-badge">Revocato</span>';
+                        else if (item.is_expired) stateBadge = '<span class="admin-badge">Scaduto</span>';
+                        else stateBadge = `<span class="admin-badge admin-badge--warning">Attivo · ${e(SEV_LABELS[item.severity] || `${item.points} pt`)}</span>`;
+                    }
+                    return `<article class="admin-mod-entry${item.is_revoked || item.is_expired ? ' is-inactive' : ''}">
+                        <div class="admin-mod-entry__head">
+                            <span class="admin-badge ${meta.cls}"><i class="${meta.icon}"></i>${e(meta.label)}</span>
+                            ${stateBadge}
+                            <span class="admin-row-sub" style="margin-left:auto;">${e(item.admin_username || 'Staff')} · ${fmtStamp(item.created_at)}</span>
+                        </div>
+                        ${item.reason ? `<p class="admin-mod-entry__reason">${e(item.reason)}</p>` : ''}
+                        ${item.staff_note ? `<div class="admin-mod-entry__note"><i class="fa-solid fa-lock"></i> Nota staff: ${e(item.staff_note)}</div>` : ''}
+                        <div class="admin-mod-entry__foot">
+                            <span class="admin-row-sub">
+                                ${item.expires_at ? `Scade il ${fmtDay(item.expires_at)}` : (item.action_type === 'warn' ? 'Senza scadenza' : '')}
+                                ${item.is_revoked ? ` · Revocato da ${e(item.revoked_by_username || 'staff')} il ${fmtStamp(item.revoked_at)}${item.revoke_reason ? ` (${e(item.revoke_reason)})` : ''}` : ''}
+                            </span>
+                            ${(item.action_type === 'warn' && item.is_active && canBan)
+                                ? `<button type="button" class="admin-btn admin-btn--small" data-revoke-warn="${Number(item.id)}"><i class="fa-solid fa-rotate-left"></i> Revoca</button>`
+                                : ''}
+                        </div>
+                    </article>`;
+                }).join('')}</div>` : emptyState('fa-solid fa-shield-check', 'Fedina pulita', 'Nessun warn, ban o nota interna registrata per questo utente.')}
+            </div>`;
+
+        const noteForm = canManage() ? `
+            <form class="admin-user-banform" data-note-form novalidate>
+                <div class="admin-user-panel-head">
+                    <div>
+                        <strong>Aggiungi nota interna staff</strong>
+                        <small>Visibile solo agli admin, mai inviata all'utente.</small>
+                    </div>
+                </div>
+                <div class="admin-field">
+                    <textarea name="note" maxlength="500" rows="2" placeholder="Annotazione privata su questo utente…"></textarea>
+                </div>
+                <div class="admin-user-actions">
+                    <button type="submit" class="admin-btn admin-btn--small" data-note-submit><i class="fa-solid fa-note-sticky"></i> Salva nota</button>
+                </div>
+            </form>` : '';
+
         const form = canBan ? `
             <form class="admin-user-banform" data-ban-form novalidate>
-                <div class="admin-user-panel-head"><div><strong>${banned ? 'Cambia il ban' : 'Banna l\'account'}</strong><small>${banned ? 'Sostituisce durata e motivo di quello attuale.' : 'L\'utente viene scollegato e vede la pagina del ban.'}</small></div></div>
+                <div class="admin-user-panel-head"><div><strong>${banned ? 'Cambia il ban' : 'Banna l\'account'}</strong><small>${banned ? 'Sostituisce durata e motivo di quello attuale.' : 'L\'utente viene scollegato, riceve email e vede la pagina del ban.'}</small></div></div>
                 <div class="admin-field"><label>Durata</label>
                     <div class="admin-user-chips" role="radiogroup" aria-label="Durata del ban">
                         ${BAN_DURATIONS.map(([value, label], i) => `<label class="admin-user-chip admin-user-radio"><input type="radio" name="duration" value="${value}" ${i === (banned ? 5 : 1) ? 'checked' : ''}><span>${label}</span></label>`).join('')}
@@ -1130,9 +1430,73 @@
                     <button type="submit" class="admin-btn admin-btn--danger" data-ban-submit><i class="fa-solid fa-gavel"></i> ${banned ? 'Aggiorna il ban' : 'Banna'}</button>
                 </div>
             </form>`
-            : `<p class="admin-user-note"><i class="fa-solid fa-lock"></i>${permissions.is_self ? 'Non puoi bannare te stesso.' : 'Non hai i permessi per bannare questo account.'}</p>`;
+            : `<p class="admin-user-note"><i class="fa-solid fa-lock"></i>${permissions.is_self ? 'Non puoi moderare te stesso.' : 'Non hai i permessi per moderare questo account.'}</p>`;
 
-        box.innerHTML = banCard + form;
+        box.innerHTML = standingCard + escalationBanner + banCard + warnForm + historyBlock + noteForm + form;
+    };
+
+    const submitWarn = async (form) => {
+        const button = $('[data-warn-submit]', form);
+        const reason = form.elements.reason.value.trim();
+        if (reason.length < 3) {
+            showToast('Inserisci una motivazione (almeno 3 caratteri).', true);
+            form.elements.reason.focus();
+            return;
+        }
+        const severity = form.elements.severity.value || 'medium';
+        const expiresDays = Number(form.elements.expires_days.value || 90);
+        const staffNote = form.elements.staff_note.value.trim();
+        const sendEmail = !!form.elements.send_email?.checked;
+
+        await busy(button, async () => {
+            const res = await api('moderation.php', {
+                method: 'POST',
+                body: {
+                    action: 'warn',
+                    user_id: Number(sheet.data.user.id),
+                    severity,
+                    expires_days: expiresDays,
+                    reason,
+                    staff_note: staffNote,
+                    send_email: sendEmail,
+                },
+            });
+            listStale = true;
+            showToast(res.message || 'Warn emesso.');
+            await refreshSheet('moderation');
+        });
+    };
+
+    const revokeWarn = async (button) => {
+        const warnId = Number(button.dataset.revokeWarn);
+        if (!warnId || !twoStep(button, 'Revoco il warn?')) return;
+        await busy(button, async () => {
+            const res = await api('moderation.php', {
+                method: 'POST',
+                body: { action: 'revoke_warn', warn_id: warnId, revoke_reason: 'Revocato dallo staff' },
+            });
+            listStale = true;
+            showToast(res.message || 'Warn revocato.');
+            await refreshSheet('moderation');
+        });
+    };
+
+    const submitStaffNote = async (form) => {
+        const button = $('[data-note-submit]', form);
+        const note = form.elements.note.value.trim();
+        if (note.length < 2) {
+            showToast('Scrivi una nota prima di salvare.', true);
+            form.elements.note.focus();
+            return;
+        }
+        await busy(button, async () => {
+            const res = await api('moderation.php', {
+                method: 'POST',
+                body: { action: 'add_note', user_id: Number(sheet.data.user.id), note },
+            });
+            showToast(res.message || 'Nota salvata.');
+            await refreshSheet('moderation');
+        });
     };
 
     const submitBan = async (form) => {
@@ -1168,31 +1532,115 @@
 
     /* Attivita' --------------------------------------------------------- */
 
+    const EVENT_LABELS = {
+        username_change: { label: 'Cambio username', icon: 'fa-solid fa-signature' },
+        email_change: { label: 'Cambio email', icon: 'fa-solid fa-envelope' },
+        password_change: { label: 'Cambio password', icon: 'fa-solid fa-key' },
+        password_reset_request: { label: 'Reset password', icon: 'fa-solid fa-unlock-keyhole' },
+        twofa_change: { label: 'Sicurezza 2FA', icon: 'fa-solid fa-shield-halved' },
+        profile_update: { label: 'Preferenze profilo', icon: 'fa-solid fa-sliders' },
+        deletion_request: { label: 'Richiesta eliminazione', icon: 'fa-solid fa-user-slash' },
+        warn_received: { label: 'Warn ricevuto', icon: 'fa-solid fa-triangle-exclamation' },
+        warn_revoked: { label: 'Warn revocato', icon: 'fa-solid fa-rotate-left' },
+        ban_applied: { label: 'Account bannato', icon: 'fa-solid fa-ban' },
+        ban_removed: { label: 'Account sbannato', icon: 'fa-solid fa-unlock' },
+    };
+
     const renderActivity = () => {
         const box = panel('activity');
         if (!box) return;
         const { logs, gacha } = sheet.data;
         const describe = A.describeLog || ((log) => ({ icon: 'fa-solid fa-bolt', label: log.action, text: log.details || '' }));
         const recent = gacha?.recent || [];
+        const activeSub = sheet.actAudit?.subtab || 'staff';
 
         box.innerHTML = `
-            <div class="admin-user-panel-head"><div><strong>Azioni dello staff</strong><small>${logs.length ? `Le ultime ${logs.length} modifiche fatte dal pannello su questo account.` : 'Le modifiche fatte dal pannello su questo account.'}</small></div></div>
-            ${logs.length ? `<ol class="admin-user-timeline">${logs.map((log) => {
-                const d = describe(log);
-                return `<li>
-                    <span class="admin-user-timeline-icon">${d.image ? `<img class="admin-currency" src="${e(d.image)}" alt="">` : `<i class="${e(d.icon)}"></i>`}</span>
-                    <div class="admin-cell-text">
-                        <div class="admin-row-title">${e(d.label)}</div>
-                        ${d.text ? `<span>${e(d.text)}</span>` : ''}
-                        <div class="admin-row-sub">${e(log.admin_username || `admin #${log.admin_id}`)} · ${fmtStamp(log.created_at)}</div>
-                    </div>
-                </li>`;
-            }).join('')}</ol>` : emptyState('fa-solid fa-clock-rotate-left', 'Nessuna azione registrata')}
-            ${recent.length ? `
+            <div class="admin-seg admin-activity-subtabs" role="tablist" aria-label="Tipo attività">
+                <button type="button" class="${activeSub === 'staff' ? 'is-active' : ''}" data-act-subtab="staff"><i class="fa-solid fa-user-shield"></i> Azioni Staff (${logs.length})</button>
+                <button type="button" class="${activeSub === 'account' ? 'is-active' : ''}" data-act-subtab="account"><i class="fa-solid fa-fingerprint"></i> Log Account & Accessi</button>
+                <button type="button" class="${activeSub === 'pulls' ? 'is-active' : ''}" data-act-subtab="pulls"><i class="fa-solid fa-dice"></i> Ultime Pull (${recent.length})</button>
+            </div>
+
+            <div data-act-pane="staff" ${activeSub !== 'staff' ? 'hidden' : ''}>
+                <div class="admin-user-panel-head"><div><strong>Azioni dello staff</strong><small>${logs.length ? `Le ultime ${logs.length} modifiche fatte dal pannello su questo account.` : 'Le modifiche fatte dal pannello su questo account.'}</small></div></div>
+                ${logs.length ? `<ol class="admin-user-timeline">${logs.map((log) => {
+                    const d = describe(log);
+                    return `<li>
+                        <span class="admin-user-timeline-icon">${d.image ? `<img class="admin-currency" src="${e(d.image)}" alt="">` : `<i class="${e(d.icon)}"></i>`}</span>
+                        <div class="admin-cell-text">
+                            <div class="admin-row-title">${e(d.label)}</div>
+                            ${d.text ? `<span>${e(d.text)}</span>` : ''}
+                            <div class="admin-row-sub">${e(log.admin_username || `admin #${log.admin_id}`)} · ${fmtStamp(log.created_at)}</div>
+                        </div>
+                    </li>`;
+                }).join('')}</ol>` : emptyState('fa-solid fa-clock-rotate-left', 'Nessuna azione registrata')}
+            </div>
+
+            <div data-act-pane="account" ${activeSub !== 'account' ? 'hidden' : ''}>
+                <div data-account-audit-box><div class="admin-muted" style="padding:1rem;text-align:center;">Caricamento log account…</div></div>
+            </div>
+
+            <div data-act-pane="pulls" ${activeSub !== 'pulls' ? 'hidden' : ''}>
                 <div class="admin-user-panel-head"><div><strong>Ultime pull</strong><small>Dalla cronologia del gacha.</small></div></div>
-                <ol class="admin-user-pulls">${recent.map((p) => `
+                ${recent.length ? `<ol class="admin-user-pulls">${recent.map((p) => `
                     <li>${rarityPill(p.rarita)}<b>${e(p.nome || `#${p.personaggio_id}`)}</b><small>${e(p.banner_id || '')} · ${fmtStamp(p.created_at)}</small></li>`).join('')}
-                </ol>` : ''}`;
+                </ol>` : emptyState('fa-solid fa-dice', 'Nessuna pull recente')}
+            </div>`;
+    };
+
+    const loadAccountAudit = async () => {
+        const root = sheetRoot();
+        if (!root || !sheet) return;
+        const box = $('[data-account-audit-box]', root);
+        if (!box) return;
+        sheet.actAudit.loaded = true;
+        box.innerHTML = '<div class="admin-muted" style="padding:1rem;text-align:center;"><i class="fa-solid fa-spinner fa-spin"></i> Caricamento eventi account…</div>';
+
+        try {
+            const data = await api(`user_ledger.php?type=activity&user_id=${Number(sheet.data.user.id)}&limit=40`);
+            if (!sheetRoot() || !sheet) return;
+            const items = data.items || [];
+            const logins = data.logins || [];
+
+            const eventsHtml = items.length ? `
+                <ol class="admin-user-timeline">${items.map((ev) => {
+                    const meta = EVENT_LABELS[ev.event_type] || { label: ev.event_type, icon: 'fa-solid fa-circle-dot' };
+                    return `<li>
+                        <span class="admin-user-timeline-icon"><i class="${meta.icon}"></i></span>
+                        <div class="admin-cell-text">
+                            <div class="admin-row-title">${e(meta.label)}</div>
+                            <span>${e(ev.summary)}</span>
+                            <div class="admin-row-sub">${fmtStamp(ev.created_at)}${ev.ip_address ? ` · IP ${e(ev.ip_address)}` : ''}</div>
+                        </div>
+                    </li>`;
+                }).join('')}</ol>` : emptyState('fa-solid fa-fingerprint', 'Nessuna modifica registrata', 'Le modifiche a username, email, password, 2FA e provvedimenti vengono tracciate dal 1 dicembre 2026 in poi.');
+
+            const loginsHtml = logins.length ? `
+                <div class="admin-table-wrap">
+                    <table class="admin-table">
+                        <thead><tr><th>Esito</th><th>IP</th><th>Motivo / Evento</th><th>Data</th></tr></thead>
+                        <tbody>${logins.map((l) => `<tr>
+                            <td>${l.success ? '<span class="admin-badge admin-badge--success">OK</span>' : '<span class="admin-badge admin-badge--danger">Fallito</span>'}</td>
+                            <td class="admin-nowrap"><code>${e(l.ip_address || '—')}</code></td>
+                            <td><span class="admin-row-sub">${e(l.reason || 'login')}</span></td>
+                            <td class="admin-nowrap"><span class="admin-row-sub">${fmtStamp(l.created_at)}</span></td>
+                        </tr>`).join('')}</tbody>
+                    </table>
+                </div>` : '<p class="admin-muted" style="margin:0.5rem 0 0;">Nessun tentativo di accesso recente registrato.</p>';
+
+            box.innerHTML = `
+                <div class="admin-user-panel-head">
+                    <div><strong>Modifiche & eventi account</strong><small>Cambi username, email, password, 2FA, richieste e provvedimenti.</small></div>
+                    <button type="button" class="admin-btn admin-btn--small" data-audit-refresh><i class="fa-solid fa-rotate"></i> Aggiorna</button>
+                </div>
+                ${eventsHtml}
+                <div class="admin-user-panel-head" style="margin-top:1.25rem;">
+                    <div><strong>Accessi e sicurezza recenti</strong><small>Ultimi 25 eventi da login_attempts.</small></div>
+                </div>
+                ${loginsHtml}`;
+        } catch (error) {
+            box.innerHTML = emptyState('fa-solid fa-triangle-exclamation', 'Errore caricamento log', error.message);
+        }
     };
 
     /* Eventi della scheda ----------------------------------------------- */
@@ -1261,6 +1709,36 @@
             const unbanBtn = t.closest('[data-unban]');
             if (unbanBtn) return unban(unbanBtn);
 
+            const revokeWarnBtn = t.closest('[data-revoke-warn]');
+            if (revokeWarnBtn) return revokeWarn(revokeWarnBtn);
+
+            if (t.closest('[data-scroll-ban]')) {
+                const banForm = $('[data-ban-form]', root);
+                if (banForm) {
+                    banForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    banForm.elements.reason?.focus();
+                }
+                return;
+            }
+
+            if (t.closest('[data-ledger-refresh]')) {
+                return loadCurrencyLedger(sheet.ledger.page || 1);
+            }
+
+            if (t.closest('[data-audit-refresh]')) {
+                return loadAccountAudit();
+            }
+
+            const actSub = t.closest('[data-act-subtab]');
+            if (actSub) {
+                const sub = actSub.dataset.actSubtab;
+                sheet.actAudit.subtab = sub;
+                $$('[data-act-subtab]', root).forEach((b) => b.classList.toggle('is-active', b === actSub));
+                $$('[data-act-pane]', root).forEach((p) => { p.hidden = p.dataset.actPane !== sub; });
+                if (sub === 'account' && !sheet.actAudit.loaded) loadAccountAudit();
+                return;
+            }
+
             // Click fuori da una ricerca: si chiudono i suoi risultati.
             $$('[data-picker-results]', root).forEach((results) => {
                 if (!results.closest('[data-picker]').contains(t)) results.hidden = true;
@@ -1282,6 +1760,18 @@
             if (t.closest('[data-account-form]')) return updateSavebar();
             if (t.matches('[data-inv-rarity]')) return renderInventoryGrid();
             if (t.matches('[data-badge-toggle]')) return toggleBadge(t);
+            if (t.matches('[data-ledger-currency]')) {
+                sheet.ledger.currency = t.value;
+                return loadCurrencyLedger(1);
+            }
+            if (t.matches('[data-ledger-direction]')) {
+                sheet.ledger.direction = t.value;
+                return loadCurrencyLedger(1);
+            }
+            if (t.matches('[data-ledger-source]')) {
+                sheet.ledger.source = t.value;
+                return loadCurrencyLedger(1);
+            }
             if (t.name === 'duration' && t.closest('[data-ban-form]')) {
                 const custom = $('[data-ban-custom]', root);
                 custom.hidden = t.value !== 'custom';
@@ -1321,6 +1811,8 @@
             event.preventDefault();
             if (event.target.matches('[data-account-form]')) saveAccount();
             if (event.target.matches('[data-ban-form]')) submitBan(event.target);
+            if (event.target.matches('[data-warn-form]')) submitWarn(event.target);
+            if (event.target.matches('[data-note-form]')) submitStaffNote(event.target);
         });
     };
 

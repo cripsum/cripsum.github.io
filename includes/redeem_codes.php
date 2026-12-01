@@ -486,6 +486,21 @@ function cripsum_redeem_code_grant(mysqli $mysqli, int $userId, string $code, ar
             $stmtLog->close();
         }
 
+        if (!function_exists('cripsum_log_currency')) {
+            require_once __DIR__ . '/user_audit.php';
+        }
+        cripsum_log_currency(
+            $mysqli,
+            $userId,
+            'godos',
+            $puntiDaAggiungere,
+            'redeem_code',
+            (string)$code,
+            'Codice riscattato: ' . $code,
+            $soldiRimasti - $puntiDaAggiungere,
+            $soldiRimasti
+        );
+
         $desc = $entry['descrizione'] ?? null;
         if (is_array($desc)) {
             $desc = $desc[$lang] ?? $desc['it'] ?? "+{$puntiDaAggiungere} {$t['pts_suffix']}!";

@@ -173,6 +173,19 @@ try {
 
     $mysqli->commit();
 
+    // Audit valuta: accredito Godos da missione
+    if ($punti > 0) {
+        if (!function_exists('cripsum_log_currency')) {
+            require_once __DIR__ . '/../../includes/user_audit.php';
+        }
+        $mRef = !empty($mission['mission_id']) ? 'mission#' . (int)$mission['mission_id'] : 'um#' . $userMissionId;
+        $mNote = (string)($mission['titolo'] ?? $mission['codice'] ?? 'Missione completata');
+        if ((int)($mission['is_premium'] ?? 0) === 1) {
+            $mNote .= ' (x2 Premium)';
+        }
+        cripsum_log_currency($mysqli, $userId, 'godos', $punti, 'mission_claim', $mRef, $mNote, $nuovoTotale - $punti, $nuovoTotale);
+    }
+
     // Statistiche Rewind: la missione è completata e riscattata.
     try {
         stats_track_many($mysqli, $userId, [

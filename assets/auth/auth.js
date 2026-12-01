@@ -114,10 +114,16 @@
             });
         });
 
+        const mapSettingsHash = (rawHash) => {
+            if (rawHash === 'security' || rawHash === 'twofa') return 'twofa';
+            if (rawHash === 'stato-account' || rawHash === 'account-standing' || rawHash === 'standing') return 'standing';
+            return rawHash;
+        };
+
         let initialTab = 'profile';
         const hash = window.location.hash.replace('#', '');
         if (hash) {
-            const mappedHash = hash === 'security' || hash === 'twofa' ? 'twofa' : hash;
+            const mappedHash = mapSettingsHash(hash);
             const targetContent = $(`#tab-${mappedHash}`);
             if (targetContent) {
                 initialTab = mappedHash;
@@ -129,7 +135,7 @@
         window.addEventListener('hashchange', () => {
             const hash = window.location.hash.replace('#', '');
             if (hash) {
-                const mappedHash = hash === 'security' || hash === 'twofa' ? 'twofa' : hash;
+                const mappedHash = mapSettingsHash(hash);
                 switchTab(mappedHash);
             }
         });

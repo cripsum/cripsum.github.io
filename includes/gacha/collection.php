@@ -677,7 +677,15 @@ function gacha_action_convert(mysqli $mysqli, int $userId, int $characterId = 0,
         throw $e;
     }
 
-    return ['frammenti' => $gained, 'personaggi' => $converted, 'saldo' => gacha_frammenti_balance($mysqli, $userId)];
+    $newFragSaldo = gacha_frammenti_balance($mysqli, $userId);
+    if ($gained > 0) {
+        if (!function_exists('cripsum_log_currency')) {
+            require_once __DIR__ . '/../user_audit.php';
+        }
+        cripsum_log_currency($mysqli, $userId, 'frammenti', $gained, 'currency_convert', null, 'Conversione doppioni in frammenti (' . count($converted) . ' personaggi)', $newFragSaldo - $gained, $newFragSaldo);
+    }
+
+    return ['frammenti' => $gained, 'personaggi' => $converted, 'saldo' => $newFragSaldo];
 }
 
 function gacha_frammenti_balance(mysqli $mysqli, int $userId): int
@@ -747,7 +755,16 @@ function gacha_action_buy(mysqli $mysqli, int $userId, int $characterId): array
         gacha_wishlist_remove($mysqli, $userId, [$characterId]);
     }
 
-    return ['saldo' => gacha_frammenti_balance($mysqli, $userId), 'nuovo' => $isNew, 'personaggio' => gacha_character_public(gacha_characters($mysqli)[$characterId])];
+    $afterFragSaldo = gacha_frammenti_balance($mysqli, $userId);
+    if ($price > 0) {
+        if (!function_exists('cripsum_log_currency')) {
+            require_once __DIR__ . '/../user_audit.php';
+        }
+        $boughtCharName = (string)(gacha_characters($mysqli)[$characterId]['nome'] ?? ('Personaggio #' . $characterId));
+        cripsum_log_currency($mysqli, $userId, 'frammenti', -$price, 'shop_godos_item', 'char#' . $characterId, 'Acquisto negozio frammenti: ' . $boughtCharName, $balance, $afterFragSaldo);
+    }
+
+    return ['saldo' => $afterFragSaldo, 'nuovo' => $isNew, 'personaggio' => gacha_character_public(gacha_characters($mysqli)[$characterId])];
 }
 
 /**

@@ -830,6 +830,10 @@ function auth_enable_2fa(mysqli $mysqli, int $userId, string $secret): array
     $codes = auth_generate_backup_codes(8);
     auth_store_backup_codes($mysqli, $userId, $codes);
 
+    if (function_exists('cripsum_log_activity')) {
+        cripsum_log_activity($mysqli, $userId, 'twofa_change', 'Autenticazione a due fattori (2FA) attivata', ['enabled' => true]);
+    }
+
     return ['ok' => true, 'backup_codes' => $codes];
 }
 
@@ -855,6 +859,10 @@ function auth_disable_2fa(mysqli $mysqli, int $userId): bool
             $delete->execute();
             $delete->close();
         }
+    }
+
+    if ($ok && function_exists('cripsum_log_activity')) {
+        cripsum_log_activity($mysqli, $userId, 'twofa_change', 'Autenticazione a due fattori (2FA) disattivata', ['enabled' => false]);
     }
 
     return $ok;

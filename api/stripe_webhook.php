@@ -249,6 +249,19 @@ if ($eventType === 'checkout.session.completed') {
             // dalla transazione: se questa scrittura fallisce l'accredito resta.
             gacha_order_paid($mysqli, $userId, (string)$packageId, 'stripe', $sessionRef, $expectedAmount, $baseShards, $finalShards, $isFirstPurchase);
 
+            if (!function_exists('cripsum_log_currency')) {
+                require_once __DIR__ . '/../includes/user_audit.php';
+            }
+            cripsum_log_currency(
+                $mysqli,
+                (int)$userId,
+                'shards',
+                (int)$finalShards,
+                'shop_purchase',
+                (string)$sessionRef,
+                'Acquisto Stripe ' . $packageId . ($isFirstPurchase ? ' (bonus x2)' : '')
+            );
+
             // Conferma via email, con la rinuncia al recesso data nel checkout.
             require_once __DIR__ . '/../includes/purchase_receipt.php';
             cripsum_send_purchase_receipt($mysqli, $userId, [
@@ -307,6 +320,18 @@ if ($eventType === 'checkout.session.completed') {
                     $stmtSoldi->execute();
                     $stmtSoldi->close();
                     error_log("[Stripe Webhook] Aggiunti 25.000 soldi bonus all'utente ID {$userId}.");
+                    if (!function_exists('cripsum_log_currency')) {
+                        require_once __DIR__ . '/../includes/user_audit.php';
+                    }
+                    cripsum_log_currency(
+                        $mysqli,
+                        (int)$userId,
+                        'godos',
+                        25000,
+                        'premium_bonus',
+                        (string)($session['id'] ?? ''),
+                        'Bonus attivazione Premium (Stripe)'
+                    );
                 }
 
                 // Gestione Regalo: salva in premium_gifts e invia l'email se applicabile

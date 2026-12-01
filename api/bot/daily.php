@@ -104,6 +104,15 @@ try {
 // Dopo il pagamento, fuori dalla transazione: una missione che non si
 // aggiorna non deve togliere i Godos appena dati.
 try {
+    if (!function_exists('cripsum_log_currency')) {
+        require_once __DIR__ . '/../../includes/user_audit.php';
+    }
+    $dailyNote = "Daily Discord (streak {$streak}" . ($bonus > 0 ? ", +{$bonus} bonus 7g" : '') . ')';
+    cripsum_log_currency($mysqli, $userId, 'godos', $gain, 'bot_daily', $today, $dailyNote, $balance - $gain, $balance);
+} catch (Throwable $error) {
+    error_log('[daily] audit: ' . $error->getMessage());
+}
+try {
     trackMissionProgress($mysqli, $userId, 'discord_daily');
 } catch (Throwable $error) {
     error_log('[daily] missione: ' . $error->getMessage());

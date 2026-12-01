@@ -145,6 +145,12 @@ try {
 
     $mysqli->commit();
 
+    if (!function_exists('cripsum_log_currency')) {
+        require_once __DIR__ . '/../includes/user_audit.php';
+    }
+    $shopNote = 'Acquisto negozio Godos (' . $tipo . ' #' . $valore . ')';
+    cripsum_log_currency($mysqli, $userId, 'godos', -$costo, 'shop_godos_item', 'item#' . $itemId, $shopNote, $godosAttuali, $nuoviGodos);
+
     // Statistiche Rewind: il flusso dei Godos non lascia traccia storica
     // altrove, `utenti.soldi` conserva solo il saldo attuale.
     try {

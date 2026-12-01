@@ -25,7 +25,8 @@ try {
                 cr.reviewed_by,
                 ru.username AS reporter_username,
                 COALESCE(sp.titolo, rp.titolo, CONCAT('Post #', cr.post_id)) AS target_title,
-                COALESCE(su.username, ru2.username) AS target_username
+                COALESCE(su.username, ru2.username) AS target_username,
+                COALESCE(su.id, ru2.id, 0) AS target_user_id
             FROM content_reports cr
             LEFT JOIN utenti ru ON ru.id = cr.user_id
             LEFT JOIN shitposts sp ON cr.content_type = 'shitpost' AND sp.id = cr.post_id
@@ -66,6 +67,7 @@ try {
                 ru.username AS reporter_username,
                 LEFT(COALESCE(m.message, CONCAT('Messaggio #', cr.message_id)), 120) AS target_title,
                 tu.username AS target_username,
+                COALESCE(m.user_id, 0) AS target_user_id,
                 $deletedSelect
             FROM chat_reports cr
             LEFT JOIN utenti ru ON ru.id = cr.reporter_id
@@ -99,7 +101,8 @@ try {
                 pr.reviewed_by,
                 ru.username AS reporter_username,
                 CONCAT('Profilo di ', tu.username) AS target_title,
-                tu.username AS target_username
+                tu.username AS target_username,
+                pr.reported_user_id AS target_user_id
             FROM profile_reports pr
             LEFT JOIN utenti ru ON ru.id = pr.reporter_user_id
             LEFT JOIN utenti tu ON tu.id = pr.reported_user_id
@@ -138,6 +141,7 @@ try {
                 'Sistema Anti-Cheat' AS reporter_username,
                 CONCAT('Anti-Cheat Lootbox · ', COALESCE(tu.username, CONCAT('Utente #', ar.user_id))) AS target_title,
                 tu.username AS target_username,
+                ar.user_id AS target_user_id,
                 tu.isBannato AS target_banned,
                 tu.ruolo AS target_role
             FROM anticheat_reports ar

@@ -1559,3 +1559,382 @@ html:root .account-data-ready ~ .account-data-form .auth-btn--primary:hover {
         border-radius: 50%;
     }
 }
+
+/* ── Stato dell'account (Account Standing) ────────────────── */
+.standing-nav-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-left: auto;
+    flex-shrink: 0;
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.08);
+}
+
+.standing-hero {
+    --standing-color: #22c55e;
+    padding: 1.5rem;
+    border-radius: 18px;
+    background: var(--nx-surface-2, rgba(255, 255, 255, 0.04));
+    border: 1px solid var(--nx-line, rgba(255, 255, 255, 0.08));
+}
+
+.standing-hero__top {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+}
+
+.standing-avatar {
+    flex-shrink: 0;
+    width: 76px;
+    height: 76px;
+    border-radius: 50%;
+    padding: 4px;
+    background: color-mix(in srgb, var(--standing-color) 20%, rgba(255, 255, 255, 0.08));
+    border: 2px solid color-mix(in srgb, var(--standing-color) 55%, transparent);
+}
+
+.standing-avatar img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
+}
+
+.standing-hero__copy h2 {
+    margin: 0 0 0.4rem;
+    font-size: clamp(1.25rem, 2.2vw, 1.55rem);
+    font-weight: 650;
+    line-height: 1.2;
+    letter-spacing: -0.015em;
+    color: var(--nx-text, #f5f5f5);
+}
+
+.standing-status-word {
+    color: var(--standing-color);
+}
+
+.standing-hero__copy p {
+    margin: 0;
+    font-size: 0.92rem;
+    line-height: 1.5;
+    color: var(--nx-text-2, rgba(255, 255, 255, 0.72));
+}
+
+.standing-hero__copy p a {
+    color: #7ab3ff;
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.standing-hero__copy p a:hover {
+    text-decoration: underline;
+}
+
+.standing-pts-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 0.7rem;
+    padding: 0.28rem 0.72rem;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--standing-color);
+    background: color-mix(in srgb, var(--standing-color) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--standing-color) 32%, transparent);
+}
+
+/* 5-step progress track (Discord style) */
+.standing-track {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.25rem;
+    margin-top: 1.65rem;
+    position: relative;
+}
+
+.standing-step {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 0.55rem;
+    z-index: 1;
+}
+
+.standing-step::before {
+    content: "";
+    position: absolute;
+    top: 15px;
+    left: -50%;
+    right: 50%;
+    height: 3px;
+    background: rgba(255, 255, 255, 0.14);
+    z-index: -1;
+}
+
+.standing-step:first-child::before {
+    display: none;
+}
+
+.standing-step.is-passed::before,
+.standing-step.is-current::before {
+    background: color-mix(in srgb, var(--standing-color) 70%, rgba(255, 255, 255, 0.2));
+}
+
+.standing-step__node {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: rgba(255, 255, 255, 0.14);
+    border: 2px solid var(--nx-surface-2, #18181b);
+    color: #0b0b0d;
+    font-size: 0.82rem;
+    transition: transform 200ms ease, background-color 200ms ease;
+}
+
+.standing-step:not(.is-current):not(.is-passed) .standing-step__node {
+    width: 18px;
+    height: 18px;
+    margin: 7px 0;
+}
+
+.standing-step.is-passed .standing-step__node {
+    width: 18px;
+    height: 18px;
+    margin: 7px 0;
+    background: var(--standing-color);
+}
+
+.standing-step.is-current .standing-step__node {
+    background: var(--standing-color);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--standing-color) 24%, transparent);
+}
+
+.standing-step__label {
+    font-size: 0.8rem;
+    line-height: 1.25;
+    color: var(--nx-text-2, rgba(255, 255, 255, 0.62));
+    font-weight: 500;
+}
+
+.standing-step.is-current .standing-step__label {
+    color: var(--nx-text, #fff);
+    font-weight: 650;
+}
+
+.standing-section {
+    margin-top: 1.5rem;
+}
+
+.standing-section__title {
+    margin: 0 0 0.85rem;
+    font-size: 0.96rem;
+    font-weight: 600;
+    color: var(--nx-text, #f5f5f5);
+}
+
+.standing-empty {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 1rem 1.15rem;
+    border-radius: 14px;
+    background: rgba(34, 197, 94, 0.08);
+    border: 1px solid rgba(34, 197, 94, 0.22);
+}
+
+.standing-empty > i {
+    font-size: 1.3rem;
+    color: #22c55e;
+    flex-shrink: 0;
+}
+
+.standing-empty strong {
+    display: block;
+    font-size: 0.94rem;
+    color: var(--nx-text, #f5f5f5);
+}
+
+.standing-empty p {
+    margin: 0.15rem 0 0;
+    font-size: 0.84rem;
+    color: var(--nx-text-2, rgba(255, 255, 255, 0.72));
+}
+
+.standing-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.standing-item {
+    display: flex;
+    gap: 0.9rem;
+    padding: 1rem 1.1rem;
+    border-radius: 14px;
+    background: var(--nx-surface-2, rgba(255, 255, 255, 0.04));
+    border: 1px solid var(--nx-line, rgba(255, 255, 255, 0.09));
+}
+
+.standing-item--high {
+    border-color: rgba(239, 68, 68, 0.35);
+    background: rgba(239, 68, 68, 0.06);
+}
+
+.standing-item--medium,
+.standing-item--warn {
+    border-color: rgba(245, 158, 11, 0.34);
+    background: rgba(245, 158, 11, 0.06);
+}
+
+.standing-item--low {
+    border-color: rgba(234, 179, 8, 0.3);
+}
+
+.standing-item--past {
+    opacity: 0.78;
+}
+
+.standing-item__icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    background: rgba(245, 158, 11, 0.14);
+    color: #f59e0b;
+}
+
+.standing-item--high .standing-item__icon {
+    background: rgba(239, 68, 68, 0.16);
+    color: #f87171;
+}
+
+.standing-item__body {
+    min-width: 0;
+    flex: 1;
+}
+
+.standing-item__head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.standing-item__head strong {
+    font-size: 0.94rem;
+    color: var(--nx-text, #f5f5f5);
+}
+
+.standing-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.16rem 0.58rem;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.standing-badge--low {
+    background: rgba(234, 179, 8, 0.16);
+    color: #facc15;
+}
+
+.standing-badge--medium {
+    background: rgba(245, 158, 11, 0.18);
+    color: #fbbf24;
+}
+
+.standing-badge--high {
+    background: rgba(239, 68, 68, 0.2);
+    color: #f87171;
+}
+
+.standing-badge--muted {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--nx-text-2, rgba(255, 255, 255, 0.7));
+}
+
+.standing-item__reason {
+    margin: 0.4rem 0 0.5rem;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: var(--nx-text, #f5f5f5);
+    word-break: break-word;
+}
+
+.standing-item__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    font-size: 0.78rem;
+    color: var(--nx-text-2, rgba(255, 255, 255, 0.6));
+}
+
+.standing-history {
+    margin-top: 1.25rem;
+    border-radius: 14px;
+    border: 1px solid var(--nx-line, rgba(255, 255, 255, 0.08));
+    background: var(--nx-surface-2, rgba(255, 255, 255, 0.03));
+    padding: 0.75rem 1rem;
+}
+
+.standing-history summary {
+    cursor: pointer;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--nx-text-2, rgba(255, 255, 255, 0.78));
+    user-select: none;
+}
+
+.standing-history[open] summary {
+    margin-bottom: 0.85rem;
+}
+
+.standing-appeal {
+    margin: 1.25rem 0 0;
+    padding-top: 1rem;
+    border-top: 1px solid var(--nx-line, rgba(255, 255, 255, 0.08));
+    font-size: 0.84rem;
+    line-height: 1.55;
+    color: var(--nx-text-2, rgba(255, 255, 255, 0.65));
+}
+
+.standing-appeal a {
+    color: #7ab3ff;
+    text-decoration: none;
+}
+
+.standing-appeal a:hover {
+    text-decoration: underline;
+}
+
+@media (max-width: 640px) {
+    .standing-hero {
+        padding: 1.15rem;
+    }
+
+    .standing-hero__top {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.85rem;
+    }
+
+    .standing-avatar {
+        width: 60px;
+        height: 60px;
+    }
+
+    .standing-step__label {
+        font-size: 0.7rem;
+    }
+}

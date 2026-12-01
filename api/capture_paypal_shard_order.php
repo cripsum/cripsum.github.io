@@ -153,6 +153,19 @@ try {
     $credited = true;
     gacha_paypal_forget_order($orderId);
 
+    if (!function_exists('cripsum_log_currency')) {
+        require_once __DIR__ . '/../includes/user_audit.php';
+    }
+    cripsum_log_currency(
+        $mysqli,
+        (int)$userId,
+        'shards',
+        (int)$finalShards,
+        'shop_purchase',
+        (string)$orderId,
+        'Acquisto PayPal ' . $packageId . ($isFirstPurchase ? ' (bonus x2)' : '')
+    );
+
     echo json_encode([
         'ok' => true,
         'message' => $isFirstPurchase

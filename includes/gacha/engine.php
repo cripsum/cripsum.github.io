@@ -695,6 +695,20 @@ function gacha_pull(mysqli $mysqli, int $userId, $bannerKey, int $qty, array $op
 
     // Da qui in poi niente puo' annullare la pull: tracciamenti e premi non
     // devono mai rompere la risposta.
+    if ($godosToUse > 0 || $shardsToUse > 0) {
+        if (!function_exists('cripsum_log_currency')) {
+            require_once __DIR__ . '/../user_audit.php';
+        }
+        $pullSrc = $qty > 1 ? 'gacha_multi' : 'gacha_pull';
+        $bannerName = (string)($banner['titolo'] ?? $banner['codice'] ?? $banner['slug'] ?? 'Lootbox');
+        $bannerRef = (string)($banner['slug'] ?? $banner['codice'] ?? $banner['id'] ?? '');
+        if ($godosToUse > 0) {
+            cripsum_log_currency($mysqli, $userId, 'godos', -$godosToUse, $pullSrc, $bannerRef, "Pull {$qty}× su {$bannerName}", $soldi, $soldi - $godosToUse);
+        }
+        if ($shardsToUse > 0) {
+            cripsum_log_currency($mysqli, $userId, 'shards', -$shardsToUse, $pullSrc, $bannerRef, "Pull {$qty}× su {$bannerName}", $shards, $shards - $shardsToUse);
+        }
+    }
     gacha_after_pull($mysqli, $userId, $banner, $pulls, $godosToUse, $shardsToUse, $qty > 1);
     $achievements = gacha_award_achievements($mysqli, $userId);
     gacha_wishlist_remove($mysqli, $userId, $newIds);

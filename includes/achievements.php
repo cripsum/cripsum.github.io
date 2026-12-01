@@ -1624,6 +1624,16 @@ function ach_claim(mysqli $mysqli, int $userId, ?int $achievementId = null): arr
 
     if ($godos > 0) {
         stats_track($mysqli, $userId, 'godos_earned', $godos);
+        if (!function_exists('cripsum_log_currency')) {
+            require_once __DIR__ . '/user_audit.php';
+        }
+        $balBefore = (int)$user['soldi'];
+        $balAfter = $balBefore + $godos;
+        $achRef = count($claimed) === 1 ? 'ach#' . $claimed[0] : 'ach:' . implode(',', array_slice($claimed, 0, 8));
+        $achNote = count($claimed) === 1
+            ? 'Riscatto achievement #' . $claimed[0]
+            : 'Riscatto ' . count($claimed) . ' achievement';
+        cripsum_log_currency($mysqli, $userId, 'godos', $godos, 'achievement', $achRef, $achNote, $balBefore, $balAfter);
     }
 
     return [

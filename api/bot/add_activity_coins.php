@@ -89,6 +89,11 @@ if ($stmtUpdate) {
     $stmtUpdate->execute();
     $stmtUpdate->close();
 
+    if (!function_exists('cripsum_log_currency')) {
+        require_once __DIR__ . '/../../includes/user_audit.php';
+    }
+    cripsum_log_currency($mysqli, $userId, 'godos', 1, 'bot_activity', null, 'Messaggio attivo su Discord', (int)$user['soldi'], $newSoldi);
+
     echo json_encode([
         'ok' => true,
         'linked' => true,

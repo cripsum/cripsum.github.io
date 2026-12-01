@@ -94,27 +94,32 @@
 
         box.innerHTML = rows.length ? `
             <p class="shop-admin-hint"><i class="fa-solid fa-grip-vertical"></i> Trascina le righe per cambiare l'ordine nella lootbox.</p>
-            <table class="admin-table">
-                <thead><tr><th></th><th>Banner</th><th>Stato</th><th>Rate-up</th><th>Pity</th><th>Statistiche</th><th>Azioni</th></tr></thead>
+            <div class="admin-table-wrap">
+            <table class="admin-table admin-table--banners">
+                <thead><tr><th style="width:60px;"></th><th>Banner</th><th>Stato</th><th>Rate-up</th><th>Pity</th><th>Statistiche</th><th style="text-align:right;">Azioni</th></tr></thead>
                 <tbody>
                 ${rows.map((b) => {
                     const s = b.stats;
                     const played = s ? Number(s.vinti) + Number(s.persi) : 0;
                     const statsHtml = s
-                        ? `<b>${num(s.pull)}</b> pull · ${num(s.utenti)} utenti<div class="admin-row-sub">${num(s.spesa)} Godos${played ? ` · 50/50 vinti ${Math.round(Number(s.vinti) / played * 100)}%` : ''}</div>`
+                        ? `<b class="admin-nowrap">${num(s.pull)} pull</b> <span class="admin-muted">· ${num(s.utenti)} utenti</span><div class="admin-row-sub">${num(s.spesa)} Godos${played ? ` · 50/50 ${Math.round(Number(s.vinti) / played * 100)}%` : ''}</div>`
                         : '<span class="admin-muted">Nessuna pull</span>';
                     const dates = [b.data_inizio ? `dal ${A.formatDate(b.data_inizio)}` : '', b.data_fine ? `al ${A.formatDate(b.data_fine)}` : ''].filter(Boolean).join(' ');
+                    const featuredList = (b.featured || []);
+                    const rateUpHtml = featuredList.length
+                        ? `<div class="admin-rateup-list">${featuredList.slice(0, 3).map((f) => `<span class="admin-badge" title="${e(f.nome)}">${e(f.nome)}</span>`).join('')}${featuredList.length > 3 ? `<span class="admin-badge">+${featuredList.length - 3}</span>` : ''}</div>`
+                        : '<span class="admin-muted">—</span>';
                     return `
                     <tr draggable="true" data-shop-row="${Number(b.id)}" class="${b.attivo ? '' : 'is-off'}">
                         <td data-label="Attivo">${switchHtml(b.attivo, `data-toggle-banner="${Number(b.id)}"`, 'Acceso nella lootbox')}</td>
-                        <td data-label="Banner"><div class="admin-name-cell">${thumb(b.thumb, 'fa-solid fa-star')}<div>
+                        <td data-label="Banner"><div class="admin-name-cell">${thumb(b.thumb, 'fa-solid fa-star')}<div class="admin-cell-text">
                             <div class="admin-row-title">${e(b.nome)}</div>
                             <div class="admin-row-sub">${e(TIPI[b.tipo] || b.tipo)} · ${e(POOL[b.pool_modo] || b.pool_modo)} · ${b.costo > 0 ? `${num(b.costo)} Godos` : 'Gratis'}</div>
                         </div></div></td>
-                        <td data-label="Stato">${STATUS[b.stato] || e(b.stato)}${dates ? `<div class="admin-row-sub">${e(dates)}</div>` : ''}</td>
-                        <td data-label="Rate-up">${(b.featured || []).length ? b.featured.map((f) => e(f.nome)).join('<br>') : '<span class="admin-muted">—</span>'}</td>
-                        <td data-label="Pity">${b.pity_gruppo === 'evento' ? 'Evento (condiviso)' : b.pity_gruppo === 'standard' ? 'Standard' : 'Dedicato'}</td>
-                        <td data-label="Statistiche">${statsHtml}</td>
+                        <td data-label="Stato" class="admin-nowrap">${STATUS[b.stato] || e(b.stato)}${dates ? `<div class="admin-row-sub">${e(dates)}</div>` : ''}</td>
+                        <td data-label="Rate-up">${rateUpHtml}</td>
+                        <td data-label="Pity" class="admin-nowrap"><span class="admin-badge">${b.pity_gruppo === 'evento' ? 'Evento' : b.pity_gruppo === 'standard' ? 'Standard' : 'Dedicato'}</span></td>
+                        <td data-label="Statistiche" class="admin-nowrap">${statsHtml}</td>
                         <td data-label="Azioni"><div class="admin-row-actions">
                             <button class="admin-btn admin-btn--small" data-edit-banner="${Number(b.id)}"><i class="fa-solid fa-pen"></i> Modifica</button>
                             ${b.tipo !== 'standard' ? `<button class="admin-btn admin-btn--small" data-copy-banner="${Number(b.id)}" title="Duplica per una riproposta"><i class="fa-solid fa-clone"></i></button>
@@ -123,7 +128,7 @@
                     </tr>`;
                 }).join('')}
                 </tbody>
-            </table>` : emptyState('fa-solid fa-star', 'Nessun banner');
+            </table></div>` : emptyState('fa-solid fa-star', 'Nessun banner');
 
         $$('[data-toggle-banner]', box).forEach((input) => input.addEventListener('change', async () => {
             try {

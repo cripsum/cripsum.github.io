@@ -205,6 +205,20 @@ try {
 
     $mysqli->commit();
 
+    // Audit valuta: bonus Godos attivazione Premium
+    if (!function_exists('cripsum_log_currency')) {
+        require_once __DIR__ . '/../includes/user_audit.php';
+    }
+    cripsum_log_currency(
+        $mysqli,
+        (int)$recipientId,
+        'godos',
+        25000,
+        'premium_bonus',
+        (string)$orderId,
+        $isGift ? 'Bonus Premium regalato da ' . (string)($_SESSION['username'] ?? '') . ' (PayPal)' : 'Bonus attivazione Premium (PayPal)'
+    );
+
     // Ringraziamento su Discord, dopo il commit: si annuncia solo cio' che e'
     // stato davvero salvato. Se il bot non risponde il pagamento resta valido.
     require_once __DIR__ . '/../includes/discord_notify.php';

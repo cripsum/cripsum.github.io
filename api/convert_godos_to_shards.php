@@ -100,6 +100,12 @@ try {
 
     $mysqli->commit();
 
+    if (!function_exists('cripsum_log_currency')) {
+        require_once __DIR__ . '/../includes/user_audit.php';
+    }
+    cripsum_log_currency($mysqli, $userId, 'godos', -$costoGodos, 'currency_convert', null, "Conversione in {$shardsToBuy} Godo Shards", $currentSoldi, $nuoviSoldi);
+    cripsum_log_currency($mysqli, $userId, 'shards', $shardsToBuy, 'currency_convert', null, "Convertiti da {$costoGodos} Godos", $currentShards, $nuoveShards);
+
     // ── Missioni e statistiche ───────────────────────────────────────────
     // Gli Shards guadagnati qui non passavano da nessuna parte: nel Rewind
     // `shards_earned` restava a zero anche per chi convertiva ogni giorno.

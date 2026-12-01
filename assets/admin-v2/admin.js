@@ -519,26 +519,55 @@
         $$('button[data-page]', box).forEach((btn) => btn.addEventListener('click', () => onPage(Number(btn.dataset.page))));
     };
 
+    const updateSidebarCounts = (stats = {}) => {
+        const openReports = Number(stats.content_reports_open || 0)
+            + Number(stats.chat_reports_open || 0)
+            + Number(stats.profile_reports_open || 0)
+            + Number(stats.anticheat_reports_open || 0);
+        const openTickets = Number(stats.tickets_open || 0);
+
+        const setPill = (key, count) => {
+            const el = $(`[data-nav-count="${key}"]`);
+            if (!el) return;
+            el.hidden = count <= 0;
+            el.textContent = count > 99 ? '99+' : String(count);
+            el.title = `${count} aperti`;
+        };
+        setPill('reports', openReports);
+        setPill('tickets', openTickets);
+    };
+
     const loadDashboard = async () => {
         try {
             const data = await api('get_stats.php');
             const stats = data.stats || {};
+            updateSidebarCounts(stats);
+            const openReportsTotal = Number(stats.content_reports_open || 0)
+                + Number(stats.chat_reports_open || 0)
+                + Number(stats.profile_reports_open || 0)
+                + Number(stats.anticheat_reports_open || 0);
             $('#adminStatsGrid').innerHTML = [
-                ['fa-solid fa-users', stats.users, 'Utenti totali'],
-                ['fa-solid fa-ban', stats.banned, 'Bannati'],
-                ['fa-solid fa-box-open', stats.characters, 'Personaggi'],
-                ['fa-solid fa-trophy', stats.achievements, 'Achievement'],
-                ['fa-solid fa-user-shield', stats.admins, 'Admin / owner'],
-                ['fa-solid fa-layer-group', stats.inventory_rows, 'Inventario'],
-                ['fa-solid fa-medal', stats.unlocked_achievements, 'Sblocchi'],
-                ['fa-solid fa-image', stats.shitposts, 'Shitpost'],
-                ['fa-solid fa-ranking-star', stats.toprimasti, 'Top Rimasti'],
-                ['fa-solid fa-flag', stats.content_reports_open, 'Report contenuti aperti'],
-                ['fa-solid fa-comments', stats.chat_reports_open, 'Report chat aperti'],
-                ['fa-solid fa-shield-halved', stats.anticheat_reports_open, 'Report Anti-Cheat aperti'],
-            ].map(([icon, value, label]) => `
-                <article class="admin-stat-card"><i class="${icon}"></i><strong>${compactNumber(value)}</strong><span>${label}</span></article>
+                ['fa-solid fa-users', stats.users, 'Utenti totali', 'users'],
+                ['fa-solid fa-triangle-exclamation', stats.active_warns, 'Warn attivi', 'users'],
+                ['fa-solid fa-ban', stats.banned, 'Bannati', 'users'],
+                ['fa-solid fa-headset', stats.tickets_open, 'Ticket aperti', 'tickets'],
+                ['fa-solid fa-flag', openReportsTotal, 'Segnalazioni aperte', 'reports'],
+                ['fa-solid fa-shield-halved', stats.anticheat_reports_open, 'Report Anti-Cheat', 'reports'],
+                ['fa-solid fa-box-open', stats.characters, 'Personaggi', 'characters'],
+                ['fa-solid fa-trophy', stats.achievements, 'Achievement', 'achievements'],
+                ['fa-solid fa-user-shield', stats.admins, 'Admin / owner', 'users'],
+                ['fa-solid fa-layer-group', stats.inventory_rows, 'Inventario', ''],
+                ['fa-solid fa-medal', stats.unlocked_achievements, 'Sblocchi', ''],
+                ['fa-solid fa-image', stats.shitposts, 'Shitpost', 'shitposts'],
+            ].map(([icon, value, label, jump]) => `
+                <article class="admin-stat-card${jump ? ' is-clickable' : ''}" ${jump ? `data-jump-section="${jump}" role="button" tabindex="0"` : ''}><i class="${icon}"></i><strong>${compactNumber(value)}</strong><span>${label}</span></article>
             `).join('');
+            $$('[data-jump-section]', $('#adminStatsGrid')).forEach((card) => {
+                card.addEventListener('click', () => switchSection(card.dataset.jumpSection));
+                card.addEventListener('keydown', (ev) => {
+                    if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); switchSection(card.dataset.jumpSection); }
+                });
+            });
 
             $('#latestUsersBox').innerHTML = (data.latest_users || []).length ? data.latest_users.map((user) => `
                 <div class="admin-row-card admin-row-card--link" data-open-user="${Number(user.id)}" role="button" tabindex="0" aria-label="Apri la scheda di ${escapeHtml(user.username)}">
@@ -796,6 +825,7 @@
 
         const footerHtml = `
             ${report.post_id ? `<button type="button" class="admin-btn admin-btn--primary" data-ac-open-user="${Number(report.post_id)}"><i class="fa-solid fa-user-shield"></i> Apri scheda utente</button>` : ''}
+            ${report.post_id ? `<button type="button" class="admin-btn" data-ac-quick-warn="1"><i class="fa-solid fa-triangle-exclamation"></i> Emetti Warn</button>` : ''}
             <button type="button" class="admin-btn" data-ac-set-status="reviewed"><i class="fa-solid fa-check-double"></i> Revisionata</button>
             <button type="button" class="admin-btn" data-ac-set-status="dismissed"><i class="fa-solid fa-eye-slash"></i> Ignora</button>
             <button type="button" class="admin-btn" data-admin-close="1">Chiudi</button>
@@ -811,14 +841,102 @@
         const foot = $('#adminModalFooter');
         foot?.querySelector('[data-ac-open-user]')?.addEventListener('click', () => {
             const uid = Number(report.post_id || 0);
-            modal?.hide();
-            if (uid) window.AdminPanel?.openUser?.(uid);
+            if (uid) window.CripsumAdmin?.openUser?.(uid, 'moderation');
+        });
+        foot?.querySelector('[data-ac-quick-warn]')?.addEventListener('click', () => {
+            openQuickWarnModal(report);
         });
         foot?.querySelectorAll('[data-ac-set-status]').forEach((btn) => {
             btn.addEventListener('click', async () => {
                 await updateReportStatus(Number(report.id), 'anticheat', btn.dataset.acSetStatus);
                 modal?.hide();
             });
+        });
+    };
+
+    const openQuickWarnModal = (report) => {
+        const uid = Number(report.target_user_id || (report.report_source === 'anticheat' ? report.post_id : 0));
+        if (!uid) {
+            showToast('Utente destinatario non individuato per questa segnalazione.', true);
+            return;
+        }
+        const defaultReason = report.report_source === 'anticheat'
+            ? `Attività automatica / cheat rilevata nelle Lootbox (${report.reason || 'Anti-Cheat'})`
+            : `Segnalazione ${report.report_source_label || report.report_source}: ${report.reason || ''}`.trim();
+
+        const html = `
+            <form id="quickWarnForm" class="admin-form-grid" data-dirty-ignore="1">
+                <div class="admin-field">
+                    <label>Gravità</label>
+                    <select name="severity">
+                        <option value="low">Leggero (1 pt)</option>
+                        <option value="medium" ${report.report_source !== 'anticheat' ? 'selected' : ''}>Medio (2 pt)</option>
+                        <option value="high" ${report.report_source === 'anticheat' ? 'selected' : ''}>Grave (3 pt)</option>
+                    </select>
+                </div>
+                <div class="admin-field">
+                    <label>Scadenza automatica</label>
+                    <select name="expires_days">
+                        <option value="30">30 giorni</option>
+                        <option value="90" selected>90 giorni</option>
+                        <option value="180">180 giorni</option>
+                        <option value="0">Mai</option>
+                    </select>
+                </div>
+                <div class="admin-field admin-field--full">
+                    <label>Motivo (visibile all'utente)</label>
+                    <textarea name="reason" rows="3" maxlength="500" required>${escapeHtml(defaultReason.slice(0, 500))}</textarea>
+                </div>
+                <div class="admin-field admin-field--full">
+                    <label>Nota interna staff (opzionale)</label>
+                    <input name="staff_note" maxlength="500" value="${escapeHtml(`Report #${Number(report.id)} (${report.report_source})`)}" placeholder="Visibile solo agli admin">
+                </div>
+                <div class="admin-field admin-field--full" style="gap:.5rem;">
+                    <label style="display:flex;align-items:center;gap:.55rem;text-transform:none;letter-spacing:0;font-size:.88rem;color:var(--admin-text);cursor:pointer;">
+                        <input type="checkbox" name="send_email" checked> Invia anche email all'utente
+                    </label>
+                    <label style="display:flex;align-items:center;gap:.55rem;text-transform:none;letter-spacing:0;font-size:.88rem;color:var(--admin-text);cursor:pointer;">
+                        <input type="checkbox" name="close_report" checked> Segna la segnalazione #${Number(report.id)} come revisionata
+                    </label>
+                </div>
+            </form>`;
+
+        openModal(
+            `Emetti Warn a @${report.target_username || ('utente #' + uid)}`,
+            `Da segnalazione #${Number(report.id)} · ${report.report_source_label || report.report_source}`,
+            html,
+            '<button type="button" class="admin-btn" data-admin-close="1">Annulla</button><button type="button" class="admin-btn admin-btn--primary" id="quickWarnSubmitBtn"><i class="fa-solid fa-triangle-exclamation"></i> Emetti Warn</button>'
+        );
+
+        $('#quickWarnSubmitBtn')?.addEventListener('click', async () => {
+            const form = $('#quickWarnForm');
+            if (!form || !form.reportValidity()) return;
+            const btn = $('#quickWarnSubmitBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Invio…';
+            try {
+                const payload = {
+                    action: 'warn',
+                    user_id: uid,
+                    severity: form.elements.severity.value,
+                    expires_days: Number(form.elements.expires_days.value),
+                    reason: form.elements.reason.value.trim(),
+                    staff_note: form.elements.staff_note.value.trim(),
+                    send_email: !!form.elements.send_email.checked,
+                };
+                if (form.elements.close_report.checked) {
+                    payload.close_report = { id: Number(report.id), source: String(report.report_source || '') };
+                }
+                const res = await api('moderation.php', { method: 'POST', body: payload });
+                closeModal();
+                showToast(res.message || 'Warn emesso.');
+                loadReports();
+                loadDashboard();
+            } catch (error) {
+                showToast(error.message, true);
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Emetti Warn';
+            }
         });
     };
 
@@ -832,49 +950,56 @@
             state.cache.reports = data.reports || [];
 
             box.innerHTML = state.cache.reports.length ? `
-                <table class="admin-table"><thead><tr><th>Segnalazione</th><th>Target</th><th>Stato</th><th>Azioni</th></tr></thead><tbody>
+                <div class="admin-table-wrap">
+                <table class="admin-table admin-table--reports"><thead><tr><th>Segnalazione</th><th>Target</th><th>Stato</th><th style="text-align:right;">Azioni</th></tr></thead><tbody>
                     ${state.cache.reports.map((report, idx) => {
                         const isAc = report.report_source === 'anticheat';
                         const acState = report.details_parsed?.ac_state || '';
                         const acMeta = report.details_parsed?.meta || {};
                         const acEventsCount = Array.isArray(report.details_parsed?.events) ? report.details_parsed.events.length : 0;
+                        const targetUid = Number(report.target_user_id || (isAc ? report.post_id : 0));
                         return `<tr>
                         <td data-label="Segnalazione">
                             <div class="admin-cell-text">
-                                <div class="admin-row-title">
-                                    ${escapeHtml(report.report_source_label || report.report_source)}
+                                <div class="admin-row-title admin-badge-row">
+                                    <span class="admin-badge admin-badge--info">${escapeHtml(report.report_source_label || report.report_source)}</span>
                                     ${isAc ? `${acSeverityBadge(report.severity)} <span class="admin-badge">${Number(report.strikes || 1)} strike · score ${Number(report.score || 0)}</span>` : ''}
                                 </div>
                                 <div class="admin-row-sub">Da ${escapeHtml(report.reporter_username || 'utente eliminato')} · ${formatDateTime(report.created_at)}${isAc && report.ip_address ? ` · IP ${escapeHtml(report.ip_address)}` : ''}</div>
-                                <span>${escapeHtml(report.reason || 'Nessun motivo')}</span>
-                                ${isAc ? `<small class="admin-muted">AC: <code>${escapeHtml(acState || '—')}</code>${acMeta.mode ? ` · ${escapeHtml(acMeta.banner_id || '—')} (${escapeHtml(acMeta.mode)})` : ''}${acEventsCount > 1 ? ` · ${acEventsCount} tentativi registrati` : ''}</small>` : ''}
+                                <div class="admin-report-reason">${escapeHtml(report.reason || 'Nessun motivo')}</div>
+                                ${isAc ? `<small class="admin-muted">AC: <code>${escapeHtml(acState || '—')}</code>${acMeta.mode ? ` · ${escapeHtml(acMeta.banner_id || '—')} (${escapeHtml(acMeta.mode)})` : ''}${acEventsCount > 1 ? ` · ${acEventsCount} tentativi` : ''}</small>` : ''}
                             </div>
                         </td>
                         <td data-label="Target">
                             <div class="admin-cell-text">
-                                <div class="admin-row-title">${escapeHtml(report.target_title || 'Contenuto non trovato')}</div>
+                                <div class="admin-row-title" title="${escapeHtml(report.target_title || '')}">${escapeHtml(report.target_title || 'Contenuto non trovato')}</div>
                                 <div class="admin-row-sub">${escapeHtml(report.target_username || 'autore sconosciuto')} · #${Number(report.post_id || 0)}${isAc && report.target_banned == 1 ? ' · <strong style="color:#f87171">Bannato</strong>' : ''}</div>
-                                <small>
-                                    ${report.target_url ? `<a href="${escapeHtml(report.target_url)}" target="_blank" rel="noopener">Apri profilo/contenuto</a>` : ''}
-                                    ${isAc && report.post_id ? `${report.target_url ? ' · ' : ''}<button type="button" class="admin-link-btn" data-open-user="${Number(report.post_id)}">Scheda utente</button>` : ''}
+                                <small class="admin-inline-links">
+                                    ${report.target_url ? `<a href="${escapeHtml(report.target_url)}" target="_blank" rel="noopener">Apri</a>` : ''}
+                                    ${targetUid ? `${report.target_url ? ' · ' : ''}<button type="button" class="admin-link-btn" data-open-user="${targetUid}" data-tab="moderation">Scheda utente</button>` : ''}
                                 </small>
                             </div>
                         </td>
-                        <td data-label="Stato">${reportStatusBadge(report.status)}</td>
+                        <td data-label="Stato" class="admin-nowrap">${reportStatusBadge(report.status)}</td>
                         <td data-label="Azioni"><div class="admin-row-actions">
-                            ${isAc ? `<button class="admin-btn admin-btn--small admin-btn--primary" data-ac-inspect="${idx}"><i class="fa-solid fa-magnifying-glass-chart"></i> Dettagli DB</button>` : ''}
-                            <button class="admin-btn admin-btn--small" data-report-status="${Number(report.id)}" data-source="${escapeHtml(report.report_source)}" data-status="reviewed"><i class="fa-solid fa-check-double"></i> Revisionata</button>
-                            <button class="admin-btn admin-btn--small" data-report-status="${Number(report.id)}" data-source="${escapeHtml(report.report_source)}" data-status="dismissed"><i class="fa-solid fa-eye-slash"></i> Ignora</button>
-                            <button class="admin-btn admin-btn--small" data-report-status="${Number(report.id)}" data-source="${escapeHtml(report.report_source)}" data-status="open"><i class="fa-solid fa-flag"></i> Riapri</button>
+                            ${isAc ? `<button class="admin-btn admin-btn--small admin-btn--primary" data-ac-inspect="${idx}" title="Dettagli completi dal DB"><i class="fa-solid fa-magnifying-glass-chart"></i> Dettagli</button>` : ''}
+                            ${targetUid ? `<button class="admin-btn admin-btn--small" data-quick-warn="${idx}" title="Emetti Warn all'utente"><i class="fa-solid fa-triangle-exclamation"></i> Warn</button>` : ''}
+                            ${report.status !== 'reviewed' ? `<button class="admin-btn admin-btn--small" data-report-status="${Number(report.id)}" data-source="${escapeHtml(report.report_source)}" data-status="reviewed" title="Segna revisionata"><i class="fa-solid fa-check-double"></i></button>` : ''}
+                            ${report.status !== 'dismissed' ? `<button class="admin-btn admin-btn--small" data-report-status="${Number(report.id)}" data-source="${escapeHtml(report.report_source)}" data-status="dismissed" title="Ignora"><i class="fa-solid fa-eye-slash"></i></button>` : ''}
+                            ${report.status !== 'open' ? `<button class="admin-btn admin-btn--small" data-report-status="${Number(report.id)}" data-source="${escapeHtml(report.report_source)}" data-status="open" title="Riapri"><i class="fa-solid fa-flag"></i></button>` : ''}
                         </div></td>
                     </tr>`;
                     }).join('')}
-                </tbody></table>` : emptyState('fa-solid fa-flag', 'Nessuna segnalazione');
+                </tbody></table></div>` : emptyState('fa-solid fa-flag', 'Nessuna segnalazione');
 
             $$('[data-report-status]', box).forEach((btn) => btn.addEventListener('click', () => updateReportStatus(Number(btn.dataset.reportStatus), btn.dataset.source, btn.dataset.status)));
             $$('[data-ac-inspect]', box).forEach((btn) => btn.addEventListener('click', () => {
                 const rep = state.cache.reports[Number(btn.dataset.acInspect)];
                 if (rep) openAnticheatReportModal(rep);
+            }));
+            $$('[data-quick-warn]', box).forEach((btn) => btn.addEventListener('click', () => {
+                const rep = state.cache.reports[Number(btn.dataset.quickWarn)];
+                if (rep) openQuickWarnModal(rep);
             }));
             pagination('#reportsPagination', data.pagination, (page) => { state.reports.page = page; loadReports(); });
         } catch (error) {
@@ -897,9 +1022,34 @@
        invece del JSON grezzo. Li usa anche la scheda utente. */
     const LOG_ACTIONS = {
         update_user: ['fa-solid fa-user-pen', 'Account modificato'],
+        lookup_user: ['fa-solid fa-magnifying-glass', 'Scheda utente consultata'],
         adjust_balance: ['fa-solid fa-coins', 'Saldo modificato'],
-        ban_user: ['fa-solid fa-ban', 'Ban'],
-        unban_user: ['fa-solid fa-unlock', 'Ban tolto'],
+        ban_user: ['fa-solid fa-ban', 'Utente bannato'],
+        unban_user: ['fa-solid fa-unlock', 'Ban rimosso'],
+        warn_user: ['fa-solid fa-triangle-exclamation', 'Warn emesso'],
+        revoke_warn: ['fa-solid fa-rotate-left', 'Warn revocato'],
+        add_staff_note: ['fa-solid fa-note-sticky', 'Nota staff aggiunta'],
+        upload_media: ['fa-solid fa-cloud-arrow-up', 'Media caricato'],
+        discard_media: ['fa-solid fa-trash-can', 'Media temporaneo rimosso'],
+        esports_update_player: ['fa-solid fa-crosshairs', 'Player Team OHPY aggiornato'],
+        esports_create_player: ['fa-solid fa-crosshairs', 'Player Team OHPY aggiunto'],
+        esports_delete_player: ['fa-solid fa-trash', 'Player Team OHPY eliminato'],
+        esports_reorder: ['fa-solid fa-arrow-down-short-wide', 'Ordine Team OHPY modificato'],
+        esports_save: ['fa-solid fa-crosshairs', 'Sezione Team OHPY salvata'],
+        gacha_banner_save: ['fa-solid fa-star', 'Banner Gacha salvato'],
+        gacha_banner_delete: ['fa-solid fa-trash', 'Banner Gacha eliminato'],
+        gacha_banner_toggle: ['fa-solid fa-toggle-on', 'Stato banner Gacha cambiato'],
+        gacha_banner_reorder: ['fa-solid fa-arrow-down-short-wide', 'Ordine banner Gacha cambiato'],
+        gacha_category_save: ['fa-solid fa-tags', 'Categoria Gacha salvata'],
+        gacha_category_delete: ['fa-solid fa-trash', 'Categoria Gacha eliminata'],
+        shop_item_save: ['fa-solid fa-store', 'Articolo shop salvato'],
+        shop_item_delete: ['fa-solid fa-trash', 'Articolo shop eliminato'],
+        create_achievement: ['fa-solid fa-trophy', 'Achievement creato'],
+        update_achievement: ['fa-solid fa-trophy', 'Achievement modificato'],
+        delete_achievement: ['fa-solid fa-trash', 'Achievement eliminato'],
+        save_home_slide: ['fa-solid fa-images', 'Slide homepage salvata'],
+        delete_home_slide: ['fa-solid fa-trash', 'Slide homepage eliminata'],
+        reorder_home_slides: ['fa-solid fa-arrow-down-short-wide', 'Ordine slide homepage cambiato'],
         maintenance_on: ['fa-solid fa-screwdriver-wrench', 'Sito messo in manutenzione'],
         maintenance_update: ['fa-solid fa-screwdriver-wrench', 'Manutenzione modificata'],
         maintenance_off: ['fa-solid fa-lock-open', 'Sito riaperto'],
@@ -989,7 +1139,10 @@
         return typeof value === 'object' ? JSON.stringify(value) : String(value);
     };
     const describeLog = (log) => {
-        const [icon, label] = LOG_ACTIONS[log.action] || ['fa-solid fa-bolt', log.action];
+        const fallbackLabel = String(log.action || 'azione')
+            .replace(/_/g, ' ')
+            .replace(/^\w/, (c) => c.toUpperCase());
+        const [icon, label] = LOG_ACTIONS[log.action] || ['fa-solid fa-bolt', fallbackLabel];
         let image = null;
         let d = log.details_parsed;
         if (!d && log.details) {
@@ -1015,6 +1168,17 @@
         ? `<img class="admin-currency ${cls}" src="${escapeHtml(d.image)}" alt="">`
         : `<i class="${escapeHtml(d.icon)} ${cls}"></i>`);
 
+    const logMatchesCategory = (action, cat) => {
+        if (!cat || cat === 'all') return true;
+        const a = String(action || '');
+        if (cat === 'moderation') return /^(warn_|revoke_warn|add_staff_note|ban_|unban_|update_report|approve_|unapprove_|delete_shitpost|delete_toprimasti|community_settings)/.test(a);
+        if (cat === 'users') return /^(update_user|lookup_user|adjust_balance|add_character|remove_character|add_achievement|remove_achievement|add_badge|remove_badge|export_users|create_message)/.test(a);
+        if (cat === 'content') return /^(news_|chisiamo_|edits_|esports_|save_home_slide|delete_home_slide|reorder_home_slides|create_achievement|update_achievement|delete_achievement)/.test(a);
+        if (cat === 'games') return /^(duel_|gacha_|shop_|create_character|update_character|delete_character)/.test(a);
+        if (cat === 'system') return /^(maintenance_|upload_media|discard_media)/.test(a);
+        return true;
+    };
+
     const loadLogs = async (dashboardOnly = false) => {
         try {
             const data = await api('get_logs.php');
@@ -1028,16 +1192,36 @@
             }).join('') || emptyState('fa-solid fa-clock', 'Nessun log');
             $('#dashboardLogsBox').innerHTML = small;
             if (!dashboardOnly) {
-                $('#logsTable').innerHTML = logs.length ? `
-                    <table class="admin-table"><thead><tr><th>Azione</th><th>Admin</th><th>Target</th><th>Data</th><th>IP</th></tr></thead><tbody>
-                    ${logs.map((log) => {
+                const cat = $('#logsCategoryFilter')?.value || 'all';
+                const q = state.q.toLowerCase();
+                const filtered = logs.filter((log) => {
+                    if (!logMatchesCategory(log.action, cat)) return false;
+                    if (!q) return true;
+                    const d = describeLog(log);
+                    return `${d.label} ${d.text} ${log.action} ${log.admin_username || ''} ${log.target_username || ''} ${log.ip_address || ''}`.toLowerCase().includes(q);
+                });
+                $('#logsTable').innerHTML = filtered.length ? `
+                    <div class="admin-table-wrap">
+                    <table class="admin-table admin-table--logs"><thead><tr><th>Azione</th><th>Admin</th><th>Target</th><th>Data</th><th>IP</th></tr></thead><tbody>
+                    ${filtered.map((log) => {
                         const d = describeLog(log);
                         const target = log.target_user_id
-                            ? `<button type="button" class="admin-link-btn" data-open-user="${Number(log.target_user_id)}" data-tab="activity">${escapeHtml(log.target_username || `#${log.target_user_id}`)}</button>`
-                            : '—';
-                        return `<tr><td data-label="Azione"><b>${logIcon(d, 'admin-log-icon')}${escapeHtml(d.label)}</b><div class="admin-row-sub admin-log-details">${escapeHtml(d.text)}</div></td><td data-label="Admin">${escapeHtml(log.admin_username || log.admin_id)}</td><td data-label="Target">${target}</td><td data-label="Data">${formatDateTime(log.created_at)}</td><td data-label="IP">${escapeHtml(log.ip_address || '—')}</td></tr>`;
+                            ? `<button type="button" class="admin-link-btn" data-open-user="${Number(log.target_user_id)}" data-tab="activity">@${escapeHtml(log.target_username || `#${log.target_user_id}`)}</button>`
+                            : '<span class="admin-muted">—</span>';
+                        return `<tr>
+                            <td data-label="Azione">
+                                <div class="admin-cell-text">
+                                    <div class="admin-row-title">${logIcon(d, 'admin-log-icon')}${escapeHtml(d.label)}</div>
+                                    ${d.text ? `<div class="admin-row-sub admin-log-details" title="${escapeHtml(d.text)}">${escapeHtml(d.text)}</div>` : ''}
+                                </div>
+                            </td>
+                            <td data-label="Admin" class="admin-nowrap"><b>${escapeHtml(log.admin_username || log.admin_id)}</b></td>
+                            <td data-label="Target" class="admin-nowrap">${target}</td>
+                            <td data-label="Data" class="admin-nowrap"><span class="admin-row-sub">${formatDateTime(log.created_at)}</span></td>
+                            <td data-label="IP" class="admin-nowrap"><code>${escapeHtml(log.ip_address || '—')}</code></td>
+                        </tr>`;
                     }).join('')}
-                    </tbody></table>` : emptyState('fa-solid fa-clock-rotate-left', 'Nessun log');
+                    </tbody></table></div>` : emptyState('fa-solid fa-clock-rotate-left', 'Nessun log trovato');
             }
         } catch (error) {
             if (!dashboardOnly) $('#logsTable').innerHTML = emptyState('fa-solid fa-triangle-exclamation', 'Errore log', error.message);
@@ -1051,30 +1235,39 @@
             state.cache.messages = data.messages || [];
             
             box.innerHTML = state.cache.messages.length ? `
-                <table class="admin-table">
+                <div class="admin-table-wrap">
+                <table class="admin-table admin-table--messages">
                     <thead>
                         <tr>
-                            <th>Titolo (IT)</th>
-                            <th>Titolo (EN)</th>
+                            <th>Messaggio (IT / EN)</th>
                             <th>Categoria</th>
                             <th>Target</th>
-                            <th>Destinatari</th>
+                            <th>Destinatari &amp; Premi</th>
                             <th>Data</th>
                         </tr>
                     </thead>
                     <tbody>
                         ${state.cache.messages.map((m) => `
                             <tr>
-                                <td data-label="Titolo (IT)"><b>${escapeHtml(m.title_it)}</b></td>
-                                <td data-label="Titolo (EN)">${escapeHtml(m.title_en)}</td>
-                                <td data-label="Categoria"><span class="admin-badge cat-${m.category}">${escapeHtml(m.category)}</span></td>
-                                <td data-label="Target"><b>${escapeHtml(m.target_type)}</b></td>
-                                <td data-label="Destinatari">${Number(m.recipient_count)} utent${Number(m.recipient_count) === 1 ? 'e' : 'i'} ${Number(m.reward_count) > 0 ? `<span class="badge bg-purple ms-2" style="background:#8b5cf6;"><i class="fa-solid fa-gift"></i> ${Number(m.reward_count)} premi</span>` : ''}</td>
-                                <td data-label="Data">${formatDateTime(m.created_at)}</td>
+                                <td data-label="Messaggio">
+                                    <div class="admin-cell-text">
+                                        <div class="admin-row-title">${escapeHtml(m.title_it)}</div>
+                                        ${m.title_en && m.title_en !== m.title_it ? `<div class="admin-row-sub">EN: ${escapeHtml(m.title_en)}</div>` : ''}
+                                    </div>
+                                </td>
+                                <td data-label="Categoria" class="admin-nowrap"><span class="admin-badge cat-${escapeHtml(m.category)}">${escapeHtml(m.category)}</span></td>
+                                <td data-label="Target" class="admin-nowrap"><span class="admin-badge admin-badge--info">${escapeHtml(m.target_type)}</span></td>
+                                <td data-label="Destinatari" class="admin-nowrap">
+                                    <div class="admin-badge-row">
+                                        <span><b>${Number(m.recipient_count)}</b> utent${Number(m.recipient_count) === 1 ? 'e' : 'i'}</span>
+                                        ${Number(m.reward_count) > 0 ? `<span class="admin-badge admin-badge--premium"><i class="fa-solid fa-gift"></i>${Number(m.reward_count)} premi</span>` : ''}
+                                    </div>
+                                </td>
+                                <td data-label="Data" class="admin-nowrap"><span class="admin-row-sub">${formatDateTime(m.created_at)}</span></td>
                             </tr>
                         `).join('')}
                     </tbody>
-                </table>
+                </table></div>
             ` : emptyState('fa-solid fa-envelope', 'Nessun messaggio inviato');
         } catch (error) {
             box.innerHTML = emptyState('fa-solid fa-triangle-exclamation', 'Errore messaggi', error.message);
@@ -1112,44 +1305,126 @@
             const lang = document.documentElement.lang || 'it';
             
             box.innerHTML = filtered.length ? `
-                <table class="admin-table">
+                <div class="admin-table-wrap">
+                <table class="admin-table admin-table--tickets">
                     <thead>
                         <tr>
-                            <th>ID Ticket</th>
+                            <th>Ticket &amp; Titolo</th>
                             <th>Utente</th>
-                            <th>Titolo</th>
                             <th>Argomento</th>
                             <th>Stato</th>
-                            <th>Data Creazione</th>
-                            <th>Azioni</th>
+                            <th>Data</th>
+                            <th style="text-align:right;">Azioni</th>
                         </tr>
                     </thead>
                     <tbody>
                         ${filtered.map(t => `
                             <tr>
-                                <td data-label="ID Ticket"><b>${escapeHtml(t.ticket_id)}</b></td>
-                                <td data-label="Utente"><b>${escapeHtml(t.username || 'Ospite')}</b><br><span class="admin-muted">ID #${Number(t.user_id)}</span></td>
-                                <td data-label="Titolo">${escapeHtml(t.title)}</td>
-                                <td data-label="Argomento"><span class="admin-badge cat-ticket" style="background: rgba(139, 92, 246, 0.12); color: #c084fc; border: 1px solid rgba(139, 92, 246, 0.2);">${escapeHtml(t.topic)}</span></td>
-                                <td data-label="Stato">
-                                    <span class="admin-badge ${t.status === 'open' ? 'admin-badge--success' : ''}" style="${t.status === 'closed' ? 'background: rgba(255, 255, 255, 0.05); color: #94a3b8; border: 1px solid rgba(255, 255, 255, 0.1);' : ''}">
-                                        ${t.status === 'open' ? '<i class="fa-solid fa-check me-1"></i>Aperto' : '<i class="fa-solid fa-lock me-1"></i>Chiuso'}
+                                <td data-label="Ticket">
+                                    <div class="admin-cell-text">
+                                        <div class="admin-row-title">${escapeHtml(t.title)}</div>
+                                        <div class="admin-row-sub"><code>${escapeHtml(t.ticket_id)}</code></div>
+                                    </div>
+                                </td>
+                                <td data-label="Utente" class="admin-nowrap">
+                                    ${Number(t.user_id) > 0
+                                        ? `<button type="button" class="admin-link-btn" data-open-user="${Number(t.user_id)}">@${escapeHtml(t.username || ('utente #' + t.user_id))}</button><div class="admin-row-sub">ID #${Number(t.user_id)}</div>`
+                                        : `<b>${escapeHtml(t.username || 'Ospite')}</b>`}
+                                </td>
+                                <td data-label="Argomento"><span class="admin-badge cat-ticket" title="${escapeHtml(t.topic)}">${escapeHtml(t.topic)}</span></td>
+                                <td data-label="Stato" class="admin-nowrap">
+                                    <span class="admin-badge ${t.status === 'open' ? 'admin-badge--success' : ''}">
+                                        ${t.status === 'open' ? '<i class="fa-solid fa-circle-dot"></i>Aperto' : '<i class="fa-solid fa-lock"></i>Chiuso'}
                                     </span>
                                 </td>
-                                <td data-label="Data Creazione">${formatDateTime(t.created_at)}</td>
+                                <td data-label="Data" class="admin-nowrap"><span class="admin-row-sub">${formatDateTime(t.created_at)}</span></td>
                                 <td data-label="Azioni">
                                     <div class="admin-row-actions">
-                                        <a href="/${lang}/inbox?ticket_id=${t.ticket_id}" class="admin-btn admin-btn--small" style="text-decoration:none;"><i class="fa-solid fa-comments"></i> Rispondi</a>
+                                        <a href="/${lang}/inbox?ticket_id=${encodeURIComponent(t.ticket_id)}" class="admin-btn admin-btn--small admin-btn--primary" style="text-decoration:none;"><i class="fa-solid fa-comments"></i> Rispondi</a>
                                     </div>
                                 </td>
                             </tr>
                         `).join('')}
                     </tbody>
-                </table>
+                </table></div>
             ` : emptyState('fa-solid fa-headset', 'Nessun ticket trovato');
             
         } catch (error) {
             box.innerHTML = emptyState('fa-solid fa-triangle-exclamation', 'Errore ticket', error.message);
+        }
+    };
+
+    /* ── Anteprima Email (design system unificato) ──────────────────────── */
+    const openEmailPreviewModal = async () => {
+        openModal(
+            'Anteprima Template Email',
+            'Design system email unificato Cripsum™',
+            '<div class="admin-muted" style="padding:2rem;text-align:center;"><i class="fa-solid fa-spinner fa-spin"></i> Caricamento template…</div>',
+            '<button type="button" class="admin-btn" data-admin-close="1">Chiudi</button>'
+        );
+
+        try {
+            const data = await api('email_preview.php');
+            const list = data.templates || [];
+            if (!list.length) {
+                $('#adminModalBody').innerHTML = emptyState('fa-solid fa-envelope', 'Nessun template disponibile');
+                return;
+            }
+
+            const body = $('#adminModalBody');
+            body.innerHTML = `
+                <div class="admin-email-preview" data-dirty-ignore="1">
+                    <aside class="admin-email-preview__list" role="tablist" aria-label="Template email">
+                        ${list.map((t, i) => `
+                            <button type="button" class="admin-email-preview__item${i === 0 ? ' is-active' : ''}" data-ep-key="${escapeHtml(t.key)}" data-ep-subject="${escapeHtml(t.subject)}">
+                                <strong>${escapeHtml(t.label)}</strong>
+                                <small>${escapeHtml(t.subject)}</small>
+                            </button>`).join('')}
+                    </aside>
+                    <div class="admin-email-preview__stage">
+                        <div class="admin-email-preview__bar">
+                            <div class="admin-cell-text">
+                                <small class="admin-muted">Oggetto email</small>
+                                <strong id="epSubject">${escapeHtml(list[0].subject)}</strong>
+                            </div>
+                            <div class="admin-seg" role="group" aria-label="Larghezza anteprima">
+                                <button type="button" class="is-active" data-ep-width="desktop"><i class="fa-solid fa-desktop"></i> Desktop</button>
+                                <button type="button" data-ep-width="mobile"><i class="fa-solid fa-mobile-screen"></i> Mobile</button>
+                            </div>
+                        </div>
+                        <div class="admin-email-preview__framewrap" id="epFrameWrap">
+                            <iframe id="epIframe" title="Anteprima email" sandbox="allow-same-origin" loading="eager"></iframe>
+                        </div>
+                    </div>
+                </div>`;
+
+            const iframe = $('#epIframe');
+            const subjectEl = $('#epSubject');
+            const frameWrap = $('#epFrameWrap');
+
+            const loadTemplate = (key, subject) => {
+                if (subjectEl) subjectEl.textContent = subject || '';
+                if (iframe) iframe.src = `${apiBase}/email_preview.php?template=${encodeURIComponent(key)}&format=html`;
+            };
+
+            $$('[data-ep-key]', body).forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    $$('[data-ep-key]', body).forEach((b) => b.classList.toggle('is-active', b === btn));
+                    loadTemplate(btn.dataset.epKey, btn.dataset.epSubject);
+                });
+            });
+
+            $$('[data-ep-width]', body).forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    $$('[data-ep-width]', body).forEach((b) => b.classList.toggle('is-active', b === btn));
+                    frameWrap?.classList.toggle('is-mobile', btn.dataset.epWidth === 'mobile');
+                });
+            });
+
+            loadTemplate(list[0].key, list[0].subject);
+        } catch (error) {
+            const body = $('#adminModalBody');
+            if (body) body.innerHTML = emptyState('fa-solid fa-triangle-exclamation', 'Errore anteprima email', error.message);
         }
     };
 
@@ -1614,6 +1889,7 @@
         getQuery: () => state.q,
         describeLog,
         openMessageForm,
+        openEmailPreviewModal,
         pagination,
         registerSection: (name, loader) => {
             externalSections[name] = loader;
@@ -1664,6 +1940,9 @@
             $('#createAchievementBtn')?.addEventListener('click', () => openAchievementForm());
             $('#createHomeSlideBtn')?.addEventListener('click', () => openHomeSlideForm());
             $('#sendNewMessageBtn')?.addEventListener('click', () => openMessageForm());
+            $('#openEmailPreviewBtn')?.addEventListener('click', () => openEmailPreviewModal());
+            $('#headerEmailPreviewBtn')?.addEventListener('click', () => openEmailPreviewModal());
+            $('#logsCategoryFilter')?.addEventListener('change', () => loadLogs(false));
             $('#reportsSourceFilter')?.addEventListener('change', (e) => { state.reports.source = e.target.value; state.reports.page = 1; loadReports(); });
             $('#reportsStatusFilter')?.addEventListener('change', (e) => { state.reports.status = e.target.value; state.reports.page = 1; loadReports(); });
             $('#ticketsStatusFilterAdmin')?.addEventListener('change', () => { loadTicketsAdmin(); });

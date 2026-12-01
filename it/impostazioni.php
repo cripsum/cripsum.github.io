@@ -6,6 +6,7 @@ require_once '../includes/account_data_helpers.php';
 require_once '../includes/rewind_helpers.php';
 require_once '../includes/theme.php';
 require_once '../includes/discord_dm.php';
+require_once '../includes/moderation.php';
 
 if (function_exists('checkBan')) {
     checkBan($mysqli);
@@ -368,6 +369,8 @@ $connectDiscordUrl = '/auth/discord_connect.php?return_url=' . urlencode('/it/im
 $deviceSessionsAvailable = auth_device_sessions_available($mysqli);
 $deviceSessions = $deviceSessionsAvailable ? auth_get_device_sessions($mysqli, $userId) : [];
 $settingsLanguage = 'it';
+$standingSummary = mod_user_summary($mysqli, $userId, false);
+$standingHasIssues = ((int)($standingSummary['active_warnings_count'] ?? 0) > 0) || !empty($standingSummary['is_muted']) || ((int)($standingSummary['standing']['level'] ?? 0) > 0);
 
 // Data & deletion section state (see includes/account_data_helpers.php).
 $accountFeaturesReady = account_ensure_schema($mysqli);
@@ -395,7 +398,7 @@ unset($_SESSION['account_deletion_cancelled']);
         <!-- QR della 2FA disegnato nel browser: il segreto non esce dal sito. -->
         <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k" crossorigin="anonymous" defer></script>
     <?php endif; ?>
-    <script src="/assets/auth/auth.js?v=1.6" defer></script>
+    <script src="/assets/auth/auth.js?v=1.7" defer></script>
 </head>
 
 <body class="auth-page settings-page">
@@ -464,6 +467,13 @@ unset($_SESSION['account_deletion_cancelled']);
                 <button class="settings-tab-btn" data-tab="twofa">
                     <i class="fa-solid fa-shield-halved"></i>
                     <span>Sicurezza 2FA</span>
+                </button>
+                <button class="settings-tab-btn" data-tab="standing">
+                    <i class="fa-solid fa-heart-pulse"></i>
+                    <span>Stato account</span>
+                    <?php if (!empty($standingHasIssues)): ?>
+                        <span class="standing-nav-dot" style="background: <?= auth_h($standingSummary['standing']['color'] ?? '#f59e0b') ?>;" title="Hai provvedimenti attivi"></span>
+                    <?php endif; ?>
                 </button>
                 <button class="settings-tab-btn" data-tab="devices">
                     <i class="fa-solid fa-laptop"></i>
@@ -837,6 +847,8 @@ unset($_SESSION['account_deletion_cancelled']);
                         </div>
                     </article>
                 </div>
+
+                <?php include '../includes/settings_standing.php'; ?>
 
                 <?php include '../includes/settings_rewind.php'; ?>
 
