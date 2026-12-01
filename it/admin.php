@@ -37,13 +37,14 @@ if (admin_table_exists($mysqli, 'cripsumpedia_revisions') && ($pendingResult = $
 
 
     <main class="admin-shell">
-        <aside class="admin-sidebar" aria-label="Navigazione admin">
+        <aside class="admin-sidebar" id="adminSidebar" aria-label="Navigazione admin">
             <div class="admin-brand-card">
                 <span class="admin-brand-mark"><i class="fa-solid fa-shield-halved"></i></span>
-                <div>
+                <div style="min-width:0;flex:1;">
                     <strong>Admin Panel</strong>
                     <small><?php echo admin_h($currentAdmin['username']); ?> · <?php echo admin_h($currentAdmin['ruolo']); ?></small>
                 </div>
+                <button type="button" class="admin-icon-btn admin-drawer-close" id="adminDrawerClose" aria-label="Chiudi menu"><i class="fa-solid fa-xmark"></i></button>
             </div>
 
             <nav class="admin-nav" data-admin-nav>
@@ -96,9 +97,12 @@ if (admin_table_exists($mysqli, 'cripsumpedia_revisions') && ($pendingResult = $
             </form>
         </aside>
 
+        <div class="admin-drawer-backdrop" id="adminDrawerBackdrop" hidden></div>
+
         <section class="admin-main">
             <header class="admin-header">
-                <div>
+                <div class="admin-header-title">
+                    <button type="button" class="admin-icon-btn admin-drawer-toggle" id="adminDrawerToggle" aria-label="Apri menu" aria-controls="adminSidebar" aria-expanded="false"><i class="fa-solid fa-bars"></i></button>
                     <h1>Pannello Admin</h1>
                 </div>
                 <div class="admin-header-actions">

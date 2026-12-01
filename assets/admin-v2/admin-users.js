@@ -1615,17 +1615,39 @@
                     </li>`;
                 }).join('')}</ol>` : emptyState('fa-solid fa-fingerprint', 'Nessuna modifica registrata', 'Le modifiche a username, email, password, 2FA e provvedimenti vengono tracciate dal 1 dicembre 2026 in poi.');
 
+            const LOGIN_REASON_LABELS = {
+                login_ok: 'Accesso riuscito',
+                login_failed: 'Password / credenziali errate',
+                '2fa_ok': 'Verifica 2FA riuscita',
+                '2fa_failed': 'Codice 2FA errato',
+                '2fa_backup_ok': 'Accesso con codice di backup 2FA',
+                google_login_ok: 'Accesso con Google',
+                google_register_ok: 'Registrazione con Google',
+                google_ok_password_pending: 'Accesso Google (password da impostare)',
+                password_change_ok: 'Password modificata',
+                password_change_failed: 'Cambio password fallito',
+                email_change_ok: 'Email modificata',
+                email_change_failed: 'Cambio email fallito',
+                enable_2fa_failed: 'Attivazione 2FA fallita',
+                disable_2fa_failed: 'Disattivazione 2FA fallita',
+            };
+
             const loginsHtml = logins.length ? `
                 <div class="admin-table-wrap">
-                    <table class="admin-table">
-                        <thead><tr><th>Esito</th><th>IP</th><th>Posizione appross.</th><th>Motivo / Evento</th><th>Data</th></tr></thead>
-                        <tbody>${logins.map((l) => `<tr>
-                            <td>${l.success ? '<span class="admin-badge admin-badge--success">OK</span>' : '<span class="admin-badge admin-badge--danger">Fallito</span>'}</td>
-                            <td class="admin-nowrap"><code>${e(l.ip_address || '—')}</code></td>
-                            <td class="admin-nowrap">${l.location ? `<span class="admin-row-sub" style="color:var(--admin-text);"><i class="fa-solid fa-location-dot" style="opacity:.6;margin-right:4px;"></i>${e(l.location)}</span>` : '<span class="admin-muted">—</span>'}</td>
-                            <td><span class="admin-row-sub">${e(l.reason || 'login')}</span></td>
-                            <td class="admin-nowrap"><span class="admin-row-sub">${fmtStamp(l.created_at)}</span></td>
-                        </tr>`).join('')}</tbody>
+                    <table class="admin-table admin-logins-table">
+                        <thead><tr><th style="width:88px;">Esito</th><th>IP &amp; Posizione approssimativa</th><th>Evento</th><th style="text-align:right;">Data</th></tr></thead>
+                        <tbody>${logins.map((l) => {
+                            const reasonText = LOGIN_REASON_LABELS[l.reason] || String(l.reason || 'Accesso').replace(/_/g, ' ');
+                            return `<tr>
+                                <td class="admin-nowrap">${l.success ? '<span class="admin-badge admin-badge--success">OK</span>' : '<span class="admin-badge admin-badge--danger">Fallito</span>'}</td>
+                                <td>
+                                    <code class="admin-ip-code" data-copy="${e(l.ip_address || '')}" title="Clicca per copiare: ${e(l.ip_address || '—')}">${e(l.ip_address || '—')}</code>
+                                    ${l.location ? `<div class="admin-login-loc"><i class="fa-solid fa-location-dot"></i><span>${e(l.location)}</span></div>` : ''}
+                                </td>
+                                <td><span class="admin-row-sub" style="color:var(--admin-text);white-space:normal;">${e(reasonText)}</span></td>
+                                <td class="admin-nowrap" style="text-align:right;"><span class="admin-row-sub">${fmtStamp(l.created_at)}</span></td>
+                            </tr>`;
+                        }).join('')}</tbody>
                     </table>
                 </div>` : '<p class="admin-muted" style="margin:0.5rem 0 0;">Nessun tentativo di accesso recente registrato.</p>';
 

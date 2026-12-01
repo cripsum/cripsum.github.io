@@ -1912,8 +1912,20 @@
         },
     };
 
+    const setDrawerOpen = (open) => {
+        const sidebar = $('#adminSidebar');
+        const backdrop = $('#adminDrawerBackdrop');
+        const toggle = $('#adminDrawerToggle');
+        if (!sidebar) return;
+        sidebar.classList.toggle('is-drawer-open', open);
+        document.body.classList.toggle('admin-drawer-lock', open);
+        if (backdrop) backdrop.hidden = !open;
+        if (toggle) toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    };
+
     const switchSection = (section) => {
         state.section = section;
+        setDrawerOpen(false);
         $$('[data-admin-nav] button').forEach((b) => b.classList.toggle('is-active', b.dataset.section === section));
         $$('[data-section-panel]').forEach((panel) => panel.classList.toggle('is-active', panel.dataset.sectionPanel === section));
         if (externalSections[section]) externalSections[section]();
@@ -1949,6 +1961,18 @@
 
             $$('[data-admin-nav] button').forEach((btn) => {
                 btn.addEventListener('click', () => switchSection(btn.dataset.section));
+            });
+
+            $('#adminDrawerToggle')?.addEventListener('click', () => {
+                const open = !$('#adminSidebar')?.classList.contains('is-drawer-open');
+                setDrawerOpen(open);
+            });
+            $('#adminDrawerClose')?.addEventListener('click', () => setDrawerOpen(false));
+            $('#adminDrawerBackdrop')?.addEventListener('click', () => setDrawerOpen(false));
+            document.addEventListener('keydown', (ev) => {
+                if (ev.key === 'Escape' && $('#adminSidebar')?.classList.contains('is-drawer-open')) {
+                    setDrawerOpen(false);
+                }
             });
 
             $('#adminRefreshBtn')?.addEventListener('click', reloadCurrent);
