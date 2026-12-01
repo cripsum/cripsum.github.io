@@ -416,14 +416,14 @@
     hideSkipBtn();
 
     const payload = { banner_id: bannerId, quantity: 1, lang };
-    if (window.GachaAntiCheat?.buildPayload) payload.ac = window.GachaAntiCheat.buildPayload();
+    if (window.GachaAntiCheat?.buildPayload) payload.ac = window.GachaAntiCheat.buildPayload(bannerId, 'single');
     if (state.adminForceRarity) payload.force_rarity = state.adminForceRarity;
     if (state.adminForceCharacterId) payload.force_character_id = state.adminForceCharacterId;
 
     try {
       const resp = await fetch(API_PULL, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': CSRF_TOKEN },
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': CSRF_TOKEN, 'X-Gacha-Client': 'web-ui' },
         body: JSON.stringify(payload),
         credentials: 'same-origin',
       });
@@ -438,7 +438,7 @@
       }
       const data = await resp.json();
       if (data.status !== 'success') throw new Error(data.message ?? t.err_unknown);
-      if (data.ac_token) window.GachaAntiCheat?.setToken?.(data.ac_token);
+      window.GachaAntiCheat?.syncFromServer?.(data);
 
       state.soldi        = data.soldi_rimasti ?? state.soldi;
       state.godoshards   = data.shards_rimaste ?? state.godoshards;
@@ -504,7 +504,7 @@
     setRarityOnOverlay('comune');
 
     const payload = { banner_id: bannerId, quantity: 10, lang };
-    if (window.GachaAntiCheat?.buildPayload) payload.ac = window.GachaAntiCheat.buildPayload();
+    if (window.GachaAntiCheat?.buildPayload) payload.ac = window.GachaAntiCheat.buildPayload(bannerId, 'multi');
     if (state.adminForceRarity) payload.force_rarity = state.adminForceRarity;
     if (state.adminForceCharacterId) payload.force_character_id = state.adminForceCharacterId;
 
@@ -512,7 +512,7 @@
       // UN SOLO FETCH — tutte e 10 le pull calcolate server-side
       const resp = await fetch(API_MULTI, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': CSRF_TOKEN },
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': CSRF_TOKEN, 'X-Gacha-Client': 'web-ui' },
         body: JSON.stringify(payload),
         credentials: 'same-origin',
       });
@@ -529,7 +529,7 @@
       }
       const data = await resp.json();
       if (data.status !== 'success') throw new Error(data.message ?? t.err_unknown);
-      if (data.ac_token) window.GachaAntiCheat?.setToken?.(data.ac_token);
+      window.GachaAntiCheat?.syncFromServer?.(data);
 
       // Aggiorna stato globale con i dati finali del server
       state.soldi        = data.soldi_rimasti ?? state.soldi;
@@ -1638,14 +1638,14 @@
     $('card-over-video')?.remove();
 
     const payload = { banner_id: state.activeBannerId, quantity: 1, lang };
-    if (window.GachaAntiCheat?.buildPayload) payload.ac = window.GachaAntiCheat.buildPayload();
+    if (window.GachaAntiCheat?.buildPayload) payload.ac = window.GachaAntiCheat.buildPayload(state.activeBannerId, 'single');
     if (state.adminForceRarity) payload.force_rarity = state.adminForceRarity;
     if (state.adminForceCharacterId) payload.force_character_id = state.adminForceCharacterId;
 
     try {
       const resp = await fetch(API_PULL, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': CSRF_TOKEN },
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': CSRF_TOKEN, 'X-Gacha-Client': 'web-ui' },
         body: JSON.stringify(payload),
         credentials: 'same-origin',
       });
@@ -1660,7 +1660,7 @@
       }
       const data = await resp.json();
       if (data.status !== 'success') throw new Error(data.message);
-      if (data.ac_token) window.GachaAntiCheat?.setToken?.(data.ac_token);
+      window.GachaAntiCheat?.syncFromServer?.(data);
 
       state.soldi        = data.soldi_rimasti ?? state.soldi;
       state.godoshards   = data.shards_rimaste ?? state.godoshards;

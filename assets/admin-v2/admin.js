@@ -699,6 +699,129 @@
 
     // Shitpost e Top Rimasti stanno in admin-community.js.
 
+    const AC_STATE_LABELS = {
+        absent: 'Assente (chiamata API diretta / script)',
+        empty_token: 'Token vuoto',
+        invalid_token: 'Token non valido',
+        replayed_token: 'Token riutilizzato (replay)',
+        missing_proof: 'Firma SHA-256 mancante',
+        bad_proof: 'Firma SHA-256 non valida',
+        seq_mismatch: 'Sequenza fuori sincrono',
+        rate_limit: 'Spam sul rate-limit',
+        ok: 'OK (bloccato da segnali comportamentali)',
+    };
+
+    const acSeverityBadge = (sev) => {
+        const s = String(sev || 'low').toLowerCase();
+        if (s === 'high') return '<span class="admin-badge admin-badge--danger"><i class="fa-solid fa-shield-halved"></i>ALTA</span>';
+        if (s === 'medium') return '<span class="admin-badge admin-badge--warning"><i class="fa-solid fa-shield-halved"></i>MEDIA</span>';
+        return '<span class="admin-badge admin-badge--info"><i class="fa-solid fa-shield-halved"></i>BASSA</span>';
+    };
+
+    const openAnticheatReportModal = (report) => {
+        const d = report.details_parsed || {};
+        const meta = d.meta || {};
+        const hdr = d.headers || {};
+        const events = Array.isArray(d.events) ? d.events : [];
+        const acState = d.ac_state || (Array.isArray(d.codes) && d.codes.includes('missing_telemetry') ? 'absent' : 'ok');
+        const payloadKeys = Array.isArray(d.payload_keys) ? d.payload_keys : [];
+        const rawJson = JSON.stringify(d, null, 2);
+
+        const row = (label, val) => `
+            <div class="ac-detail-item">
+                <small>${escapeHtml(label)}</small>
+                <strong>${val}</strong>
+            </div>`;
+
+        const boolChip = (ok, yes = 'Sì', no = 'No') => ok
+            ? `<span class="admin-badge admin-badge--success">${yes}</span>`
+            : `<span class="admin-badge admin-badge--danger">${no}</span>`;
+
+        const bodyHtml = `
+            <div class="ac-detail-wrap" data-dirty-ignore="1">
+                <div class="ac-detail-badges">
+                    ${acSeverityBadge(report.severity)}
+                    <span class="admin-badge">Strike: ${Number(report.strikes || 1)}</span>
+                    <span class="admin-badge">Score: ${Number(report.score || 0)}</span>
+                    ${report.target_banned != null ? statusBadge(report.target_banned) : ''}
+                    ${reportStatusBadge(report.status)}
+                </div>
+
+                <div class="ac-detail-box">
+                    <small class="ac-detail-sec">Motivi rilevati</small>
+                    <p class="ac-detail-reason">${escapeHtml(report.reason || '—')}</p>
+                </div>
+
+                <div class="ac-detail-grid">
+                    ${row('Utente', `${escapeHtml(report.target_username || 'sconosciuto')} <span class="admin-muted">#${Number(report.post_id || 0)}</span>`)}
+                    ${row('Stato pacchetto AC', escapeHtml(AC_STATE_LABELS[acState] || acState))}
+                    ${row('Banner / Modalità', escapeHtml(`${meta.banner_id || '—'} · ${meta.mode || '—'}`))}
+                    ${row('Input rilevato', escapeHtml(meta.input || '—'))}
+                    ${row('Indirizzo IP', `<code>${escapeHtml(report.ip_address || '—')}</code>`)}
+                    ${row('Data creazione', escapeHtml(formatDateTime(report.created_at)))}
+                    ${row('Timing Server (media / stddev)', escapeHtml(`${meta.server_mean_ms ?? '—'} ms / ${meta.server_stddev_ms ?? '—'} ms`))}
+                    ${row('Telemetria Client', escapeHtml(`jitter: ${meta.client_jitter_ms ?? '—'} ms · pos fissa: ${meta.same_pos_streak ?? 0} · click 0ms: ${meta.zero_dur_streak ?? 0}`))}
+                    ${meta.seq_expected != null ? row('Sequenza AC (attesa / ricevuta)', escapeHtml(`${meta.seq_expected} / ${meta.seq_received ?? 'nessuna'}`)) : ''}
+                    ${meta.req_5m != null ? row('Richieste ultimi 5 min', escapeHtml(String(meta.req_5m))) : ''}
+                    ${payloadKeys.length ? row('Chiavi POST inviate', `<code>${escapeHtml(payloadKeys.join(', '))}</code>`) : ''}
+                    ${Object.keys(hdr).length ? row('Header HTTP', `Sec-Fetch: <code>${escapeHtml(hdr.sec_fetch_site || '—')}</code> · Origin ${boolChip(hdr.has_origin)} · UI ${boolChip(hdr.has_ui_header)}`) : ''}
+                </div>
+
+                <div class="ac-detail-box">
+                    <small class="ac-detail-sec">User-Agent (DB)</small>
+                    <code class="ac-detail-ua">${escapeHtml(report.user_agent || '—')}</code>
+                </div>
+
+                ${events.length ? `
+                    <div class="ac-detail-box">
+                        <small class="ac-detail-sec">Timeline tentativi bloccati (${events.length})</small>
+                        <div class="ac-detail-timeline">
+                            ${events.slice().reverse().map((ev) => `
+                                <div class="ac-detail-ev">
+                                    <span><b>#${Number(ev.strike || 0)}</b> · ${escapeHtml(ev.at || '—')}</span>
+                                    <span>${escapeHtml(ev.banner_id || '—')} (${escapeHtml(ev.mode || '—')}) · AC: <code>${escapeHtml(ev.ac_state || '—')}</code> · score ${Number(ev.score || 0)}</span>
+                                    <small class="admin-muted">${escapeHtml((ev.codes || []).join(', '))}${ev.ip ? ` · IP ${escapeHtml(ev.ip)}` : ''}</small>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                ` : ''}
+
+                <details class="ac-detail-raw">
+                    <summary>JSON grezzo dal database (anticheat_reports.details)</summary>
+                    <pre>${escapeHtml(rawJson)}</pre>
+                </details>
+            </div>
+        `;
+
+        const footerHtml = `
+            ${report.post_id ? `<button type="button" class="admin-btn admin-btn--primary" data-ac-open-user="${Number(report.post_id)}"><i class="fa-solid fa-user-shield"></i> Apri scheda utente</button>` : ''}
+            <button type="button" class="admin-btn" data-ac-set-status="reviewed"><i class="fa-solid fa-check-double"></i> Revisionata</button>
+            <button type="button" class="admin-btn" data-ac-set-status="dismissed"><i class="fa-solid fa-eye-slash"></i> Ignora</button>
+            <button type="button" class="admin-btn" data-admin-close="1">Chiudi</button>
+        `;
+
+        openModal(
+            `Segnalazione Anti-Cheat #${Number(report.id)}`,
+            `${report.target_username ? '@' + report.target_username : 'Utente #' + Number(report.post_id || 0)} · ${formatDateTime(report.created_at)}`,
+            bodyHtml,
+            footerHtml
+        );
+
+        const foot = $('#adminModalFooter');
+        foot?.querySelector('[data-ac-open-user]')?.addEventListener('click', () => {
+            const uid = Number(report.post_id || 0);
+            modal?.hide();
+            if (uid) window.AdminPanel?.openUser?.(uid);
+        });
+        foot?.querySelectorAll('[data-ac-set-status]').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+                await updateReportStatus(Number(report.id), 'anticheat', btn.dataset.acSetStatus);
+                modal?.hide();
+            });
+        });
+    };
+
     const loadReports = async () => {
         const box = $('#reportsTable');
         if (!box) return;
@@ -710,31 +833,49 @@
 
             box.innerHTML = state.cache.reports.length ? `
                 <table class="admin-table"><thead><tr><th>Segnalazione</th><th>Target</th><th>Stato</th><th>Azioni</th></tr></thead><tbody>
-                    ${state.cache.reports.map((report) => `<tr>
+                    ${state.cache.reports.map((report, idx) => {
+                        const isAc = report.report_source === 'anticheat';
+                        const acState = report.details_parsed?.ac_state || '';
+                        const acMeta = report.details_parsed?.meta || {};
+                        const acEventsCount = Array.isArray(report.details_parsed?.events) ? report.details_parsed.events.length : 0;
+                        return `<tr>
                         <td data-label="Segnalazione">
                             <div class="admin-cell-text">
-                                <div class="admin-row-title">${escapeHtml(report.report_source_label || report.report_source)}</div>
-                                <div class="admin-row-sub">Da ${escapeHtml(report.reporter_username || 'utente eliminato')} · ${formatDateTime(report.created_at)}</div>
+                                <div class="admin-row-title">
+                                    ${escapeHtml(report.report_source_label || report.report_source)}
+                                    ${isAc ? `${acSeverityBadge(report.severity)} <span class="admin-badge">${Number(report.strikes || 1)} strike · score ${Number(report.score || 0)}</span>` : ''}
+                                </div>
+                                <div class="admin-row-sub">Da ${escapeHtml(report.reporter_username || 'utente eliminato')} · ${formatDateTime(report.created_at)}${isAc && report.ip_address ? ` · IP ${escapeHtml(report.ip_address)}` : ''}</div>
                                 <span>${escapeHtml(report.reason || 'Nessun motivo')}</span>
+                                ${isAc ? `<small class="admin-muted">AC: <code>${escapeHtml(acState || '—')}</code>${acMeta.mode ? ` · ${escapeHtml(acMeta.banner_id || '—')} (${escapeHtml(acMeta.mode)})` : ''}${acEventsCount > 1 ? ` · ${acEventsCount} tentativi registrati` : ''}</small>` : ''}
                             </div>
                         </td>
                         <td data-label="Target">
                             <div class="admin-cell-text">
                                 <div class="admin-row-title">${escapeHtml(report.target_title || 'Contenuto non trovato')}</div>
-                                <div class="admin-row-sub">${escapeHtml(report.target_username || 'autore sconosciuto')} · #${Number(report.post_id || 0)}</div>
-                                ${report.target_url ? `<small><a href="${escapeHtml(report.target_url)}" target="_blank" rel="noopener">Apri contenuto</a></small>` : ''}
+                                <div class="admin-row-sub">${escapeHtml(report.target_username || 'autore sconosciuto')} · #${Number(report.post_id || 0)}${isAc && report.target_banned == 1 ? ' · <strong style="color:#f87171">Bannato</strong>' : ''}</div>
+                                <small>
+                                    ${report.target_url ? `<a href="${escapeHtml(report.target_url)}" target="_blank" rel="noopener">Apri profilo/contenuto</a>` : ''}
+                                    ${isAc && report.post_id ? `${report.target_url ? ' · ' : ''}<button type="button" class="admin-link-btn" data-open-user="${Number(report.post_id)}">Scheda utente</button>` : ''}
+                                </small>
                             </div>
                         </td>
                         <td data-label="Stato">${reportStatusBadge(report.status)}</td>
                         <td data-label="Azioni"><div class="admin-row-actions">
+                            ${isAc ? `<button class="admin-btn admin-btn--small admin-btn--primary" data-ac-inspect="${idx}"><i class="fa-solid fa-magnifying-glass-chart"></i> Dettagli DB</button>` : ''}
                             <button class="admin-btn admin-btn--small" data-report-status="${Number(report.id)}" data-source="${escapeHtml(report.report_source)}" data-status="reviewed"><i class="fa-solid fa-check-double"></i> Revisionata</button>
                             <button class="admin-btn admin-btn--small" data-report-status="${Number(report.id)}" data-source="${escapeHtml(report.report_source)}" data-status="dismissed"><i class="fa-solid fa-eye-slash"></i> Ignora</button>
                             <button class="admin-btn admin-btn--small" data-report-status="${Number(report.id)}" data-source="${escapeHtml(report.report_source)}" data-status="open"><i class="fa-solid fa-flag"></i> Riapri</button>
                         </div></td>
-                    </tr>`).join('')}
+                    </tr>`;
+                    }).join('')}
                 </tbody></table>` : emptyState('fa-solid fa-flag', 'Nessuna segnalazione');
 
             $$('[data-report-status]', box).forEach((btn) => btn.addEventListener('click', () => updateReportStatus(Number(btn.dataset.reportStatus), btn.dataset.source, btn.dataset.status)));
+            $$('[data-ac-inspect]', box).forEach((btn) => btn.addEventListener('click', () => {
+                const rep = state.cache.reports[Number(btn.dataset.acInspect)];
+                if (rep) openAnticheatReportModal(rep);
+            }));
             pagination('#reportsPagination', data.pagination, (page) => { state.reports.page = page; loadReports(); });
         } catch (error) {
             box.innerHTML = emptyState('fa-solid fa-triangle-exclamation', 'Errore segnalazioni', error.message);

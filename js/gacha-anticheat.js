@@ -1,18 +1,24 @@
 /**
- * gacha-anticheat.js — Anti-cheat leggero lato client per le lootbox.
+ * gacha-anticheat.js — Anti-cheat lato client per le lootbox (v2 — hardened).
  *
- * Raccoglie segnali reali di interazione (isTrusted, webdriver, visibilita'
- * scheda, coordinate fisse e movimento mouse, durata click/pressione, varianza
- * degli intervalli) rispettando tastiera (Spazio/Invio) e dispositivi touch.
- *
- * Gestisce il token rotante di sessione e il modale <dialog> di verifica
- * manuale (3 bersagli in ordine 1-2-3 su griglia 4x3 + cooldown progressivo).
+ * - Rimuove subito `window.GACHA_INIT.anticheat` all'avvio per evitare letture
+ *   banali da console (token, salt e sequenza restano in closure privata).
+ * - Firma ogni richiesta di pull con SHA-256 (`token|salt|banner|mode|seq|ts`)
+ *   verificata lato server (impedisce replay e copia/incolla di fetch).
+ * - Raccoglie segnali reali di interazione (isTrusted, webdriver, visibilita'
+ *   scheda, coordinate fisse e movimento mouse, durata pressione, jitter)
+ *   rispettando tastiera (Spazio/Invio) e dispositivi touch.
+ * - Gestisce il modale <dialog> di verifica manuale (3 bersagli 1-2-3 su
+ *   griglia 4x3 + cooldown progressivo).
  */
 'use strict';
 
 (function () {
     const INIT = window.GACHA_INIT || {};
     const AC_INIT = INIT.anticheat || {};
+    try { delete INIT.anticheat; } catch (e) {}
+
+    const nativeFetch = typeof window.fetch === 'function' ? window.fetch.bind(window) : null;
     const EN = INIT.lang === 'en';
     const CSRF = document.querySelector('meta[name="csrf-token"]')?.content || '';
     const VERIFY_API = '/api/gacha/anticheat_verify.php';
@@ -47,8 +53,65 @@
         reasonsTitle: 'Segnali rilevati',
     };
 
+    /* ── SHA-256 sincrono (compatibile anche senza HTTPS / crypto.subtle) ─ */
+    const SHA256_K = new Uint32Array([
+        0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+        0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+        0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+        0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+        0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+        0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+        0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+        0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+    ]);
+
+    function sha256Hex(str) {
+        const bytes = typeof TextEncoder !== 'undefined'
+            ? new TextEncoder().encode(str)
+            : Uint8Array.from(unescape(encodeURIComponent(str)), (c) => c.charCodeAt(0));
+        const len = bytes.length;
+        const bitLenHi = Math.floor(len / 0x20000000);
+        const bitLenLo = (len << 3) >>> 0;
+        const paddedLen = ((len + 9 + 63) >> 6) << 6;
+        const buf = new Uint8Array(paddedLen);
+        buf.set(bytes);
+        buf[len] = 0x80;
+        const dv = new DataView(buf.buffer);
+        dv.setUint32(paddedLen - 8, bitLenHi, false);
+        dv.setUint32(paddedLen - 4, bitLenLo, false);
+
+        let h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a;
+        let h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
+        const w = new Uint32Array(64);
+
+        for (let off = 0; off < paddedLen; off += 64) {
+            for (let i = 0; i < 16; i++) w[i] = dv.getUint32(off + i * 4, false);
+            for (let i = 16; i < 64; i++) {
+                const s0 = ((w[i - 15] >>> 7) | (w[i - 15] << 25)) ^ ((w[i - 15] >>> 18) | (w[i - 15] << 14)) ^ (w[i - 15] >>> 3);
+                const s1 = ((w[i - 2] >>> 17) | (w[i - 2] << 15)) ^ ((w[i - 2] >>> 19) | (w[i - 2] << 13)) ^ (w[i - 2] >>> 10);
+                w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+            }
+            let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
+            for (let i = 0; i < 64; i++) {
+                const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+                const ch = (e & f) ^ (~e & g);
+                const t1 = (h + S1 + ch + SHA256_K[i] + w[i]) >>> 0;
+                const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+                const maj = (a & b) ^ (a & c) ^ (b & c);
+                const t2 = (S0 + maj) >>> 0;
+                h = g; g = f; f = e; e = (d + t1) >>> 0;
+                d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+            }
+            h0 = (h0 + a) >>> 0; h1 = (h1 + b) >>> 0; h2 = (h2 + c) >>> 0; h3 = (h3 + d) >>> 0;
+            h4 = (h4 + e) >>> 0; h5 = (h5 + f) >>> 0; h6 = (h6 + g) >>> 0; h7 = (h7 + h) >>> 0;
+        }
+        return [h0, h1, h2, h3, h4, h5, h6, h7].map((v) => v.toString(16).padStart(8, '0')).join('');
+    }
+
     const st = {
         token: typeof AC_INIT.token === 'string' ? AC_INIT.token : '',
+        salt: typeof AC_INIT.salt === 'string' ? AC_INIT.salt : '',
+        seq: Number.isFinite(Number(AC_INIT.seq)) ? Number(AC_INIT.seq) : 0,
         exempt: !!AC_INIT.exempt,
         locked: !!AC_INIT.locked,
         lockData: AC_INIT.locked ? {
@@ -212,7 +275,6 @@
             && event?.detail === 0
             && (now - st.lastTrustedKeyAt) < 300
         ) {
-            // Attivazione accessibile da tastiera (Tab + Invio/Spazio su pulsante).
             inputType = 'keyboard';
         } else if (
             st.lastPointerType === 'touch'
@@ -245,8 +307,8 @@
         };
     }
 
-    /** Costruisce il payload `ac` da allegare alla POST della pull. */
-    function buildPayload() {
+    /** Costruisce il payload `ac` firmato da allegare alla POST della pull. */
+    function buildPayload(bannerId = 'standard', mode = 'single') {
         const now = performance.now();
         const cap = st.pendingCapture;
         st.pendingCapture = null;
@@ -301,8 +363,15 @@
         if (st.recentPullTs.length > 10) st.recentPullTs.shift();
         const iv = calcIntervalStats(st.recentPullTs);
 
+        const nextSeq = st.seq + 1;
+        const ts = Math.max(1, Math.round(now));
+        const proof = sha256Hex(`${st.token}|${st.salt}|${String(bannerId)}|${String(mode)}|${nextSeq}|${ts}`).slice(0, 24);
+
         return {
             t: st.token,
+            s: nextSeq,
+            ts,
+            p: proof,
             flags: [...new Set(flags)],
             beh: {
                 input: inputType,
@@ -315,6 +384,19 @@
                 jitter_ms: iv.jitter,
             },
         };
+    }
+
+    function syncFromServer(data) {
+        if (!data || typeof data !== 'object') return;
+        if (typeof data.ac_token === 'string' && data.ac_token.length >= 16) {
+            st.token = data.ac_token;
+        }
+        if (typeof data.ac_salt === 'string' && data.ac_salt.length >= 8) {
+            st.salt = data.ac_salt;
+        }
+        if (typeof data.ac_seq === 'number' && Number.isFinite(data.ac_seq)) {
+            st.seq = data.ac_seq;
+        }
     }
 
     function setToken(newToken) {
@@ -438,9 +520,10 @@
         grid?.querySelectorAll('button').forEach((b) => { b.disabled = true; });
 
         try {
-            const resp = await fetch(VERIFY_API, {
+            const doFetch = nativeFetch || window.fetch;
+            const resp = await doFetch(VERIFY_API, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': CSRF },
+                headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': CSRF, 'X-Gacha-Client': 'web-ui' },
                 credentials: 'same-origin',
                 body: JSON.stringify({
                     action: 'verify',
@@ -458,7 +541,7 @@
                 st.locked = false;
                 st.lockData = null;
                 st.challenge = null;
-                setToken(data.ac_token);
+                syncFromServer(data);
                 resetBehaviors();
                 window.LootboxModal?.close(dlg, 'verified');
                 window.GachaUI?.showToast?.(data.message || T.verifiedToast, 'success');
@@ -487,9 +570,10 @@
         if (st.submitting) return;
         st.submitting = true;
         try {
-            const resp = await fetch(VERIFY_API, {
+            const doFetch = nativeFetch || window.fetch;
+            const resp = await doFetch(VERIFY_API, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': CSRF },
+                headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': CSRF, 'X-Gacha-Client': 'web-ui' },
                 credentials: 'same-origin',
                 body: JSON.stringify({ action: 'refresh', lang: EN ? 'en' : 'it' }),
             });
@@ -497,7 +581,7 @@
             if (data.ok && !data.locked) {
                 st.locked = false;
                 st.lockData = null;
-                setToken(data.ac_token);
+                syncFromServer(data);
                 window.LootboxModal?.close(dlg, 'unlocked');
                 return;
             }
@@ -611,7 +695,6 @@
         openVerifyModal(errPayload);
     }
 
-    /** Se la sessione e' gia' bloccata (es. dopo reload), apre subito il modale senza sprecare una fetch. */
     function checkPreLocked() {
         if (st.exempt) return false;
         if (st.locked && st.lockData) {
@@ -621,12 +704,13 @@
         return false;
     }
 
-    window.GachaAntiCheat = {
+    window.GachaAntiCheat = Object.freeze({
         capture,
         buildPayload,
+        syncFromServer,
         setToken,
         handleBlocked,
         checkPreLocked,
         isLocked: () => !st.exempt && st.locked,
-    };
+    });
 })();

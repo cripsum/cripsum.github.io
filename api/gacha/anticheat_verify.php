@@ -61,6 +61,8 @@ if ($action === 'refresh') {
         'wait_s' => max(0, (int)($st['lock_until'] ?? 0) - time()),
         'challenge' => !empty($st['locked']) ? gacha_ac_ensure_challenge($st, true) : null,
         'ac_token' => empty($st['locked']) ? gacha_ac_current_token() : null,
+        'ac_salt' => empty($st['locked']) ? (string)($st['salt'] ?? '') : null,
+        'ac_seq' => empty($st['locked']) ? (int)($st['seq'] ?? 0) : null,
     ]);
 }
 

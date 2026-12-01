@@ -810,7 +810,7 @@ $gClaimLeft = strtotime('tomorrow') - time();
                 'speciale' => lb_tier_label('speciale', $G, $gLang),
                 'segreto' => lb_tier_label('segreto', $G, $gLang),
             ],
-            'anticheat' => gacha_ac_public_init($gLang),
+            'anticheat' => gacha_ac_public_init($gLang, $mysqli, $gUserId),
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?>;
     </script>
 

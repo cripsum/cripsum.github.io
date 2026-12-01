@@ -86,8 +86,11 @@ if (in_array($_SESSION['ruolo'] ?? 'utente', ['admin', 'owner'], true)) {
 
 try {
     $result = gacha_pull($mysqli, $userId, (string)$bannerId, $quantity, $opts);
+    gacha_ac_after_pull($result, 'multi');
+    $rotated = gacha_ac_rotate_token(true);
     $payload = gacha_response_multi($result);
-    $payload['ac_token'] = gacha_ac_rotate_token();
+    $payload['ac_token'] = $rotated['token'];
+    $payload['ac_seq'] = $rotated['seq'];
     echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 } catch (Throwable $e) {
     [$status, $payload] = gacha_response_error($e);

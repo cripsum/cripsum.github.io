@@ -124,14 +124,22 @@ try {
                 ar.source AS content_type,
                 ar.user_id AS post_id,
                 0 AS reporter_id,
-                CONCAT('[', UPPER(ar.severity), ' · ', ar.strikes, ' strike · score ', ar.score, '] ', ar.reasons) AS reason,
+                ar.reasons AS reason,
+                ar.severity,
+                ar.score,
+                ar.strikes,
+                ar.details,
+                ar.ip_address,
+                ar.user_agent,
                 ar.status,
                 ar.created_at,
                 ar.reviewed_at,
                 ar.reviewed_by,
                 'Sistema Anti-Cheat' AS reporter_username,
                 CONCAT('Anti-Cheat Lootbox · ', COALESCE(tu.username, CONCAT('Utente #', ar.user_id))) AS target_title,
-                tu.username AS target_username
+                tu.username AS target_username,
+                tu.isBannato AS target_banned,
+                tu.ruolo AS target_role
             FROM anticheat_reports ar
             LEFT JOIN utenti tu ON tu.id = ar.user_id
             ORDER BY ar.created_at DESC
@@ -141,6 +149,9 @@ try {
         if ($result) {
             while ($row = $result->fetch_assoc()) {
                 $row['report_source_label'] = 'Anti-Cheat';
+                $row['score'] = (int)($row['score'] ?? 0);
+                $row['strikes'] = (int)($row['strikes'] ?? 1);
+                $row['details_parsed'] = !empty($row['details']) ? json_decode((string)$row['details'], true) : null;
                 $row['target_url'] = !empty($row['target_username'])
                     ? '/u/' . rawurlencode(strtolower((string)$row['target_username']))
                     : '';
@@ -159,6 +170,9 @@ try {
             $row['target_username'] ?? '',
             $row['target_title'] ?? '',
             $row['report_source_label'] ?? '',
+            $row['ip_address'] ?? '',
+            $row['user_agent'] ?? '',
+            $row['severity'] ?? '',
         ]), 'UTF-8');
 
         return str_contains($haystack, $q);
