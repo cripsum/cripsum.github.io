@@ -70,9 +70,11 @@
             testFailed: 'The push service did not accept it (code {code}). Turn the switch off and on again.',
             testError: 'It could not be sent. Try again shortly.',
             close: 'Close',
-            open: 'Open'
+            open: 'Open',
+            liveEvent: 'Live event: {name}'
         }
     }[lang];
+    T.liveEvent = T.liveEvent || 'Evento live: {name}';
 
     // ── Preferenze (per dispositivo) ───────────────────────────────────────
 
@@ -97,8 +99,9 @@
 
     // ── Stato ──────────────────────────────────────────────────────────────
 
-    const listeners = { user: new Set(), global: new Set(), aux: new Set(), counters: new Set(), fallback: new Set() };
-    const cursor = { u: -1, g: null, ga: -1 };
+    const listeners = { user: new Set(), global: new Set(), aux: new Set(), counters: new Set(), fallback: new Set(), gacha: new Set() };
+    // e: versione degli eventi live delle lootbox (timbro `ge`).
+    const cursor = { u: -1, g: null, ga: -1, e: -1 };
     const counters = {
         inbox: Number(nav.counts?.inbox) || 0,
         chat: Number(nav.counts?.chat) || 0,
@@ -159,7 +162,7 @@
         if (inFlight) return schedule();
         inFlight = true;
 
-        const params = new URLSearchParams({ u: String(cursor.u) });
+        const params = new URLSearchParams({ u: String(cursor.u), e: String(cursor.e) });
         if (cursor.g !== null) {
             params.set('g', String(cursor.g));
             params.set('ga', String(cursor.ga));
@@ -231,7 +234,81 @@
             emit('aux', data.ga);
         }
 
+        if (data.e) {
+            const first = cursor.e < 0;
+            cursor.e = Number(data.e.v) || 0;
+            gachaEvents = Array.isArray(data.e.ev) ? data.e.ev : [];
+            if (!first) emit('gacha', { events: gachaEvents });
+            considerGachaEvents();
+        }
+
         if (data.stale && cursor.g !== null) refreshGlobalStatus();
+    }
+
+    // ── Eventi live delle lootbox ──────────────────────────────────────────
+    //
+    // Il timbro `ge` porta gli eventi per tutti o per un banner, in corso e
+    // programmati. Sulla Lootbox ci pensa la striscia della pagina (canale
+    // `gacha`); altrove un riquadro, una volta per evento e per browser.
+    // Quelli programmati si annunciano da soli all'ora di inizio.
+
+    let gachaEvents = [];
+    let gachaTimer = null;
+    const GEV_SEEN = 'cripsum.gev.seen.' + userId;
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && gachaEvents.length) considerGachaEvents();
+    });
+
+    function considerGachaEvents() {
+        clearTimeout(gachaTimer);
+        const now = Date.now() / 1000;
+        let seen = [];
+        try {
+            seen = JSON.parse(localStorage.getItem(GEV_SEEN) || '[]');
+        } catch (_) {
+            seen = [];
+        }
+        if (!Array.isArray(seen)) seen = [];
+
+        const onLootbox = document.body.classList.contains('lb-page');
+        let nextStart = 0;
+        gachaEvents.forEach((ev) => {
+            const id = Number(ev.id);
+            if (Number(ev.s) > now) {
+                nextStart = nextStart ? Math.min(nextStart, Number(ev.s)) : Number(ev.s);
+                return;
+            }
+            if (Number(ev.e) <= now || seen.includes(id)) return;
+            // A scheda nascosta si aspetta che torni visibile.
+            if (!onLootbox && prefs.popups && document.visibilityState !== 'visible') return;
+            seen.push(id);
+            if (onLootbox || !prefs.popups) return;
+            const name = lang === 'en' && ev.ne ? ev.ne : ev.n;
+            toast({
+                key: 'gev-' + id,
+                type: 'info',
+                title: T.liveEvent.replace('{name}', name || ''),
+                text: (lang === 'en' ? ev.pe : ev.p) || '',
+                avatar: ev.i || '',
+                icon: 'fa-tower-broadcast',
+                url: '/' + lang + '/lootbox' + (ev.b ? '?banner=' + encodeURIComponent(ev.b) : ''),
+                duration: 9000
+            });
+        });
+        try {
+            localStorage.setItem(GEV_SEEN, JSON.stringify(seen.slice(-40)));
+        } catch (_) {
+            /* senza memoria il riquadro può tornare alla pagina dopo */
+        }
+        if (nextStart) {
+            const wait = Math.max(1000, (nextStart - now) * 1000 + 1500);
+            if (wait < 6 * 3600 * 1000) {
+                gachaTimer = setTimeout(() => {
+                    emit('gacha', { events: gachaEvents, started: true });
+                    considerGachaEvents();
+                }, wait);
+            }
+        }
     }
 
     /** Il conteggio degli online è vecchio: con un po' di scarto, per non partire tutti insieme. */
@@ -904,6 +981,9 @@
         onAux: (fn) => (listeners.aux.add(fn), () => listeners.aux.delete(fn)),
         onCounters: (fn) => (listeners.counters.add(fn), () => listeners.counters.delete(fn)),
         onFallback: (fn) => (listeners.fallback.add(fn), () => listeners.fallback.delete(fn)),
+        /** Eventi live delle lootbox cambiati (lanciati, fermati, appena partiti). */
+        onGacha: (fn) => (listeners.gacha.add(fn), () => listeners.gacha.delete(fn)),
+        gachaEvents: () => gachaEvents.slice(),
         /** La pagina della chat globale dichiara da dove riprendere. */
         watchGlobal(state) {
             cursor.g = Number(state?.seq) || 0;

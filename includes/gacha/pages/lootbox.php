@@ -58,6 +58,17 @@ $gState = gacha_lootbox_state($mysqli, $gUserId, $gLang);
 $gBanners = $gState['banners'];
 $gGps = (int)$gState['godos_per_shard'];
 
+// Eventi live: un evento programmato appena partito si annuncia qui, se
+// nessuno l'ha ancora fatto. Striscia, prezzi e timer li disegna
+// js/lootbox-eventi.js a partire da questi dati.
+try {
+    gacha_events_tick($mysqli);
+    $gEvents = gacha_events_client($mysqli, $gUserId, $gLang);
+} catch (Throwable $e) {
+    error_log('[lootbox eventi] ' . $e->getMessage());
+    $gEvents = ['eventi' => [], 'prezzi' => [], 'ora' => time()];
+}
+
 // Banner da aprire: ?banner=<chiave> (link dall'inventario o dalla posta),
 // altrimenti lo standard come sempre.
 $gActive = 'standard';
@@ -106,6 +117,7 @@ $G = $gEn ? [
     'free' => 'Free',
     'free_badge' => 'FREE',
     'free_sub' => 'costs nothing today',
+    'event_gift' => 'GIFT', 'event_left' => '%d left', 'event_left_one' => '%d left', 'event_free_n' => '%d free',
     'buy_shards' => 'Buy Godo Shards',
     'details' => 'Details & rates',
     'soon_note' => 'Available from %s',
@@ -160,6 +172,7 @@ $G = $gEn ? [
     'free' => 'Gratis',
     'free_badge' => 'GRATIS',
     'free_sub' => 'oggi non costa nulla',
+    'event_gift' => 'REGALO', 'event_left' => 'ne restano %d', 'event_left_one' => 'ne resta %d', 'event_free_n' => '%d gratis',
     'buy_shards' => 'Acquista Godo Shards',
     'details' => 'Dettagli e probabilità',
     'soon_note' => 'Disponibile dal %s',
@@ -182,6 +195,23 @@ $G = $gEn ? [
 
 $h = static fn($v) => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
 $gFmt = static fn($n) => number_format((int)$n, 0, $gEn ? '.' : ',', $gEn ? ',' : '.');
+
+/**
+ * Prezzo sul pulsante, con l'evento se c'e' (prima barrato, dopo in
+ * evidenza). La stessa forma la riscrive js/lootbox-eventi.js quando un
+ * evento parte o finisce con la pagina aperta.
+ */
+$gPrice = static function (int $base, int $cost, int $shards) use ($h, $gFmt, $G): string {
+    $godos = '<img src="/img/godos.png" alt="Godos">';
+    $shardsImg = '<img src="/img/godoshards.png" alt="Shards">';
+    if ($cost <= 0) {
+        return '<span class="lbe-new">' . $h($G['free']) . '</span>';
+    }
+    if ($cost < $base) {
+        return '<s>' . $gFmt($base) . '</s> <span class="lbe-new">' . $gFmt($cost) . '</span> ' . $godos . ' ' . $h($G['or']) . ' ' . $gFmt($shards) . ' ' . $shardsImg;
+    }
+    return $gFmt($base) . ' ' . $godos . ' ' . $h($G['or']) . ' ' . $gFmt($shards) . ' ' . $shardsImg;
+};
 $gProfiles = gacha_pity_profiles();
 
 /** Durata breve per i conti alla rovescia: "4g 2h", "2h 13m", "13m". */
@@ -379,11 +409,12 @@ $gClaimLeft = strtotime('tomorrow') - time();
     <link rel="stylesheet" href="<?= $h(cripsum_asset('/css/gacha-v2.css')) ?>">
     <link rel="stylesheet" href="<?= $h(cripsum_asset('/css/lootbox-v3.css')) ?>">
     <link rel="stylesheet" href="<?= $h(cripsum_asset('/css/lootbox-modal.css')) ?>">
+    <link rel="stylesheet" href="<?= $h(cripsum_asset('/css/lootbox-eventi.css')) ?>">
     <?php cripsum_theme_head(); ?>
     <title>Cripsum™ — Lootbox</title>
 </head>
 
-<body class="lootbox-page lb-page<?= $gPremium ? ' has-premium' : '' ?>" data-ruolo="<?= $h($gRole) ?>" style="--accent:<?= $h($gAccent) ?>;--accent-hi:<?= $h($gAccentHi) ?>;--accent-lo:<?= $h($gAccentLo) ?>;--accent-ink:<?= $h($gAccentInk) ?>">
+<body class="lootbox-page lb-page<?= $gPremium ? ' has-premium' : '' ?><?= $gEvents['eventi'] ? ' has-live' : '' ?>" data-ruolo="<?= $h($gRole) ?>" style="--accent:<?= $h($gAccent) ?>;--accent-hi:<?= $h($gAccentHi) ?>;--accent-lo:<?= $h($gAccentLo) ?>;--accent-ink:<?= $h($gAccentInk) ?>">
 
     <?php include __DIR__ . '/../../navbar-lootbox.php'; ?>
 
@@ -410,6 +441,9 @@ $gClaimLeft = strtotime('tomorrow') - time();
                     <div class="lb-glow<?= $b['key'] === $gActive ? ' is-active' : '' ?>" data-glow="<?= $h($b['key']) ?>" style="--accent:<?= $h(lb_accent($b)[0]) ?>"></div>
                 <?php endforeach; ?>
             </div>
+
+            <?php // Eventi live: la striscia la disegna js/lootbox-eventi.js. ?>
+            <div class="lbe" data-live-root aria-live="polite"></div>
 
             <nav class="lb-strip" aria-label="<?= $h($G['sidebar']) ?>">
                 <div class="lb-strip__track">
@@ -443,6 +477,13 @@ $gClaimLeft = strtotime('tomorrow') - time();
                 }
                 $isChest = count($arts) === 1 && str_ends_with((string)$arts[0]['img'], '/cassa.png');
                 $sameRarity = $featured && count(array_unique(array_column($featured, 'rarita'))) === 1;
+
+                // Evento live su questo banner: costo scontato, pull gratis dell'evento.
+                $ev = $gEvents['prezzi'][$key] ?? null;
+                $evCost = $ev ? (int)$ev['costo'] : (int)$b['costo'];
+                $evFree = $ev ? (int)$ev['gratis'] : 0;
+                $evStyle = $ev ? ';--ev:' . $ev['colore'] . ';--ev-ink:' . $ev['inchiostro'] : '';
+                $evPaid10 = $ev ? max(0, 10 - min(10, (int)$uso['gratis_rimaste'] + $evFree)) : 10;
             ?>
                 <section
                     class="lb-view<?= $on ? ' is-active' : '' ?><?= $isSoon ? ' is-soon' : '' ?>"
@@ -453,11 +494,13 @@ $gClaimLeft = strtotime('tomorrow') - time();
                     data-pity-hard="<?= (int)$p['hard'] ?>"
                     data-pity-soft="<?= (int)$p['soft'] ?>"
                     data-pity-soglia="<?= $h($p['soglia']) ?>"
-                    data-costo="<?= (int)$b['costo'] ?>"
+                    data-costo="<?= $evCost ?>"
+                    data-costo-base="<?= (int)$b['costo'] ?>"
                     data-stato="<?= $h($b['stato']) ?>"
                     data-gratis="<?= (int)$uso['gratis_rimaste'] ?>"
+                    data-gratis-evento="<?= $evFree ?>"
                     data-accent="<?= $h($accent) ?>" data-accent-hi="<?= $h($accentHi) ?>"
-                    style="--accent:<?= $h($accent) ?>;--accent-hi:<?= $h($accentHi) ?>;--accent-lo:<?= $h($accentLo) ?>;--accent-ink:<?= $h($accentInk) ?>"
+                    style="--accent:<?= $h($accent) ?>;--accent-hi:<?= $h($accentHi) ?>;--accent-lo:<?= $h($accentLo) ?>;--accent-ink:<?= $h($accentInk) ?><?= $h($evStyle) ?>"
                     <?php if ($b['data_fine']): ?>data-data-fine="<?= $h($b['data_fine']) ?>"<?php endif; ?>
                     <?= $on ? '' : 'hidden' ?>
                     aria-label="<?= $h($b['nome']) ?>">
@@ -571,19 +614,21 @@ $gClaimLeft = strtotime('tomorrow') - time();
                             <div class="lb-actions lb-in" style="--d:6">
                                 <div class="lb-pulls">
                                     <button type="button" class="lb-pull" id="pull-btn-<?= $h($key) ?>" data-pull-btn data-banner-id="<?= $h($key) ?>" aria-label="<?= $h($G['open1'] . ' ' . $b['nome']) ?>">
+                                        <?php if ($evFree > 0 && $uso['gratis_rimaste'] <= 0 && $b['costo'] > 0): ?><span class="lbe-flag" data-lbe-flag><?= $h($G['event_gift']) ?></span><?php endif; ?>
                                         <?php if ($uso['gratis_max'] > 0): ?><span class="lb-pull__free" data-free-badge<?= $uso['gratis_rimaste'] > 0 ? '' : ' hidden' ?>><?= $h($G['free_badge']) ?></span><?php endif; ?>
                                         <span class="lb-pull__label"><i class="fa-solid fa-star"></i> <?= $h($G['open1']) ?></span>
                                         <?php if ($b['costo'] > 0): ?>
-                                            <small class="lb-pull__cost" data-cost-paid<?= $uso['gratis_rimaste'] > 0 ? ' hidden' : '' ?>><?= $gFmt($b['costo']) ?> <img src="/img/godos.png" alt="Godos"> <?= $h($G['or']) ?> <?= (int)$b['costo_shards'] ?> <img src="/img/godoshards.png" alt="Shards"></small>
+                                            <small class="lb-pull__cost" data-cost-paid<?= $uso['gratis_rimaste'] > 0 ? ' hidden' : '' ?>><span class="lbe-price" data-lbe-price="1"><?php if ($evFree > 0 && $uso['gratis_rimaste'] <= 0): ?><span class="lbe-new"><?= $h($G['free']) ?></span> · <?= $h(sprintf($evFree === 1 ? $G['event_left_one'] : $G['event_left'], $evFree)) ?><?php else: ?><?= $gPrice((int)$b['costo'], $evCost, $evCost > 0 ? (int)ceil($evCost / max(1, $gGps)) : 0) ?><?php endif; ?></span></small>
                                             <?php if ($uso['gratis_max'] > 0): ?><small class="lb-pull__cost" data-cost-free<?= $uso['gratis_rimaste'] > 0 ? '' : ' hidden' ?>><?= $h($G['free_sub']) ?></small><?php endif; ?>
                                         <?php else: ?>
                                             <small class="lb-pull__cost"><?= $h($G['free']) ?></small>
                                         <?php endif; ?>
                                     </button>
                                     <button type="button" class="lb-pull lb-pull--main" data-pull-btn data-banner-id="<?= $h($key) ?>" data-pull-qty="10" aria-label="<?= $h($G['open10'] . ' ' . $b['nome']) ?>">
+                                        <?php if ($ev && (int)$ev['sconto'] > 0 && $b['costo'] > 0): ?><span class="lbe-flag" data-lbe-flag>−<?= (int)$ev['sconto'] ?>%</span><?php endif; ?>
                                         <span class="lb-pull__label"><i class="fa-solid fa-boxes-stacked"></i> <?= $h($G['open10']) ?></span>
-                                        <?php if ($b['costo'] > 0): ?>
-                                            <small class="lb-pull__cost"><?= $gFmt($b['costo'] * 10) ?> <img src="/img/godos.png" alt="Godos"> <?= $h($G['or']) ?> <?= (int)ceil($b['costo'] * 10 / max(1, $gGps)) ?> <img src="/img/godoshards.png" alt="Shards"></small>
+                                        <?php if ($b['costo'] > 0): $evTotal = $evCost * $evPaid10; ?>
+                                            <small class="lb-pull__cost"><span class="lbe-price" data-lbe-price="10"><?= $gPrice((int)$b['costo'] * 10, $evTotal, $evTotal > 0 ? (int)ceil($evTotal / max(1, $gGps)) : 0) ?><?= $evFree > 0 && $evTotal > 0 ? ' · ' . $h(sprintf($G['event_free_n'], min(10, $evFree))) : '' ?></span></small>
                                         <?php else: ?>
                                             <small class="lb-pull__cost"><?= $h($G['free']) ?></small>
                                         <?php endif; ?>
@@ -810,11 +855,13 @@ $gClaimLeft = strtotime('tomorrow') - time();
                 'segreto' => lb_tier_label('segreto', $G, $gLang),
             ],
             'anticheat' => gacha_ac_public_init($gLang, $mysqli, $gUserId),
+            'eventi' => $gEvents,
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?>;
     </script>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"
         crossorigin="anonymous"></script>
+    <script src="<?= $h(cripsum_asset('/js/lootbox-eventi.js')) ?>"></script>
     <script src="<?= $h(cripsum_asset('/js/lootbox-modal.js')) ?>"></script>
     <script src="<?= $h(cripsum_asset('/js/gacha-anticheat.js')) ?>"></script>
     <script src="<?= $h(cripsum_asset('/js/gacha-effects.js')) ?>"></script>

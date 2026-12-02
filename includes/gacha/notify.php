@@ -157,7 +157,7 @@ function gacha_wishlist_dispatch(mysqli $mysqli): void
  * Gli annunci si mettono in coda e partono con gacha_flush_announcements()
  * dopo aver mandato la risposta, cosi' la pull non aspetta il bot.
  */
-function gacha_queue_announcements(mysqli $mysqli, int $userId, array $banner, array $pulls, string $source = 'web'): void
+function gacha_queue_announcements(mysqli $mysqli, int $userId, array $banner, array $pulls, string $source = 'web', ?string $eventName = null): void
 {
     $top = array_values(array_filter($pulls, static fn($p) => gacha_rarity_tier($p['character']['rarita']) >= 6));
     if (!$top) {
@@ -189,6 +189,7 @@ function gacha_queue_announcements(mysqli $mysqli, int $userId, array $banner, a
                 'featured' => $pull['featured'],
                 'is_new' => $pull['is_new'],
                 'source' => $source,
+                'evento' => $eventName,
             ];
         }
     } catch (Throwable $e) {
@@ -229,6 +230,9 @@ function gacha_flush_announcements(): void
         }
         if ($item['is_new']) {
             $lines[] = '✨ Prima copia';
+        }
+        if (!empty($item['evento'])) {
+            $lines[] = '⚡ Durante l\'evento **' . $item['evento'] . '**';
         }
 
         $payload = [

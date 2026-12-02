@@ -10,12 +10,14 @@
  * GET u=<numero>            eventi personali dopo quel numero (-1 = solo il numero attuale)
  *     g=<numero>            eventi della chat globale (facoltativo)
  *     ga=<numero>           contatore di «chi scrive / chi c'è / impostazioni»
+ *     e=<numero>            versione degli eventi live delle lootbox che il browser conosce
  *
  * Gli eventi personali portano solo id: il testo dei messaggi privati lo
  * chiede il browser agli endpoint della chat, che controllano i permessi.
  */
 require_once __DIR__ . '/_light.php';
 require_once __DIR__ . '/../../includes/chat_global_view.php';
+require_once __DIR__ . '/../../includes/gacha/events_rt.php';
 
 $user = rt_light_user();
 cripsum_release_session();
@@ -85,6 +87,35 @@ if (isset($_GET['g'])) {
     if (gc_online_stale($global) || !isset($global['present'][(string)$user['id']])) {
         $out['stale'] = true;
     }
+}
+
+// Eventi live delle lootbox: un timbro piccolo, letto a ogni giro. Il
+// browser riceve l'elenco solo quando la versione cambia.
+$gachaEvents = gacha_events_stamp();
+if (isset($_GET['e'])) {
+    $gachaEventsPublic = gacha_events_stamp_public($gachaEvents);
+    if ((int)$_GET['e'] !== $gachaEventsPublic['v']) {
+        $out['e'] = $gachaEventsPublic;
+    }
+}
+
+// Un evento programmato è appena partito e nessuno l'ha ancora annunciato:
+// lo fa questa richiesta (una sola: il timbro fa da prenotazione), dopo
+// aver risposto, così il giro di controllo non aspetta il database.
+if (gacha_events_stamp_claim($gachaEvents)) {
+    http_response_code(200);
+    echo json_encode($out, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+    if (function_exists('fastcgi_finish_request')) {
+        @fastcgi_finish_request();
+    } elseif (function_exists('litespeed_finish_request')) {
+        @litespeed_finish_request();
+    }
+    require_once __DIR__ . '/../../config/database.php';
+    require_once __DIR__ . '/../../includes/functions.php';
+    require_once __DIR__ . '/../../includes/gacha/events.php';
+    gacha_events_tick($mysqli, true);
+    gacha_events_flush_discord();
+    exit();
 }
 
 rt_json($out);

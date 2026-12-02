@@ -104,6 +104,8 @@ function cripsum_currency_source_labels(): array
         'currency_convert' => ['label' => 'Conversione',       'icon' => 'fa-solid fa-arrows-rotate',     'color' => '#06b6d4'],
         'gacha_pull'       => ['label' => 'Pull 1×',           'icon' => 'fa-solid fa-dice',              'color' => '#ec4899'],
         'gacha_multi'      => ['label' => 'Pull 10×',          'icon' => 'fa-solid fa-boxes-stacked',     'color' => '#d946ef'],
+        'gacha_event_cashback' => ['label' => 'Cashback evento', 'icon' => 'fa-solid fa-rotate-left',     'color' => '#ff3b30'],
+        'gacha_event_bonus' => ['label' => 'Frammenti evento', 'icon' => 'fa-solid fa-puzzle-piece',      'color' => '#b26bff'],
         'gacha_collection' => ['label' => 'Premio Collezione', 'icon' => 'fa-solid fa-layer-group',       'color' => '#14b8a6'],
         'duel_season'      => ['label' => 'Premio Duelli',     'icon' => 'fa-solid fa-swords',            'color' => '#ef4444'],
         'inbox_reward'     => ['label' => 'Premio Posta',      'icon' => 'fa-solid fa-gift',              'color' => '#c084fc'],

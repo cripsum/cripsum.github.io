@@ -1,0 +1,815 @@
+/* ===================================================================
+   lootbox-eventi.css — eventi live della lootbox
+   -------------------------------------------------------------------
+   La striscia in cima al palco (nome, messaggio dell'admin, pillole dei
+   buff, conto alla rovescia, barra che si svuota), i prezzi scontati sui
+   pulsanti, l'etichetta LIVE sulle carte dei banner, la riga dell'evento
+   nella modale delle probabilita' e il riquadro dopo la pull.
+
+   Quattro temi a colore pieno sul fondo scuro della pagina (niente aloni,
+   niente sfumature): ognuno ha un solo movimento suo. Con «riduci
+   animazioni» resta fermo tutto tranne il conto alla rovescia.
+   Il comportamento sta in js/lootbox-eventi.js.
+   =================================================================== */
+
+.lb-page {
+    --live-h: 0px;
+}
+
+/* Temi: colore, colore piu' scuro, testo sopra il colore. */
+.lbe-theme--chaos_red { --ev: #ff3b30; --ev-2: #b8211a; --ev-ink: #ffffff; }
+.lbe-theme--glitch_purple { --ev: #b26bff; --ev-2: #7d3fd1; --ev-ink: #14061f; }
+.lbe-theme--gold_fever { --ev: #ffc53d; --ev-2: #e0a000; --ev-ink: #1d1400; }
+.lbe-theme--neon_cyan { --ev: #22e5ff; --ev-2: #0aa9bd; --ev-ink: #00262c; }
+
+/* ── Posto nel palco ─────────────────────────────────────────────────── */
+.lbe {
+    position: absolute;
+    top: calc(var(--nav-h) + 10px);
+    left: clamp(28px, 3.4vw, 52px);
+    right: clamp(28px, 3.4vw, 52px);
+    z-index: 6;
+}
+.lbe:empty {
+    display: none;
+}
+@media (min-width: 900px) {
+    .lb-page.has-live .lb-view {
+        padding-top: calc(var(--nav-h) + var(--live-h) + 22px);
+    }
+}
+@media (max-width: 1180px) {
+    .lbe {
+        left: 32px;
+        right: 28px;
+    }
+}
+
+/* ── La striscia ─────────────────────────────────────────────────────── */
+.lbe-ev {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    column-gap: 18px;
+    row-gap: 9px;
+    align-items: center;
+    padding: 12px 20px 14px 18px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 18px;
+    background: #121214;
+    color: #f5f5f7;
+    overflow: hidden;
+    animation: lbeIn 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.lbe-ev.has-img {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    padding-left: 12px;
+}
+.lbe-ev[hidden] {
+    display: none;
+}
+.lbe-img {
+    grid-row: 1 / span 2;
+    align-self: stretch;
+    width: 74px;
+    min-height: 64px;
+    border-radius: 12px;
+    object-fit: cover;
+    background: #1c1c1f;
+}
+.lbe-head {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    min-width: 0;
+}
+.lbe-live {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--ev);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    line-height: 1;
+    transform: translateY(-2px);
+}
+.lbe-dot {
+    position: relative;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+}
+.lbe-dot::after {
+    content: "";
+    position: absolute;
+    inset: -5px;
+    border: 2px solid currentColor;
+    border-radius: 50%;
+    opacity: 0;
+    animation: lbePing 1.6s ease-out infinite;
+}
+.lbe-name {
+    position: relative;
+    flex: none;
+    max-width: 60%;
+    overflow: hidden;
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    line-height: 1.2;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.lbe-msg {
+    min-width: 0;
+    overflow: hidden;
+    color: #a1a1a6;
+    font-size: 14px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.lbe-pager {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+    color: #a1a1a6;
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+}
+.lbe-pager button,
+.lbe-go {
+    display: inline-grid;
+    place-items: center;
+    min-width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: #2a2a2d;
+    color: #f5f5f7;
+    font: inherit;
+    font-size: 11px;
+    cursor: pointer;
+}
+.lbe-go {
+    padding: 0 11px;
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+.lbe-pager button:hover,
+.lbe-go:hover {
+    background: #3a3a3e;
+}
+.lbe-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.lbe-ev:not(.has-img) .lbe-pills,
+.lbe-ev:not(.has-img) .lbe-head {
+    grid-column: 1;
+}
+.lbe-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 27px;
+    padding: 0 11px 0 9px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--ev) 13%, #1c1c1f);
+    color: #ececef;
+    font-size: 12.5px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+.lbe-pill b {
+    color: var(--ev);
+    font-weight: 600;
+}
+.lbe-pill > i {
+    width: 14px;
+    color: var(--ev);
+    font-size: 11.5px;
+    text-align: center;
+}
+.lbe-pill .lbe-rd {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--rc);
+}
+.lbe-pill img {
+    width: 18px;
+    height: 18px;
+    margin-left: -4px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+.lbe-time {
+    grid-column: -2;
+    grid-row: 1 / span 2;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    padding-left: 18px;
+    border-left: 1px solid rgba(255, 255, 255, 0.08);
+}
+.lbe-time small {
+    color: #a1a1a6;
+    font-size: 12px;
+}
+.lbe-time b {
+    font-size: 30px;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+}
+.lbe-time em {
+    color: #6e6e73;
+    font-size: 11.5px;
+    font-style: normal;
+}
+.lbe-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 3px;
+    background: rgba(255, 255, 255, 0.05);
+}
+.lbe-bar i {
+    display: block;
+    height: 100%;
+    background: var(--ev);
+    transform-origin: left;
+    transition: transform 1s linear;
+}
+.lbe-toggle {
+    display: none;
+}
+
+/* Ultimo minuto: il conto prende il colore e pulsa. */
+.lbe-ev.is-ending {
+    border-color: color-mix(in srgb, var(--ev) 55%, transparent);
+}
+.lbe-ev.is-ending .lbe-time b {
+    color: var(--ev);
+    animation: lbeBeat 1s ease-in-out infinite;
+}
+
+/* Fine: una riga sola, poi si chiude. */
+.lbe-ev.is-over {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+}
+.lbe-ev.is-over.has-img {
+    grid-template-columns: auto minmax(0, 1fr);
+}
+.lbe-ev.is-over .lbe-img {
+    grid-row: auto;
+    width: 52px;
+    min-height: 52px;
+    filter: grayscale(1);
+}
+.lbe-ev.is-over .lbe-pills,
+.lbe-ev.is-over .lbe-time,
+.lbe-ev.is-over .lbe-bar,
+.lbe-ev.is-over .lbe-live,
+.lbe-ev.is-over .lbe-pager {
+    display: none;
+}
+.lbe-ev.is-over .lbe-name {
+    animation: none !important;
+    color: #f5f5f7 !important;
+    -webkit-text-fill-color: currentColor;
+    background: none;
+}
+.lbe-ev.is-leaving {
+    animation: lbeOut 0.45s cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+/* ── I quattro temi ──────────────────────────────────────────────────── */
+
+/* chaos_red: la barra del tempo e' a righe che scorrono, scossone all'ingresso. */
+.lbe-theme--chaos_red .lbe-bar {
+    height: 4px;
+}
+.lbe-theme--chaos_red .lbe-bar i {
+    background: repeating-linear-gradient(-45deg, var(--ev) 0 6px, var(--ev-2) 6px 12px);
+    background-size: 16.97px 16.97px;
+    animation: lbeStripes 0.9s linear infinite;
+}
+.lbe-theme--chaos_red.lbe-ev.is-new {
+    animation: lbeIn 0.7s cubic-bezier(0.16, 1, 0.3, 1) both, lbeShake 0.42s 0.5s both;
+}
+
+/* glitch_purple: il nome si rompe per un attimo ogni 6 secondi. */
+.lbe-theme--glitch_purple .lbe-name {
+    animation: lbeGlitchBase 6s steps(1) infinite;
+}
+.lbe-theme--glitch_purple .lbe-name::before,
+.lbe-theme--glitch_purple .lbe-name::after {
+    content: attr(data-text);
+    position: absolute;
+    inset: 0;
+    background: #121214;
+    opacity: 0;
+    pointer-events: none;
+}
+.lbe-theme--glitch_purple .lbe-name::before {
+    color: var(--ev);
+    animation: lbeGlitchA 6s steps(1) infinite;
+}
+.lbe-theme--glitch_purple .lbe-name::after {
+    color: #ffffff;
+    animation: lbeGlitchB 6s steps(1) infinite;
+}
+
+/* gold_fever: un riflesso attraversa il nome. */
+.lbe-theme--gold_fever .lbe-name {
+    color: var(--ev);
+    background: linear-gradient(100deg, var(--ev) 0 42%, #fff4cf 50%, var(--ev) 58% 100%);
+    background-size: 260% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: lbeShine 3.4s ease-in-out infinite;
+}
+
+/* neon_cyan: il bordo si accende sfarfallando, righe di scansione. */
+.lbe-theme--neon_cyan.lbe-ev {
+    border-color: var(--ev);
+}
+.lbe-theme--neon_cyan.lbe-ev.is-new {
+    animation: lbeIn 0.7s cubic-bezier(0.16, 1, 0.3, 1) both, lbeFlicker 1.1s 0.4s both;
+}
+.lbe-theme--neon_cyan.lbe-ev::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.028) 0 1px, transparent 1px 4px);
+    pointer-events: none;
+}
+.lbe-theme--neon_cyan .lbe-name {
+    color: var(--ev);
+}
+
+/* ── Pulsanti, pity e carte dei banner ───────────────────────────────── */
+.lbe-price s {
+    opacity: 0.55;
+}
+.lbe-new {
+    display: inline-block;
+    padding: 0 6px;
+    border-radius: 6px;
+    background: var(--ev, #ff3b30);
+    color: var(--ev-ink, #fff);
+    font-weight: 700;
+}
+.lbe-flag {
+    position: absolute;
+    top: -9px;
+    right: 10px;
+    z-index: 2;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--ev, #ff3b30);
+    color: var(--ev-ink, #fff);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    line-height: 1.6;
+    pointer-events: none;
+}
+.lb-pull {
+    position: relative;
+}
+/* Il pulsante principale taglia quello che esce (overflow per il riflesso):
+   la bandierina sta dentro, nell'angolo. */
+.lb-pull--main .lbe-flag {
+    top: 0;
+    right: 0;
+    padding: 2px 9px 3px 10px;
+    border-radius: 0 16px 0 11px;
+    font-size: 10px;
+}
+.lbe-pity {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: 8px;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--ev) 18%, #1c1c1f);
+    color: var(--ev);
+    font-size: 11.5px;
+    font-weight: 600;
+    vertical-align: 1px;
+}
+.lb-card .lbe-cardtag {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    z-index: 3;
+}
+.lbe-cardtag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--ev);
+    color: var(--ev-ink);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+}
+.lbe-cardtag .lbe-dot {
+    width: 6px;
+    height: 6px;
+}
+.lbe-cardtag .lbe-dot::after {
+    inset: -3px;
+}
+
+/* ── Modale «Dettagli e probabilità» ─────────────────────────────────── */
+.lbe-mev {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+    padding: 10px 14px 10px 10px;
+    border: 1px solid color-mix(in srgb, var(--ev) 35%, transparent);
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--ev) 10%, #151517);
+    font-size: 13.5px;
+    line-height: 1.4;
+}
+.lbe-mev img {
+    flex: none;
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    object-fit: cover;
+}
+.lbe-mev .lbe-live {
+    transform: none;
+}
+.lbe-mev b {
+    font-weight: 600;
+}
+.lbe-mev small {
+    display: block;
+    color: #a1a1a6;
+    font-size: 12.5px;
+}
+.lm-rates.has-event .lm-rate {
+    grid-template-columns: 112px 1fr auto;
+}
+.lm-rates.has-event .lm-rate__track {
+    position: relative;
+}
+.lm-rates.has-event .lm-rate__track i {
+    position: relative;
+    z-index: 1;
+}
+.lm-rate .lbe-was {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    z-index: 0;
+    width: var(--wb, 0%);
+    border-radius: inherit;
+    background: rgba(255, 255, 255, 0.2);
+}
+@media (max-width: 560px) {
+    .lm-rates.has-event .lm-rate {
+        grid-template-columns: 84px 1fr auto;
+        gap: 8px;
+    }
+}
+.lbe-before {
+    color: #6e6e73;
+    font-weight: 400;
+    text-decoration: line-through;
+}
+.lbe-arrow {
+    color: #6e6e73;
+    font-size: 0.8em;
+    font-weight: 400;
+}
+.lbe-after {
+    color: var(--ev);
+}
+.lbe-mul {
+    display: inline-block;
+    padding: 0 6px;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--ev) 16%, #222);
+    color: var(--ev);
+    font-size: 11.5px;
+    font-weight: 600;
+}
+.lm-rate.is-excluded {
+    opacity: 0.55;
+}
+.lm-rate.is-excluded .lm-dot {
+    text-decoration: line-through;
+}
+.lbe-tagx {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    padding: 0 5px;
+    border-radius: 6px;
+    background: var(--ev);
+    color: var(--ev-ink);
+    font-size: 10px;
+    font-weight: 700;
+}
+.lm-char {
+    position: relative;
+}
+.lm-rule.is-event i {
+    color: var(--ev);
+}
+
+/* ── Riquadro dopo la pull ───────────────────────────────────────────── */
+.lbe-note {
+    position: fixed;
+    left: 50%;
+    bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+    z-index: 100001;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: min(440px, calc(100vw - 32px));
+    padding: 13px 16px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 18px;
+    background: #1b1b1d;
+    color: #f5f5f7;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
+    transform: translate(-50%, 0);
+    animation: lbeNoteIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.lbe-note.is-out {
+    animation: lbeNoteOut 0.3s ease both;
+}
+.lbe-note__ic {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: var(--ev);
+    color: var(--ev-ink);
+    overflow: hidden;
+}
+.lbe-note__ic img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.lbe-note b {
+    display: block;
+    font-size: 14.5px;
+    font-weight: 600;
+}
+.lbe-note span {
+    color: #a1a1a6;
+    font-size: 13px;
+}
+
+/* ── Telefono ────────────────────────────────────────────────────────── */
+@media (max-width: 899px) {
+    .lbe {
+        position: relative;
+        top: auto;
+        left: auto;
+        right: auto;
+        margin: 6px 12px 4px;
+    }
+    /* Una riga sola (immagine, punto, nome, conto, freccia); aperta, sotto
+       vengono messaggio, pillole e i tasti. La testa si «scioglie» nella
+       griglia (display: contents) cosi' ogni pezzo ha la sua area. */
+    .lbe-ev,
+    .lbe-ev.has-img {
+        grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+        grid-template-rows: none;
+        grid-template-areas: "img live name time tog";
+        align-items: center;
+        column-gap: 8px;
+        row-gap: 10px;
+        padding: 8px 10px 10px;
+        border-radius: 15px;
+    }
+    .lbe-ev:not(.has-img) {
+        grid-template-columns: auto minmax(0, 1fr) auto auto;
+        grid-template-areas: "live name time tog";
+        padding-left: 14px;
+    }
+    .lbe-ev.has-img.is-open {
+        grid-template-areas: "img live name time tog" "msg msg msg msg msg" "pills pills pills pills pills" "nav nav nav nav nav";
+    }
+    .lbe-ev:not(.has-img).is-open {
+        grid-template-areas: "live name time tog" "msg msg msg msg" "pills pills pills pills" "nav nav nav nav";
+    }
+    .lbe-ev.is-over,
+    .lbe-ev.is-over.has-img {
+        grid-template-areas: "img name" "msg msg";
+        grid-template-columns: auto minmax(0, 1fr);
+    }
+    .lbe-ev.is-over:not(.has-img) {
+        grid-template-areas: "name" "msg";
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .lbe-img {
+        grid-area: img;
+        grid-row: auto;
+        width: 38px;
+        min-height: 38px;
+        height: 38px;
+        border-radius: 10px;
+    }
+    .lbe-head {
+        display: contents;
+    }
+    .lbe-live {
+        grid-area: live;
+        transform: none;
+    }
+    .lbe-live span:not(.lbe-dot) {
+        display: none;
+    }
+    .lbe-name {
+        grid-area: name;
+        max-width: none;
+        min-width: 0;
+        font-size: 16px;
+    }
+    .lbe-msg {
+        grid-area: msg;
+        display: none;
+    }
+    .lbe-pills,
+    .lbe-ev:not(.has-img) .lbe-pills {
+        grid-area: pills;
+        display: none;
+    }
+    .lbe-go {
+        grid-area: nav;
+        justify-self: start;
+        display: none;
+    }
+    .lbe-pager {
+        grid-area: nav;
+        justify-self: end;
+        display: none;
+    }
+    .lbe-toggle {
+        grid-area: tog;
+    }
+    .lbe-time {
+        grid-area: time;
+        grid-row: auto;
+        grid-column: auto;
+        padding-left: 0;
+        border: 0;
+    }
+    .lbe-time small,
+    .lbe-time em {
+        display: none;
+    }
+    .lbe-time b {
+        font-size: 19px;
+    }
+    .lbe-toggle {
+        display: grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: transparent;
+        color: #a1a1a6;
+        font-size: 12px;
+        cursor: pointer;
+    }
+    .lbe-ev.is-open .lbe-toggle i {
+        transform: rotate(180deg);
+    }
+    .lbe-ev.is-open .lbe-msg,
+    .lbe-ev.is-over .lbe-msg {
+        display: block;
+        white-space: normal;
+        color: #d4d4d8;
+        font-size: 13.5px;
+        line-height: 1.45;
+    }
+    .lbe-ev.is-open .lbe-pills,
+    .lbe-ev.is-open:not(.has-img) .lbe-pills {
+        display: flex;
+    }
+    .lbe-ev.is-open .lbe-pager,
+    .lbe-ev.is-open .lbe-go {
+        display: inline-flex;
+        margin: 0;
+    }
+    .lbe-ev.is-over .lbe-toggle {
+        display: none;
+    }
+    .lbe-note {
+        bottom: calc(var(--mbar-h, 150px) + 14px);
+    }
+}
+
+/* ── Movimenti ───────────────────────────────────────────────────────── */
+@keyframes lbeIn {
+    from { opacity: 0; transform: translateY(-14px); clip-path: inset(0 100% 0 0 round 18px); }
+    to { opacity: 1; transform: none; clip-path: inset(0 0 0 0 round 18px); }
+}
+@keyframes lbeOut {
+    to { opacity: 0; transform: translateY(-12px); }
+}
+@keyframes lbePing {
+    0% { opacity: 0.9; transform: scale(0.5); }
+    100% { opacity: 0; transform: scale(1.5); }
+}
+@keyframes lbeStripes {
+    to { background-position: 0 16.97px; }
+}
+@keyframes lbeShake {
+    0%, 100% { transform: none; }
+    20% { transform: translateX(-5px) rotate(-0.4deg); }
+    40% { transform: translateX(4px) rotate(0.3deg); }
+    60% { transform: translateX(-3px); }
+    80% { transform: translateX(2px); }
+}
+@keyframes lbeGlitchBase {
+    0%, 92%, 100% { transform: none; }
+    93% { transform: translateX(2px); }
+    95% { transform: translateX(-2px) skewX(-6deg); }
+    97% { transform: none; }
+}
+@keyframes lbeGlitchA {
+    0%, 92%, 98%, 100% { opacity: 0; }
+    93% { opacity: 1; transform: translateX(-9px); clip-path: inset(8% 0 60% 0); }
+    95% { opacity: 1; transform: translateX(10px); clip-path: inset(52% 0 14% 0); }
+    96.5% { opacity: 1; transform: translateX(-4px); clip-path: inset(30% 0 40% 0); }
+}
+@keyframes lbeGlitchB {
+    0%, 92%, 98%, 100% { opacity: 0; }
+    94% { opacity: 0.9; transform: translateX(7px); clip-path: inset(64% 0 6% 0); }
+    96% { opacity: 0.8; transform: translateX(-6px); clip-path: inset(18% 0 66% 0); }
+}
+@keyframes lbeShine {
+    0% { background-position: 100% 0; }
+    55%, 100% { background-position: 0 0; }
+}
+@keyframes lbeFlicker {
+    0%, 8%, 14%, 22%, 100% { border-color: var(--ev); }
+    4%, 11%, 18% { border-color: rgba(34, 229, 255, 0.15); }
+}
+@keyframes lbeBeat {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.06); }
+}
+@keyframes lbeNoteIn {
+    from { opacity: 0; transform: translate(-50%, 16px); }
+}
+@keyframes lbeNoteOut {
+    to { opacity: 0; transform: translate(-50%, 10px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lbe-ev,
+    .lbe-ev *,
+    .lbe-ev::before,
+    .lbe-ev::after,
+    .lbe-ev *::before,
+    .lbe-ev *::after,
+    .lbe-note,
+    .lbe-cardtag .lbe-dot::after {
+        animation: none !important;
+    }
+    .lbe-bar i {
+        transition: none;
+    }
+}

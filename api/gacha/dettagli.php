@@ -6,7 +6,8 @@ declare(strict_types=1);
  *
  * Probabilita', regole del pity e pool di un banner, per la modale
  * "Dettagli e probabilità" della lootbox. I numeri vengono dalle stesse
- * funzioni del motore delle pull.
+ * funzioni del motore delle pull, con gli eventi live in corso (e il loro
+ * «prima» accanto).
  */
 
 require_once __DIR__ . '/bootstrap.php';
@@ -21,7 +22,7 @@ if (!$banner || ($status !== 'attivo' && $status !== 'prossimamente')) {
 }
 
 try {
-    gacha_api_json(['ok' => true] + gacha_banner_details($mysqli, $banner, $gachaUserId, gacha_api_lang()));
+    gacha_api_json(['ok' => true] + gacha_banner_details($mysqli, $banner, $gachaUserId, gacha_api_lang(), true));
 } catch (Throwable $e) {
     error_log('[gacha dettagli] ' . $e->getMessage());
     gacha_api_fail('Non riesco a calcolare i dettagli del banner.', 500);

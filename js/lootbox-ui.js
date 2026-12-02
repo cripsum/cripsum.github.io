@@ -48,6 +48,17 @@
         d_pool_list: 'Only the characters listed in “Characters”.',
         d_pool_cat: (c) => `Every character of the “${c}” category.`,
         d_error: 'Could not load the details.',
+        // eventi live
+        ev_live: 'LIVE', ev_for_you: 'FOR YOU', ev_until: (n, t) => `<b>${n}</b> until ${t}`,
+        ev_note: 'The rates below already include the event.', ev_excluded: 'excluded',
+        ev_rules: (n, t) => `During “${n}”, until ${t}`, ev_always: 'Always',
+        ev_cost: (p, c, b) => `Every pull costs <b>${p}%</b> less: <b>${c}</b> Godos instead of ${b}.`,
+        ev_fixed: (c, b) => `Every pull costs <b>${c}</b> Godos instead of ${b}.`,
+        ev_free: (n) => `You have <b>${n}</b> free pull${n === 1 ? '' : 's'} from the event left.`,
+        ev_step: (p, h) => `Every pull counts <b>${p}</b> for the pity: the guaranteed pull comes by pull <b>${h}</b>.`,
+        ev_5050: 'The 50/50 is always won. A guarantee you already had is kept for later.',
+        ev_frags: (n) => `Every duplicate you pull gives you its fragments${n > 2 ? ` ×${n - 1}` : ''} right away as a bonus; the copy stays.`,
+        ev_cashback: (c) => `<b>${c}%</b> of the Godos you spend comes straight back.`,
         // valute
         f_sub: (q, n) => `Open ${q}× · ${n}`, f_missing: (n) => `You need ${n} more Godo Shard${n === 1 ? '' : 's'}`,
         f_convert: 'We make them on the spot with your Godos, then the pull starts.',
@@ -81,6 +92,16 @@
         d_pool_list: 'Solo i personaggi elencati in «Personaggi».',
         d_pool_cat: (c) => `Tutti i personaggi della categoria «${c}».`,
         d_error: 'Non riesco a caricare i dettagli.',
+        ev_live: 'LIVE', ev_for_you: 'PER TE', ev_until: (n, t) => `<b>${n}</b> fino alle ${t}`,
+        ev_note: 'Le percentuali qui sotto sono già quelle dell\'evento.', ev_excluded: 'escluso',
+        ev_rules: (n, t) => `Durante «${n}», fino alle ${t}`, ev_always: 'Sempre',
+        ev_cost: (p, c, b) => `Ogni pull costa il <b>${p}%</b> in meno: <b>${c}</b> Godos invece di ${b}.`,
+        ev_fixed: (c, b) => `Ogni pull costa <b>${c}</b> Godos invece di ${b}.`,
+        ev_free: (n) => `Ti ${n === 1 ? 'resta' : 'restano'} <b>${n}</b> pull gratis dell'evento.`,
+        ev_step: (p, h) => `Ogni pull conta <b>${p}</b> per il pity: la pull garantita arriva entro la <b>${h}ª</b>.`,
+        ev_5050: 'Il 50/50 si vince sempre. Il garantito che avevi già non si consuma: resta per dopo.',
+        ev_frags: (n) => `Ogni doppione pescato ti dà subito i suoi frammenti${n > 2 ? ` ×${n - 1}` : ''} come bonus; la copia resta.`,
+        ev_cashback: (c) => `Ti torna subito il <b>${c}%</b> dei Godos spesi.`,
         f_sub: (q, n) => `Apri ${q}× · ${n}`, f_missing: (n) => `Ti ${n === 1 ? 'manca' : 'mancano'} ${n} Godo Shard${n === 1 ? '' : 's'}`,
         f_convert: 'Li creiamo al volo con i tuoi Godos, poi parte la pull.',
         f_spend: 'Spendi', f_get: 'Ricevi', f_after: (g, s) => `Dopo la pull: <b>${g} Godos</b> · <b>${s} Shards</b>`,
@@ -1011,26 +1032,41 @@
             const pool = d.pool || [];
             $('[data-details-count]', dlg).textContent = `· ${pool.length}`;
 
-            // Probabilita'.
+            // Probabilita'. Con un evento live ogni numero ha accanto il suo
+            // «prima» (barrato) e la barra chiara dietro e' il valore di prima.
             const featured = pool.filter((p) => p.featured);
             const pity = d.pity || {};
+            const ev = d.evento || null;
+            const evMain = ev?.eventi?.[0] || null;
             const quotaRarity = featured[0] ? (RL[featured[0].rarita] || featured[0].rarita) : '';
-            const maxProb = Math.max(...(d.rarita || []).map((r) => Number(r.prob) || 0), 1);
+            const maxProb = Math.max(...(d.rarita || []).map((r) => Math.max(Number(r.prob) || 0, ev ? Number(r.prob_base) || 0 : 0)), 1);
+            const mult = (x) => `×${Number(x).toLocaleString(LOCALE, { maximumFractionDigits: 2 })}`;
+            const beforeAfter = (now, was) => (ev && Math.abs(Number(now) - Number(was)) > 1e-9
+                ? `<span class="lbe-before">${esc(pct(was))}</span> <i class="fa-solid fa-arrow-right lbe-arrow" aria-hidden="true"></i> <span class="lbe-after">${esc(pct(now))}</span>`
+                : esc(pct(now)));
+            const evHead = evMain ? `
+                <div class="lbe-mev lbe-theme--${esc(evMain.tema)}">
+                    ${evMain.img ? `<img src="${esc(evMain.img)}" alt="" onerror="this.remove()">` : `<span class="lbe-live"><span class="lbe-dot"></span>${esc(evMain.per_te ? T.ev_for_you : T.ev_live)}</span>`}
+                    <span>${T.ev_until(esc(ev.eventi.map((e) => e.nome).join(' · ')), esc(new Date(evMain.fine).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' })))}<small>${esc(T.ev_note)}</small></span>
+                </div>` : '';
             panes.rates.innerHTML = `
+                ${evHead}
                 ${featured.length ? `<div class="lm-sec"><h3>${esc(T.d_rateup)}</h3><div class="lm-rucards lm-stagger">${featured.map((f, i) => `
                     <div class="lm-rucard" style="--rc:${RC[f.rarita] || '#fff'};--i:${i}">
                         <img src="${esc(f.img || '/img/cassa.png')}" alt="" onerror="this.src='/img/cassa.png'">
                         <div><b>${esc(decode(f.nome))}</b>
-                            <small><span class="lm-dot" style="--rc:${RC[f.rarita] || '#fff'}">${esc(RL[f.rarita] || f.rarita)}</span> · ${esc(pct(f.prob))} ${esc(T.d_perpull)}${f.posseduto ? ` · <span class="lm-own"><i class="fa-solid fa-check"></i> ${esc(T.d_owned)}</span>` : ''}</small>
+                            <small><span class="lm-dot" style="--rc:${RC[f.rarita] || '#fff'}">${esc(RL[f.rarita] || f.rarita)}</span> · ${beforeAfter(f.prob, f.prob_base)} ${esc(T.d_perpull)}${f.evento_x ? ` <span class="lbe-mul">${esc(mult(f.evento_x))}</span>` : ''}${f.posseduto ? ` · <span class="lm-own"><i class="fa-solid fa-check"></i> ${esc(T.d_owned)}</span>` : ''}</small>
                             ${pity.quota ? `<small>${esc(T.d_quota(pity.quota, quotaRarity))}</small>` : ''}</div>
                     </div>`).join('')}</div></div>` : ''}
-                <div class="lm-sec"><h3>${esc(T.d_rates)}</h3><div class="lm-card lm-card--pad"><div class="lm-rates is-in">
+                <div class="lm-sec"><h3>${esc(T.d_rates)}</h3><div class="lm-card lm-card--pad"><div class="lm-rates is-in${ev ? ' has-event' : ''}">
                     ${(d.rarita || []).slice().reverse().map((r, i) => `
-                        <div class="lm-rate" style="--rc:${esc(r.colore)};--w:${Math.max(1.5, (Number(r.prob) / maxProb) * 100).toFixed(2)}%;--i:${i}">
-                            <span class="lm-dot">${esc(r.label)}</span><span class="lm-rate__track"><i></i></span>
-                            <strong>${esc(pct(r.prob))} <small>· ${Number(r.count)}</small></strong>
+                        <div class="lm-rate${r.escluso ? ' is-excluded' : ''}" style="--rc:${esc(r.colore)};--w:${r.escluso ? 0 : Math.max(1.5, (Number(r.prob) / maxProb) * 100).toFixed(2)}%;--wb:${ev ? Math.max(1.5, (Number(r.prob_base) / maxProb) * 100).toFixed(2) : 0}%;--i:${i}">
+                            <span class="lm-dot">${esc(r.label)}</span><span class="lm-rate__track">${ev ? '<em class="lbe-was"></em>' : ''}<i></i></span>
+                            <strong>${beforeAfter(r.prob, r.prob_base)}${r.mult ? ` <span class="lbe-mul">${esc(mult(r.mult))}</span>` : ''}${r.escluso ? ` <span class="lbe-mul">${esc(T.ev_excluded)}</span>` : ''} <small>· ${Number(r.count)}</small></strong>
                         </div>`).join('')}
                 </div></div></div>`;
+            if (evMain) panes.rates.style.setProperty('--ev', evMain.colore);
+            else panes.rates.style.removeProperty('--ev');
 
             // Personaggi, dal piu' raro, con filtro per rarita'.
             const present = RANK.slice().reverse().filter((r) => pool.some((p) => p.rarita === r));
@@ -1045,6 +1081,7 @@
                         <div class="lm-chars">${items.map((p, i) => `
                             <div class="lm-char${p.id ? '' : ' is-masked'}${p.posseduto ? ' is-owned' : ''}${p.featured ? ' is-featured' : ''}" style="--rc:${RC[p.rarita] || '#fff'};--i:${i}" title="${esc(decode(p.nome))} · ${esc(pct(p.prob))}">
                                 <span class="lm-char__img">${p.img ? `<img src="${esc(p.img)}" alt="" loading="lazy" onerror="this.src='/img/cassa.png'">` : '<span class="lm-q">?</span>'}</span>
+                                ${p.evento_x ? `<span class="lbe-tagx">${esc(mult(p.evento_x))}</span>` : ''}
                                 <span>${esc(decode(p.nome))}</span>
                             </div>`).join('')}</div>`;
                 }).join('');
@@ -1065,16 +1102,46 @@
                 renderChars(b.dataset.charsFilter);
             };
 
-            // Regole.
+            // Regole: quelle dell'evento in cima, poi quelle di sempre (del
+            // banner senza evento).
             const tier = (s) => (s === 'speciale' ? INIT.tierLabels?.speciale : s === 'segreto' || s === 'theone' ? INIT.tierLabels?.segreto : RL[s]) || s;
+            const basePity = ev?.pity_base || pity;
             const rules = [
-                ['fa-arrow-trend-up', T.d_soft(Number(pity.soft || 0))],
-                ['fa-bullseye', T.d_hard(Number(pity.hard || 0), esc(tier(pity.soglia)))],
-                pity.featured_entro ? ['fa-scale-balanced', T.d_5050(pity.quota, pity.featured_entro)] : null,
-                pity.condiviso ? ['fa-link', T.d_shared] : null,
+                ['fa-arrow-trend-up', T.d_soft(Number(basePity.soft || 0))],
+                ['fa-bullseye', T.d_hard(Number(basePity.hard || 0), esc(tier(basePity.soglia)))],
+                basePity.featured_entro ? ['fa-scale-balanced', T.d_5050(basePity.quota, basePity.featured_entro)] : null,
+                basePity.condiviso ? ['fa-link', T.d_shared] : null,
                 d.garanzia_multi ? ['fa-shield', T.d_multi(esc(RL[d.garanzia_multi] || d.garanzia_multi))] : null,
             ].filter(Boolean);
-            panes.rules.innerHTML = `<div class="lm-sec"><h3>${esc(T.d_how)}</h3><div class="lm-rules lm-stagger">${rules.map(([icon, html], i) => `<div class="lm-rule" style="--i:${i}"><i class="fa-solid ${icon}"></i><span>${html}</span></div>`).join('')}</div></div>`;
+            const ruleHtml = (list, cls = '') => `<div class="lm-rules lm-stagger">${list.map(([icon, html], i) => `<div class="lm-rule${cls}" style="--i:${i}"><i class="fa-solid ${icon}"></i><span>${html}</span></div>`).join('')}</div>`;
+            let eventRules = '';
+            if (ev && evMain) {
+                const base = Number(ev.costo_base) || 0;
+                const cost = Number(ev.costo);
+                const list = [
+                    base > 0 && cost < base
+                        ? ['fa-tag', evMain.regole?.sconto > 0 && Math.round(100 - cost / base * 100) === Number(evMain.regole.sconto)
+                            ? T.ev_cost(Number(evMain.regole.sconto), num(cost), num(base))
+                            : T.ev_fixed(num(cost), num(base))]
+                        : null,
+                    Number(ev.gratis_rimaste) > 0 ? ['fa-gift', T.ev_free(Number(ev.gratis_rimaste))] : null,
+                    Number(ev.passo) > 1 ? ['fa-forward-fast', T.ev_step(Number(ev.passo), Number(pity.hard_pull || pity.hard))] : null,
+                    ev.garantito_5050 ? ['fa-shield-halved', esc(T.ev_5050)] : null,
+                    Number(ev.frammenti) > 1 ? ['fa-puzzle-piece', esc(T.ev_frags(Number(ev.frammenti)))] : null,
+                    Number(ev.cashback) > 0 ? ['fa-rotate-left', T.ev_cashback(Number(ev.cashback))] : null,
+                ].filter(Boolean);
+                if (list.length) {
+                    const until = new Date(evMain.fine).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
+                    eventRules = `<div class="lm-sec"><h3>${esc(T.ev_rules(ev.eventi.map((e) => e.nome).join(' · '), until))}</h3>${ruleHtml(list, ' is-event')}</div>`;
+                }
+            }
+            panes.rules.innerHTML = `${eventRules}<div class="lm-sec"><h3>${esc(ev ? T.ev_always : T.d_how)}</h3>${ruleHtml(rules)}</div>`;
+            if (evMain) panes.rules.style.setProperty('--ev', evMain.colore);
+            else panes.rules.style.removeProperty('--ev');
+            if (evMain) panes.chars.style.setProperty('--ev-ink', evMain.inchiostro);
+            else panes.chars.style.removeProperty('--ev-ink');
+            if (evMain) panes.chars.style.setProperty('--ev', evMain.colore);
+            else panes.chars.style.removeProperty('--ev');
         } catch (err) {
             panes.rates.innerHTML = `<div class="lm-empty"><i class="fa-solid fa-triangle-exclamation"></i><b>${esc(err.message || T.d_error)}</b></div>`;
         }

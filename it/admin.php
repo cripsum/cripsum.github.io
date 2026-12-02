@@ -14,6 +14,15 @@ $currentAdmin = admin_require_access($mysqli, false);
 $csrfToken = admin_csrf_token();
 // Il pallino sulla voce «Manutenzione» del menu, gia' giusto al primo caricamento.
 $maintenanceOn = cripsum_maintenance_state($mysqli)['enabled'];
+// Il pallino rosso sulla voce «Eventi live» quando un evento delle lootbox e' in corso.
+$gachaLiveOn = false;
+if (admin_table_exists($mysqli, 'gacha_live_events') && ($liveStmt = $mysqli->prepare('SELECT 1 FROM gacha_live_events WHERE active = 1 AND starts_at <= ? AND ends_at > ? LIMIT 1'))) {
+    $liveNow = date('Y-m-d H:i:s');
+    $liveStmt->bind_param('ss', $liveNow, $liveNow);
+    $liveStmt->execute();
+    $gachaLiveOn = (bool)$liveStmt->get_result()->fetch_row();
+    $liveStmt->close();
+}
 // Le proposte della Cripsumpedia in attesa: il numero accanto alla voce del menu.
 $cripsumpediaPending = 0;
 if (admin_table_exists($mysqli, 'cripsumpedia_revisions') && ($pendingResult = $mysqli->query("SELECT COUNT(*) FROM cripsumpedia_revisions WHERE status = 'pending'"))) {
@@ -69,6 +78,7 @@ if (admin_table_exists($mysqli, 'cripsumpedia_revisions') && ($pendingResult = $
                 <button type="button" data-section="duel-matches"><i class="fa-solid fa-chess-board"></i><span>Partite</span></button>
                 <span class="admin-nav-label">Gacha</span>
                 <button type="button" data-section="gacha-banner"><i class="fa-solid fa-star"></i><span>Banner</span></button>
+                <button type="button" data-section="gacha-eventi"><i class="fa-solid fa-tower-broadcast"></i><span>Eventi live</span><em class="cmod-navcount gev-navdot" data-nav-live<?php echo $gachaLiveOn ? '' : ' hidden'; ?> aria-label="Un evento è in corso"></em></button>
                 <button type="button" data-section="gacha-categorie"><i class="fa-solid fa-tags"></i><span>Categorie</span></button>
                 <span class="admin-nav-label">Shop</span>
                 <button type="button" data-section="shop-negozio"><i class="fa-solid fa-store"></i><span>Negozio</span></button>
@@ -305,6 +315,17 @@ if (admin_table_exists($mysqli, 'cripsumpedia_revisions') && ($pendingResult = $
                     <button type="button" class="admin-btn admin-btn--primary" id="createGachaBannerBtn"><i class="fa-solid fa-plus"></i> Nuovo banner</button>
                 </div>
                 <div class="admin-table-card" data-gacha-admin="banner"></div>
+            </section>
+
+            <section class="admin-section" id="section-gacha-eventi" data-section-panel="gacha-eventi">
+                <div class="admin-toolbar">
+                    <div>
+                        <strong>Eventi live</strong>
+                        <small>Buff temporanei sulle Lootbox: probabilità, sconti, pull gratis, pity, frammenti. Si accendono subito o a un'ora e si fermano quando vuoi. Pagina: <a href="/it/lootbox" target="_blank" rel="noopener">/it/lootbox</a>.</small>
+                    </div>
+                    <button type="button" class="admin-btn admin-btn--primary" id="createGachaEventBtn"><i class="fa-solid fa-plus"></i> Evento personalizzato</button>
+                </div>
+                <div class="admin-table-card" data-gacha-admin="eventi"></div>
             </section>
 
             <section class="admin-section" id="section-gacha-categorie" data-section-panel="gacha-categorie">
@@ -562,6 +583,7 @@ if (admin_table_exists($mysqli, 'cripsumpedia_revisions') && ($pendingResult = $
     <script src="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin-users.js')); ?>"></script>
     <script src="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin-shop.js')); ?>"></script>
     <script src="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin-gacha.js')); ?>"></script>
+    <script src="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin-gacha-eventi.js')); ?>"></script>
     <script src="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin-esports.js')); ?>"></script>
     <script src="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin-pages.js')); ?>"></script>
     <script src="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin-characters.js')); ?>"></script>

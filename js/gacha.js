@@ -1424,6 +1424,8 @@
   function finishClose() {
     clearTimeout(closeTimer);
     closeTimer = null;
+    // Eventi live: il riquadro «cosa ti ha dato l'evento» aspetta questo.
+    document.dispatchEvent(new CustomEvent('gacha:closed'));
     setRarityOnOverlay('comune');
     gachaCard.classList.remove('is-revealed','is-idle');
     glowBurst.classList.remove('is-rainbow');
@@ -1585,11 +1587,11 @@
     }
     window.GachaAntiCheat?.capture?.(e, hint);
 
-    const { shards: costShards } = pullCost(state.activeBannerId, 1);
+    const { godos: costGodos, shards: costShards } = pullCost(state.activeBannerId, 1);
 
     // Check balance first BEFORE changing overlay phase to opening
     if (state.godoshards < costShards) {
-      const pointsCost = (costShards - state.godoshards) * state.godosPerShard;
+      const pointsCost = godosNeeded(costGodos);
       if (state.soldi < pointsCost) {
         abortVideo();
         closeOverlay();
@@ -1843,6 +1845,8 @@
       const box = document.querySelector(`[data-destiny][data-banner="${CSS.escape(String(banner.key))}"] [data-destiny-points]`);
       if (box) box.textContent = t.destiny_points(data.destino.punti, data.destino.max);
     }
+    // Eventi live: pull gratis dell'evento rimaste e riquadro del risparmio.
+    if (data.evento) window.LootboxEvents?.afterPull?.(data.evento, data.banner_id ?? bannerId);
   }
 
   /**
@@ -1868,11 +1872,17 @@
     }
   }
 
-  /** Costo di una pull in Godos e Shards, al cambio attuale e con le pull gratis. */
+  /**
+   * Costo di una pull in Godos e Shards, al cambio attuale e con le pull
+   * gratis (del giorno e di un evento live). Con un evento `data-costo` e'
+   * gia' il prezzo scontato (lo tiene aggiornato lootbox-eventi.js).
+   */
   function pullCost(bannerId, quantity) {
     const bannerView = document.getElementById('banner-view-' + bannerId) || document.getElementById('banner-view-standard');
     const single = bannerView ? parseInt(bannerView.dataset.costo || '0', 10) : 0;
-    const free = bannerView ? Math.min(quantity, parseInt(bannerView.dataset.gratis || '0', 10)) : 0;
+    const freeDay = bannerView ? parseInt(bannerView.dataset.gratis || '0', 10) : 0;
+    const freeEvent = bannerView ? parseInt(bannerView.dataset.gratisEvento || '0', 10) : 0;
+    const free = Math.min(quantity, freeDay + freeEvent);
     const godos = single * Math.max(0, quantity - free);
     return { godos, shards: godos > 0 ? Math.ceil(godos / state.godosPerShard) : 0 };
   }
@@ -2202,8 +2212,24 @@
     }
 
     const missingShards = costShards - state.godoshards;
-    const pointsCost = missingShards * state.godosPerShard;
+    const pointsCost = godosNeeded(costPunti);
     showFundsModal({ bannerId, quantity, missingShards, pointsCost, canConvert: state.soldi >= pointsCost, onConfirm: onSuccess });
+  }
+
+  /**
+   * Godos che il server scala davvero per un costo (come gacha_pull): le
+   * Shards pagano le unita' intere, il resto (un prezzo scontato non
+   * multiplo del cambio) si paga in Godos esatti; se i Godos non bastano
+   * per quel resto e avanza una Shard, si usa quella.
+   */
+  function godosNeeded(costGodos) {
+    const gps = Math.max(1, state.godosPerShard || 100);
+    const whole = Math.floor(costGodos / gps);
+    const rest = costGodos - whole * gps;
+    const useShards = Math.min(whole, state.godoshards);
+    let godos = (whole - useShards) * gps + rest;
+    if (rest > 0 && state.soldi < godos && state.godoshards > useShards) godos -= rest;
+    return godos;
   }
 
   function showFundsModal(opts) {

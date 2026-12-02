@@ -3077,3 +3077,122 @@ html:root .admin-table td {
         flex-wrap: wrap;
     }
 }
+
+/* ── Eventi live delle lootbox (admin-gacha-eventi.js) ───────────────────
+   Colori pieni dei quattro temi, come nella striscia della lootbox. */
+.gev { display: grid; gap: .6rem; }
+.gev-lives { display: grid; gap: .8rem; }
+.gev-live { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 1.2rem; padding: 1rem 1.1rem; border: 1px solid color-mix(in srgb, var(--ev) 45%, transparent); border-radius: 20px; background: rgba(255,255,255,.035); }
+.gev-live__text { min-width: 0; display: grid; gap: .2rem; }
+.gev-live__name { font-size: 1.12rem; font-weight: 600; }
+.gev-live__stats { display: flex; gap: 1.4rem; text-align: right; }
+.gev-live__stats span { display: grid; }
+.gev-live__stats b { font-size: 1.45rem; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.gev-live__stats small { color: var(--admin-muted); font-size: .76rem; }
+.gev-live__cd b { color: var(--ev); }
+.gev-stop { display: inline-flex; align-items: center; gap: .55rem; min-height: 3rem; padding: 0 1.2rem; border: 0; border-radius: 14px; background: #e5342a; color: #fff; font: inherit; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.gev-stop:hover { background: #ff3b30; }
+.gev-stop:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.gev-mark { width: var(--s, 56px); height: var(--s, 56px); flex: none; border-radius: 14px; object-fit: cover; background: #1c1c1f; }
+.gev-mark--live { display: grid; place-items: center; border-radius: 50%; color: var(--ev); background: color-mix(in srgb, var(--ev) 12%, transparent); }
+.gev-mark--live .gev-dot { width: 12px; height: 12px; }
+.gev-dot { position: relative; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.gev-dot::after { content: ""; position: absolute; inset: -5px; border: 2px solid currentColor; border-radius: 50%; opacity: 0; animation: gevPing 1.6s ease-out infinite; }
+@keyframes gevPing { 0% { opacity: .9; transform: scale(.5); } 100% { opacity: 0; transform: scale(1.5); } }
+.gev-pills { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .35rem; }
+.gev-pill { display: inline-flex; align-items: center; gap: .4rem; min-height: 1.6rem; padding: 0 .65rem 0 .5rem; border-radius: 999px; background: color-mix(in srgb, var(--ev, #ff3b30) 13%, #1c1c1f); color: #ececef; font-size: .76rem; font-weight: 500; white-space: nowrap; }
+.gev-pill b { color: var(--ev, #ff3b30); font-weight: 700; }
+.gev-pill i { color: var(--ev, #ff3b30); font-size: .7rem; }
+.gev-pill img { width: 1.1rem; height: 1.1rem; border-radius: 50%; object-fit: cover; }
+.gev-pill--more { background: rgba(255,255,255,.08); color: var(--admin-muted); padding: 0 .6rem; }
+.gev-rd { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--rc); }
+.gev-presets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem; }
+.gev-preset { position: relative; display: grid; gap: .5rem; align-content: start; padding: 1rem; border: 1px solid var(--admin-border); border-radius: 18px; background: rgba(255,255,255,.035); overflow: hidden; }
+.gev-preset::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; background: var(--ev); }
+.gev-preset__top { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+.gev-preset__top b { font-size: 1rem; }
+.gev-preset__top span { padding: .1rem .55rem; border-radius: 999px; background: rgba(255,255,255,.08); color: var(--admin-muted); font-size: .74rem; white-space: nowrap; }
+.gev-preset p { margin: 0; min-height: 3.6em; color: var(--admin-muted); font-size: .82rem; line-height: 1.45; }
+.gev-preset__go { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; min-height: 2.4rem; border: 0; border-radius: 11px; background: var(--ev); color: var(--ev-ink); font: inherit; font-weight: 700; font-size: .86rem; cursor: pointer; }
+.gev-preset__go:hover { filter: brightness(1.08); }
+.gev-row-name { display: flex; align-items: center; gap: .6rem; }
+.gev-sw { flex: none; width: 12px; height: 12px; border-radius: 4px; background: var(--ev); }
+.gev-table .gev-pills { margin: 0; }
+.gev-seg { display: flex; padding: 4px; border-radius: 12px; background: rgba(255,255,255,.06); }
+.gev-seg button { flex: 1; min-height: 2.2rem; padding: 0 .6rem; border: 0; border-radius: 9px; background: transparent; color: var(--admin-muted); font: inherit; font-size: .84rem; cursor: pointer; }
+.gev-seg button.is-on { background: #f5f5f7; color: #000; font-weight: 700; }
+.gev-check { display: flex !important; align-items: center; gap: .55rem; min-height: 2.6rem; text-transform: none !important; letter-spacing: 0 !important; font-size: .86rem !important; font-weight: 500 !important; color: var(--admin-text) !important; cursor: pointer; }
+.gev-check input { width: 1.05rem; height: 1.05rem; min-height: 0; accent-color: #30d158; }
+.gev-usersearch { position: relative; }
+.gev-user { display: flex; width: 100%; align-items: center; gap: .5rem; padding: .55rem .8rem; border: 0; border-bottom: 1px solid var(--admin-border); background: transparent; color: var(--admin-text); font: inherit; text-align: left; cursor: pointer; }
+.gev-user:hover { background: rgba(255,255,255,.06); }
+.gev-user small { color: var(--admin-muted); }
+.gev-themes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .55rem; }
+.gev-theme { display: grid; gap: .4rem; padding: .6rem; border: 1.5px solid transparent; border-radius: 12px; background: rgba(255,255,255,.06); color: var(--admin-text); font: inherit; font-size: .8rem; text-align: left; cursor: pointer; }
+.gev-theme i { display: block; height: 1.3rem; border-radius: 7px; background: var(--ev); }
+.gev-theme--chaos_red i { background: repeating-linear-gradient(-45deg, #ff3b30 0 6px, #b8211a 6px 12px); }
+.gev-theme--neon_cyan i { background: transparent; box-shadow: inset 0 0 0 1.5px #22e5ff; }
+.gev-theme.is-on { border-color: #f5f5f7; }
+.gev-chips { display: flex; flex-wrap: wrap; gap: .4rem; }
+.gev-chips button { min-height: 2.1rem; padding: 0 .85rem; border: 0; border-radius: 999px; background: rgba(255,255,255,.07); color: var(--admin-muted); font: inherit; font-size: .82rem; cursor: pointer; }
+.gev-chips button.is-on { background: #f5f5f7; color: #000; font-weight: 700; }
+.gev-custom { display: flex; align-items: center; gap: .6rem; margin-top: .5rem; }
+.gev-custom input { width: 8rem; }
+.gev-mults { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .45rem; }
+.gev-mult { display: grid !important; gap: .25rem; padding: .5rem .45rem; border-radius: 12px; background: rgba(255,255,255,.06); text-align: center; text-transform: none !important; letter-spacing: 0 !important; }
+.gev-mult small { display: flex; align-items: center; justify-content: center; gap: .3rem; color: var(--rc); font-size: .7rem; font-weight: 600; white-space: nowrap; overflow: hidden; }
+.gev-mult small i { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--rc); }
+.gev-mult span { display: flex; align-items: center; justify-content: center; gap: .1rem; color: var(--admin-muted); font-weight: 700; }
+.gev-mult input { width: 100%; min-height: 2rem !important; padding: .2rem .3rem !important; text-align: center; font-weight: 700; }
+.gev-preview { gap: .8rem; }
+.gev-strip__card { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .8rem; align-items: center; padding: .75rem .9rem; border: 1px solid rgba(255,255,255,.08); border-radius: 15px; background: #121214; overflow: hidden; }
+.gev-strip__card.has-img { grid-template-columns: auto minmax(0, 1fr) auto; }
+.gev-strip__card > img { width: 3.4rem; height: 3.4rem; border-radius: 10px; object-fit: cover; }
+.gev-strip__main { display: grid; gap: .2rem; min-width: 0; }
+.gev-strip__head { display: flex; align-items: center; gap: .55rem; min-width: 0; }
+.gev-strip__head b { overflow: hidden; font-size: 1rem; text-overflow: ellipsis; white-space: nowrap; }
+.gev-strip__main > small { overflow: hidden; color: var(--admin-muted); font-size: .76rem; text-overflow: ellipsis; white-space: nowrap; }
+.gev-strip__main .gev-pills { margin-top: .15rem; }
+.gev-live-tag { display: inline-flex; flex: none; align-items: center; gap: .4rem; color: var(--ev); font-size: .64rem; font-weight: 800; letter-spacing: .14em; }
+.gev-strip__time { display: grid; justify-items: end; padding-left: .8rem; border-left: 1px solid rgba(255,255,255,.08); }
+.gev-strip__time small { color: var(--admin-muted); font-size: .7rem; }
+.gev-strip__time b { font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+.gev-strip > .gev-strip__card::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--ev); }
+.gev-bars { display: grid; gap: .45rem; }
+.gev-bar { display: grid; grid-template-columns: 5.6rem minmax(0, 1fr) auto; align-items: center; gap: .55rem; font-size: .8rem; }
+.gev-bar > span:first-child { display: flex; align-items: center; gap: .35rem; color: var(--rc); font-weight: 600; white-space: nowrap; }
+.gev-bar > span:first-child i { width: 6px; height: 6px; border-radius: 50%; background: var(--rc); }
+.gev-bar__track { position: relative; height: 7px; border-radius: 999px; background: rgba(255,255,255,.07); overflow: hidden; }
+.gev-bar__track em,
+.gev-bar__track b { position: absolute; left: 0; top: 0; bottom: 0; border-radius: inherit; }
+.gev-bar__track em { background: rgba(255,255,255,.2); }
+.gev-bar__track b { background: var(--rc); }
+.gev-bar__val { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gev-bar__val s,
+.gev-facts s { color: var(--admin-muted); font-weight: 400; }
+.gev-bar.is-off { opacity: .55; }
+.gev-bar.is-off > span:first-child { text-decoration: line-through; }
+.gev-facts { display: grid; grid-template-columns: 1fr auto; gap: .35rem .8rem; padding-top: .7rem; border-top: 1px solid var(--admin-border); font-size: .82rem; }
+.gev-facts span { color: var(--admin-muted); }
+.gev-facts b { text-align: right; }
+.gacha-admin-editor.gev-editor { grid-template-columns: minmax(0, 1fr) 360px; }
+.cmod-navcount.gev-navdot { min-width: 0; width: 8px; height: 8px; padding: 0; border-radius: 50%; background: #ff3b30; font-size: 0; }
+
+@media (max-width: 1280px) {
+    .gev-presets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .gev-live { grid-template-columns: auto minmax(0, 1fr); }
+    .gev-live__stats { grid-column: 1 / -1; justify-content: flex-start; text-align: left; }
+    .gev-stop { grid-column: 1 / -1; justify-content: center; }
+}
+@media (max-width: 900px) {
+    .gacha-admin-editor.gev-editor { grid-template-columns: 1fr; }
+    .gev-mults { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .gev-themes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+    .gev-presets { grid-template-columns: 1fr; }
+    .gev-live__stats { gap: 1rem; flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .gev-dot::after { animation: none; }
+}

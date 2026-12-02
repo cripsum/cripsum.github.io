@@ -173,11 +173,27 @@ function gacha_lootbox_state(mysqli $mysqli, int $userId, string $lang): array
  * Probabilita' di un banner senza pity: per rarita', per featured e per
  * gli altri personaggi, piu' le regole del pity. La stessa matematica del
  * motore: rarita' vuote a zero, quota dei featured nella loro fascia.
+ *
+ * Con $buff (eventi live, gacha_event_combine) i numeri sono quelli
+ * dell'evento: pesi del pool e delle rarita' come li usa il motore, e con
+ * il 50/50 garantito la quota della fascia del pity va al 100%.
  */
-function gacha_banner_rates(mysqli $mysqli, array $banner): array
+function gacha_banner_rates(mysqli $mysqli, array $banner, ?array $buff = null): array
 {
     $pool = gacha_banner_pool($mysqli, $banner);
+    $withEvent = $buff !== null && !empty($buff['active']);
+    if ($withEvent) {
+        $pool = gacha_event_apply_pool($pool, $buff, gacha_characters($mysqli));
+        if ($buff['garantito_5050']) {
+            foreach (gacha_tier_rarities(gacha_banner_pity_tier($banner)) as $key) {
+                $banner['rarita'][$key] = ['peso' => $banner['rarita'][$key]['peso'] ?? null, 'quota' => 100];
+            }
+        }
+    }
     $weights = gacha_banner_weights($banner, $pool);
+    if ($withEvent) {
+        $weights = gacha_event_apply_weights($weights, $buff);
+    }
     $total = array_sum($weights) ?: 1;
     $profile = gacha_banner_pity_profile($banner);
     $pityTier = gacha_rarity_tier($profile['soglia']);
@@ -232,6 +248,8 @@ function gacha_banner_rates(mysqli $mysqli, array $banner): array
 
     $hasTopFeatured = isset($featuredTiers[$pityTier]);
     $quotaTop = gacha_banner_featured_quota($banner, gacha_tier_rarities($pityTier)[0] ?? $profile['soglia']);
+    // Con il passo del pity di un evento la pull garantita arriva prima.
+    $hardPulls = $withEvent ? gacha_event_hard_pulls((int)$profile['hard'], (int)$buff['passo']) : (int)$profile['hard'];
 
     return [
         'rarita' => $rarities,
@@ -239,12 +257,13 @@ function gacha_banner_rates(mysqli $mysqli, array $banner): array
         'pity' => [
             'soft' => $profile['soft'],
             'hard' => $profile['hard'],
+            'hard_pull' => $hardPulls,
             'soglia' => $profile['soglia'],
             'gruppo' => $banner['pity_gruppo'],
             'condiviso' => $banner['pity_gruppo'] === 'evento',
             'quota' => $hasTopFeatured ? $quotaTop : null,
             // Nel caso peggiore: hard pity perso al 50/50, poi garantito.
-            'featured_entro' => $hasTopFeatured ? ($quotaTop >= 100 ? $profile['hard'] : 2 * $profile['hard']) : null,
+            'featured_entro' => $hasTopFeatured ? ($quotaTop >= 100 ? $hardPulls : 2 * $hardPulls) : null,
         ],
         'garanzia_multi' => $banner['garanzia_multi'] ? GACHA_MULTI_GUARANTEE_RARITY : null,
         'pool' => $pool,
@@ -255,10 +274,18 @@ function gacha_banner_rates(mysqli $mysqli, array $banner): array
  * Dettagli di un banner per la modale "Dettagli e probabilita'". I
  * personaggi del pool che l'utente non ha e che il catalogo tiene segreti
  * escono come "???" con la sola rarita'; i featured si vedono sempre.
+ *
+ * Con $withEvents (la lootbox) le probabilita' sono quelle degli eventi
+ * live in corso per questo utente, e ogni numero ha accanto il suo «prima»
+ * (`prob_base`). Le API pubbliche non lo chiedono: per loro restano quelle
+ * del banner.
  */
-function gacha_banner_details(mysqli $mysqli, array $banner, int $userId, string $lang): array
+function gacha_banner_details(mysqli $mysqli, array $banner, int $userId, string $lang, bool $withEvents = false): array
 {
-    $rates = gacha_banner_rates($mysqli, $banner);
+    $events = $withEvents ? gacha_events_for($mysqli, $banner, $userId) : [];
+    $buff = $events ? gacha_event_combine($events) : null;
+    $rates = gacha_banner_rates($mysqli, $banner, $buff);
+    $base = $buff ? gacha_banner_rates($mysqli, $banner) : $rates;
     $chars = gacha_characters($mysqli);
 
     $owned = [];
@@ -297,13 +324,18 @@ function gacha_banner_details(mysqli $mysqli, array $banner, int $userId, string
                 'posseduto' => $isOwned,
                 'limitato' => $c['limitato'],
                 'prob' => round($rates['personaggi'][$c['id']] ?? 0, 5),
+                'prob_base' => round($base['personaggi'][$c['id']] ?? 0, 5),
+                // Rate-up dell'evento su questo personaggio (o la sua categoria).
+                'evento_x' => !$masked && isset($entry['evento']) ? round((float)$entry['evento'], 2) : null,
             ];
         }
     }
 
     $rarities = [];
     foreach (array_reverse($rates['rarita'], true) as $key => $pct) {
-        if ($pct <= 0) {
+        $was = (float)($base['rarita'][$key] ?? 0);
+        // Una rarita' tolta dall'evento resta in elenco (a 0%, barrata).
+        if ($pct <= 0 && $was <= 0) {
             continue;
         }
         $rarities[] = [
@@ -311,11 +343,38 @@ function gacha_banner_details(mysqli $mysqli, array $banner, int $userId, string
             'label' => gacha_rarity_label($key, $lang),
             'colore' => gacha_rarity_defs()[$key]['color'],
             'prob' => round($pct, 4),
+            'prob_base' => round($was, 4),
+            'mult' => $buff && isset($buff['rarita'][$key]) ? round((float)$buff['rarita'][$key], 3) : null,
+            'escluso' => $buff && in_array($key, $buff['escludi'], true) && $pct <= 0,
             'count' => count($rates['pool'][$key] ?? []),
         ];
     }
 
     $public = gacha_banner_public($mysqli, $banner, $lang, []);
+
+    $eventInfo = null;
+    if ($buff) {
+        try {
+            $rows = gacha_event_user_rows($mysqli, $userId, $buff['ids']);
+        } catch (Throwable $e) {
+            $rows = [];
+        }
+        $unit = gacha_event_unit_cost($banner['costo'], $buff);
+        $gps = max(1, gacha_godos_per_shard($mysqli));
+        $eventInfo = [
+            'eventi' => array_map(static fn($e) => gacha_event_public($mysqli, $e, $lang, $rows[$e['id']] ?? null), $events),
+            'costo' => $unit,
+            'costo_base' => $banner['costo'],
+            'shards' => $unit > 0 ? (int)ceil($unit / $gps) : 0,
+            'shards10' => $unit > 0 ? (int)ceil($unit * 10 / $gps) : 0,
+            'gratis_rimaste' => array_sum(gacha_event_free_left($buff, $rows)),
+            'passo' => $buff['passo'],
+            'garantito_5050' => $buff['garantito_5050'],
+            'frammenti' => $buff['frammenti'],
+            'cashback' => $buff['cashback'],
+            'pity_base' => $base['pity'],
+        ];
+    }
 
     return [
         'banner' => [
@@ -335,6 +394,7 @@ function gacha_banner_details(mysqli $mysqli, array $banner, int $userId, string
         'pity' => $rates['pity'],
         'garanzia_multi' => $rates['garanzia_multi'],
         'pool' => $pool,
+        'evento' => $eventInfo,
     ];
 }
 
