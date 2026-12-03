@@ -64,6 +64,11 @@ $G = $en ? [
     'conv_success' => 'Conversion completed',
     'conv_error' => 'Conversion failed. Check your balance and try again.',
     'close' => 'Close',
+    'history' => 'Movements',
+    'history_kicker' => 'Wallet',
+    'history_title' => 'Latest movements',
+    'history_loading' => 'Loading…',
+    'history_all' => 'See full history',
     'secure' => 'Secure checkout',
     'choose_pay' => 'Choose how to pay',
     'buying' => 'You are purchasing <strong id="modal-pkg-name"></strong> for <strong id="modal-pkg-price"></strong>.',
@@ -132,6 +137,11 @@ $G = $en ? [
     'conv_success' => 'Conversione completata',
     'conv_error' => 'Conversione non riuscita. Controlla il saldo e riprova.',
     'close' => 'Chiudi',
+    'history' => 'Movimenti',
+    'history_kicker' => 'Portafoglio',
+    'history_title' => 'Ultimi movimenti',
+    'history_loading' => 'Carico…',
+    'history_all' => 'Vedi tutto lo storico',
     'secure' => 'Checkout sicuro',
     'choose_pay' => 'Scegli come pagare',
     'buying' => 'Stai acquistando <strong id="modal-pkg-name"></strong> per <strong id="modal-pkg-price"></strong>.',
@@ -288,6 +298,7 @@ $pendingSession = ($paymentStatus === 'success' && preg_match('/^cs_[A-Za-z0-9_]
     <title><?php echo shop_h($G['title']); ?> - Cripsum™</title>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <link rel="stylesheet" href="<?php echo shop_h(cripsum_asset('/css/shop.css')); ?>">
+    <link rel="stylesheet" href="<?php echo shop_h(cripsum_asset('/assets/wallet/wallet.css')); ?>">
     <?php cripsum_theme_head(); ?>
     <script src="https://www.paypal.com/sdk/js?client-id=<?php echo urlencode(PAYPAL_CLIENT_ID); ?>&currency=EUR&locale=<?php echo $en ? 'en_US' : 'it_IT'; ?>"></script>
 </head>
@@ -354,6 +365,10 @@ $pendingSession = ($paymentStatus === 'success' && preg_match('/^cs_[A-Za-z0-9_]
                     <span class="shop-balance-label">Godo Shards:</span>
                     <span class="shop-balance-val" data-shop-balance="shards"><?php echo $num($godoshards); ?></span>
                 </div>
+                <a href="impostazioni#wallet" class="shop-balance-history" data-wallet-open aria-haspopup="dialog" aria-controls="walletHistoryModal">
+                    <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>
+                    <span><?php echo shop_h($G['history']); ?></span>
+                </a>
             </div>
             <div>
                 <a href="lootbox" class="back-to-lootbox-btn">
@@ -667,9 +682,29 @@ $pendingSession = ($paymentStatus === 'success' && preg_match('/^cs_[A-Za-z0-9_]
         </section>
     </div>
 
+    <!-- Ultimi movimenti del portafoglio (assets/wallet/wallet.js) -->
+    <div class="shop-action-modal wallet-modal" id="walletHistoryModal" aria-hidden="true" data-wallet-modal>
+        <a class="shop-action-modal__backdrop" href="#" data-wallet-close aria-label="<?php echo shop_h($G['close']); ?>"></a>
+        <section class="shop-action-modal__panel" role="dialog" aria-modal="true" aria-labelledby="walletHistoryTitle" tabindex="-1">
+            <header class="shop-action-modal__header">
+                <div><span class="shop-action-modal__kicker"><?php echo shop_h($G['history_kicker']); ?></span><h2 id="walletHistoryTitle"><?php echo shop_h($G['history_title']); ?></h2></div>
+                <a class="shop-action-modal__close" href="#" data-wallet-close aria-label="<?php echo shop_h($G['close']); ?>"><i class="fa-solid fa-xmark"></i></a>
+            </header>
+            <div class="shop-action-modal__body">
+                <div class="wallet-history" data-wallet data-wallet-mode="compact" data-wallet-lang="<?php echo $en ? 'en' : 'it'; ?>">
+                    <div class="wallet-list" data-wallet-list aria-live="polite" aria-busy="true">
+                        <p class="wallet-empty"><?php echo shop_h($G['history_loading']); ?></p>
+                    </div>
+                </div>
+                <a class="wallet-modal__all" href="impostazioni#wallet"><?php echo shop_h($G['history_all']); ?> <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+            </div>
+        </section>
+    </div>
+
     <?php include __DIR__ . '/../../' . ($en ? 'footer-en.php' : 'footer.php'); ?>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
     <script src="<?php echo shop_h(cripsum_asset('/assets/shop/shards-shop.js')); ?>" defer></script>
+    <script src="<?php echo shop_h(cripsum_asset('/assets/wallet/wallet.js')); ?>" defer></script>
 </body>
 
 </html>

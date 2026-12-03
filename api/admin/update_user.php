@@ -189,6 +189,26 @@ try {
     if ($premiumBonus) $log['premium_bonus_godos'] = ADMIN_PREMIUM_BONUS_GODOS;
     admin_log($mysqli, (int)$adminUser['id'], 'update_user', $userId, $log);
 
+    // Il bonus di benvenuto entra nello storico valute come quello di un
+    // acquisto vero (Stripe/PayPal): l'utente lo vede nel suo Portafoglio.
+    if ($premiumBonus) {
+        if (!function_exists('cripsum_log_currency')) {
+            require_once __DIR__ . '/../../includes/user_audit.php';
+        }
+        cripsum_log_currency(
+            $mysqli,
+            $userId,
+            'godos',
+            ADMIN_PREMIUM_BONUS_GODOS,
+            'premium_bonus',
+            'admin',
+            'Bonus attivazione Premium (dallo staff)',
+            null,
+            null,
+            (int)$adminUser['id']
+        );
+    }
+
     $fresh = admin_fetch_user($mysqli, $userId) ?: $target;
     admin_ok([
         'message' => 'Utente aggiornato.',

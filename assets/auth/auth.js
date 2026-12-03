@@ -117,6 +117,7 @@
         const mapSettingsHash = (rawHash) => {
             if (rawHash === 'security' || rawHash === 'twofa') return 'twofa';
             if (rawHash === 'stato-account' || rawHash === 'account-standing' || rawHash === 'standing') return 'standing';
+            if (rawHash === 'portafoglio' || rawHash === 'movimenti') return 'wallet';
             return rawHash;
         };
 

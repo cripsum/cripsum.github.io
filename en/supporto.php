@@ -43,6 +43,24 @@ if ($isLogged) {
     }
 }
 
+// A wallet movement to report (/supporto?movimento=123, from the flag in
+// Settings → Wallet): the ticket starts already written, with the data taken
+// from the ledger, and only if the movement belongs to the signed-in user.
+$prefill = ['title' => '', 'message' => '', 'topic' => ''];
+$movementId = (int)($_GET['movimento'] ?? 0);
+if ($isLogged && $movementId > 0 && $_SERVER['REQUEST_METHOD'] === 'GET') {
+    require_once '../includes/wallet_history.php';
+    $movement = wallet_history_entry($mysqli, (int)$userId, $movementId, 'en');
+    if ($movement) {
+        $prefill = wallet_ticket_prefill($movement, 'en') + ['topic' => 'Problema Account'];
+    }
+}
+$topicLabels = [
+    'Segnalazione Bug' => 'Bug Report / Visual Error',
+    'Problema Account' => 'Login / Account Issue',
+];
+$prefillTopic = $prefill['topic'] !== '' ? $prefill['topic'] : 'Segnalazione Bug';
+
 $message_sent = false;
 $error_message = '';
 $ticketId = '';
@@ -389,7 +407,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                     <!-- Title Field -->
                     <div style="display: flex; flex-direction: column; gap: 0.5rem;">
                         <label for="title" style="font-weight: 600; font-size: 0.82rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;">Report Title *</label>
-                        <input type="text" name="title" id="title" required maxlength="200" placeholder="E.g. Profile loading error, Lootbox bug..." style="padding: 0.8rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; color: white; outline: none; font-family: inherit; font-size: 0.95rem;">
+                        <input type="text" name="title" id="title" required maxlength="200" value="<?php echo htmlspecialchars($prefill['title']); ?>" placeholder="E.g. Profile loading error, Lootbox bug..." style="padding: 0.8rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; color: white; outline: none; font-family: inherit; font-size: 0.95rem;">
                     </div>
 
                     <!-- Custom Dropdown for Topic -->
@@ -398,7 +416,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                         
                         <div class="custom-select-wrapper">
                             <div class="custom-select-trigger">
-                                <span>Bug Report / Visual Error</span>
+                                <span><?php echo htmlspecialchars($topicLabels[$prefillTopic]); ?></span>
                                 <i class="fa-solid fa-chevron-down"></i>
                             </div>
                             <div class="custom-options">
@@ -407,7 +425,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                                 <div class="custom-option" data-value="Segnalazione Utente">User Report</div>
                                 <div class="custom-option" data-value="Altro">Other / General Question</div>
                             </div>
-                            <input type="hidden" name="topic" id="real-topic" value="Segnalazione Bug">
+                            <input type="hidden" name="topic" id="real-topic" value="<?php echo htmlspecialchars($prefillTopic); ?>">
                         </div>
                     </div>
 
@@ -422,7 +440,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                     <!-- Message Field -->
                     <div style="display: flex; flex-direction: column; gap: 0.5rem;">
                         <label for="message" style="font-weight: 600; font-size: 0.82rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;">Message *</label>
-                        <textarea name="message" id="message" required rows="5" maxlength="5000" placeholder="Provide as much detail as possible about the issue..." style="padding: 0.8rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; color: white; outline: none; resize: vertical; font-family: inherit; line-height: 1.5; font-size: 0.95rem;"></textarea>
+                        <textarea name="message" id="message" required rows="5" maxlength="5000" placeholder="Provide as much detail as possible about the issue..." style="padding: 0.8rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; color: white; outline: none; resize: vertical; font-family: inherit; line-height: 1.5; font-size: 0.95rem;"><?php echo htmlspecialchars($prefill['message']); ?></textarea>
                     </div>
 
                     <!-- Image Attachment with Preview -->

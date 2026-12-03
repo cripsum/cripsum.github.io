@@ -709,7 +709,7 @@
             return;
         }
         box.innerHTML = `
-            <p class="admin-user-note admin-user-note--info"><i class="fa-solid fa-circle-info"></i>Aggiungi e Togli partono dal saldo che c'è nel database in quel momento: se l'utente spende o vince mentre la scheda è aperta, non si perde niente. Ogni modifica finisce nel log.</p>
+            <p class="admin-user-note admin-user-note--info"><i class="fa-solid fa-circle-info"></i>Aggiungi e Togli partono dal saldo che c'è nel database in quel momento: se l'utente spende o vince mentre la scheda è aperta, non si perde niente. Ogni modifica finisce nel log e nel Portafoglio dell'utente, con la nota ma senza il tuo nome.</p>
             <div class="admin-user-wallets">
                 ${currencies.map((c) => `
                 <article class="admin-user-wallet-card" data-wallet="${e(c.key)}" data-mode="add">
@@ -723,7 +723,7 @@
                     <div class="admin-user-chips" data-wallet-chips>
                         ${[100, 1000, 10000, 100000].map((n) => `<button type="button" class="admin-user-chip" data-wallet-chip="${n}" ${lockAttr()}>+${num(n)}</button>`).join('')}
                     </div>
-                    <input class="admin-input" type="text" maxlength="200" placeholder="Nota per il log (facoltativa)" data-wallet-note ${lockAttr()}>
+                    <input class="admin-input" type="text" maxlength="200" placeholder="Nota (facoltativa, la vede anche l'utente)" title="La nota compare nello storico del Portafoglio dell'utente, senza il tuo nome." data-wallet-note ${lockAttr()}>
                     <footer>
                         <span data-wallet-preview class="admin-muted">Scrivi un importo</span>
                         <button type="button" class="admin-btn admin-btn--small admin-btn--primary" data-wallet-apply disabled>Applica</button>

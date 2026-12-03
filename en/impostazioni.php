@@ -398,12 +398,14 @@ unset($_SESSION['account_deletion_cancelled']);
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <link rel="stylesheet" href="<?= cripsum_theme_asset('/assets/auth/auth.css') ?>">
     <link rel="stylesheet" href="<?= cripsum_theme_asset('/assets/developers/developers.css') ?>">
+    <link rel="stylesheet" href="<?= cripsum_theme_asset('/assets/wallet/wallet.css') ?>">
     <?php if ($otpauthUri !== ''): ?>
         <!-- QR della 2FA disegnato nel browser: il segreto non esce dal sito. -->
         <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k" crossorigin="anonymous" defer></script>
     <?php endif; ?>
-    <script src="/assets/auth/auth.js?v=1.7" defer></script>
+    <script src="/assets/auth/auth.js?v=1.8" defer></script>
     <script src="<?= cripsum_theme_asset('/assets/developers/developers.js') ?>" defer></script>
+    <script src="<?= cripsum_theme_asset('/assets/wallet/wallet.js') ?>" defer></script>
 </head>
 
 <body class="auth-page settings-page">
@@ -479,6 +481,10 @@ unset($_SESSION['account_deletion_cancelled']);
                     <?php if (!empty($standingHasIssues)): ?>
                         <span class="standing-nav-dot" style="background: <?= auth_h($standingSummary['standing']['color'] ?? '#f59e0b') ?>;" title="You have active moderation actions"></span>
                     <?php endif; ?>
+                </button>
+                <button class="settings-tab-btn" data-tab="wallet">
+                    <i class="fa-solid fa-coins"></i>
+                    <span>Wallet</span>
                 </button>
                 <button class="settings-tab-btn" data-tab="devices">
                     <i class="fa-solid fa-laptop"></i>
@@ -858,6 +864,8 @@ unset($_SESSION['account_deletion_cancelled']);
                 </div>
 
                 <?php include '../includes/settings_standing.php'; ?>
+
+                <?php include '../includes/settings_wallet.php'; ?>
 
                 <?php include '../includes/settings_rewind.php'; ?>
 
