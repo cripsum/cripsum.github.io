@@ -21,6 +21,7 @@ $userId = (int)$_SESSION['user_id'];
 $success = '';
 $error = '';
 $backupCodesNew = [];
+$appealResult = null;
 
 $currentUser = auth_get_user_by_id($mysqli, $userId);
 
@@ -60,6 +61,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         else { $error = $rewindOutcome['message']; }
     } elseif (!csrf_validate($_POST['csrf_token'] ?? null)) {
         $error = 'Sessione scaduta. Riprova.';
+    } elseif ($action === 'submit_appeal') {
+        // Ricorso su un warn (Stato dell'account): regole e controlli in
+        // includes/moderation_appeals.php. Riuscito: si torna alla scheda.
+        require_once '../includes/moderation_appeals.php';
+        $appealResult = appeal_handle_post($mysqli, $userId, 'it');
+        if ($appealResult['ok']) {
+            $_SESSION['profile_flash_success'] = $appealResult['message'];
+            header('Location: impostazioni#standing');
+            exit();
+        }
+        $error = $appealResult['message'];
     } elseif ($action === 'revoke_device') {
         $deviceSessionId = filter_input(INPUT_POST, 'device_session_id', FILTER_VALIDATE_INT);
 
@@ -399,6 +411,7 @@ unset($_SESSION['account_deletion_cancelled']);
     <link rel="stylesheet" href="<?= cripsum_theme_asset('/assets/auth/auth.css') ?>">
     <link rel="stylesheet" href="<?= cripsum_theme_asset('/assets/developers/developers.css') ?>">
     <link rel="stylesheet" href="<?= cripsum_theme_asset('/assets/wallet/wallet.css') ?>">
+    <link rel="stylesheet" href="<?= cripsum_theme_asset('/assets/appeals/appeals.css') ?>">
     <?php if ($otpauthUri !== ''): ?>
         <!-- QR della 2FA disegnato nel browser: il segreto non esce dal sito. -->
         <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k" crossorigin="anonymous" defer></script>

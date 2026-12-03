@@ -767,7 +767,21 @@ function auth_start_password_login(mysqli $mysqli, string $identifier, string $p
             $user['banned_until'] = null;
         } else {
             auth_record_login_attempt($mysqli, (int)$user['id'], $identifier, false, 'banned');
-            return ['ok' => false, 'code' => 'banned', 'message' => 'Account bannato. Contatta il supporto.'];
+            // La password è giusta: chi la conosce può vedere il proprio
+            // provvedimento e chiedere un ricorso (gettone di
+            // includes/appeal_access.php, rilasciato da chi chiama). Con la
+            // 2FA accesa si passa prima dal codice, come per entrare: chi
+            // conosce solo la password non deve poter usare l'unico ricorso.
+            if ((int)($user['twofa_enabled'] ?? 0) === 1 && !empty($user['twofa_secret'])) {
+                $_SESSION['pending_2fa_user_id'] = (int)$user['id'];
+                $_SESSION['pending_2fa_started_at'] = time();
+                $_SESSION['pending_2fa_identifier'] = $identifier;
+                $_SESSION['pending_2fa_redirect'] = 'banned';
+
+                return ['ok' => false, 'twofa_required' => true, 'redirect' => 'verifica-2fa'];
+            }
+
+            return ['ok' => false, 'code' => 'banned', 'user_id' => (int)$user['id'], 'message' => 'Account bannato. Contatta il supporto.'];
         }
     }
 
@@ -831,6 +845,21 @@ function auth_verify_2fa_login(mysqli $mysqli, string $code): array
         auth_record_login_attempt($mysqli, $userId, $identifier, false, '2fa_failed');
         auth_session_rate_fail($identifier, '2fa_failed');
         return ['ok' => false, 'code' => 'invalid', 'message' => 'Codice non valido.'];
+    }
+
+    // Account bannato con la 2FA: il codice giusto non apre la sessione ma
+    // la pagina della sospensione, col gettone per vederla e fare ricorso.
+    $bannedUntil = $user['banned_until'] ?? null;
+    if ((int)($user['isBannato'] ?? 0) === 1 && ($bannedUntil === null || strtotime((string)$bannedUntil) > time())) {
+        unset($_SESSION['pending_2fa_user_id'], $_SESSION['pending_2fa_started_at'], $_SESSION['pending_2fa_identifier'], $_SESSION['pending_2fa_redirect'], $_SESSION['redirect_after_login']);
+        auth_record_login_attempt($mysqli, $userId, $identifier, false, $usedBackup ? '2fa_backup_ok_banned' : '2fa_ok_banned');
+        require_once __DIR__ . '/appeal_access.php';
+        appeal_access_grant($userId);
+        if (function_exists('auth_mark_banned_browser')) {
+            auth_mark_banned_browser($userId);
+        }
+
+        return ['ok' => true, 'redirect' => 'banned', 'used_backup' => $usedBackup, 'banned' => true];
     }
 
     auth_complete_login($user, $mysqli);

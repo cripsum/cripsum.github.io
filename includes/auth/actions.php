@@ -158,6 +158,18 @@ function authf_action_login(mysqli $mysqli): array
             return authf_fail('rate', [], authf_notice('warn', 'rate', $html));
 
         case 'banned':
+            // Password giusta su un account bannato: si va alla pagina della
+            // sospensione, che col gettone mostra il motivo e il ricorso.
+            if (!empty($result['user_id'])) {
+                require_once __DIR__ . '/../appeal_access.php';
+                appeal_access_grant((int)$result['user_id']);
+                if (function_exists('auth_mark_banned_browser')) {
+                    auth_mark_banned_browser((int)$result['user_id']);
+                }
+
+                return ['ok' => true, 'redirect' => authf_url('banned')];
+            }
+
             return authf_fail('banned', [], authf_notice('error', 'banned', authf_t('n_banned', authf_h(authf_url('supporto')))));
 
         case 'credentials':

@@ -334,6 +334,15 @@ function mod_issue_warn(
     $activeCount = $summary['active_warnings_count'];
     $activePts = $summary['active_points'];
 
+    // Dove si contesta: il modulo dei ricorsi se c'è, altrimenti l'email.
+    $appeals = mod_appeals_enabled($mysqli);
+    $appealIt = $appeals
+        ? 'Se ritieni si tratti di un errore, puoi chiedere un ricorso da **Impostazioni → Stato dell\'account**, sotto l\'avviso (uno per provvedimento, entro 6 mesi).'
+        : 'Se ritieni si tratti di un errore, puoi scrivere a **tos@cripsum.com**.';
+    $appealEn = $appeals
+        ? 'If you believe this is a mistake, you can request an appeal under **Settings → Account standing**, below the warning (one per action, within 6 months).'
+        : 'If you believe this is a mistake, you can appeal by writing to **tos@cripsum.com**.';
+
     // 1. Messaggio in Posta del sito (categoria moderation) + notifica realtime/push
     $titleIt = 'Avviso di moderazione (Warn)';
     $titleEn = 'Moderation warning';
@@ -344,7 +353,7 @@ function mod_issue_warn(
         . "- **Scadenza avviso:** {$expIt}\n"
         . "- **Avvisi attivi totali:** {$activeCount} ({$activePts} punti)\n\n"
         . "Puoi controllare lo stato completo del tuo account in **Impostazioni → Stato dell'account**.\n"
-        . "Ulteriori violazioni dei Termini di servizio possono comportare la sospensione o il ban definitivo. Se ritieni si tratti di un errore, puoi scrivere a **tos@cripsum.com**.";
+        . "Ulteriori violazioni dei Termini di servizio possono comportare la sospensione o il ban definitivo. " . $appealIt;
     $bodyEn = "Hi **{$targetUsername}**,\n\n"
         . "The Cripsum™ staff issued a warning on your account.\n\n"
         . "- **Severity:** {$sevEn}\n"
@@ -352,7 +361,7 @@ function mod_issue_warn(
         . "- **Expires:** {$expEn}\n"
         . "- **Total active warnings:** {$activeCount} ({$activePts} pts)\n\n"
         . "You can check your account standing anytime under **Settings → Account standing**.\n"
-        . "Further breaches of our Terms of Service may lead to suspension or a permanent ban. If you believe this is a mistake, you can appeal by writing to **tos@cripsum.com**.";
+        . "Further breaches of our Terms of Service may lead to suspension or a permanent ban. " . $appealEn;
 
     if (function_exists('sendSecurityInboxMessage')) {
         try {
@@ -382,7 +391,7 @@ function mod_issue_warn(
                 'cta' => ['label' => 'Controlla lo stato dell\'account', 'url' => $url . '/it/impostazioni#stato-account'],
                 'callout' => [
                     'type' => 'warn',
-                    'text' => 'Ulteriori violazioni possono comportare la sospensione o il ban definitivo. Se ritieni sia un errore puoi chiedere un riesame scrivendo a **tos@cripsum.com**.',
+                    'text' => 'Ulteriori violazioni possono comportare la sospensione o il ban definitivo. ' . $appealIt,
                 ],
             ],
             'secondary' => [
@@ -397,7 +406,7 @@ function mod_issue_warn(
                 'cta' => ['label' => 'View account standing', 'url' => $url . '/en/impostazioni#stato-account'],
                 'callout' => [
                     'type' => 'warn',
-                    'text' => 'Further violations may lead to suspension or a permanent ban. To appeal, contact **tos@cripsum.com**.',
+                    'text' => 'Further violations may lead to suspension or a permanent ban. ' . $appealEn,
                 ],
             ],
         ], 'tos@cripsum.com');
@@ -439,8 +448,53 @@ function mod_issue_warn(
     ];
 }
 
-/** Revoca un warn esistente mantenendolo nello storico. */
-function mod_revoke_warn(mysqli $mysqli, int $warnId, int $adminId, string $adminUsername, string $revokeReason = ''): array
+/**
+ * Vero se i ricorsi sono attivi (migrations/2026_12_05_ricorsi.sql): i testi
+ * di warn e ban indicano il modulo invece dell'email.
+ */
+function mod_appeals_enabled(mysqli $mysqli): bool
+{
+    static $on = null;
+    if ($on === null) {
+        $on = function_exists('auth_table_exists') && auth_table_exists($mysqli, 'moderation_appeals');
+    }
+    return $on;
+}
+
+/**
+ * Toglie il ban dalla riga dell'utente (stesse colonne di sempre, se ci
+ * sono). Lo usano lo sblocco dal pannello e un ricorso accolto; avvisi e
+ * cronologia li fa mod_on_unban().
+ */
+function mod_lift_ban(mysqli $mysqli, int $userId): bool
+{
+    $sets = ['isBannato = 0'];
+    foreach (['motivo_ban', 'banned_until', 'banned_at', 'banned_by'] as $column) {
+        if (!function_exists('auth_column_exists') || auth_column_exists($mysqli, 'utenti', $column)) {
+            $sets[] = "`$column` = NULL";
+        }
+    }
+    if (function_exists('auth_column_exists') && auth_column_exists($mysqli, 'utenti', 'updated_at')) {
+        $sets[] = 'updated_at = NOW()';
+    }
+
+    $stmt = $mysqli->prepare('UPDATE utenti SET ' . implode(', ', $sets) . ' WHERE id = ? LIMIT 1');
+    if (!$stmt) {
+        return false;
+    }
+    $stmt->bind_param('i', $userId);
+    $ok = $stmt->execute();
+    $stmt->close();
+
+    return $ok;
+}
+
+/**
+ * Revoca un warn esistente mantenendolo nello storico. Con $notify falso
+ * l'utente non riceve il messaggio «avviso revocato»: lo usa un ricorso
+ * accolto, che manda il suo.
+ */
+function mod_revoke_warn(mysqli $mysqli, int $warnId, int $adminId, string $adminUsername, string $revokeReason = '', bool $notify = true): array
 {
     if (!mod_ensure_table($mysqli)) {
         return ['ok' => false, 'error' => 'Tabella moderazione non disponibile.'];
@@ -471,7 +525,7 @@ function mod_revoke_warn(mysqli $mysqli, int $warnId, int $adminId, string $admi
         'revoke_reason' => $cleanReason,
     ]);
 
-    if (function_exists('sendSecurityInboxMessage')) {
+    if ($notify && function_exists('sendSecurityInboxMessage')) {
         try {
             $bodyIt = "Un avviso di moderazione sul tuo account (#{$warnId}) è stato revocato dallo staff." . ($cleanReason ? "\n\n**Nota:** {$cleanReason}" : '');
             $bodyEn = "A moderation warning on your account (#{$warnId}) has been revoked by staff." . ($cleanReason ? "\n\n**Note:** {$cleanReason}" : '');
@@ -537,6 +591,17 @@ function mod_on_ban(mysqli $mysqli, array $target, int $adminId, string $adminUs
     $reasonShowIt = trim($reason) !== '' ? trim($reason) : 'Violazione dei Termini di servizio';
     $reasonShowEn = trim($reason) !== '' ? trim($reason) : 'Breach of the Terms of Service';
 
+    // Chi è bannato non entra più: accedendo arriva alla pagina del ban, che
+    // ha il modulo del ricorso. Senza la tabella dei ricorsi resta l'email.
+    if (mod_appeals_enabled($mysqli)) {
+        $siteUrl = rtrim(defined('SITE_URL') ? (string)SITE_URL : 'https://cripsum.com', '/');
+        $banAppealIt = "Se ritieni che la decisione sia errata, puoi chiedere un ricorso entro 6 mesi: accedi da {$siteUrl}/it/accedi con il tuo account e trovi il modulo nella pagina della sospensione (un ricorso per provvedimento).";
+        $banAppealEn = "If you disagree, you can request an appeal within 6 months: sign in at {$siteUrl}/en/accedi with your account and you will find the form on the suspension page (one appeal per action).";
+    } else {
+        $banAppealIt = 'Se ritieni che questa decisione sia errata, puoi chiedere un riesame entro 6 mesi scrivendo a **tos@cripsum.com**.';
+        $banAppealEn = 'If you disagree, you can request a review within 6 months by emailing **tos@cripsum.com**.';
+    }
+
     if (function_exists('sendSecurityInboxMessage')) {
         try {
             sendSecurityInboxMessage(
@@ -544,8 +609,8 @@ function mod_on_ban(mysqli $mysqli, array $target, int $adminId, string $adminUs
                 $userId,
                 'Account sospeso',
                 'Account suspended',
-                "Il tuo account è stato sospeso.\n\n- **Provvedimento:** {$durIt}\n- **Motivo:** {$reasonShowIt}\n\nPer chiedere un riesame scrivi a **tos@cripsum.com**.",
-                "Your account has been suspended.\n\n- **Action:** {$durEn}\n- **Reason:** {$reasonShowEn}\n\nTo appeal, write to **tos@cripsum.com**.",
+                "Il tuo account è stato sospeso.\n\n- **Provvedimento:** {$durIt}\n- **Motivo:** {$reasonShowIt}\n\n" . $banAppealIt,
+                "Your account has been suspended.\n\n- **Action:** {$durEn}\n- **Reason:** {$reasonShowEn}\n\n" . $banAppealEn,
                 'moderation'
             );
         } catch (Throwable $e) {
@@ -567,7 +632,7 @@ function mod_on_ban(mysqli $mysqli, array $target, int $adminId, string $adminUs
                 ],
                 'callout' => [
                     'type' => 'danger',
-                    'text' => 'Non è consentito creare altri account per aggirare il ban. Se ritieni che questa decisione sia errata, puoi chiedere un riesame entro 6 mesi scrivendo a **tos@cripsum.com**.',
+                    'text' => 'Non è consentito creare altri account per aggirare il ban. ' . $banAppealIt,
                 ],
             ],
             'secondary' => [
@@ -579,7 +644,7 @@ function mod_on_ban(mysqli $mysqli, array $target, int $adminId, string $adminUs
                 ],
                 'callout' => [
                     'type' => 'danger',
-                    'text' => 'Creating another account to evade a ban is not allowed. If you disagree, you can request a review within 6 months by emailing **tos@cripsum.com**.',
+                    'text' => 'Creating another account to evade a ban is not allowed. ' . $banAppealEn,
                 ],
             ],
         ], 'tos@cripsum.com');
@@ -603,8 +668,11 @@ function mod_on_ban(mysqli $mysqli, array $target, int $adminId, string $adminUs
     }
 }
 
-/** Registra un unban nella cronologia + invia posta, email e log Discord. */
-function mod_on_unban(mysqli $mysqli, array $target, int $adminId, string $adminUsername): void
+/**
+ * Registra un unban nella cronologia + invia posta, email e log Discord.
+ * Con $notify falso niente posta ed email: un ricorso accolto manda le sue.
+ */
+function mod_on_unban(mysqli $mysqli, array $target, int $adminId, string $adminUsername, bool $notify = true): void
 {
     $userId = (int)$target['id'];
     $username = (string)($target['username'] ?? ('Utente #' . $userId));
@@ -627,7 +695,7 @@ function mod_on_unban(mysqli $mysqli, array $target, int $adminId, string $admin
         'admin_username' => $adminUsername,
     ]);
 
-    if (function_exists('sendSecurityInboxMessage')) {
+    if ($notify && function_exists('sendSecurityInboxMessage')) {
         try {
             sendSecurityInboxMessage(
                 $mysqli,
@@ -642,7 +710,7 @@ function mod_on_unban(mysqli $mysqli, array $target, int $adminId, string $admin
         }
     }
 
-    if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)) {
+    if ($notify && $email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $site = defined('SITE_NAME') ? (string)SITE_NAME : 'Cripsum™';
         $url = rtrim(defined('SITE_URL') ? (string)SITE_URL : 'https://cripsum.com', '/');
         cripsum_send_email($email, "Sospensione rimossa / Suspension lifted - {$site}", [

@@ -23,6 +23,9 @@ if (admin_table_exists($mysqli, 'gacha_live_events') && ($liveStmt = $mysqli->pr
     $gachaLiveOn = (bool)$liveStmt->get_result()->fetch_row();
     $liveStmt->close();
 }
+// I ricorsi in attesa (includes/moderation_appeals.php): il numero accanto a «Ricorsi».
+require_once __DIR__ . '/../includes/moderation_appeals.php';
+$appealsPending = appeal_pending_count($mysqli);
 // Le proposte della Cripsumpedia in attesa: il numero accanto alla voce del menu.
 $cripsumpediaPending = 0;
 if (admin_table_exists($mysqli, 'cripsumpedia_revisions') && ($pendingResult = $mysqli->query("SELECT COUNT(*) FROM cripsumpedia_revisions WHERE status = 'pending'"))) {
@@ -92,6 +95,7 @@ if (admin_table_exists($mysqli, 'cripsumpedia_revisions') && ($pendingResult = $
                 <button type="button" data-section="toprimasti"><i class="fa-solid fa-ranking-star"></i><span>Top Rimasti</span></button>
                 <button type="button" data-section="cripsumpedia"><i class="fa-solid fa-book-open"></i><span>Cripsumpedia</span><?php if ($cripsumpediaPending > 0): ?><em class="cmod-navcount" title="<?php echo (int)$cripsumpediaPending; ?> to approve"><?php echo $cripsumpediaPending > 99 ? '99+' : (int)$cripsumpediaPending; ?></em><?php endif; ?></button>
                 <button type="button" data-section="reports"><i class="fa-solid fa-flag"></i><span>Segnalazioni</span><em class="cmod-navcount" data-nav-count="reports" hidden>0</em></button>
+                <button type="button" data-section="appeals"><i class="fa-solid fa-scale-balanced"></i><span>Appeals</span><?php if ($appealsPending > 0): ?><em class="cmod-navcount" title="<?php echo (int)$appealsPending; ?> pending"><?php echo $appealsPending > 99 ? '99+' : (int)$appealsPending; ?></em><?php endif; ?></button>
                 <button type="button" data-section="logs"><i class="fa-solid fa-clock-rotate-left"></i><span>Log</span></button>
                 <span class="admin-nav-label">Site</span>
                 <button type="button" data-section="news"><i class="fa-solid fa-newspaper"></i><span>News</span></button>
@@ -465,6 +469,16 @@ if (admin_table_exists($mysqli, 'cripsumpedia_revisions') && ($pendingResult = $
                 <div id="reportsPagination" class="admin-pagination"></div>
             </section>
 
+            <section class="admin-section" id="section-appeals" data-section-panel="appeals">
+                <div class="admin-toolbar">
+                    <div>
+                        <strong>Ricorsi</strong>
+                        <small>Le richieste di rivedere un warn o un ban, con il provvedimento e lo storico dell'utente. Accolto: il warn si revoca o il ban si toglie. Respinto: l'utente riceve la tua risposta. Un ricorso per provvedimento.</small>
+                    </div>
+                </div>
+                <div data-appeals-admin></div>
+            </section>
+
             <section class="admin-section" id="section-logs" data-section-panel="logs">
                 <div class="admin-toolbar">
                     <div><strong>Log admin</strong><small>Azioni recenti del pannello.</small></div>
@@ -589,6 +603,7 @@ if (admin_table_exists($mysqli, 'cripsumpedia_revisions') && ($pendingResult = $
     <script src="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin-characters.js')); ?>"></script>
     <script src="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin-community.js')); ?>"></script>
     <script src="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin-cripsumpedia.js')); ?>"></script>
+    <script src="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin-appeals.js')); ?>"></script>
     <script src="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin-maintenance.js')); ?>"></script>
     <script src="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin-api.js')); ?>"></script>
     <script src="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin-news.js')); ?>"></script>

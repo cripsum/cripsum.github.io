@@ -4,6 +4,7 @@
  * incluso in it/impostazioni.php ed en/impostazioni.php.
  */
 require_once __DIR__ . '/moderation.php';
+require_once __DIR__ . '/moderation_appeals.php';
 
 $stLang = ($settingsLanguage ?? 'it') === 'en' ? 'en' : 'it';
 $stEn = $stLang === 'en';
@@ -21,6 +22,27 @@ $stPast = array_values(array_filter($stHistory, static fn($i) => empty($i['is_ac
 $stPoints = (int)($stMod['active_points'] ?? 0);
 $stMuted = !empty($stMod['is_muted']);
 $stMutedUntil = $stMod['muted_until'] ?? null;
+
+// Ricorsi (includes/moderation_appeals.php): il pulsante sotto ogni warn
+// attivo, e lo stato dei ricorsi già inviati. $appealResult lo prepara la
+// pagina quando un invio non è andato: si riapre quel modulo col testo.
+$stAppealsOn = isset($mysqli) && $mysqli instanceof mysqli && appeals_ready($mysqli);
+$stTargets = $stAppealsOn ? appeal_targets($mysqli, $stUid) : [];
+$stAppeals = $stAppealsOn ? appeal_user_appeals($mysqli, $stUid) : [];
+$stAppealRetry = (isset($appealResult) && is_array($appealResult) && empty($appealResult['ok'])) ? $appealResult : null;
+$stAppealBox = static function (int $actionId) use ($stAppealsOn, $stTargets, $stAppeals, $stLang, $stAppealRetry): string {
+    if (!$stAppealsOn) {
+        return '';
+    }
+    $key = 'action:' . $actionId;
+    $appeal = $stAppeals[$key] ?? null;
+    $target = $stTargets[$key] ?? null;
+    if (!$appeal && !$target) {
+        return '';
+    }
+    $retry = $stAppealRetry && $stAppealRetry['target'] === $key;
+    return appeal_box_html($target ?? ['key' => $key, 'within_window' => false], $appeal, $stLang, '#standing', $retry ? (string)$stAppealRetry['draft'] : '', $retry);
+};
 
 $stCopy = $stEn ? [
     'heading' => 'Your account is',
@@ -40,6 +62,7 @@ $stCopy = $stEn ? [
     'status_revoked' => 'Revoked',
     'status_expired' => 'Expired',
     'appeal_note' => 'Think a warning or restriction was issued by mistake? You can request a review by writing to <a href="mailto:tos@cripsum.com">tos@cripsum.com</a> or opening a ticket in <a href="supporto">Support</a>.',
+    'appeal_note_form' => 'Think a warning was issued by mistake? Use <strong>Request an appeal</strong> below it: one appeal per action, within 6 months. The staff answers by email and in your inbox. For anything else, open a ticket in <a href="supporto">Support</a>.',
     'types' => ['warn' => 'Warning', 'mute' => 'Chat mute', 'unmute' => 'Unmute', 'ban' => 'Suspension', 'unban' => 'Suspension lifted'],
 ] : [
     'heading' => 'Il tuo account è',
@@ -59,6 +82,7 @@ $stCopy = $stEn ? [
     'status_revoked' => 'Revocato',
     'status_expired' => 'Scaduto',
     'appeal_note' => 'Pensi che un avviso o una limitazione sia un errore? Puoi chiedere un riesame scrivendo a <a href="mailto:tos@cripsum.com">tos@cripsum.com</a> oppure aprendo un ticket su <a href="supporto">Supporto</a>.',
+    'appeal_note_form' => 'Pensi che un avviso sia un errore? Usa <strong>Richiedi ricorso</strong> sotto l\'avviso: un ricorso per provvedimento, entro 6 mesi. Lo staff risponde per email e nella posta del sito. Per tutto il resto apri un ticket su <a href="supporto">Supporto</a>.',
     'types' => ['warn' => 'Warn', 'mute' => 'Mute chat', 'unmute' => 'Unmute', 'ban' => 'Sospensione', 'unban' => 'Sospensione rimossa'],
 ];
 
@@ -147,6 +171,7 @@ $ptsLabel = sprintf($stPoints === 1 ? $ptsForms[0] : $ptsForms[1], $stPoints);
                                     <span><i class="fa-regular fa-calendar"></i> <?= $stH($stFmtDt($w['created_at'])) ?></span>
                                     <span><i class="fa-regular fa-clock"></i> <?= $stH($w['expires_at'] ? sprintf($stCopy['expires'], $stFmt($w['expires_at'])) : $stCopy['no_expiry']) ?></span>
                                 </div>
+                                <?= $stAppealBox((int)$w['id']) ?>
                             </div>
                         </div>
                     <?php endforeach; ?>
@@ -179,6 +204,9 @@ $ptsLabel = sprintf($stPoints === 1 ? $ptsForms[0] : $ptsForms[1], $stPoints);
                                         <span>· <?= $stH($p['revoke_reason']) ?></span>
                                     <?php endif; ?>
                                 </div>
+                                <?php if (isset($stAppeals['action:' . (int)$p['id']])): ?>
+                                    <?= $stAppealBox((int)$p['id']) ?>
+                                <?php endif; ?>
                             </div>
                         </div>
                     <?php endforeach; ?>
@@ -186,6 +214,6 @@ $ptsLabel = sprintf($stPoints === 1 ? $ptsForms[0] : $ptsForms[1], $stPoints);
             </details>
         <?php endif; ?>
 
-        <p class="standing-appeal"><?= $stCopy['appeal_note'] ?></p>
+        <p class="standing-appeal"><?= $stAppealsOn ? $stCopy['appeal_note_form'] : $stCopy['appeal_note'] ?></p>
     </article>
 </div>

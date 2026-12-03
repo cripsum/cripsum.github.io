@@ -366,6 +366,12 @@ function auth_mark_banned_browser(int $userId): void
     setcookie('user_id', (string)$userId, $expires, '/');
     $_COOKIE['banned'] = '1';
     $_COOKIE['user_id'] = (string)$userId;
+
+    // Chi arriva qui aveva una sessione o un «Resta connesso» validi: è
+    // davvero lui, quindi può vedere il provvedimento e fare ricorso
+    // (includes/appeal_access.php). Il cookie `user_id` non prova niente.
+    require_once __DIR__ . '/appeal_access.php';
+    appeal_access_grant($userId);
 }
 
 /** Dopo una sessione finita: se anche la riga del cookie e' chiusa, il cookie se ne va subito. */

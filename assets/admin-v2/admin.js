@@ -1028,6 +1028,8 @@
         unban_user: ['fa-solid fa-unlock', 'Ban rimosso'],
         warn_user: ['fa-solid fa-triangle-exclamation', 'Warn emesso'],
         revoke_warn: ['fa-solid fa-rotate-left', 'Warn revocato'],
+        appeal_accept: ['fa-solid fa-scale-balanced', 'Ricorso accolto'],
+        appeal_reject: ['fa-solid fa-scale-balanced', 'Ricorso respinto'],
         add_staff_note: ['fa-solid fa-note-sticky', 'Nota staff aggiunta'],
         upload_media: ['fa-solid fa-cloud-arrow-up', 'Media caricato'],
         discard_media: ['fa-solid fa-trash-can', 'Media temporaneo rimosso'],

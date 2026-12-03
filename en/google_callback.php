@@ -74,7 +74,24 @@ if ($row = $result->fetch_assoc()) {
             $row['banned_until'] = null;
         } else {
             auth_record_login_attempt($mysqli, (int)$row['id'], $email, false, 'google_login_banned');
-            $authStop($authText('Account sospeso. Contatta il supporto.', 'Account suspended. Contact support.'));
+            // Google ha confermato l'email dell'account: basta per vedere il
+            // provvedimento e chiedere un ricorso (includes/appeal_access.php).
+            // Con la 2FA accesa si passa prima dal codice, come per entrare.
+            if ((int)($row['twofa_enabled'] ?? 0) === 1 && !empty($row['twofa_secret'])) {
+                $_SESSION['pending_2fa_user_id'] = (int)$row['id'];
+                $_SESSION['pending_2fa_started_at'] = time();
+                $_SESSION['pending_2fa_identifier'] = $email;
+                $_SESSION['pending_2fa_redirect'] = 'banned';
+                header('Location: /' . $authLang . '/verifica-2fa');
+                exit();
+            }
+            require_once '../includes/appeal_access.php';
+            appeal_access_grant((int)$row['id']);
+            if (function_exists('auth_mark_banned_browser')) {
+                auth_mark_banned_browser((int)$row['id']);
+            }
+            header('Location: /' . $authLang . '/banned');
+            exit();
         }
     }
 

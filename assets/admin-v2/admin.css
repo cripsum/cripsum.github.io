@@ -3196,3 +3196,15 @@ html:root .admin-table td {
 @media (prefers-reduced-motion: reduce) {
     .gev-dot::after { animation: none; }
 }
+
+/* ── Ricorsi (admin-appeals.js) ─────────────────────────────────── */
+.appeals-tabs { margin-bottom: 1rem; width: fit-content; max-width: 100%; flex-wrap: wrap; }
+.appeals-list .admin-row-title { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; white-space: normal; }
+.appeals-block { margin-bottom: 1.25rem; }
+.appeals-block h3 { margin: 0 0 .55rem; font-size: .78rem; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; color: var(--admin-muted); }
+.appeals-block .admin-row-sub { white-space: normal; overflow: visible; }
+.appeals-message { margin: 0 0 .4rem; padding: .8rem .95rem; border-left: 3px solid var(--nx-line, var(--admin-border)); border-radius: 0 12px 12px 0; background: var(--nx-surface-2, rgba(255,255,255,.04)); font-size: .92rem; line-height: 1.55; overflow-wrap: anywhere; }
+.appeals-standing { display: flex; align-items: center; gap: .5rem; margin: 0 0 .7rem; font-size: .88rem; }
+.appeals-standing__dot { width: .6rem; height: .6rem; border-radius: 50%; flex: none; }
+.appeals-hint { margin: .5rem 0 0; font-size: .82rem; }
+.appeals-note { margin-bottom: 1rem; }
