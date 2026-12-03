@@ -411,6 +411,49 @@ if (!function_exists('sc_settings')) {
         rt_push_user($recipientId, $event);
     }
 
+    /**
+     * Richiesta di amicizia arrivata ('fr') o accettata ('fa'), secondo le
+     * preferenze (Impostazioni → Notifiche): il toast solo a chi non l'ha
+     * spento, email e Poppy a chi li ha accesi. La richiesta in sospeso resta
+     * comunque in Amici e nella campanella: è una cosa da fare, non un avviso.
+     */
+    function sc_friend_notify(mysqli $mysqli, int $recipientId, int $otherId, string $kind): void
+    {
+        require_once __DIR__ . '/notification_prefs.php';
+        if (!notif_ready($mysqli)) {
+            sc_notify($mysqli, $recipientId, ['t' => $kind, 'f' => $otherId]);
+            return;
+        }
+        if (notif_enabled($mysqli, $recipientId, 'friend_request', 'site')) {
+            sc_notify($mysqli, $recipientId, ['t' => $kind, 'f' => $otherId]);
+        } else {
+            // Il numero in navbar si aggiorna lo stesso, senza toast.
+            rt_push_user($recipientId, ['t' => 'sl']);
+        }
+
+        $stmt = $mysqli->prepare('SELECT username FROM utenti WHERE id = ? LIMIT 1');
+        $name = '';
+        if ($stmt) {
+            $stmt->bind_param('i', $otherId);
+            $stmt->execute();
+            $name = (string)($stmt->get_result()->fetch_row()[0] ?? '');
+            $stmt->close();
+        }
+        if ($name === '') {
+            return;
+        }
+        $request = $kind === 'fr';
+        notif_send($mysqli, $recipientId, 'friend_request', $kind . ':' . $otherId . ':' . date('Y-m-d'), [
+            'title_it' => $request ? "@{$name} ti ha chiesto l'amicizia" : "@{$name} ha accettato la tua amicizia",
+            'title_en' => $request ? "@{$name} sent you a friend request" : "@{$name} accepted your friend request",
+            'text_it' => $request ? 'Puoi accettarla o rifiutarla dalla pagina Amici.' : 'Ora siete amici su Cripsum.',
+            'text_en' => $request ? 'You can accept or decline it on the Friends page.' : 'You are now friends on Cripsum.',
+            'path' => 'amici',
+            'cta_it' => 'Apri Amici',
+            'cta_en' => 'Open Friends',
+        ]);
+    }
+
     // ── Richieste di amicizia ──────────────────────────────────────────────
 
     /** Blocca la coppia per la durata dell'operazione: niente doppie accettazioni. */
@@ -532,7 +575,7 @@ if (!function_exists('sc_settings')) {
             }
         }
 
-        sc_notify($mysqli, $senderId, ['t' => 'fa', 'f' => $receiverId]);
+        sc_friend_notify($mysqli, $senderId, $receiverId, 'fa');
         rt_push_user($receiverId, ['t' => 'sl']);
 
         return $created;
@@ -610,7 +653,7 @@ if (!function_exists('sc_settings')) {
             sc_unlock($mysqli, $lock);
         }
 
-        sc_notify($mysqli, $receiverId, ['t' => 'fr', 'f' => $senderId]);
+        sc_friend_notify($mysqli, $receiverId, $senderId, 'fr');
         rt_push_user($senderId, ['t' => 'sl']);
 
         return 'pending';

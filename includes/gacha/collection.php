@@ -818,8 +818,8 @@ function gacha_action_claim_collection(mysqli $mysqli, int $userId, int $categor
         $mysqli, null, [$userId],
         "Collezione completata: $name",
         "Collection completed: $nameEn",
-        "Hai trovato tutti i personaggi della collezione «$name». Ecco il tuo premio!",
-        "You found every character in the «$nameEn» collection. Here is your reward!",
+        "Hai trovato tutti i personaggi della collezione «{$name}». Ecco il tuo premio!",
+        "You found every character in the «{$nameEn}» collection. Here is your reward!",
         $rewards
     );
     if (!$mail['ok']) {

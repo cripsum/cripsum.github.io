@@ -61,6 +61,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         else { $error = $rewindOutcome['message']; }
     } elseif (!csrf_validate($_POST['csrf_token'] ?? null)) {
         $error = 'Session expired. Please try again.';
+    } elseif ($action === 'update_notifications') {
+        // Impostazioni → Notifiche (includes/notification_prefs.php).
+        require_once '../includes/notification_prefs.php';
+        if (!notif_ready($mysqli)) {
+            $error = 'Notification settings are not available yet.';
+        } elseif (!empty($_POST['all_email_off'])) {
+            notif_set_all_email($mysqli, $userId, false);
+            $success = 'All emails are off. Security and moderation emails still arrive.';
+        } else {
+            $posted = is_array($_POST['notif'] ?? null) ? $_POST['notif'] : [];
+            notif_save_form($mysqli, $userId, $posted);
+            if (isset($_POST['discord_dm_master_field']) && auth_table_exists($mysqli, 'discord_dm_optout')) {
+                cripsum_discord_dm_set($mysqli, (int)$userId, !empty($_POST['discord_dm_master']));
+            }
+            $success = 'Notification preferences saved.';
+        }
     } elseif ($action === 'submit_appeal') {
         // Ricorso su un warn (Stato dell'account): regole e controlli in
         // includes/moderation_appeals.php. Riuscito: si torna alla scheda.
@@ -96,7 +112,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $useDisplayName = isset($_POST['discord_use_display_name']) ? 1 : 0;
         // Gli avvisi di Poppy stanno in una tabella a parte: finche' non c'e',
         // la casella non compare e non c'e' niente da salvare.
-        if (auth_table_exists($mysqli, 'discord_dm_optout')) {
+        // Solo se la casella era nel modulo: con le preferenze delle
+        // notifiche l'interruttore di Poppy sta nella scheda Notifiche.
+        if (auth_table_exists($mysqli, 'discord_dm_optout') && isset($_POST['discord_dm_notices_field'])) {
             cripsum_discord_dm_set($mysqli, (int)$userId, isset($_POST['discord_dm_notices']));
         }
         $stmt = $mysqli->prepare("UPDATE utenti SET discord_use_avatar = ?, discord_use_display_name = ?, profile_updated_at = NOW() WHERE id = ?");
@@ -368,6 +386,8 @@ $discordConnectedAt = $currentUser['discord_connected_at'] ?? null;
 $discordUseAvatar = (int)($currentUser['discord_use_avatar'] ?? 0);
 $discordUseDisplayName = (int)($currentUser['discord_use_display_name'] ?? 0);
 $discordDmAvailable = auth_table_exists($mysqli, 'discord_dm_optout');
+require_once '../includes/notification_prefs.php';
+$notifReady = notif_ready($mysqli);
 $discordDmNotices = $discordDmAvailable && cripsum_discord_dm_enabled($mysqli, (int)$userId);
 
 $discordAvatarUrl = null;
@@ -412,6 +432,7 @@ unset($_SESSION['account_deletion_cancelled']);
     <link rel="stylesheet" href="<?= cripsum_theme_asset('/assets/developers/developers.css') ?>">
     <link rel="stylesheet" href="<?= cripsum_theme_asset('/assets/wallet/wallet.css') ?>">
     <link rel="stylesheet" href="<?= cripsum_theme_asset('/assets/appeals/appeals.css') ?>">
+    <link rel="stylesheet" href="<?= cripsum_theme_asset('/assets/notifications/notifications.css') ?>">
     <?php if ($otpauthUri !== ''): ?>
         <!-- QR della 2FA disegnato nel browser: il segreto non esce dal sito. -->
         <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k" crossorigin="anonymous" defer></script>
@@ -502,6 +523,10 @@ unset($_SESSION['account_deletion_cancelled']);
                 <button class="settings-tab-btn" data-tab="devices">
                     <i class="fa-solid fa-laptop"></i>
                     <span>Devices</span>
+                </button>
+                <button class="settings-tab-btn" data-tab="notifications">
+                    <i class="fa-solid fa-bell"></i>
+                    <span>Notifications</span>
                 </button>
                 <button class="settings-tab-btn" data-tab="connections">
                     <i class="fa-brands fa-discord"></i>
@@ -850,7 +875,10 @@ unset($_SESSION['account_deletion_cancelled']);
                                                 <input type="checkbox" name="discord_use_avatar" <?php echo $discordUseAvatar ? 'checked' : ''; ?>>
                                                 <span>Use Discord avatar on your profile</span>
                                             </label>
-                                            <?php if ($discordDmAvailable): ?>
+                                            <?php if ($discordDmAvailable && $notifReady): ?>
+                                            <p style="margin: 0; font-size: 0.85rem; opacity: 0.75;">Poppy's notices are chosen under <a href="#notifications">Notifications</a>.</p>
+                                            <?php elseif ($discordDmAvailable): ?>
+                                            <input type="hidden" name="discord_dm_notices_field" value="1">
                                             <label class="auth-check">
                                                 <input type="checkbox" name="discord_dm_notices" <?php echo $discordDmNotices ? 'checked' : ''; ?>>
                                                 <span>Get Poppy's notices on Discord<br><small style="opacity: 0.7;">A private message when the staff answers one of your tickets or you have a reward to claim in your inbox.</small></span>
@@ -879,6 +907,8 @@ unset($_SESSION['account_deletion_cancelled']);
                 <?php include '../includes/settings_standing.php'; ?>
 
                 <?php include '../includes/settings_wallet.php'; ?>
+
+                <?php include '../includes/settings_notifications.php'; ?>
 
                 <?php include '../includes/settings_rewind.php'; ?>
 

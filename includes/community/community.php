@@ -1124,11 +1124,31 @@ function cm_comment_notify(mysqli $mysqli, string $type, array $post, array $use
         ];
         $link = static fn(string $lang): string => 'https://cripsum.com' . cm_post_url($type, (int)$post['id'], $lang);
 
-        $send = static function (int $to, string $headIt, string $headEn, string $leadIt, string $leadEn) use ($mysqli, &$told, $quote, $link, $senderId): void {
+        // Preferenze (Impostazioni → Notifiche): la posta solo a chi non
+        // l'ha spenta, email e Poppy a chi li ha accesi. Un avviso per post
+        // ogni mezz'ora, come la posta.
+        require_once __DIR__ . '/../notification_prefs.php';
+        $prefs = notif_ready($mysqli);
+        $pathOf = static fn(): string => (string)preg_replace('#^/(it|en)/#', '', cm_post_url($type, (int)$post['id'], 'it'));
+        $send = static function (int $to, string $headIt, string $headEn, string $leadIt, string $leadEn) use ($mysqli, &$told, $quote, $link, $senderId, $prefs, $pathOf, $type, $post): void {
             if ($to <= 0 || isset($told[$to]) || cm_blocked($mysqli, $to, $senderId)) {
                 return;
             }
             $told[$to] = true;
+            if ($prefs) {
+                notif_send($mysqli, $to, 'post_reply', $type . ':' . (int)$post['id'] . ':' . intdiv(time(), 1800), [
+                    'title_it' => $headIt,
+                    'title_en' => $headEn,
+                    'text_it' => $leadIt . "\n\n«" . $quote . '»',
+                    'text_en' => $leadEn . "\n\n\"" . $quote . '"',
+                    'path' => $pathOf(),
+                    'cta_it' => 'Apri il post',
+                    'cta_en' => 'Open the post',
+                ]);
+                if (!notif_enabled($mysqli, $to, 'post_reply', 'site')) {
+                    return;
+                }
+            }
             cm_notify(
                 $mysqli,
                 $to,

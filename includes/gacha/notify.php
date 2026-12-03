@@ -81,6 +81,7 @@ function gacha_wishlist_dispatch(mysqli $mysqli): void
         }
 
         require_once __DIR__ . '/../reward_mail.php';
+        require_once __DIR__ . '/../notification_prefs.php';
         require_once __DIR__ . '/banners.php';
         $banners = gacha_banners($mysqli);
         $chars = gacha_characters($mysqli);
@@ -101,6 +102,11 @@ function gacha_wishlist_dispatch(mysqli $mysqli): void
                     $banner = $b;
                 }
             }
+            // Ogni nuovo banner: a chi lo vuole (Impostazioni → Notifiche).
+            if ($banner) {
+                gacha_notify_banner_new($mysqli, $banner, $chars);
+            }
+
             if (!$banner || !$banner['featured']) {
                 continue;
             }
@@ -129,14 +135,35 @@ function gacha_wishlist_dispatch(mysqli $mysqli): void
                 $bannerIt = $banner['nome'];
                 $bannerEn = $banner['nome_en'] ?: $banner['nome'];
                 $key = rawurlencode($banner['key']);
+
+                // Email e Poppy per chi li ha accesi; la posta solo a chi
+                // non l'ha spenta (Impostazioni → Notifiche).
+                $siteRecipients = $recipients;
+                if (notif_ready($mysqli)) {
+                    $siteRecipients = notif_filter_enabled($mysqli, $recipients, 'banner_wishlist', 'site');
+                    foreach ($recipients as $recipientId) {
+                        notif_send($mysqli, $recipientId, 'banner_wishlist', 'banner#' . $bannerId . ':char#' . $characterId, [
+                            'title_it' => "$name è nel gacha!",
+                            'title_en' => "$name is in the gacha!",
+                            'text_it' => "Un personaggio della tua wishlist, $name, è appena arrivato come rate-up nel banner «{$bannerIt}».",
+                            'text_en' => "A character from your wishlist, $name, just arrived as a rate-up in the «{$bannerEn}» banner.",
+                            'path' => "lootbox?banner=$key",
+                            'cta_it' => 'Apri la lootbox',
+                            'cta_en' => 'Open the lootbox',
+                        ]);
+                    }
+                }
+                if (!$siteRecipients) {
+                    continue;
+                }
                 cripsum_send_reward_mail(
                     $mysqli,
                     null,
-                    $recipients,
+                    $siteRecipients,
                     "$name è nel gacha!",
                     "$name is in the gacha!",
-                    "Un personaggio della tua wishlist, $name, è appena arrivato come rate-up nel banner «$bannerIt». Lo trovi nella lootbox: /it/lootbox?banner=$key",
-                    "A character from your wishlist, $name, just arrived as a rate-up in the «$bannerEn» banner. Find it in the lootbox: /en/lootbox?banner=$key",
+                    "Un personaggio della tua wishlist, $name, è appena arrivato come rate-up nel banner «{$bannerIt}». Lo trovi nella lootbox: /it/lootbox?banner=$key",
+                    "A character from your wishlist, $name, just arrived as a rate-up in the «{$bannerEn}» banner. Find it in the lootbox: /en/lootbox?banner=$key",
                     [],
                     'system'
                 );
@@ -144,6 +171,53 @@ function gacha_wishlist_dispatch(mysqli $mysqli): void
         }
     } catch (Throwable $e) {
         error_log('[gacha wishlist dispatch] ' . $e->getMessage());
+    }
+}
+
+/**
+ * «Nuovi banner» (Impostazioni → Notifiche): posta a chi l'ha accesa, email
+ * e Poppy in coda per tutti quelli che li vogliono (l'email è accesa di
+ * predefinito). La coda la smaltisce il timer del bot a lotti: un banner
+ * nuovo non manda centinaia di email dalla pagina dell'admin.
+ */
+function gacha_notify_banner_new(mysqli $mysqli, array $banner, array $chars): void
+{
+    if (!notif_ready($mysqli) || empty($banner['id'])) {
+        return;
+    }
+    try {
+        $bannerId = (int)$banner['id'];
+        $it = (string)$banner['nome'];
+        $en = (string)($banner['nome_en'] ?: $banner['nome']);
+        $names = [];
+        foreach (array_slice($banner['featured'] ?? [], 0, 3) as $entry) {
+            if (isset($chars[(int)$entry['id']])) {
+                $names[] = (string)$chars[(int)$entry['id']]['nome'];
+            }
+        }
+        $withIt = $names ? ' In rate-up: ' . implode(', ', $names) . '.' : '';
+        $withEn = $names ? ' Rate-up: ' . implode(', ', $names) . '.' : '';
+        $key = rawurlencode((string)$banner['key']);
+        $payload = [
+            'title_it' => "Nuovo banner: «{$it}»",
+            'title_en' => "New banner: «{$en}»",
+            'text_it' => "È appena partito il banner «{$it}» nella lootbox.$withIt",
+            'text_en' => "The «{$en}» banner just started in the lootbox.$withEn",
+            'path' => "lootbox?banner=$key",
+            'cta_it' => 'Apri la lootbox',
+            'cta_en' => 'Open the lootbox',
+        ];
+        $ref = 'banner#' . $bannerId;
+
+        $res = $mysqli->query('SELECT u.id FROM utenti u WHERE u.isBannato = 0 AND ' . notif_audience_sql('banner_new', 'site'));
+        $site = $res ? array_map(static fn($r) => (int)$r[0], $res->fetch_all(MYSQLI_NUM)) : [];
+        if ($site) {
+            cripsum_send_reward_mail($mysqli, null, $site, $payload['title_it'], $payload['title_en'], $payload['text_it'] . "\n\n/it/" . $payload['path'], $payload['text_en'] . "\n\n/en/" . $payload['path'], [], 'system');
+        }
+        notif_queue_audience($mysqli, 'banner_new', 'email', $ref, $payload);
+        notif_queue_audience($mysqli, 'banner_new', 'dm', $ref, $payload);
+    } catch (Throwable $e) {
+        error_log('[gacha banner nuovo] ' . $e->getMessage());
     }
 }
 

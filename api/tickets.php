@@ -309,12 +309,26 @@ try {
 
     // Ha risposto lo staff: chi ha aperto il ticket lo sa anche su Discord.
     if ($isAdmin && (int)$ticket['user_id'] !== $userId) {
-        cripsum_discord_dm($mysqli, (int)$ticket['user_id'], [
-            'kind' => 'ticket',
-            'title' => 'The staff answered your ticket',
-            'text' => $ticketId . ' · ' . (string)$ticket['title'],
-            'url' => 'https://cripsum.com/it/supporto?ticket=' . rawurlencode($ticketId),
-        ]);
+        require_once __DIR__ . '/../includes/notification_prefs.php';
+        if (notif_ready($mysqli)) {
+            // Poppy ed email secondo le preferenze (Impostazioni → Notifiche).
+            notif_send($mysqli, (int)$ticket['user_id'], 'ticket_reply', 'tk:' . $ticketId . ':' . $messageId, [
+                'title_it' => 'Lo staff ha risposto al tuo ticket',
+                'title_en' => 'The staff answered your ticket',
+                'text_it' => $ticketId . ' · ' . (string)$ticket['title'],
+                'text_en' => $ticketId . ' · ' . (string)$ticket['title'],
+                'path' => 'supporto?ticket=' . rawurlencode($ticketId),
+                'cta_it' => 'Apri il ticket',
+                'cta_en' => 'Open the ticket',
+            ]);
+        } else {
+            cripsum_discord_dm($mysqli, (int)$ticket['user_id'], [
+                'kind' => 'ticket',
+                'title' => 'The staff answered your ticket',
+                'text' => $ticketId . ' · ' . (string)$ticket['title'],
+                'url' => 'https://cripsum.com/it/supporto?ticket=' . rawurlencode($ticketId),
+            ]);
+        }
     }
 
     $reply(['ok' => true, 'attachment_url' => $attachmentUrl, 'message_id' => $messageId]);

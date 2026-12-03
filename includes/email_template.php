@@ -152,6 +152,8 @@ function cripsum_email_render_block(array $block, array $theme, bool $isSecondar
  *   'primary'    => blocco principale (vedi cripsum_email_render_block)
  *   'secondary'  => blocco secondario opzionale (es. versione EN sotto IT per email bilingue)
  *   'footer_note'=> nota extra nel footer (facoltativa)
+ *   'unsubscribe'=> ['url' => '...', 'text' => '...'] link «disattiva» nel footer
+ *                   (avvisi che si possono spegnere, includes/notification_prefs.php)
  *
  * @return array{html: string, text: string}
  */
@@ -195,6 +197,10 @@ function cripsum_render_email(array $opts): array
         ? "This is an automated message from {$siteName}. Need help? Write to tos@cripsum.com."
         : "Questa è un'email automatica inviata da {$siteName}. Hai bisogno di aiuto? Scrivi a tos@cripsum.com."));
     $year = date('Y');
+    $unsub = !empty($opts['unsubscribe']['url'])
+        ? '<p style="margin:0 0 10px;font-size:12px;line-height:1.55;color:#71717a;">' . $h((string)($opts['unsubscribe']['text'] ?? ''))
+            . ' <a href="' . $h((string)$opts['unsubscribe']['url']) . '" style="color:#a1a1aa;text-decoration:underline;">' . $h($lang === 'en' ? 'Turn them off' : 'Disattivale') . '</a></p>'
+        : '';
 
     $html = '<!DOCTYPE html>
 <html lang="' . $lang . '">
@@ -228,6 +234,7 @@ function cripsum_render_email(array $opts): array
                     <tr>
                         <td style="padding:20px 32px 24px;background-color:#0d0d10;border-top:1px solid #1f1f23;text-align:center;">
                             <p style="margin:0 0 10px;font-size:12px;line-height:1.55;color:#71717a;">' . $h($autoNote) . '</p>
+                            ' . $unsub . '
                             <p style="margin:0 0 8px;font-size:12px;color:#71717a;">
                                 <a href="' . $h($siteUrl . $tosPath) . '" style="color:#a1a1aa;text-decoration:none;">' . $h($tosLbl) . '</a>
                                 &nbsp;·&nbsp;
@@ -282,6 +289,9 @@ function cripsum_render_email(array $opts): array
         $textParts[] = "----------------------------------------\n" . $plainBlock($secondary);
     }
     $textParts[] = $autoNote . "\n" . $siteUrl;
+    if (!empty($opts['unsubscribe']['url'])) {
+        $textParts[] = trim((string)($opts['unsubscribe']['text'] ?? '')) . ' ' . $opts['unsubscribe']['url'];
+    }
 
     return [
         'html' => $html,
@@ -292,7 +302,7 @@ function cripsum_render_email(array $opts): array
 /**
  * Invia un'email multipart/alternative (Plain Text + HTML) con il design system Cripsum™.
  */
-function cripsum_send_email(string $toEmail, string $subject, array $renderOpts, ?string $replyTo = null): bool
+function cripsum_send_email(string $toEmail, string $subject, array $renderOpts, ?string $replyTo = null, array $extraHeaders = []): bool
 {
     $toEmail = trim($toEmail);
     if ($toEmail === '' || !filter_var($toEmail, FILTER_VALIDATE_EMAIL)) {
@@ -314,6 +324,13 @@ function cripsum_send_email(string $toEmail, string $subject, array $renderOpts,
         'Return-Path: ' . $fromEmail,
         'X-Mailer: CripsumMail/2.0',
     ];
+    // Intestazioni in più (List-Unsubscribe…): mai un a capo dentro.
+    foreach ($extraHeaders as $header) {
+        $header = str_replace(["\r", "\n"], '', (string)$header);
+        if ($header !== '') {
+            $headers[] = $header;
+        }
+    }
 
     $body = "--{$boundary}\r\n"
         . "Content-Type: text/plain; charset=UTF-8\r\n"

@@ -173,8 +173,23 @@ function cripsum_send_reward_mail(
         // messaggi privati.
         if (count($recipientIds) <= 5 && $rewards) {
             require_once __DIR__ . '/discord_dm.php';
+            require_once __DIR__ . '/notification_prefs.php';
 
             foreach ($recipientIds as $recipientId) {
+                // Con le preferenze (Impostazioni → Notifiche): Poppy e,
+                // se l'utente la vuole, l'email. Senza la migration, come prima.
+                if (notif_ready($mysqli)) {
+                    notif_send($mysqli, (int)$recipientId, 'inbox_reward', 'msg#' . $messageId, [
+                        'title_it' => 'Hai un premio da riscattare',
+                        'title_en' => 'You have a reward to claim',
+                        'text_it' => $titleIt,
+                        'text_en' => $titleEn,
+                        'path' => 'inbox',
+                        'cta_it' => 'Apri la posta',
+                        'cta_en' => 'Open your inbox',
+                    ]);
+                    continue;
+                }
                 cripsum_discord_dm($mysqli, (int)$recipientId, [
                     'kind' => 'reward',
                     'title' => 'You have a reward to claim',
