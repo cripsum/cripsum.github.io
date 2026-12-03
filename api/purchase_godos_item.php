@@ -34,6 +34,16 @@ if (!csrf_validate(is_string($csrf) ? $csrf : null)) {
 }
 $itemId = isset($input['item_id']) ? (int)$input['item_id'] : 0;
 
+// Quando lo Shop Godos nuovo e' aperto, i badge si comprano da li'
+// (api/cosmetics/buy.php): una pagina vecchia rimasta aperta non deve poter
+// comprare per un'altra strada.
+require_once __DIR__ . '/../includes/cosmetics/schema.php';
+if (cosm_shop_open_light($mysqli)) {
+    http_response_code(409);
+    echo json_encode(['status' => 'error', 'message' => 'Il negozio è cambiato: ricarica la pagina.']);
+    exit;
+}
+
 if ($itemId <= 0) {
     http_response_code(400);
     echo json_encode(['status' => 'error', 'message' => 'ID oggetto non valido.']);

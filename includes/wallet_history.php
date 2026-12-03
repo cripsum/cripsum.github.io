@@ -58,6 +58,9 @@ function wallet_source_meta(string $source, string $lang = 'it'): array
             'shop_purchase'        => ['Acquisto Shards', 'Shards purchase', 'fa-solid fa-cart-shopping'],
             'premium_bonus'        => ['Bonus Premium', 'Premium bonus', 'fa-solid fa-crown'],
             'shop_godos_item'      => ['Acquisto nel negozio', 'Shop purchase', 'fa-solid fa-bag-shopping'],
+            'shop_cosmetic'        => ['Shop Godos', 'Godos Shop', 'fa-solid fa-wand-magic-sparkles'],
+            'shop_cosmetic_set'    => ['Set dello Shop Godos', 'Godos Shop set', 'fa-solid fa-layer-group'],
+            'shop_cosmetic_refund' => ['Rimborso Shop Godos', 'Godos Shop refund', 'fa-solid fa-rotate-left'],
             'currency_convert'     => ['Conversione', 'Conversion', 'fa-solid fa-arrows-rotate'],
             'gacha_pull'           => ['Pull 1×', 'Pull 1×', 'fa-solid fa-dice'],
             'gacha_multi'          => ['Pull 10×', 'Pull 10×', 'fa-solid fa-boxes-stacked'],
@@ -269,9 +272,11 @@ function wallet_summary(mysqli $mysqli, int $userId): array
  */
 function wallet_resolve_names(mysqli $mysqli, array $rows, string $lang): array
 {
-    $names = ['ach' => [], 'item' => []];
+    $names = ['ach' => [], 'item' => [], 'cosm' => [], 'set' => []];
     $achIds = [];
     $itemIds = [];
+    $cosmIds = [];
+    $setIds = [];
 
     foreach ($rows as $row) {
         $ref = (string)($row['source_ref'] ?? '');
@@ -279,6 +284,10 @@ function wallet_resolve_names(mysqli $mysqli, array $rows, string $lang): array
             $achIds[(int)$m[1]] = true;
         } elseif ($row['source'] === 'shop_godos_item' && preg_match('/^item#(\d+)$/', $ref, $m)) {
             $itemIds[(int)$m[1]] = true;
+        } elseif (preg_match('/^cosm#(\d+)$/', $ref, $m)) {
+            $cosmIds[(int)$m[1]] = true;
+        } elseif (preg_match('/^set#(\d+)$/', $ref, $m)) {
+            $setIds[(int)$m[1]] = true;
         }
     }
 
@@ -308,6 +317,8 @@ function wallet_resolve_names(mysqli $mysqli, array $rows, string $lang): array
     $en = $lang === 'en';
     $names['ach'] = $lookup('achievement', $achIds, $en ? ['nome_en', 'nome'] : ['nome']);
     $names['item'] = $lookup('godos_shop_items', $itemIds, $en ? ['name_en', 'name_it'] : ['name_it', 'name_en']);
+    $names['cosm'] = $lookup('cosmetic_items', $cosmIds, $en ? ['name_en', 'name_it'] : ['name_it', 'name_en']);
+    $names['set'] = $lookup('cosmetic_sets', $setIds, $en ? ['name_en', 'name_it'] : ['name_it', 'name_en']);
 
     return $names;
 }
@@ -369,6 +380,17 @@ function wallet_row_detail(array $row, string $lang, array $names): ?string
 
         case 'redeem_code':
             return $ref !== '' ? $ref : null;
+
+        case 'shop_cosmetic':
+        case 'shop_cosmetic_set':
+        case 'shop_cosmetic_refund':
+            if (preg_match('/^cosm#(\d+)$/', $ref, $m) && isset($names['cosm'][(int)$m[1]])) {
+                return $names['cosm'][(int)$m[1]];
+            }
+            if (preg_match('/^set#(\d+)$/', $ref, $m) && isset($names['set'][(int)$m[1]])) {
+                return 'Set ' . $names['set'][(int)$m[1]];
+            }
+            return null;
 
         case 'shop_godos_item':
             if (preg_match('/^item#(\d+)$/', $ref, $m) && isset($names['item'][(int)$m[1]])) {

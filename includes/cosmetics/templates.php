@@ -1,0 +1,129 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Shop Godos — i tipi di cosmetico, le rarita', i gruppi e i modelli grafici.
+ *
+ * Un cosmetico e' un modello disegnato nel codice (CSS/SVG/canvas, vedi
+ * assets/cosmetics/) piu' una tavolozza di 2-3 colori. Qui sta l'elenco chiuso
+ * dei modelli: il catalogo, il pannello e il salvataggio accettano solo questi,
+ * cosi' nessuno puo' scrivere CSS o nomi inventati.
+ */
+
+/** I tipi, con la colonna del guardaroba che li tiene addosso (null = non si equipaggia). */
+const COSM_SLOTS = [
+    'frame' => 'frame_id',
+    'profile_fx' => 'profile_fx_id',
+    'name_style' => 'name_style_id',
+    'title' => 'title_id',
+    'card_theme' => 'card_theme_id',
+    'chat_flair' => 'chat_flair_id',
+    'entrance' => 'entrance_id',
+    'badge' => null,
+];
+
+/** Le chiavi corte del render salvato nel guardaroba (user_cosmetic_loadout.render). */
+const COSM_RENDER_KEYS = [
+    'frame' => 'f',
+    'profile_fx' => 'x',
+    'name_style' => 'n',
+    'title' => 'ti',
+    'card_theme' => 'k',
+    'chat_flair' => 'c',
+    'entrance' => 'e',
+];
+
+const COSM_RARITIES = ['comune', 'raro', 'epico', 'leggendario', 'mitico'];
+const COSM_POOLS = ['permanente', 'rotazione', 'limitato', 'esclusivo'];
+const COSM_SET_POOLS = ['permanente', 'rotazione', 'limitato'];
+
+/** Prezzi di riferimento per tipo e rarita' (piano § 3.2): il pannello li suggerisce. */
+const COSM_PRICES = [
+    'frame' => ['comune' => 2500, 'raro' => 4500, 'epico' => 8000, 'leggendario' => 14000, 'mitico' => 24000],
+    'profile_fx' => ['raro' => 4500, 'epico' => 8000, 'leggendario' => 15000, 'mitico' => 26000],
+    'name_style' => ['comune' => 2000, 'raro' => 3500, 'epico' => 7000, 'leggendario' => 12000, 'mitico' => 20000],
+    'title' => ['comune' => 1500, 'raro' => 2500, 'epico' => 6000, 'leggendario' => 10000],
+    'card_theme' => ['raro' => 4000, 'epico' => 7500, 'leggendario' => 13000, 'mitico' => 22000],
+    'chat_flair' => ['comune' => 1500, 'raro' => 3000, 'epico' => 6000, 'leggendario' => 10000],
+    'entrance' => ['raro' => 3500, 'epico' => 7000, 'leggendario' => 12000, 'mitico' => 20000],
+    'badge' => ['comune' => 1500, 'raro' => 3000, 'epico' => 6000, 'leggendario' => 10000],
+];
+
+/**
+ * I modelli grafici per tipo. Il nome e' quello di data-cf / data-cn / ...
+ * nei fogli di assets/cosmetics/.
+ */
+function cosm_templates(): array
+{
+    return [
+        'frame' => [
+            'eclissi', 'prisma', 'alloro', 'sakura', 'hud', 'lente', 'caos', 'cristalli', 'godos',
+            'filo', 'doppio', 'orbita', 'radar', 'vinile', 'pixel', 'neon',
+            'giroscopio', 'catene', 'fiamma', 'aurora', 'tempesta', 'fenice', 'buconero', 'supernova',
+        ],
+        'profile_fx' => [
+            'eclissi', 'caustiche', 'foglia', 'petali', 'segnale', 'nebbia', 'braci', 'neve', 'jackpot',
+            'lucciole', 'neveleggera', 'stellecadenti', 'pioggianeon', 'foglie', 'coriandoli', 'fulmini', 'pixelrain', 'aurora', 'stormo',
+        ],
+        'name_style' => [
+            'luce', 'holo', 'oro', 'sakura', 'glitch', 'stelle', 'rovente', 'brina', 'conio',
+            'argento', 'rame', 'ossidiana', 'tramonto', 'mare', 'marmo', 'neonrosso', 'lava', 'inchiostro', 'glitchlieve', 'brace', 'orosa', 'aurora',
+        ],
+        'title' => ['semplice', 'corona', 'foil', 'oro', 'inchiostro', 'glitch', 'abisso', 'brace', 'gelo', 'conio'],
+        'card_theme' => ['totalita', 'holo', 'hud', 'brina', 'carbonio', 'cartariso', 'lineasottile', 'marmo', 'circuito', 'iride', 'velluto', 'filigrana'],
+        'chat_flair' => ['accento', 'sigillo', 'petalo', 'orbita', 'squarcio', 'godo', 'scintilla', 'stella', 'cuorepixel', 'fulmine', 'firma', 'onda', 'cometa'],
+        'entrance' => ['dissolvenza', 'sipario', 'avvio', 'petali', 'cristallo', 'fulmine', 'eclissi', 'oro', 'portale'],
+        'badge' => ['badge'],
+    ];
+}
+
+function cosm_slot_valid(string $slot): bool
+{
+    return array_key_exists($slot, COSM_SLOTS);
+}
+
+function cosm_slot_equippable(string $slot): bool
+{
+    return (COSM_SLOTS[$slot] ?? null) !== null;
+}
+
+function cosm_template_valid(string $slot, string $template): bool
+{
+    return in_array($template, cosm_templates()[$slot] ?? [], true);
+}
+
+/** Prezzo suggerito per tipo e rarita', 0 se la combinazione non ha senso. */
+function cosm_suggested_price(string $slot, string $rarity): int
+{
+    return (int)(COSM_PRICES[$slot][$rarity] ?? 0);
+}
+
+/**
+ * La tavolozza ripulita: fino a tre colori #rrggbb separati da virgola, o
+ * null. Qualunque altra cosa viene scartata.
+ */
+function cosm_palette_clean(?string $palette): ?string
+{
+    if ($palette === null || trim($palette) === '') {
+        return null;
+    }
+    $out = [];
+    foreach (explode(',', $palette) as $color) {
+        $color = strtolower(trim($color));
+        if (preg_match('/^#[0-9a-f]{6}$/', $color)) {
+            $out[] = $color;
+        }
+        if (count($out) === 3) {
+            break;
+        }
+    }
+    return $out ? implode(',', $out) : null;
+}
+
+/** Arrotonda per difetto ai 50 Godos (prezzi scontati e Set). */
+function cosm_floor50(int|float $value): int
+{
+    $value = (int)floor($value);
+    return max(0, intdiv($value, 50) * 50);
+}
