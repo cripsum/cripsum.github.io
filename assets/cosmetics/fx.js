@@ -459,7 +459,7 @@
                 g.fillStyle = m; g.fillRect(0, 0, R * 2, R * 2);
             });
             g.restore();
-            g.strokeStyle = 'rgba(255,250,236,.5)'; g.lineWidth = Math.max(.6, r * .02); g.beginPath(); g.arc(R, R, r - g.lineWidth / 2, 0, TAU); g.stroke();
+            g.strokeStyle = 'rgba(255,250,236,.5)'; g.lineWidth = Math.max(.6, r * .02); g.beginPath(); g.arc(R, R, Math.max(0, r - g.lineWidth / 2), 0, TAU); g.stroke();
         });
     }
     function hanamiBranch(w, h, seed) {
@@ -530,8 +530,11 @@
                 this._branch2 = hanamiBranch(this._bw * .92, this._bh * .9, 137); // due rami diversi, non uno specchiato
             }
             const mr = Math.min(W, H) * .07, mx = W * .78, my = H * .15;
-            if (this._mr !== mr) { this._mr = mr; this._moon = hanamiMoon(mr); } // nitida: disegnata alla misura vera
-            g.drawImage(this._moon, mx - mr * 2.4, my - mr * 2.4, mr * 4.8, mr * 4.8);
+            // canvas schiacciato (ridimensionamento in corso, tessera nascosta): niente luna, niente arc() con raggio negativo
+            if (mr >= 2) {
+                if (this._mr !== mr) { this._mr = mr; this._moon = hanamiMoon(mr); } // nitida: disegnata alla misura vera
+                g.drawImage(this._moon, mx - mr * 2.4, my - mr * 2.4, mr * 4.8, mr * 4.8);
+            }
             g.save(); g.rotate(Math.sin(t * .5) * .012); g.drawImage(this._branch, 0, 0, this._bw * 1.15, this._bh * 1.35); g.restore();
             g.save(); g.translate(W, 0); g.scale(-1, 1); g.rotate(Math.sin(t * .43 + 1) * .012); g.drawImage(this._branch2, 0, 0, this._bw * .92 * 1.15, this._bh * .9 * 1.35); g.restore();
         },
