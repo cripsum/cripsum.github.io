@@ -14,7 +14,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../../config/session_init.php';
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../functions.php';
-require_once __DIR__ . '/loadout.php';
+require_once __DIR__ . '/state.php';
 
 function cosm_api_reply(array $payload, int $status = 200): never
 {
@@ -105,15 +105,4 @@ function cosm_api_run(string $lang, callable $fn): never
         error_log('[cosm api] ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine());
         cosm_api_fail('errore', 500, $lang);
     }
-}
-
-/** Il guardaroba come lo vede la pagina. */
-function cosm_api_loadout_view(array $loadout): array
-{
-    return [
-        'slots' => $loadout['slots'],
-        'badges' => $loadout['badges'] ?? [],
-        'set_id' => $loadout['set_id'],
-        'render' => $loadout['render'],
-    ];
 }

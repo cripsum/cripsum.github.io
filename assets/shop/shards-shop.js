@@ -437,6 +437,12 @@
         refreshAffordability();
     }
 
+    // Lo Shop Godos (assets/cosmetics/shopgodos.js) spende Godos nella stessa
+    // pagina: avvisa con questo evento, cosi' il convertitore sa quanti ne restano.
+    document.addEventListener('cripsum:wallet', function (event) {
+        if (event.detail) updateBalances(event.detail);
+    });
+
     function markItem(button, state, label) {
         button.setAttribute('data-item-state', state);
         button.classList.remove('is-short', 'is-owned', 'is-soldout', 'is-soon');
