@@ -1,0 +1,161 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   Shop Godos — temi della card, Risonanza del Set, entrate del profilo e
+   finestra di sblocco. Si carica solo dove servono (profilo, shop, editor,
+   laboratorio); chat e classifiche usano solo cosmetics.css.
+
+   Tema della card: class="cosm-k" data-ck="totalita" sulla card + un primo
+   figlio <i class="cosm-k-l"></i>. Il tema aggiunge trama, bordo e riflessi
+   e NON cambia colore, opacita' e sfocatura scelti nel profilo; con
+   data-ck-base (anteprime) mette anche il suo fondo.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+.cosm-k { position: relative; isolation: isolate; }
+.cosm-k > .cosm-k-l { position: absolute; inset: 0; z-index: 0; border-radius: inherit; pointer-events: none; }
+.cosm-k > .cosm-k-l::before, .cosm-k > .cosm-k-l::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.cosm-k > :not(.cosm-k-l) { position: relative; z-index: 1; }
+.cosm-k .cosm-ring, .cosm-k > .cosm-k-l.cosm-ring::before { padding: 1.5px; mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; }
+@keyframes cosmKArc { from { --cosm-a: 150deg; } to { --cosm-a: 250deg; } }
+@keyframes cosmKHolo { from { background-position: 0 0, 0% 0; } to { background-position: 0 0, 100% 0; } }
+@keyframes cosmKScan { from { background-position: 0 100%, 0 0; } to { background-position: 0 -100%, 0 0; } }
+@keyframes cosmKSheen { 0%, 35% { background-position: 120% 0; } 90%, 100% { background-position: -20% 0; } }
+
+/* Totalità (Eclissi) */
+.cosm-k[data-ck="totalita"][data-ck-base] { background: #0b0b0c; }
+.cosm-k[data-ck="totalita"] > .cosm-k-l::before {
+    padding: 1.5px; mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude;
+    background: conic-gradient(from var(--cosm-a), rgb(255 217 138 / 0) 0 38%, rgb(255 217 138 / .85) 56%, #fff6e0 61%, rgb(255 217 138 / .5) 68%, rgb(255 217 138 / 0) 84%), linear-gradient(rgb(255 255 255 / .09), rgb(255 255 255 / .09));
+    animation: cosmKArc 14s ease-in-out infinite alternate;
+}
+.cosm-k[data-ck="totalita"] > .cosm-k-l::after {
+    opacity: .07; mix-blend-mode: screen;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+/* Carta Olografica (Prisma) */
+.cosm-k[data-ck="holo"][data-ck-base] { background: #111114; }
+.cosm-k[data-ck="holo"] > .cosm-k-l::before {
+    background: repeating-linear-gradient(58deg, rgb(255 255 255 / .035) 0 2px, transparent 2px 7px), linear-gradient(115deg, transparent 18%, rgb(255 170 200 / .16) 32%, rgb(255 230 150 / .14) 40%, rgb(150 240 210 / .14) 48%, rgb(150 200 255 / .16) 56%, rgb(235 180 255 / .12) 63%, transparent 76%) 0 0 / 220% 100%;
+    animation: cosmKHolo 7s ease-in-out infinite alternate;
+}
+.cosm-k[data-ck="holo"][data-tilt-x] > .cosm-k-l::before { animation: none; background-position: 0 0, var(--tilt-x, 50%) 0; }
+.cosm-k[data-ck="holo"] > .cosm-k-l::after { padding: 1.5px; mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; background: conic-gradient(from var(--cosm-a), #f4f1ea, #ffd9e2, #fff3c9, #d2f7ea, #d6e7ff, #f6e0ff, #f4f1ea); opacity: .7; animation: cosmAngA 12s linear infinite; }
+/* Interfaccia (Cyber 2099) */
+.cosm-k[data-ck="hud"][data-ck-base] { background: #070807; }
+.cosm-k[data-ck="hud"] > .cosm-k-l::before {
+    inset: 10px; border-radius: 4px; --k: 26px; --t: 1.5px; --c: var(--p1, #c8ff2e);
+    background:
+        linear-gradient(var(--c), var(--c)) top left / var(--k) var(--t) no-repeat, linear-gradient(var(--c), var(--c)) top left / var(--t) var(--k) no-repeat,
+        linear-gradient(var(--c), var(--c)) top right / var(--k) var(--t) no-repeat, linear-gradient(var(--c), var(--c)) top right / var(--t) var(--k) no-repeat,
+        linear-gradient(var(--c), var(--c)) bottom left / var(--k) var(--t) no-repeat, linear-gradient(var(--c), var(--c)) bottom left / var(--t) var(--k) no-repeat,
+        linear-gradient(var(--c), var(--c)) bottom right / var(--k) var(--t) no-repeat, linear-gradient(var(--c), var(--c)) bottom right / var(--t) var(--k) no-repeat;
+    opacity: .85;
+}
+.cosm-k[data-ck="hud"] > .cosm-k-l::after { background: linear-gradient(180deg, transparent 0 46%, rgb(200 255 46 / .1) 49.5%, rgb(200 255 46 / .25) 50%, transparent 50.5%) 0 0 / 100% 200%, repeating-linear-gradient(0deg, rgb(255 255 255 / .025) 0 1px, transparent 1px 3px); animation: cosmKScan 5s linear infinite; }
+/* Vetro Brinato (Gelo) */
+.cosm-k[data-ck="brina"][data-ck-base] { background: linear-gradient(170deg, #0d222c, #081419); }
+.cosm-k[data-ck="brina"] > .cosm-k-l::before {
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='3' seed='9'/%3E%3CfeColorMatrix values='0 0 0 0 .9 0 0 0 0 .97 0 0 0 0 1 0 0 0 2.2 -1.1'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+    mask: radial-gradient(circle at 0 0, #000, transparent 32%), radial-gradient(circle at 100% 0, #000, transparent 24%), radial-gradient(circle at 100% 100%, #000, transparent 30%), radial-gradient(circle at 0 100%, #000, transparent 20%);
+    opacity: .75; transition: opacity .8s var(--cosm-ease);
+}
+.cosm-k[data-ck="brina"]:hover > .cosm-k-l::before { opacity: .95; }
+.cosm-k[data-ck="brina"] > .cosm-k-l::after { box-shadow: inset 0 0 0 1px rgb(191 234 255 / .28); }
+/* Carbonio */
+.cosm-k[data-ck="carbonio"][data-ck-base] { background: #141416; }
+.cosm-k[data-ck="carbonio"] > .cosm-k-l::before { background: repeating-linear-gradient(45deg, rgb(255 255 255 / .03) 0 3px, transparent 3px 6px), repeating-linear-gradient(-45deg, rgb(0 0 0 / .3) 0 3px, transparent 3px 6px); }
+.cosm-k[data-ck="carbonio"] > .cosm-k-l::after { background: linear-gradient(120deg, transparent 35%, rgb(255 255 255 / .07) 50%, transparent 65%) 0 0 / 250% 100%; animation: cosmKSheen 8s ease-in-out infinite; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .08); }
+/* Carta di Riso (per il tema chiaro) */
+.cosm-k[data-ck="cartariso"][data-ck-base] { background: #f3efe6; color: #1d1d1f; }
+.cosm-k[data-ck="cartariso"] > .cosm-k-l::before {
+    opacity: .5; mix-blend-mode: multiply;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.02 .3' numOctaves='3' seed='2'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .5 0 0 0 0 .42 0 0 0 1.6 -.75'/%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23f)'/%3E%3C/svg%3E");
+}
+.cosm-k[data-ck="cartariso"] > .cosm-k-l::after { box-shadow: inset 0 0 0 1px rgb(120 100 70 / .22); }
+/* Linea Sottile */
+.cosm-k[data-ck="lineasottile"] > .cosm-k-l::before { inset: 8px; border-radius: max(0px, calc(var(--p-radius-surface, 24px) - 8px)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--p1, #f5f5f7) 28%, transparent); }
+.cosm-k[data-ck="lineasottile"] > .cosm-k-l::after {
+    --c: color-mix(in srgb, var(--p1, #f5f5f7) 70%, transparent);
+    background: linear-gradient(var(--c), var(--c)) 50% 3px / 22px 1px no-repeat, linear-gradient(var(--c), var(--c)) 50% calc(100% - 3px) / 22px 1px no-repeat, linear-gradient(var(--c), var(--c)) 3px 50% / 1px 22px no-repeat, linear-gradient(var(--c), var(--c)) calc(100% - 3px) 50% / 1px 22px no-repeat;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--p1, #f5f5f7) 12%, transparent);
+}
+/* Marmo Nero */
+.cosm-k[data-ck="marmo"][data-ck-base] { background: #0c0c0d; }
+.cosm-k[data-ck="marmo"] > .cosm-k-l::before { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='turbulence' baseFrequency='.008 .02' numOctaves='4' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 .84 0 0 0 0 .66 0 0 0 0 .31 -2.6 0 0 0 1.2'/%3E%3C/filter%3E%3Crect width='400' height='400' filter='url(%23m)'/%3E%3C/svg%3E") 0 0 / 400px 400px; opacity: .55; }
+.cosm-k[data-ck="marmo"] > .cosm-k-l::after { box-shadow: inset 0 0 0 1px rgb(214 168 79 / .25); }
+/* Circuito */
+.cosm-k[data-ck="circuito"][data-ck-base] { background: #08100d; }
+.cosm-k[data-ck="circuito"] > .cosm-k-l::before { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' fill='none' stroke='%2330d158' stroke-opacity='.22' stroke-width='1.2'%3E%3Cpath d='M0 20h40l10 10h30M120 60H80l-10 10v50M20 120V80l10-10h20M60 0v30l20 20h40'/%3E%3Ccircle cx='80' cy='30' r='3'/%3E%3Ccircle cx='50' cy='70' r='3'/%3E%3Ccircle cx='70' cy='120' r='2'/%3E%3C/svg%3E") 0 0 / 120px 120px; }
+.cosm-k[data-ck="circuito"] > .cosm-k-l::after {
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' fill='none' stroke='%2366ff99' stroke-width='1.6'%3E%3Cpath d='M0 20h40l10 10h30M120 60H80l-10 10v50M20 120V80l10-10h20M60 0v30l20 20h40'/%3E%3C/svg%3E") 0 0 / 120px 120px;
+    mask: linear-gradient(110deg, transparent 40%, #000 50%, transparent 60%) 0 0 / 300% 100%;
+    animation: cosmKPulse 4.5s linear infinite;
+    box-shadow: inset 0 0 0 1px rgb(48 209 88 / .2);
+}
+@keyframes cosmKPulse { from { mask-position: 120% 0; } to { mask-position: -20% 0; } }
+/* Bordo Iridescente */
+.cosm-k[data-ck="iride"] > .cosm-k-l::before { padding: 1.5px; mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; background: conic-gradient(from var(--cosm-a), #ff8fb0, #ffd66b, #6ff0c4, #74b8ff, #d79bff, #ff8fb0); animation: cosmAngA 8s linear infinite; }
+/* Velluto */
+.cosm-k[data-ck="velluto"][data-ck-base] { background: #1c0a13; }
+.cosm-k[data-ck="velluto"] > .cosm-k-l::before { background: radial-gradient(120% 80% at 30% 0%, color-mix(in srgb, var(--p1, #2a0f1c) 80%, #fff) 0%, transparent 45%); opacity: .14; }
+.cosm-k[data-ck="velluto"] > .cosm-k-l::after { background: radial-gradient(90% 70% at var(--mx, 70%) var(--my, 30%), rgb(255 220 235 / .1), transparent 60%); box-shadow: inset 0 0 40px rgb(0 0 0 / .45); }
+/* Filigrana: angoli d'argento cesellato */
+.cosm-k[data-ck="filigrana"] > .cosm-k-l::before {
+    --f: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 56V18C4 10 10 4 18 4h38'/%3E%3Cpath d='M12 56V26c0-8 6-14 14-14h30' stroke-width='1.2'/%3E%3Cpath d='M18 20c6 0 8 4 6 8s-8 2-6-3M30 9c0 6 4 8 8 6s2-8-3-6M9 30c6 0 8 4 6 8'/%3E%3C/svg%3E");
+    background: linear-gradient(135deg, #ffffff, #c9ccd6 40%, #7d828e 60%, #eceef3);
+    mask: var(--f) top left / 58px 58px no-repeat, var(--f) top right / 58px 58px no-repeat, var(--f) bottom left / 58px 58px no-repeat, var(--f) bottom right / 58px 58px no-repeat;
+    inset: 6px;
+}
+.cosm-k[data-ck="filigrana"] > .cosm-k-l::before { mask-image: var(--f), var(--f), var(--f), var(--f); }
+.cosm-k[data-ck="filigrana"] > .cosm-k-l::after { box-shadow: inset 0 0 0 1px rgb(201 204 214 / .22); }
+
+/* ═════════ Risonanza del Set: cornice e nome respirano insieme ═════════ */
+[data-cosm-set] .cosm-f, [data-cosm-set] .cosm-n[data-cn] { animation: cosmReso 6s ease-in-out infinite; }
+@keyframes cosmReso { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.16); } }
+@media (prefers-reduced-motion: reduce) { [data-cosm-set] .cosm-f, [data-cosm-set] .cosm-n[data-cn] { animation: none; } }
+
+/* ═════════ Entrate del profilo (assets/cosmetics/entrance.js) ═════════ */
+.cosm-ent { position: fixed; inset: 0; z-index: 9000; pointer-events: none; overflow: hidden; }
+.cosm-ent.is-local { position: absolute; z-index: 20; border-radius: inherit; }
+.cosm-ent > * { position: absolute; }
+.cosm-ent canvas { inset: 0; width: 100%; height: 100%; }
+.cosm-ent-curtain { top: 0; bottom: 0; width: 50.6%; background: linear-gradient(180deg, rgb(0 0 0 / .25), transparent 18%, transparent 82%, rgb(0 0 0 / .35)), repeating-linear-gradient(90deg, #4a0f1c 0 34px, #701a2b 34px 56px, #571322 56px 84px, #3c0c17 84px 100px); }
+.cosm-ent-curtain.l { left: 0; box-shadow: inset -3px 0 0 -1px #d6a84f; }
+.cosm-ent-curtain.r { right: 0; box-shadow: inset 3px 0 0 -1px #d6a84f; }
+.cosm-ent-seam { left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; z-index: 2; background: linear-gradient(transparent, #fff1c9, transparent); }
+.cosm-ent-term { inset: 0; padding: max(14vh, 60px) max(8vw, 24px); background: #050605; display: grid; align-content: start; gap: 6px; font: 600 clamp(12px, 1.4vw, 17px)/1.7 Consolas, "JetBrains Mono", monospace; color: #c8ff2e; }
+.cosm-ent-line { white-space: nowrap; overflow: hidden; }
+.cosm-ent-line:last-child { color: #ff2d55; }
+.cosm-ent-scan { left: 0; right: 0; top: 0; height: 9%; background: linear-gradient(transparent, rgb(200 255 46 / .45), transparent); }
+.cosm-ent-ghost { inset: 0; mix-blend-mode: screen; background: linear-gradient(90deg, rgb(255 45 85 / .3), transparent 28%, transparent 72%, rgb(200 255 46 / .3)); }
+.cosm-ent-frost { inset: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='3' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.3 -.62'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E"), radial-gradient(circle at 50% 45%, rgb(226 248 255 / .82), rgb(150 205 235 / .94)); }
+.cosm-ent-cracks { inset: 0; width: 100%; height: 100%; }
+.cosm-ent-cracks path { fill: none; stroke: #2f7fa6; stroke-width: 1.8; stroke-dasharray: 300; vector-effect: non-scaling-stroke; filter: drop-shadow(1px 1px 0 rgb(255 255 255 / .9)); }
+.cosm-ent-dark { inset: 0; background: #020203; }
+.cosm-ent-bolt { inset: 0; width: 100%; height: 100%; }
+.cosm-ent-bolt polyline { fill: none; stroke: #ffffff; stroke-width: 2.6; stroke-linejoin: bevel; stroke-dasharray: 2000; }
+.cosm-ent-bolt polyline.glow { stroke: #9ed0ff; stroke-width: 10; opacity: .45; filter: blur(3px); }
+.cosm-ent-flash { inset: 0; background: radial-gradient(circle at 50% 32%, #ffffff, rgb(205 232 255 / .75) 55%, rgb(205 232 255 / .25)); }
+.cosm-ent-moon { border-radius: 50%; z-index: 3; background: radial-gradient(circle at 40% 38%, #121214, #030304 70%); box-shadow: 0 0 0 1px rgb(255 246 224 / .12); }
+.cosm-ent-corona { border-radius: 50%; z-index: 2; background: radial-gradient(closest-side, transparent 44%, #fff6e0 47%, rgb(255 217 138 / .75) 50%, rgb(255 217 138 / .18) 64%, transparent 78%), repeating-conic-gradient(rgb(255 228 170 / .55) 0 .7deg, transparent .7deg 6deg); mask: radial-gradient(closest-side, transparent 42%, #000 46%, rgb(0 0 0 / .4) 75%, transparent 100%); }
+.cosm-ent-sheen { position: absolute; inset: 0; z-index: 30; pointer-events: none; border-radius: inherit; background: linear-gradient(105deg, transparent 32%, rgb(255 236 170 / .55) 50%, transparent 68%); }
+.cosm-ent-ring { border-radius: 50%; z-index: 3; background: conic-gradient(from 0deg, #ffffff, rgb(255 255 255 / .25), #ffffff, rgb(255 255 255 / .25), #ffffff); mask: radial-gradient(closest-side, transparent 84%, #000 88%, #000 94%, transparent 98%); }
+
+/* ═════════ Sblocco dopo l'acquisto (assets/cosmetics/reveal.js) ═════════ */
+.cosm-rv { position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; background: rgb(5 5 6 / .94); color: #f5f5f7; font-family: Poppins, sans-serif; cursor: pointer; }
+.cosm-rv canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.cosm-rv-in { position: relative; z-index: 2; display: grid; justify-items: center; text-align: center; gap: 8px; padding: 24px; cursor: default; }
+.cosm-rv-stage { position: relative; display: grid; place-items: center; }
+.cosm-rv-ring { position: absolute; inset: -10%; width: 120%; height: 120%; overflow: visible; }
+.cosm-rv-ring circle { fill: none; stroke: var(--rv, #fff); stroke-width: .8; stroke-linecap: round; }
+.cosm-rv-label { margin-top: 22px; font-size: 12px; letter-spacing: .18em; text-transform: uppercase; font-weight: 700; color: var(--rv, #fff); }
+.cosm-rv-name { font-size: clamp(22px, 3vw, 30px); font-weight: 600; letter-spacing: -.02em; }
+.cosm-rv-sub { color: #a1a1a6; font-size: 14px; }
+.cosm-rv-pieces { display: flex; gap: 10px; margin-top: 10px; }
+.cosm-rv-piece { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: #19191b; color: #6e6e73; font-size: 15px; transition: background .2s, color .2s, box-shadow .2s; }
+.cosm-rv-piece.is-on { box-shadow: inset 0 0 0 1.5px var(--rv, #fff); color: var(--rv, #fff); background: color-mix(in srgb, var(--rv, #fff) 10%, #19191b); }
+.cosm-rv-btns { display: grid; gap: 10px; width: min(300px, 80vw); margin-top: 22px; }
+.cosm-rv-btn { height: 50px; border-radius: 999px; border: 0; font: 600 15px Poppins, sans-serif; cursor: pointer; }
+.cosm-rv-btn.pri { background: #f5f5f7; color: #0a0a0b; }
+.cosm-rv-btn.sec { background: transparent; color: #f5f5f7; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .18); }
+.cosm-rv-btn:focus-visible { outline: 2px solid #f5f5f7; outline-offset: 3px; }
+.cosm-rv-skip { position: absolute; right: 18px; bottom: 18px; z-index: 3; color: #6e6e73; font-size: 12.5px; }
+.cosm-rv-sil img { filter: grayscale(1) brightness(.16) contrast(1.2); }

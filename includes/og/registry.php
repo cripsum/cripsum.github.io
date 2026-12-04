@@ -149,6 +149,8 @@ return [
         'it' => ['Lootbox', 'Apri lootbox e aggiungi personaggi alla tua collezione.'],
         'en' => ['Lootbox', 'Open lootboxes and add characters to your collection.'],
     ],
+    // Laboratorio dello Shop Godos: solo staff, mai nei motori di ricerca.
+    'shop-lab' => ['robots' => $private, 'login' => true, 'card' => false, 'it' => ['Laboratorio Shop Godos', 'Tutti i cosmetici dello Shop Godos a tutte le misure.'], 'en' => ['Godos Shop lab', 'Every Godos Shop cosmetic at every size.']],
     'shop' => [
         'sitemap' => ['monthly', '0.6'],
         'card' => '/img/godoshards.png',

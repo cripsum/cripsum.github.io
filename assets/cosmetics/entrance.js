@@ -1,0 +1,287 @@
+/* Shop Godos — le entrate del profilo.
+ *
+ *   CripsumEntrance.play('petali', { card, avatar })            sopra tutta la pagina
+ *   CripsumEntrance.play('petali', { card, avatar, host })      dentro host (anteprime)
+ *   CripsumEntrance.play('petali', { …, seek: .6 })             ferma a 0,6 s (foto)
+ *   CripsumEntrance.once('petali', 'profilo-12', { card, avatar })  una volta per sessione
+ *
+ * Durano 1-1,5 s; il contenuto vero e' gia' li' sotto e resta cliccabile: un
+ * clic qualunque porta subito alla fine. Web Animations su transform,
+ * opacity, clip-path + un canvas per le particelle. Con movimento ridotto:
+ * dissolvenza di 200 ms.
+ */
+(function () {
+    'use strict';
+    if (window.CripsumEntrance) return;
+
+    const EASE = 'cubic-bezier(.16,1,.3,1)';
+    const REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const COIN = new Image();
+    COIN.src = window.COSM_COIN || '/img/godos.png';
+    const rngOf = (seed) => { let s = seed >>> 0 || 1; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; };
+    const el = (parent, cls, style = '') => { const d = document.createElement('div'); d.className = cls; if (style) d.setAttribute('style', style); parent.appendChild(d); return d; };
+
+    function petal(g, s) {
+        g.beginPath();
+        g.moveTo(0, s); g.bezierCurveTo(-s * .9, s * .35, -s * .8, -s * .6, -s * .12, -s); g.lineTo(0, -s * .72); g.lineTo(s * .12, -s);
+        g.bezierCurveTo(s * .8, -s * .6, s * .9, s * .35, 0, s); g.fill();
+    }
+
+    /* Particelle al tempo t, sempre uguali (seme fisso). G: geometria nel riquadro dell'entrata. */
+    const BURSTS = {
+        petali(g, t, G) {
+            const r = rngOf(11), n = G.small ? 40 : 64;
+            for (let i = 0; i < n; i++) {
+                const a = r() * Math.PI * 2, v = (160 + r() * 300) * G.k, rot0 = r() * 6, vr = (r() - .5) * 9, s = (5 + r() * 6) * Math.max(.7, G.k), delay = r() * .12, life = 1.1 + r() * .5;
+                const tt = t - delay; if (tt <= 0 || tt > life) continue;
+                const d = v * (1 - Math.exp(-2.6 * tt)) / 2.6;
+                const x = G.cx + Math.cos(a) * (G.ar * .6 + d) + Math.sin(tt * 3 + i) * 8, y = G.cy + Math.sin(a) * (G.ar * .6 + d) + 90 * G.k * tt * tt;
+                g.save(); g.translate(x, y); g.rotate(rot0 + vr * tt); g.scale(1, Math.cos(tt * 5 + i));
+                g.globalAlpha = Math.min(1, (life - tt) * 2.5) * .95;
+                const gr = g.createLinearGradient(0, -s, 0, s); gr.addColorStop(0, '#ffe8ee'); gr.addColorStop(1, '#ff9fb6');
+                g.fillStyle = gr; petal(g, s); g.restore();
+            }
+        },
+        oro(g, t, G) {
+            if (!COIN.complete || !COIN.naturalWidth) return;
+            const r = rngOf(23), n = G.small ? 46 : 70;
+            for (let i = 0; i < n; i++) {
+                const x = r() * G.W, y0 = -40 - r() * G.H * .9, v0 = (260 + r() * 260) * Math.max(1, G.H / 500), s = (16 + r() * 14) * Math.max(.8, G.k), ph = r() * 6, delay = r() * .25;
+                const tt = t - delay; if (tt <= 0) continue;
+                const y = y0 + v0 * tt + 700 * Math.max(1, G.H / 500) * tt * tt;
+                if (y > G.H + 30) continue;
+                g.save(); g.translate(x, y); g.scale(Math.cos(ph + tt * 9), 1); g.globalAlpha = .96; g.drawImage(COIN, -s / 2, -s / 2, s, s); g.restore();
+            }
+        },
+        fulmine(g, t, G) {
+            const r = rngOf(5);
+            g.globalCompositeOperation = 'lighter';
+            for (let i = 0; i < 26; i++) {
+                const a = r() * Math.PI * 2, v = (220 + r() * 380) * G.k, delay = .14 + r() * .05, life = .35 + r() * .35;
+                const tt = t - delay; if (tt <= 0 || tt > life) continue;
+                const d = v * tt * (1 - tt / life * .5), x = G.cx + Math.cos(a) * (G.ar + d), y = G.cy + Math.sin(a) * (G.ar + d);
+                g.strokeStyle = `rgba(214,236,255,${1 - tt / life})`; g.lineWidth = 2;
+                g.beginPath(); g.moveTo(x, y); g.lineTo(x - Math.cos(a) * 12, y - Math.sin(a) * 12); g.stroke();
+            }
+        },
+        portale(g, t, G) {
+            const r = rngOf(9);
+            g.globalCompositeOperation = 'lighter';
+            for (let i = 0; i < 40; i++) {
+                const a0 = r() * Math.PI * 2, R0 = Math.max(G.W, G.H) * (.45 + r() * .3), w = 3 + r() * 3, life = .7 + r() * .3;
+                if (t > life) continue;
+                const k = t / life, rad = R0 * (1 - k * k), a = a0 + w * t;
+                g.fillStyle = `rgba(245,245,247,${Math.sin(k * Math.PI) * .9})`;
+                g.beginPath(); g.arc(G.cx + Math.cos(a) * rad, G.cy + Math.sin(a) * rad, 1.6, 0, Math.PI * 2); g.fill();
+            }
+        },
+        cristallo(g, t, G) {
+            if (t < .74) return;
+            const r = rngOf(31);
+            g.globalCompositeOperation = 'lighter';
+            for (let i = 0; i < 30; i++) {
+                const a = r() * Math.PI * 2, v = (120 + r() * 260) * G.k, life = .45 + r() * .3, tt = t - .74;
+                if (tt > life) continue;
+                const x = G.kx + Math.cos(a) * (40 + v * tt), y = G.ky + Math.sin(a) * (40 + v * tt) + 200 * tt * tt;
+                g.fillStyle = `rgba(234,252,255,${1 - tt / life})`;
+                g.save(); g.translate(x, y); g.rotate(a); g.fillRect(-3, -1, 6, 2); g.restore();
+            }
+        },
+    };
+
+    /* ── Le 9 entrate: (ctx) → durata in ms ─────────────────────────────── */
+    const E = {};
+
+    E.dissolvenza = ({ card, A }) => {
+        [...card.children].filter((c) => !c.classList.contains('cosm-k-l')).forEach((c, i) => A(c, [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 650, delay: 60 + Math.min(i, 8) * 90, easing: EASE }));
+        A(card, [{ opacity: 0 }, { opacity: 1 }], { duration: 300 });
+        return 1200;
+    };
+
+    E.sipario = ({ fx, card, A }) => {
+        const l = el(fx, 'cosm-ent-curtain l'), r = el(fx, 'cosm-ent-curtain r'), line = el(fx, 'cosm-ent-seam');
+        A(line, [{ opacity: 0, transform: 'scaleY(.2)' }, { opacity: 1, transform: 'scaleY(1)', offset: .3 }, { opacity: 0, transform: 'scaleY(1)' }], { duration: 520 });
+        A(l, [{ transform: 'translateX(0)' }, { transform: 'translateX(-102%)' }], { duration: 950, delay: 180, easing: 'cubic-bezier(.7,0,.2,1)' });
+        A(r, [{ transform: 'translateX(0)' }, { transform: 'translateX(102%)' }], { duration: 950, delay: 180, easing: 'cubic-bezier(.7,0,.2,1)' });
+        A(card, [{ transform: 'scale(.97)' }, { transform: 'scale(1)' }], { duration: 900, delay: 300, easing: EASE });
+        return 1250;
+    };
+
+    E.avvio = ({ fx, card, A, lang }) => {
+        const term = el(fx, 'cosm-ent-term');
+        const lines = lang === 'en'
+            ? ['> boot cripsum.profile', '> load avatar ......... ok', '> load name ........... ok', '> render_']
+            : ['> boot cripsum.profile', '> carica foto ......... ok', '> carica nome ......... ok', '> render_'];
+        lines.forEach((txt, i) => { const ln = el(term, 'cosm-ent-line'); ln.textContent = txt; A(ln, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 160, delay: 40 + i * 120, easing: 'steps(12)' }); });
+        A(term, [{ opacity: 1 }, { opacity: 1, offset: .55 }, { opacity: 0 }], { duration: 900 });
+        A(card, [{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)' }], { duration: 420, delay: 520, easing: 'steps(14)' });
+        A(card, [{ transform: 'none' }, { transform: 'translateX(4px)', offset: .2 }, { transform: 'translateX(-3px)', offset: .4 }, { transform: 'translateX(2px)', offset: .6 }, { transform: 'none' }], { duration: 300, delay: 900 });
+        A(el(fx, 'cosm-ent-scan'), [{ transform: 'translateY(-10%)' }, { transform: 'translateY(1100%)' }], { duration: 420, delay: 520, easing: 'steps(14)' });
+        A(el(fx, 'cosm-ent-ghost'), [{ opacity: 0 }, { opacity: .8, transform: 'translateX(-5px)', offset: .3 }, { opacity: .5, transform: 'translateX(4px)', offset: .6 }, { opacity: 0 }], { duration: 320, delay: 900 });
+        return 1300;
+    };
+
+    E.petali = ({ card, avatar, A, burst }) => {
+        A(card, [{ opacity: 0, transform: 'scale(.92)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 700, easing: EASE });
+        if (avatar) A(avatar, [{ transform: 'scale(.6)' }, { transform: 'scale(1.06)', offset: .55 }, { transform: 'scale(1)' }], { duration: 650, easing: EASE });
+        burst('petali');
+        return 1500;
+    };
+
+    E.cristallo = ({ fx, A, burst }) => {
+        const frost = el(fx, 'cosm-ent-frost');
+        A(frost, [{ opacity: 0, transform: 'scale(1.06)' }, { opacity: 1, transform: 'scale(1)', offset: .45 }, { opacity: 1 }], { duration: 740, easing: EASE, fill: 'forwards' });
+        A(frost, [{ opacity: 1 }, { opacity: 0 }], { duration: 10, delay: 740, fill: 'forwards' });
+        const cracks = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        cracks.setAttribute('viewBox', '0 0 100 100'); cracks.setAttribute('preserveAspectRatio', 'none'); cracks.setAttribute('class', 'cosm-ent-cracks');
+        cracks.innerHTML = '<path d="M50 50 L18 8 M50 50 L88 14 M50 50 L96 62 M50 50 L64 98 M50 50 L10 80 M50 50 L2 40 M30 26 L40 14 M70 30 L84 34 M74 62 L86 82 M28 66 L16 62"/>';
+        fx.appendChild(cracks);
+        cracks.querySelectorAll('path').forEach((p) => A(p, [{ strokeDashoffset: 300 }, { strokeDashoffset: 0 }], { duration: 220, delay: 520, easing: 'ease-out' }));
+        A(cracks, [{ opacity: 1 }, { opacity: 1, offset: .6 }, { opacity: 0 }], { duration: 760, fill: 'forwards' });
+        ['0% 0%, 18% 8%, 50% 50%, 2% 40%', '18% 8%, 88% 14%, 50% 50%', '88% 14%, 100% 0%, 100% 62%, 96% 62%, 50% 50%', '96% 62%, 100% 100%, 64% 98%, 50% 50%',
+            '64% 98%, 0% 100%, 10% 80%, 50% 50%', '10% 80%, 0% 100%, 0% 40%, 2% 40%, 50% 50%', '0% 0%, 18% 8%, 50% 0%, 88% 14%, 100% 0%', '0% 40%, 2% 40%, 0% 0%'].forEach((poly, i, all) => {
+            const sh = el(fx, 'cosm-ent-frost', `clip-path: polygon(${poly})`);
+            const a = (i / all.length) * Math.PI * 2 + .4;
+            A(sh, [{ opacity: 0 }, { opacity: 1, transform: 'none', offset: .01 }, { opacity: 0, transform: `translate(${Math.cos(a) * 70}px, ${Math.sin(a) * 70 + 40}px) rotate(${(i % 2 ? 1 : -1) * 18}deg) scale(.9)` }], { duration: 560, delay: 740, easing: 'cubic-bezier(.3,.2,.4,1)' });
+        });
+        burst('cristallo');
+        return 1400;
+    };
+
+    E.fulmine = ({ fx, card, A, burst, G }) => {
+        A(el(fx, 'cosm-ent-dark'), [{ opacity: 1 }, { opacity: 1, offset: .35 }, { opacity: 0 }], { duration: 520 });
+        const bolt = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        bolt.setAttribute('class', 'cosm-ent-bolt');
+        bolt.setAttribute('viewBox', `0 0 ${G.W} ${G.H}`);
+        const pts = [[G.cx + 30, -10], [G.cx - 10, G.cy * .35], [G.cx + 22, G.cy * .45], [G.cx - 18, G.cy * .78], [G.cx + 8, G.cy * .82], [G.cx, G.cy - G.ar * .9]];
+        const list = pts.map((p) => p.join(',')).join(' ');
+        bolt.innerHTML = `<polyline class="glow" points="${list}"/><polyline points="${list}"/>`;
+        fx.appendChild(bolt);
+        bolt.querySelectorAll('polyline').forEach((p) => A(p, [{ strokeDashoffset: 2000 }, { strokeDashoffset: 0 }], { duration: 90, delay: 110, easing: 'linear' }));
+        A(bolt, [{ opacity: 1 }, { opacity: 1, offset: .5 }, { opacity: 0 }], { duration: 420, delay: 110 });
+        A(el(fx, 'cosm-ent-flash'), [{ opacity: 0 }, { opacity: .85, offset: .1 }, { opacity: 0 }], { duration: 380, delay: 190 });
+        A(card, [{ opacity: 0 }, { opacity: 1 }], { duration: 10, delay: 200, fill: 'backwards' });
+        A(card, [{ transform: 'none' }, { transform: 'translate(-5px, 2px)', offset: .15 }, { transform: 'translate(4px, -2px)', offset: .35 }, { transform: 'translate(-2px, 1px)', offset: .6 }, { transform: 'none' }], { duration: 380, delay: 200 });
+        burst('fulmine');
+        return 1100;
+    };
+
+    E.eclissi = ({ fx, card, A, G }) => {
+        const moon = el(fx, 'cosm-ent-moon', `width:${G.ar * 2.1}px;height:${G.ar * 2.1}px;left:${G.cx - G.ar * 1.05}px;top:${G.cy - G.ar * 1.05}px`);
+        A(moon, [{ transform: 'translateX(-260%)' }, { transform: 'translateX(0)', offset: .5 }, { transform: 'translateX(0)', offset: .6 }, { transform: 'translateX(260%)' }], { duration: 1400, easing: 'cubic-bezier(.45,0,.3,1)' });
+        const corona = el(fx, 'cosm-ent-corona', `width:${G.ar * 4.4}px;height:${G.ar * 4.4}px;left:${G.cx - G.ar * 2.2}px;top:${G.cy - G.ar * 2.2}px`);
+        A(corona, [{ opacity: 0, transform: 'scale(.5)' }, { opacity: 1, transform: 'scale(1)', offset: .35 }, { opacity: 0, transform: 'scale(1.25)' }], { duration: 760, delay: 620, easing: EASE });
+        A(el(fx, 'cosm-ent-dark'), [{ opacity: 0 }, { opacity: .75, offset: .45 }, { opacity: .75, offset: .55 }, { opacity: 0 }], { duration: 1400 });
+        A(card, [{ opacity: .35 }, { opacity: .35, offset: .5 }, { opacity: 1 }], { duration: 1300 });
+        return 1450;
+    };
+
+    E.oro = ({ card, A, burst, extras }) => {
+        A(card, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 0, offset: .25 }, { opacity: 1, transform: 'none' }], { duration: 900, easing: EASE });
+        const sheen = el(card, 'cosm-ent-sheen');
+        extras.push(sheen);
+        A(sheen, [{ transform: 'translateX(-120%)' }, { transform: 'translateX(120%)' }], { duration: 650, delay: 820, easing: 'cubic-bezier(.4,0,.2,1)' });
+        burst('oro');
+        return 1500;
+    };
+
+    E.portale = ({ fx, card, A, burst, G }) => {
+        const cr = `${Math.round(G.acx)}px ${Math.round(G.acy)}px`;
+        A(card, [{ clipPath: `circle(0px at ${cr})` }, { clipPath: `circle(${Math.round(G.ar * 1.4)}px at ${cr})`, offset: .45 }, { clipPath: `circle(150% at ${cr})` }], { duration: 1000, easing: 'cubic-bezier(.6,0,.2,1)' });
+        const size = Math.min(G.W, G.H) * .64;
+        const ring = el(fx, 'cosm-ent-ring', `width:${size}px;height:${size}px;left:${G.cx}px;top:${G.cy}px`);
+        A(ring, [{ transform: 'translate(-50%,-50%) scale(0)', opacity: 1 }, { transform: 'translate(-50%,-50%) scale(.6)', opacity: 1, offset: .45 }, { transform: 'translate(-50%,-50%) scale(3.2)', opacity: 0 }], { duration: 1200, easing: 'cubic-bezier(.6,0,.2,1)' });
+        burst('portale');
+        return 1300;
+    };
+
+    /* ── Motore ───────────────────────────────────────────────────────── */
+    function play(name, opts = {}) {
+        const card = opts.card;
+        if (!card || !E[name]) return null;
+        const avatar = opts.avatar || null;
+        const host = opts.host || null;
+        const lang = opts.lang || document.documentElement.lang || 'it';
+
+        const fx = document.createElement('div');
+        fx.className = 'cosm-ent' + (host ? ' is-local' : '');
+        fx.setAttribute('aria-hidden', 'true');
+        (host || document.body).appendChild(fx);
+        const canvas = document.createElement('canvas');
+        fx.appendChild(canvas);
+
+        const box = fx.getBoundingClientRect();
+        const cardBox = card.getBoundingClientRect();
+        const av = (avatar || card).getBoundingClientRect();
+        const G = {
+            W: box.width, H: box.height,
+            cx: av.left - box.left + av.width / 2, cy: av.top - box.top + av.height / 2, ar: Math.max(16, av.width / 2),
+            kx: cardBox.left - box.left + cardBox.width / 2, ky: cardBox.top - box.top + cardBox.height / 2,
+            acx: av.left - cardBox.left + av.width / 2, acy: av.top - cardBox.top + av.height / 2,
+            k: Math.min(2, Math.max(.45, box.width / 420)), small: box.width < 420,
+        };
+
+        const anims = [];
+        const extras = [];
+        const A = (target, frames, o) => {
+            o = Object.assign({ fill: 'both' }, o);
+            // Con piu' di due tappe la curva vale per ogni tappa, non per tutta l'animazione.
+            if (frames.length > 2 && o.easing) {
+                frames = frames.map((f, i) => (i < frames.length - 1 && !f.easing ? Object.assign({ easing: o.easing }, f) : f));
+                delete o.easing;
+            }
+            const a = target.animate(frames, o);
+            anims.push(a);
+            return a;
+        };
+        const bursts = [];
+        const total = REDUCED
+            ? (A(card, [{ opacity: 0 }, { opacity: 1 }], { duration: 200 }), 200)
+            : E[name]({ fx, card, avatar, A, G, lang, extras, burst: (k) => bursts.push(k) });
+
+        const dpr = Math.min(1.5, window.devicePixelRatio || 1);
+        canvas.width = Math.max(1, Math.round(G.W * dpr)); canvas.height = Math.max(1, Math.round(G.H * dpr));
+        const g = canvas.getContext('2d');
+        const draw = (t) => { g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, G.W, G.H); bursts.forEach((k) => { g.save(); BURSTS[k](g, t, G); g.restore(); }); };
+
+        let raf = 0, done = false, timer = 0;
+        const cleanup = () => {
+            if (done) return;
+            done = true;
+            cancelAnimationFrame(raf); clearTimeout(timer);
+            anims.forEach((a) => a.cancel());
+            extras.forEach((x) => x.remove());
+            fx.remove();
+            document.removeEventListener('pointerdown', skip, true);
+            document.removeEventListener('keydown', skip, true);
+        };
+        const skip = () => cleanup();
+
+        if (opts.seek != null) {
+            anims.forEach((a) => { a.pause(); a.currentTime = opts.seek * 1000; });
+            draw(opts.seek);
+            return { cleanup, total };
+        }
+        const t0 = performance.now();
+        const loop = (now) => { const t = (now - t0) / 1000; draw(t); if (t * 1000 < total + 200) raf = requestAnimationFrame(loop); };
+        if (bursts.length) raf = requestAnimationFrame(loop);
+        timer = setTimeout(cleanup, total + 250);
+        if (!host) {
+            document.addEventListener('pointerdown', skip, true);
+            document.addEventListener('keydown', skip, true);
+        }
+        return { cleanup, total };
+    }
+
+    /** Una volta per sessione per chiave (es. il profilo che si apre). */
+    function once(name, key, opts) {
+        const k = 'cripsum.entrata.' + key;
+        try { if (sessionStorage.getItem(k)) return null; sessionStorage.setItem(k, '1'); } catch (e) { /* senza storage parte comunque */ }
+        const go = () => play(name, opts);
+        if (COIN.complete || name !== 'oro') return go();
+        COIN.addEventListener('load', go, { once: true });
+        return null;
+    }
+
+    window.CripsumEntrance = { play, once, names: Object.keys(E), ready: () => (COIN.complete ? Promise.resolve() : new Promise((r) => { COIN.onload = r; COIN.onerror = r; })) };
+})();
