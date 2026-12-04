@@ -133,6 +133,7 @@
         const frame = root.querySelector('.cosm-f');
         const textEls = [...root.querySelectorAll('.cosm-rv-label, .cosm-rv-name, .cosm-rv-sub, .cosm-rv-pieces')];
         const btns = root.querySelector('.cosm-rv-btns');
+        const skipHint = root.querySelector('.cosm-rv-skip');
         const anims = [];
         const A = (el, frames, opts) => { if (!el) return null; const a = el.animate(frames, Object.assign({ fill: 'both' }, opts)); anims.push(a); return a; };
 
@@ -167,6 +168,7 @@
         });
 
         if (REDUCED) {
+            skipHint.hidden = true;
             av.classList.remove('cosm-rv-sil');
             A(root.querySelector('.cosm-rv-in'), [{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
             root.querySelectorAll('.cosm-rv-piece').forEach((p) => p.classList.add('is-on'));
@@ -184,6 +186,8 @@
         A(frame, [{ opacity: 0, transform: 'scale(.85)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 420, delay: 760, easing: 'cubic-bezier(.16,1,.3,1)' });
         textEls.forEach((t, i) => A(t, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 450, delay: 1000 + i * 90, easing: 'cubic-bezier(.16,1,.3,1)' }));
         A(btns, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 400, delay: 1600, easing: 'cubic-bezier(.16,1,.3,1)' });
+        // A pulsanti comparsi non c'e' piu' niente da saltare.
+        A(skipHint, [{ opacity: 1 }, { opacity: 0 }], { duration: 300, delay: 1500 });
         setTimeout(() => { if (!closed) av.classList.remove('cosm-rv-sil'); }, 750);
         root.querySelectorAll('.cosm-rv-piece').forEach((p, i) => setTimeout(() => { if (!closed) p.classList.add('is-on'); }, 850 + i * 150));
         setTimeout(() => { if (!closed) chime(o.rarity); }, 740);

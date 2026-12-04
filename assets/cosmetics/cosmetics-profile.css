@@ -110,7 +110,10 @@
 /* ═════════ Risonanza del Set: cornice e nome respirano insieme ═════════ */
 [data-cosm-set] .cosm-f, [data-cosm-set] .cosm-n[data-cn] { animation: cosmReso 6s ease-in-out infinite; }
 @keyframes cosmReso { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.16); } }
-@media (prefers-reduced-motion: reduce) { [data-cosm-set] .cosm-f, [data-cosm-set] .cosm-n[data-cn] { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+    [data-cosm-set] .cosm-f, [data-cosm-set] .cosm-n[data-cn],
+    .cosm-k-l, .cosm-k-l::before, .cosm-k-l::after, .cosm-k-l * { animation: none !important; }
+}
 
 /* ═════════ Entrate del profilo (assets/cosmetics/entrance.js) ═════════ */
 .cosm-ent { position: fixed; inset: 0; z-index: 9000; pointer-events: none; overflow: hidden; }

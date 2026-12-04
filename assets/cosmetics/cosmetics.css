@@ -59,7 +59,11 @@
 .cosm-f[data-off], .cosm-f[data-off] *, .cosm-f[data-off] *::before, .cosm-f[data-off] *::after,
 .cosm-n[data-off], .cosm-n[data-off]::before, .cosm-n[data-off]::after { animation-play-state: paused !important; }
 @media (prefers-reduced-motion: reduce) {
-    .cosm-f *, .cosm-f *::before, .cosm-f *::after, .cosm-n, .cosm-n::before, .cosm-n::after, .cosm-t, .cosm-t::after, [data-cfl] * { animation: none !important; }
+    /* Solo i pezzi dei cosmetici: le animazioni del sito dentro la chat restano sue. */
+    .cosm-f, .cosm-f::before, .cosm-f::after, .cosm-f *, .cosm-f *::before, .cosm-f *::after,
+    .cosm-n, .cosm-n::before, .cosm-n::after, .cosm-t, .cosm-t::before, .cosm-t::after,
+    [data-cfl] .cosm-fl-bubble::before, [data-cfl] .cosm-fl-bubble::after, [data-cfl] .cosm-fl-name::before, [data-cfl] .cosm-fl-name::after,
+    [data-cfl] .cosm-fl-avatar::before, [data-cfl] .cosm-fl-avatar::after, [data-cfl] .cosm-fl-time::before, [data-cfl] .cosm-fl-time::after { animation: none !important; }
 }
 
 @keyframes cosmSpin { to { transform: rotate(360deg); } }
@@ -479,7 +483,11 @@
 .cosm-n[data-cn="argento"] { --m1: #ffffff; --m2: #c9ccd4; --m3: #8d929c; --m4: #e6e8ee; }
 .cosm-n[data-cn="rame"] { --m1: #ffe0c4; --m2: #d29466; --m3: #8a4b25; --m4: #f0b98e; }
 .cosm-n[data-cn="orosa"] { --m1: #ffe1d6; --m2: #e8a58f; --m3: #b8705c; --m4: #f3c3b2; animation-duration: 6.5s; }
-.cosm-n[data-cn="ossidiana"] { background: linear-gradient(180deg, #4a4b52, #121214 55%, #2a2b30); filter: drop-shadow(0 0 1px rgb(201 204 214 / .9)) drop-shadow(0 1px 0 rgb(255 255 255 / .25)); }
+/* Ossidiana: vetro scuro lucido, ma leggibile anche senza filtri (versione leggera). */
+.cosm-n[data-cn="ossidiana"] {
+    background: linear-gradient(105deg, transparent 44%, rgb(214 206 255 / .75) 50%, transparent 56%) 0 0 / 280% 100%, linear-gradient(180deg, #eceef4 0%, #a3a6b2 36%, #4b4e5a 52%, #8c8aa6 66%, #d2d0e4 100%);
+    filter: drop-shadow(0 1px 0 rgb(0 0 0 / .7)); animation: cosmNSweep2 9s var(--cosm-ease) infinite;
+}
 .cosm-n[data-cn="tramonto"] { background: linear-gradient(95deg, #ff7a59, #ffb36b 25%, #ff4f9a 50%, #ff7a59 75%, #ffb36b) 0 0 / 220% 100%; animation: cosmNDrift 8s ease-in-out infinite alternate; }
 .cosm-n[data-cn="mare"] { background: linear-gradient(95deg, #7fe3d4, #1fb5a8 30%, #0f6f8a 50%, #1fb5a8 70%, #7fe3d4) 0 0 / 220% 100%; animation: cosmNDrift 6s ease-in-out infinite alternate; }
 .cosm-n[data-cn="marmo"] {
@@ -489,7 +497,7 @@
 .cosm-n[data-cn="lava"] {
     background:
         radial-gradient(ellipse 22% 80% at 18% 62%, #ffe08a, #ff9a3a 40%, transparent 72%) 0 0 / 200% 100%, radial-gradient(ellipse 26% 90% at 64% 38%, #ffb347, #ff5a1f 45%, transparent 74%) 0 0 / 200% 100%,
-        radial-gradient(ellipse 18% 70% at 92% 70%, #ffd06a, transparent 70%) 0 0 / 200% 100%, linear-gradient(180deg, #8a2a10, #4a1208 60%, #2a0904);
+        radial-gradient(ellipse 18% 70% at 92% 70%, #ffe08a, transparent 70%) 0 0 / 200% 100%, linear-gradient(180deg, #ff9a4a, #d9480f 55%, #8a2a10);
     filter: drop-shadow(0 0 10px rgb(255 90 31 / .22)); animation: cosmNLava 12s ease-in-out infinite alternate;
 }
 .cosm-n[data-cn="inchiostro"] { color: #f5f5f7; text-shadow: 0 0 1px rgb(255 255 255 / .6), .04em .05em .14em rgb(255 255 255 / .16), -.03em .08em .22em rgb(180 180 200 / .14); }

@@ -7,7 +7,8 @@
  * (nessuna allocazione mentre gira); sprite disegnati una volta e poi solo
  * drawImage; densita' dei pixel al massimo 1,5. Si ferma a scheda nascosta e
  * quando il canvas non si vede; se i fotogrammi superano 22 ms dimezza da solo
- * le particelle (e le rimette quando torna fluido). Con movimento ridotto
+ * le particelle fino a un quarto, poi ridisegna a 30 al secondo (e torna
+ * indietro quando e' di nuovo fluido). Con movimento ridotto
  * disegna un fotogramma fermo. Le ricette sono dati: emettitori, non codice
  * a parte per ogni effetto.
  */
@@ -291,7 +292,7 @@
 
     /* ── Motore ───────────────────────────────────────────────────────── */
     const live = new Set();
-    let raf = 0, last = 0, slow = 0, fast = 0;
+    let raf = 0, last = 0, slow = 0, fast = 0, half = false, tick = 0;
     const io = 'IntersectionObserver' in window ? new IntersectionObserver((entries) => {
         entries.forEach((e) => { if (e.target._cosmFx) e.target._cosmFx.visible = e.isIntersecting; });
     }) : null;
@@ -330,13 +331,20 @@
         const dt = Math.min(.05, ms / 1000 || .016);
         if (!document.hidden) {
             // Qualita' che si adatta: sopra i 22 ms per mezzo secondo si dimezza.
+            // Gia' al minimo e ancora lenti: si muove sempre, si ridisegna un
+            // fotogramma si' e uno no (sfondo a 30 al secondo). Si risale al contrario.
             if (ms > 22) { slow++; fast = 0; } else if (ms < 15) { fast++; slow = 0; }
             const lower = slow > 30, raise = fast > 180;
+            if (lower && [...live].every((s) => s.limit <= .25)) half = true;
+            const wasHalf = half;
+            if (raise && half) half = false;
+            tick++;
             for (const s of live) {
                 if (lower) s.limit = Math.max(.25, s.limit / 2);
-                if (raise) s.limit = Math.min(1, s.limit * 1.5);
+                if (raise && !wasHalf) s.limit = Math.min(1, s.limit * 1.5);
                 if (!s.visible) continue;
-                stepState(s, dt); drawState(s);
+                stepState(s, dt);
+                if (!half || tick % 2 === 0) drawState(s);
             }
             if (lower) slow = 0;
             if (raise) fast = 0;
