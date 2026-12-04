@@ -374,4 +374,221 @@ return array (
       ),
     ),
   ),
+  5 => 
+  array (
+    'eclissi-card' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Card nera a grana fine con un arco di corona sul bordo.',
+        1 => 'Card nera a grana fine: la corona dell\'eclissi sorge dal bordo in alto e un arco d\'oro le resta vicino.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'A fine-grain black card with a corona arc on its edge.',
+        1 => 'A fine-grain black card: the eclipse corona rises from the top edge, with a gold arc beside it.',
+      ),
+    ),
+    'abisso-chat' => 
+    array (
+      'name_it' => 
+      array (
+        0 => 'Orbita',
+        1 => 'Orbita Abissale',
+      ),
+      'name_en' => 
+      array (
+        0 => 'Orbit',
+        1 => 'Abyssal Orbit',
+      ),
+    ),
+    'filo-argento' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Un anello di metallo sottilissimo e un riflesso lento.',
+        1 => 'Un anello d\'argento smussato e un riflesso con la scintilla che gli gira attorno.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'A very thin metal ring and a slow glint.',
+        1 => 'A bevelled silver ring with a sparkling glint running around it.',
+      ),
+    ),
+    'filo-rame' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Un anello di rame sottilissimo e un riflesso lento.',
+        1 => 'Un anello di rame smussato e un riflesso con la scintilla che gli gira attorno.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'A very thin copper ring and a slow glint.',
+        1 => 'A bevelled copper ring with a sparkling glint running around it.',
+      ),
+    ),
+    'filo-ossidiana' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Un anello nero lucido e un riflesso lento.',
+        1 => 'Un anello nero lucido e smussato, con un riflesso e la scintilla.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'A glossy black ring and a slow glint.',
+        1 => 'A glossy bevelled black ring with a glint and a sparkle.',
+      ),
+    ),
+    'radar' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Un fascio che spazza e lascia punti che svaniscono.',
+        1 => 'Un quadrante attorno alla foto: il fascio spazza e i punti si accendono al suo passaggio.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'A sweeping beam leaving fading blips.',
+        1 => 'A scope around your photo: the beam sweeps and blips light up as it passes.',
+      ),
+    ),
+    'anelli-orbitali' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Tre orbite inclinate che girano in 3D.',
+        1 => 'Tre anelli che girano attorno alla foto, davanti e dietro, con una cometa di luce su ognuno.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'Three tilted orbits spinning in 3D.',
+        1 => 'Three rings circling your photo, in front and behind, each with a running comet of light.',
+      ),
+    ),
+    'aurora-cornice' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Nastri d\'aurora verde-rosa che ondeggiano.',
+        1 => 'Nastri d\'aurora verde-rosa che ondeggiano attorno alla foto.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'Swaying green and pink aurora ribbons.',
+        1 => 'Green and pink aurora ribbons swaying around your photo.',
+      ),
+    ),
+    'stormo' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Uno stormo di uccelli che si muove insieme, in silhouette.',
+        1 => 'Uno stormo che vola come un solo uccello e cambia forma nel cielo al tramonto.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'A flock of birds moving as one, in silhouette.',
+        1 => 'A flock flying as one, changing shape across a dusk sky.',
+      ),
+    ),
+    'nome-aurora' => 
+    array (
+      'name_it' => 
+      array (
+        0 => 'Aurora',
+        1 => 'Luci del Nord',
+      ),
+      'name_en' => 
+      array (
+        0 => 'Aurora',
+        1 => 'Polar Lights',
+      ),
+    ),
+    'titolo-re-della-torre' => 
+    array (
+      'template' => 
+      array (
+        0 => 'semplice',
+        1 => 'torre',
+      ),
+    ),
+    'titolo-ha-visto-the-one' => 
+    array (
+      'template' => 
+      array (
+        0 => 'semplice',
+        1 => 'theone',
+      ),
+    ),
+    'titolo-campione-di-stagione' => 
+    array (
+      'template' => 
+      array (
+        0 => 'semplice',
+        1 => 'stagione',
+      ),
+    ),
+    'titolo-collezione-completa' => 
+    array (
+      'template' => 
+      array (
+        0 => 'semplice',
+        1 => 'collezione',
+      ),
+    ),
+    'card-linea-sottile' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Doppio filo e tacche agli angoli.',
+        1 => 'Doppio filo con un riflesso che lo percorre e un piccolo rombo in alto e in basso.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'A double line and corner ticks.',
+        1 => 'A double line with a travelling glint and a small diamond at top and bottom.',
+      ),
+    ),
+    'chat-fulmine' => 
+    array (
+      'name_it' => 
+      array (
+        0 => 'Fulmine',
+        1 => 'Temporale',
+      ),
+      'name_en' => 
+      array (
+        0 => 'Bolt',
+        1 => 'Thunderstorm',
+      ),
+    ),
+    'chat-cometa' => 
+    array (
+      'name_it' => 
+      array (
+        0 => 'Cometa',
+        1 => 'Scia di Cometa',
+      ),
+      'name_en' => 
+      array (
+        0 => 'Comet',
+        1 => 'Comet Trail',
+      ),
+    ),
+    'ingresso-dissolvenza' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Il profilo compare dal buio.',
+        1 => 'Il buio si apre dalla tua foto e il profilo si mette a fuoco.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'Your profile appears out of the dark.',
+        1 => 'The dark opens from your photo and your profile comes into focus.',
+      ),
+    ),
+  ),
 );

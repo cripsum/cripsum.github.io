@@ -21,9 +21,10 @@ require_once __DIR__ . '/templates.php';
  * aggiunge solo gli slug che mancano (INSERT IGNORE): non tocca niente del resto.
  * 1 = B1 (146 pezzi), 2 = B5 (10 badge in piu'), 3 = effetti chat come veste della bolla
  * (nomi e descrizioni nuove: i database gia' riempiti le prendono da revisions.php), 4 = Set completi:
- * 7 pezzi per Set (13 nuovi, 5 ingressi singoli dentro il loro Set), Sakura Notturna rifatto.
+ * 7 pezzi per Set (13 nuovi, 5 ingressi singoli dentro il loro Set), Sakura Notturna rifatto, 5 = rifinitura:
+ * niente nomi doppi, descrizioni dei pezzi ridisegnati, i titoli-impresa con il loro emblema.
  */
-const COSM_CATALOG_VERSION = 4;
+const COSM_CATALOG_VERSION = 5;
 
 /**
  * Un pezzo del catalogo.
@@ -71,7 +72,7 @@ function cosm_seed_sets(): array
                     'Lettere avorio con un filo di luce calda che le attraversa.', 'Ivory letters crossed by a thread of warm light.', '#fff6e0,#ffd98a'),
                 $i('eclissi-titolo', 'title', 'corona', 'epico', 'Ombra del Sole', 'Shadow of the Sun', '', '', '#0b0b0c,#ffd98a'),
                 $i('eclissi-card', 'card_theme', 'totalita', 'leggendario', 'Totalità', 'Totality',
-                    'Card nera a grana fine con un arco di corona sul bordo.', 'A fine-grain black card with a corona arc on its edge.', '#0b0b0c,#ffd98a,#fff6e0'),
+                    'Card nera a grana fine: la corona dell\'eclissi sorge dal bordo in alto e un arco d\'oro le resta vicino.', 'A fine-grain black card: the eclipse corona rises from the top edge, with a gold arc beside it.', '#0b0b0c,#ffd98a,#fff6e0'),
                 $i('eclissi-chat', 'chat_flair', 'corona', 'leggendario', 'Corona', 'Corona',
                     'Nero assoluto e un\'eclissi nell\'angolo della bolla: la corona gira piano.', 'Absolute black and an eclipse in the corner of your bubble: the corona slowly turns.', '#0b0b0c,#ffd98a,#fff6e0'),
                 $i('ingresso-eclissi', 'entrance', 'eclissi', 'leggendario', 'Eclissi Totale', 'Total Eclipse', 'Un disco nero passa sulla card, poi il lampo della corona.', 'A black disc crosses your card, then the corona flash.', '#0b0b0c,#ffd98a'),
@@ -153,7 +154,7 @@ function cosm_seed_sets(): array
                 $i('abisso-nome', 'name_style', 'stelle', 'epico', 'Polvere di Stelle', 'Stardust',
                     'Dentro le lettere scorre un cielo stellato.', 'A starry sky flows inside the letters.', '#3fe0c5,#eafffb'),
                 $i('abisso-titolo', 'title', 'abisso', 'epico', 'Viandante dell\'Abisso', 'Abyss Walker', '', '', '#3fe0c5'),
-                $i('abisso-chat', 'chat_flair', 'orbita', 'raro', 'Orbita', 'Orbit',
+                $i('abisso-chat', 'chat_flair', 'orbita', 'raro', 'Orbita Abissale', 'Abyssal Orbit',
                     'Mare profondo con luci che salgono; una piccola luna gira attorno alla tua foto.', 'The deep sea with rising lights; a tiny moon orbits your photo.', '#3fe0c5', 'rotazione'),
                 $i('abisso-card', 'card_theme', 'abisso', 'leggendario', 'Fondale', 'Seabed',
                     'Il fondo del mare: luci che salgono e onde di luce che ondeggiano.', 'The seabed: rising lights and swaying ripples of light.', '#020608,#3fe0c5,#eafffb'),
@@ -218,19 +219,19 @@ function cosm_seed_singles(): array
     $items = [];
 
     // Cornici
-    $items[] = $i('filo-argento', 'frame', 'filo', 'comune', 'Filo d\'Argento', 'Silver Thread', 'Un anello di metallo sottilissimo e un riflesso lento.', 'A very thin metal ring and a slow glint.', '#d9dbe0,#ffffff,#6b6f78');
-    $items[] = $i('filo-rame', 'frame', 'filo', 'comune', 'Filo di Rame', 'Copper Thread', 'Un anello di rame sottilissimo e un riflesso lento.', 'A very thin copper ring and a slow glint.', '#c98653,#ffe0c4,#6e3a1c');
-    $items[] = $i('filo-ossidiana', 'frame', 'filo', 'comune', 'Filo d\'Ossidiana', 'Obsidian Thread', 'Un anello nero lucido e un riflesso lento.', 'A glossy black ring and a slow glint.', '#2a2b30,#c9ccd6,#0b0b0d');
+    $items[] = $i('filo-argento', 'frame', 'filo', 'comune', 'Filo d\'Argento', 'Silver Thread', 'Un anello d\'argento smussato e un riflesso con la scintilla che gli gira attorno.', 'A bevelled silver ring with a sparkling glint running around it.', '#d9dbe0,#ffffff,#6b6f78');
+    $items[] = $i('filo-rame', 'frame', 'filo', 'comune', 'Filo di Rame', 'Copper Thread', 'Un anello di rame smussato e un riflesso con la scintilla che gli gira attorno.', 'A bevelled copper ring with a sparkling glint running around it.', '#c98653,#ffe0c4,#6e3a1c');
+    $items[] = $i('filo-ossidiana', 'frame', 'filo', 'comune', 'Filo d\'Ossidiana', 'Obsidian Thread', 'Un anello nero lucido e smussato, con un riflesso e la scintilla.', 'A glossy bevelled black ring with a glint and a sparkle.', '#2a2b30,#c9ccd6,#0b0b0d');
     $items[] = $i('doppio-filo', 'frame', 'doppio', 'comune', 'Doppio Filo', 'Double Thread', 'Due fili tratteggiati che girano in versi opposti.', 'Two dashed threads turning in opposite directions.', '#f5f5f7,#a1a1a6');
     $items[] = $i('orbita', 'frame', 'orbita', 'raro', 'Orbita', 'Orbit', 'Un satellite che gira attorno alla foto lasciando la scia.', 'A satellite circling your photo with a trail.', '#f5f5f7,#38bdf8');
-    $items[] = $i('radar', 'frame', 'radar', 'raro', 'Radar', 'Radar', 'Un fascio che spazza e lascia punti che svaniscono.', 'A sweeping beam leaving fading blips.', '#30d158');
+    $items[] = $i('radar', 'frame', 'radar', 'raro', 'Radar', 'Radar', 'Un quadrante attorno alla foto: il fascio spazza e i punti si accendono al suo passaggio.', 'A scope around your photo: the beam sweeps and blips light up as it passes.', '#30d158');
     $items[] = $i('vinile', 'frame', 'vinile', 'raro', 'Vinile', 'Vinyl', 'I solchi di un disco che gira: la tua foto è l\'etichetta.', 'The grooves of a spinning record: your photo is the label.', '#151516,#ff453a');
     $items[] = $i('pixel', 'frame', 'pixel', 'raro', 'Pixel', 'Pixel', 'Un anello 8-bit che avanza a scatti.', 'An 8-bit ring moving in steps.', '#ff453a,#ffd60a');
     $items[] = $i('neon-tramonto', 'frame', 'neon', 'raro', 'Neon Tramonto', 'Sunset Neon', 'Un tubo al neon rosa e arancio, con uno sfarfallio raro.', 'A pink and orange neon tube with a rare flicker.', '#ff4f9a,#ff9f43');
-    $items[] = $i('anelli-orbitali', 'frame', 'giroscopio', 'epico', 'Anelli Orbitali', 'Gyroscope', 'Tre orbite inclinate che girano in 3D.', 'Three tilted orbits spinning in 3D.', '#e8e8ed,#c084fc');
+    $items[] = $i('anelli-orbitali', 'frame', 'giroscopio', 'epico', 'Anelli Orbitali', 'Gyroscope', 'Tre anelli che girano attorno alla foto, davanti e dietro, con una cometa di luce su ognuno.', 'Three rings circling your photo, in front and behind, each with a running comet of light.', '#e8e8ed,#c084fc');
     $items[] = $i('catene-dorate', 'frame', 'catene', 'epico', 'Catene Dorate', 'Golden Chains', 'Maglie d\'oro che scorrono attorno alla foto.', 'Gold links sliding around your photo.', '#d6a84f,#fff1c9');
     $items[] = $i('fiamma-blu', 'frame', 'fiamma', 'epico', 'Fiamma Blu', 'Blue Flame', 'Un anello di lingue di fuoco blu che tremolano.', 'A ring of flickering blue flames.', '#3d8bff,#bfe3ff');
-    $items[] = $i('aurora-cornice', 'frame', 'aurora', 'epico', 'Aurora', 'Aurora', 'Nastri d\'aurora verde-rosa che ondeggiano.', 'Swaying green and pink aurora ribbons.', '#30d18c,#ff78b4');
+    $items[] = $i('aurora-cornice', 'frame', 'aurora', 'epico', 'Aurora', 'Aurora', 'Nastri d\'aurora verde-rosa che ondeggiano attorno alla foto.', 'Green and pink aurora ribbons swaying around your photo.', '#30d18c,#ff78b4');
     $items[] = $i('tempesta', 'frame', 'tempesta', 'epico', 'Tempesta', 'Storm', 'Fulmini sottili che corrono attorno alla foto.', 'Thin lightning bolts running around your photo.', '#dff3ff,#7cc4ff');
     $items[] = $i('fenice', 'frame', 'fenice', 'leggendario', 'Fenice', 'Phoenix', 'Due ali di fuoco che abbracciano la foto e si richiudono.', 'Two wings of fire wrapping your photo and folding back.', '#ff7a2f,#ffd27a,#e3122f');
     $items[] = $i('buco-nero', 'frame', 'buconero', 'mitico', 'Buco Nero', 'Black Hole', 'Un disco d\'accrescimento che gira e un arco di luce piegata sopra la foto.', 'A spinning accretion disc and an arc of bent light over your photo.', '#ffb35c,#fff2d6');
@@ -246,7 +247,7 @@ function cosm_seed_singles(): array
     $items[] = $i('fulmini-lontani', 'profile_fx', 'fulmini', 'epico', 'Fulmini Lontani', 'Distant Lightning', 'Lampi rari ai bordi della pagina.', 'Rare flashes at the edges of the page.', '#dff3ff,#7cc4ff');
     $items[] = $i('pioggia-pixel', 'profile_fx', 'pixelrain', 'epico', 'Pioggia di Pixel', 'Pixel Rain', 'Quadratini che cadono a scatti.', 'Little squares falling in steps.', '#30d158,#ffd60a');
     $items[] = $i('aurora-boreale', 'profile_fx', 'aurora', 'leggendario', 'Aurora Boreale', 'Northern Lights', 'Nastri d\'aurora che si muovono in alto nella pagina.', 'Aurora ribbons moving across the top of the page.', '#30d18c,#ff78b4');
-    $items[] = $i('stormo', 'profile_fx', 'stormo', 'leggendario', 'Stormo', 'Murmuration', 'Uno stormo di uccelli che si muove insieme, in silhouette.', 'A flock of birds moving as one, in silhouette.', '#0a0a0b');
+    $items[] = $i('stormo', 'profile_fx', 'stormo', 'leggendario', 'Stormo', 'Murmuration', 'Uno stormo che vola come un solo uccello e cambia forma nel cielo al tramonto.', 'A flock flying as one, changing shape across a dusk sky.', '#0a0a0b');
 
     // Stili nome
     $items[] = $i('nome-argento', 'name_style', 'argento', 'comune', 'Argento', 'Silver', 'Argento spazzolato con un riflesso lento.', 'Brushed silver with a slow glint.', '#ffffff,#c9ccd4');
@@ -261,7 +262,7 @@ function cosm_seed_singles(): array
     $items[] = $i('nome-glitch-lieve', 'name_style', 'glitchlieve', 'epico', 'Glitch Lieve', 'Soft Glitch', 'Un glitch in bianco e nero, raro e discreto.', 'A rare, discreet black and white glitch.', '#e8e8ed');
     $items[] = $i('nome-brace', 'name_style', 'brace', 'epico', 'Brace', 'Ember', 'Lettere che covano come brace.', 'Letters smouldering like embers.', '#ff7a2f,#e3122f');
     $items[] = $i('nome-oro-rosa', 'name_style', 'orosa', 'leggendario', 'Oro Rosa Lucido', 'Polished Rose Gold', 'Oro rosa metallico con un riflesso che passa.', 'Metallic rose gold with a passing glint.', '#e8a58f,#ffe1d6');
-    $items[] = $i('nome-aurora', 'name_style', 'aurora', 'leggendario', 'Aurora', 'Aurora', 'I colori dell\'aurora che scorrono nelle lettere.', 'Aurora colours flowing through the letters.', '#30d18c,#ff78b4');
+    $items[] = $i('nome-aurora', 'name_style', 'aurora', 'leggendario', 'Luci del Nord', 'Polar Lights', 'I colori dell\'aurora che scorrono nelle lettere.', 'Aurora colours flowing through the letters.', '#30d18c,#ff78b4');
 
     // Titoli
     foreach ([
@@ -301,13 +302,14 @@ function cosm_seed_singles(): array
         ['campione-di-stagione', 'Campione di Stagione', 'Season Champion', 'stagione_campione', 'Si ottiene chiudendo una stagione dei Duelli in fascia Campione o Leggenda.', 'Earned by finishing a Duels season in Champion or Legend.'],
         ['collezione-completa', 'Collezione Completa', 'Complete Collection', 'collezione_100', 'Si ottiene trovando tutti i personaggi della Lootbox.', 'Earned by finding every Lootbox character.'],
     ] as [$slug, $it, $en, $rule, $dIt, $dEn]) {
-        $items[] = $i('titolo-' . $slug, 'title', 'semplice', 'leggendario', $it, $en, $dIt, $dEn, null, 'esclusivo', 0, ['unlock_rule' => $rule]);
+        $tpl = ['torre_100' => 'torre', 'theone' => 'theone', 'stagione_campione' => 'stagione', 'collezione_100' => 'collezione'][$rule];
+        $items[] = $i('titolo-' . $slug, 'title', $tpl, 'leggendario', $it, $en, $dIt, $dEn, null, 'esclusivo', 0, ['unlock_rule' => $rule]);
     }
 
     // Temi della card
     $items[] = $i('card-carbonio', 'card_theme', 'carbonio', 'raro', 'Carbonio', 'Carbon', 'Trama di fibra di carbonio con un riflesso che si sposta.', 'Carbon fibre weave with a moving sheen.', '#141416');
     $items[] = $i('card-carta-di-riso', 'card_theme', 'cartariso', 'raro', 'Carta di Riso', 'Rice Paper', 'Carta chiara a fibre, pensata per il tema chiaro.', 'Light fibrous paper, made for the light theme.', '#f3efe6');
-    $items[] = $i('card-linea-sottile', 'card_theme', 'lineasottile', 'raro', 'Linea Sottile', 'Fine Line', 'Doppio filo e tacche agli angoli.', 'A double line and corner ticks.', '#f5f5f7');
+    $items[] = $i('card-linea-sottile', 'card_theme', 'lineasottile', 'raro', 'Linea Sottile', 'Fine Line', 'Doppio filo con un riflesso che lo percorre e un piccolo rombo in alto e in basso.', 'A double line with a travelling glint and a small diamond at top and bottom.', '#f5f5f7');
     $items[] = $i('card-marmo-nero', 'card_theme', 'marmo', 'epico', 'Marmo Nero', 'Black Marble', 'Marmo nero con vene d\'oro.', 'Black marble with golden veins.', '#0c0c0d,#d6a84f');
     $items[] = $i('card-circuito', 'card_theme', 'circuito', 'epico', 'Circuito', 'Circuit', 'Piste di circuito con impulsi che corrono.', 'Circuit traces with running pulses.', '#08100d,#30d158');
     $items[] = $i('card-bordo-iridescente', 'card_theme', 'iride', 'epico', 'Bordo Iridescente', 'Iridescent Edge', 'Un bordo che cambia colore girando piano.', 'An edge that slowly shifts colour.', null);
@@ -326,13 +328,13 @@ function cosm_seed_singles(): array
     $items[] = $i('chat-scintilla', 'chat_flair', 'scintilla', 'raro', 'Scintilla', 'Spark', 'Fondo ambra scuro con polvere d\'oro; una scintilla brilla nell\'angolo.', 'Dark amber with gold dust; a spark twinkles in the corner.', '#ffd98a');
     $items[] = $i('chat-stella', 'chat_flair', 'stella', 'raro', 'Stella', 'Star', 'Un cielo di notte nella bolla: una stella respira e ogni tanto ne cade una.', 'A night sky in your bubble: one star breathes, now and then one falls.', '#f5f5f7');
     $items[] = $i('chat-cuore-pixel', 'chat_flair', 'cuorepixel', 'raro', 'Cuore Pixel', 'Pixel Heart', 'Una bolla a 8 bit con gli angoli a scalini e un cuore che batte.', 'An 8-bit bubble with stepped corners and a beating heart.', '#ff453a');
-    $items[] = $i('chat-fulmine', 'chat_flair', 'fulmine', 'raro', 'Fulmine', 'Bolt', 'Un temporale nella bolla: pioggia di traverso e, ogni tanto, un lampo.', 'A storm in your bubble: slanted rain and, now and then, a flash.', '#ffd60a');
+    $items[] = $i('chat-fulmine', 'chat_flair', 'fulmine', 'raro', 'Temporale', 'Thunderstorm', 'Un temporale nella bolla: pioggia di traverso e, ogni tanto, un lampo.', 'A storm in your bubble: slanted rain and, now and then, a flash.', '#ffd60a');
     $items[] = $i('chat-firma', 'chat_flair', 'firma', 'epico', 'Firma', 'Signature', 'Carta da lettere con le righe e una firma a mano sotto i tuoi messaggi.', 'Letter paper with ruled lines and a handwritten flourish under your messages.', '#f5f5f7');
     $items[] = $i('chat-onda', 'chat_flair', 'onda', 'epico', 'Onda', 'Wave', 'La marea dentro la bolla: due onde che vanno in versi opposti.', 'The tide inside your bubble: two waves moving in opposite directions.', '#38bdf8');
-    $items[] = $i('chat-cometa', 'chat_flair', 'cometa', 'epico', 'Cometa', 'Comet', 'Un cielo nero e una cometa che attraversa la bolla.', 'A black sky and a comet crossing your bubble.', '#ffffff');
+    $items[] = $i('chat-cometa', 'chat_flair', 'cometa', 'epico', 'Scia di Cometa', 'Comet Trail', 'Un cielo nero e una cometa che attraversa la bolla.', 'A black sky and a comet crossing your bubble.', '#ffffff');
 
     // Ingressi
-    $items[] = $i('ingresso-dissolvenza', 'entrance', 'dissolvenza', 'raro', 'Dissolvenza', 'Fade In', 'Il profilo compare dal buio.', 'Your profile appears out of the dark.');
+    $items[] = $i('ingresso-dissolvenza', 'entrance', 'dissolvenza', 'raro', 'Dissolvenza', 'Fade In', 'Il buio si apre dalla tua foto e il profilo si mette a fuoco.', 'The dark opens from your photo and your profile comes into focus.');
     $items[] = $i('ingresso-sipario', 'entrance', 'sipario', 'raro', 'Sipario', 'Curtain', 'Due teli si aprono sul tuo profilo.', 'Two curtains open on your profile.');
     $items[] = $i('ingresso-petali', 'entrance', 'petali', 'epico', 'Esplosione di Petali', 'Petal Burst', 'Una raffica di petali parte dalla tua foto.', 'A burst of petals flies out of your photo.', '#ffb3c4');
     $items[] = $i('ingresso-fulmine', 'entrance', 'fulmine', 'epico', 'Fulmine', 'Lightning Strike', 'Un fulmine colpisce e il profilo appare.', 'Lightning strikes and your profile appears.', '#dff3ff,#7cc4ff');

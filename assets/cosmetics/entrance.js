@@ -27,6 +27,28 @@
         g.bezierCurveTo(s * .8, -s * .6, s * .9, s * .35, 0, s); g.fill();
     }
 
+    /* Petali di Hanami disegnati una volta: 3 forme × 2 tinte, a 64 px (si rimpiccioliscono, non si sgranano). */
+    let PETALS = null;
+    function hanamiPetals() {
+        if (PETALS) return PETALS;
+        const shape = (g, k) => {
+            g.beginPath();
+            if (k === 0) { g.moveTo(0, 26); g.bezierCurveTo(-24, 10, -20, -18, -4, -26); g.lineTo(0, -20); g.lineTo(4, -26); g.bezierCurveTo(20, -18, 24, 10, 0, 26); }
+            else if (k === 1) { g.moveTo(0, 26); g.bezierCurveTo(-26, 12, -22, -24, 0, -26); g.bezierCurveTo(22, -24, 26, 12, 0, 26); }
+            else { g.moveTo(-2, 26); g.bezierCurveTo(-26, 4, -12, -26, 6, -26); g.quadraticCurveTo(14, -12, 8, -6); g.bezierCurveTo(24, 2, 18, 20, -2, 26); }
+            g.fill();
+        };
+        PETALS = [false, true].flatMap((deep) => [0, 1, 2].map((k) => {
+            const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+            const g = c.getContext('2d'); g.translate(32, 32);
+            const gr = g.createLinearGradient(0, -26, 0, 26); gr.addColorStop(0, '#fff6f8'); gr.addColorStop(.5, '#ffc6d3'); gr.addColorStop(1, deep ? '#ec6a8e' : '#ff9cb4');
+            g.fillStyle = gr; shape(g, k);
+            g.strokeStyle = 'rgba(194,64,95,.28)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(0, 22); g.quadraticCurveTo(-2, 0, 0, -16); g.stroke();
+            return c;
+        }));
+        return PETALS;
+    }
+
     /* Particelle al tempo t, sempre uguali (seme fisso). G: geometria nel riquadro dell'entrata. */
     const BURSTS = {
         petali(g, t, G) {
@@ -125,31 +147,63 @@
                 g.beginPath(); g.arc(x, y, hot ? 1.6 : 2.2, 0, Math.PI * 2); g.fill();
             }
         },
-        // Sakura: una folata di petali che entra da sinistra, gira attorno alla foto e scende.
+        // Sakura: una folata che entra da sinistra e gira attorno alla card su una spirale sola (niente salti),
+        // un fiore che si apre attorno alla foto e si scioglie nella folata. Solo drawImage di sprite gia' pronti.
         hanami(g, t, G) {
-            const r = rngOf(53), n = G.small ? 56 : 90;
+            const P = hanamiPetals(), r = rngOf(53), n = G.small ? 96 : 170;
+            const rx = Math.max(G.cw * .6, G.ar * 2.6), ry = Math.max(G.ch * .55, G.ar * 2.3);
             for (let i = 0; i < n; i++) {
-                const delay = r() * .5, life = 1.2 + r() * .6, tt = t - delay; if (tt <= 0 || tt > life) continue;
-                const q = tt / life, orbit = (.9 + r() * 1.6) * G.ar, a0 = Math.PI + (r() - .5) * 1.4, swirl = a0 + q * (2.4 + r() * 1.4);
-                const ex = Math.min(1, q * 1.8), x0 = -40 + r() * 30, y0 = G.cy + (r() - .5) * G.H * .6;
-                const ox = G.cx + Math.cos(swirl) * orbit, oy = G.cy + Math.sin(swirl) * orbit * .7 + 120 * G.k * q * q;
-                const x = x0 + (ox - x0) * ex, y = y0 + (oy - y0) * ex;
-                const s = (4 + r() * 6) * Math.max(.75, G.k), deep = r();
-                g.save(); g.translate(x, y); g.rotate(r() * 6 + tt * (3 + r() * 4)); g.scale(1, Math.cos(tt * 6 + i));
-                g.globalAlpha = Math.min(1, (1 - q) * 3) * (.75 + deep * .25);
-                const gr = g.createLinearGradient(0, -s, 0, s); gr.addColorStop(0, '#fff2f5'); gr.addColorStop(1, deep < .35 ? '#f0577f' : '#ff9fb6');
-                g.fillStyle = gr; petal(g, s); g.restore();
+                const delay = .16 + (i / n) * .62 + r() * .05, life = 1.5 + r() * .55, th0 = (r() - .5) * .55, rj = .86 + r() * .36;
+                const sz = (11 + r() * 12) * Math.max(.8, Math.min(1.4, G.k)), rot0 = r() * 6.28, vr = (r() - .5) * 4.2, fs = 2.6 + r() * 3.4, k = Math.floor(r() * 6), drift = (r() - .5) * 60;
+                const tt = t - delay; if (tt <= 0 || tt > life || (G.thin && i % G.thin)) continue;
+                const u = tt / life, e = 1 - Math.pow(1 - Math.min(1, u * 1.55), 3);
+                const th = Math.PI + th0 + u * 2.05 * Math.PI;
+                const R = (2.7 - 1.7 * e) * rj + Math.max(0, u - .68) * 1.6;
+                const x = G.kx + Math.cos(th) * rx * R + drift * u * u;
+                const y = G.ky + Math.sin(th) * ry * R + 260 * G.k * Math.max(0, u - .6) ** 2;
+                if (x < -sz || x > G.W + sz || y < -sz || y > G.H + sz) continue; // fuori dallo schermo: niente da disegnare
+                g.save();
+                g.globalAlpha = Math.min(1, u / .1) * Math.min(1, (1 - u) / .28);
+                g.translate(x, y); g.rotate(rot0 + vr * tt + th * .3); g.scale(1, Math.cos(fs * tt + i * .7));
+                g.drawImage(P[k], -sz / 2, -sz / 2, sz, sz);
+                g.restore();
             }
+            // Il fiore: cinque petali grandi che si aprono attorno alla foto (.32–.78 s), poi volano via (.9–1.5 s).
+            // Due giri di petali: i cinque grandi e, appena dopo, cinque piu' piccoli sfalsati.
+            [[.3, 1.7, 1.55, 0, 3], [.42, 1.18, 1.3, Math.PI / 5, 1]].forEach(([start, size, dist, off, k0], ring) => {
+                const open = Math.min(1, Math.max(0, (t - start) / .5)), fly = Math.max(0, (t - .92 - ring * .08) / .62);
+                if (open <= 0 || fly >= 1) return;
+                const eo = 1 - Math.pow(1 - open, 4), ps = G.ar * size;
+                for (let i = 0; i < 5; i++) {
+                    const ang = -Math.PI / 2 + off + i * Math.PI * 2 / 5 + (1 - eo) * .9 + fly * (ring ? -.9 : .8);
+                    const d = G.ar * (.4 + (dist - .4) * eo) + fly * fly * G.ar * 3.4;
+                    g.save();
+                    g.globalAlpha = Math.min(1, open * 1.5) * (1 - fly * fly);
+                    g.translate(G.cx + Math.cos(ang) * d, G.cy + Math.sin(ang) * d + fly * fly * 70 * G.k);
+                    g.rotate(ang + Math.PI / 2 + fly * (ring ? -2 : 2.4));
+                    g.scale(.35 + .65 * eo, (.35 + .65 * eo) * (1 - fly * .5));
+                    g.drawImage(P[(i + ring) % 2 ? 3 + k0 % 3 : k0 % 3], -ps / 2, -ps / 2, ps, ps);
+                    g.restore();
+                }
+            });
         },
     };
 
     /* ── Le entrate: (ctx) → durata in ms ──────────────────────────────── */
     const E = {};
 
-    E.dissolvenza = ({ card, A }) => {
-        [...card.children].filter((c) => !c.classList.contains('cosm-k-l')).forEach((c, i) => A(c, [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 650, delay: 60 + Math.min(i, 8) * 90, easing: EASE }));
-        A(card, [{ opacity: 0 }, { opacity: 1 }], { duration: 300 });
-        return 1200;
+    // Dissolvenza (R6): prima solo una dissolvenza. Ora il buio copre la pagina e una luce si apre dalla foto
+    // verso fuori; la card esce dal buio mettendosi a fuoco e il contenuto sale piano, uno dopo l'altro.
+    E.dissolvenza = ({ fx, card, A, G }) => {
+        const dark = el(fx, 'cosm-ent-dark is-hole', `--hx:${Math.round(G.cx)}px;--hy:${Math.round(G.cy)}px`);
+        A(dark, [{ opacity: .94 }, { opacity: .94, offset: .45 }, { opacity: 0 }], { duration: 1500, easing: 'ease-in-out' });
+        A(dark, [{ '--hole': '0px' }, { '--hole': '0px', offset: .12 }, { '--hole': `${Math.round(Math.hypot(G.W, G.H))}px` }], { duration: 1400, easing: 'cubic-bezier(.55,0,.25,1)', composite: 'add' });
+        const gs = G.ar * 5;
+        const glint = el(fx, 'cosm-ent-glint', `width:${gs}px;height:${gs}px;left:${G.cx - gs / 2}px;top:${G.cy - gs / 2}px`);
+        A(glint, [{ opacity: 0, transform: 'scale(.3)' }, { opacity: 1, transform: 'scale(1)', offset: .35 }, { opacity: 0, transform: 'scale(1.5)' }], { duration: 1000, easing: 'ease-out' });
+        A(card, [{ opacity: 0, filter: 'blur(12px)', transform: 'scale(.985)' }, { opacity: 1, filter: 'blur(0px)', transform: 'none' }], { duration: 900, delay: 120, easing: EASE });
+        [...card.children].filter((ch) => !ch.classList.contains('cosm-k-l')).forEach((ch, i) => A(ch, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 650, delay: 260 + Math.min(i, 8) * 80, easing: EASE }));
+        return 1500;
     };
 
     E.sipario = ({ fx, card, A }) => {
@@ -310,16 +364,26 @@
         return 1400;
     };
 
-    // Sakura (Hanami): scende la notte, i rami entrano dagli angoli in alto, una folata di petali gira attorno alla foto.
+    // Sakura (Folata di Hanami): scende la notte e sale la luna, i rami entrano dagli angoli, un fiore si apre
+    // attorno alla foto, la folata gira attorno alla card e la card si apre in un cerchio che parte dalla foto.
     E.hanami = ({ fx, card, A, burst, G }) => {
-        A(el(fx, 'cosm-ent-night'), [{ opacity: 0 }, { opacity: .88, offset: .15 }, { opacity: .88, offset: .5 }, { opacity: 0 }], { duration: 1600 });
-        const bw = Math.min(G.W * .62, 520);
-        const l = el(fx, 'cosm-ent-branch l', `width:${bw}px;height:${bw * .22}px`), r = el(fx, 'cosm-ent-branch r', `width:${bw}px;height:${bw * .22}px`);
-        A(l, [{ transform: 'translate(-40%, -110%) rotate(-6deg)', opacity: 0 }, { transform: 'translate(0, 0) rotate(0deg)', opacity: 1, offset: .35 }, { transform: 'translate(0, 0)', opacity: 1, offset: .7 }, { transform: 'translate(-6%, -30%)', opacity: 0 }], { duration: 1600, easing: EASE });
-        A(r, [{ transform: 'scaleX(-1) translate(-40%, -110%) rotate(-6deg)', opacity: 0 }, { transform: 'scaleX(-1) translate(0, 0) rotate(0deg)', opacity: 1, offset: .35 }, { transform: 'scaleX(-1) translate(0, 0)', opacity: 1, offset: .7 }, { transform: 'scaleX(-1) translate(-6%, -30%)', opacity: 0 }], { duration: 1600, easing: EASE });
-        A(card, [{ opacity: 0, transform: 'translateY(8px) scale(.98)' }, { opacity: 0, offset: .28 }, { opacity: 1, transform: 'none' }], { duration: 1150, easing: EASE });
+        hanamiPetals(); // gli sprite pronti prima del primo fotogramma: niente scatto all'inizio
+        const ease = 'cubic-bezier(.22,1,.36,1)';
+        const night = el(fx, 'cosm-ent-night is-hole', `--hx:${Math.round(G.cx)}px;--hy:${Math.round(G.cy)}px`);
+        A(night, [{ opacity: 0 }, { opacity: .9, offset: .12 }, { opacity: .9, offset: .55 }, { opacity: 0 }], { duration: 2000, easing: 'ease-in-out' });
+        // la luce si apre dalla foto mentre la card compare: la card e' gia' chiara, la notte resta attorno
+        A(night, [{ '--hole': '0px' }, { '--hole': '0px', offset: .22 }, { '--hole': `${Math.round(Math.hypot(G.W, G.H))}px` }], { duration: 1700, easing: 'cubic-bezier(.55,0,.25,1)', composite: 'add' });
+        const ms = Math.min(G.W, G.H) * .13;
+        const moon = el(fx, 'cosm-ent-moonrise', `width:${ms}px;height:${ms}px;left:${G.W * .78 - ms / 2}px;top:${G.H * .16 - ms / 2}px`);
+        A(moon, [{ opacity: 0, transform: 'translateY(30px)' }, { opacity: 1, transform: 'none', offset: .3 }, { opacity: 1, offset: .62 }, { opacity: 0 }], { duration: 1900, easing: ease });
+        const bw = Math.min(G.W * .6, 560);
+        const l = el(fx, 'cosm-ent-branch l', `width:${bw}px;height:${bw * .23}px`), r = el(fx, 'cosm-ent-branch r', `width:${bw}px;height:${bw * .23}px`);
+        A(l, [{ transform: 'translate(-30%, -100%) rotate(-5deg)', opacity: 0 }, { transform: 'none', opacity: 1, offset: .3 }, { transform: 'none', opacity: 1, offset: .66 }, { transform: 'translate(-4%, -24%)', opacity: 0 }], { duration: 1900, easing: ease });
+        A(r, [{ transform: 'scaleX(-1) translate(-30%, -100%) rotate(-5deg)', opacity: 0 }, { transform: 'scaleX(-1)', opacity: 1, offset: .3 }, { transform: 'scaleX(-1)', opacity: 1, offset: .66 }, { transform: 'scaleX(-1) translate(-4%, -24%)', opacity: 0 }], { duration: 1900, easing: ease });
+        const cr = `${Math.round(G.acx)}px ${Math.round(G.acy)}px`;
+        A(card, [{ clipPath: `circle(0px at ${cr})`, opacity: 1 }, { clipPath: `circle(${Math.round(G.ar * 1.1)}px at ${cr})`, offset: .35 }, { clipPath: `circle(${Math.round(Math.hypot(G.cw, G.ch))}px at ${cr})` }], { duration: 1300, delay: 360, easing: 'cubic-bezier(.55,0,.25,1)', fill: 'both' });
         burst('hanami');
-        return 1800;
+        return 2100;
     };
 
     /* ── Motore ───────────────────────────────────────────────────────── */
@@ -349,7 +413,7 @@
             cx: av.left - box.left + av.width / 2, cy: av.top - box.top + av.height / 2, ar: Math.max(16, av.width / 2),
             kx: cardBox.left - box.left + cardBox.width / 2, ky: cardBox.top - box.top + cardBox.height / 2,
             acx: av.left - cardBox.left + av.width / 2, acy: av.top - cardBox.top + av.height / 2,
-            k: Math.min(2, Math.max(.45, box.width / 420)), small: box.width < 420,
+            k: Math.min(2, Math.max(.45, box.width / 420)), small: box.width < 420, cw: cardBox.width, ch: cardBox.height,
         };
 
         const anims = [];
@@ -394,7 +458,15 @@
             return { cleanup, total };
         }
         const t0 = performance.now();
-        const loop = (now) => { const t = (now - t0) / 1000; draw(t); if (t * 1000 < total + 200) raf = requestAnimationFrame(loop); };
+        // Se i fotogrammi rallentano (telefono lento), le particelle si dimezzano: meglio meno petali che scatti.
+        let prev = t0, slowRun = 0;
+        const loop = (now) => {
+            const t = (now - t0) / 1000;
+            if (now - prev > 24) { if (++slowRun >= 3) G.thin = 2; } else slowRun = 0;
+            prev = now;
+            draw(t);
+            if (t * 1000 < total + 200) raf = requestAnimationFrame(loop);
+        };
         if (bursts.length) raf = requestAnimationFrame(loop);
         timer = setTimeout(cleanup, total + 250);
         if (!host) {

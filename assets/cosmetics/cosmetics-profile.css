@@ -19,17 +19,25 @@
 @keyframes cosmKScan { from { background-position: 0 100%, 0 0; } to { background-position: 0 -100%, 0 0; } }
 @keyframes cosmKSheen { 0%, 35% { background-position: 120% 0; } 90%, 100% { background-position: -20% 0; } }
 
-/* Totalità (Eclissi) */
+/* Totalità (Eclissi). R6: da Leggendario era solo un filo. Ora la corona dell'eclissi sorge dal bordo
+   in alto (raggi sottili che ondeggiano e una luce calda che respira), l'arco d'oro sul bordo le resta
+   vicino, e la grana fine copre tutta la card. Colore e trasparenza restano quelli del profilo. */
 .cosm-k[data-ck="totalita"][data-ck-base] { background: #0b0b0c; }
-.cosm-k[data-ck="totalita"] > .cosm-k-l::before {
+.cosm-k[data-ck="totalita"] > .cosm-k-l { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.13'/%3E%3C/svg%3E"); }
+.cosm-k[data-ck="totalita"] > .cosm-k-l::before { /* il bordo: filo tenue tutto attorno + l'arco che oscilla in alto */
     padding: 1.5px; mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude;
-    background: conic-gradient(from var(--cosm-a), rgb(255 217 138 / 0) 0 38%, rgb(255 217 138 / .85) 56%, #fff6e0 61%, rgb(255 217 138 / .5) 68%, rgb(255 217 138 / 0) 84%), linear-gradient(rgb(255 255 255 / .09), rgb(255 255 255 / .09));
-    animation: cosmKArc 14s ease-in-out infinite alternate;
+    background: conic-gradient(from var(--cosm-a), rgb(255 217 138 / 0) 0 38%, rgb(255 217 138 / .9) 55%, #fff6e0 60%, rgb(255 217 138 / .55) 67%, rgb(255 217 138 / 0) 82%), linear-gradient(rgb(255 236 200 / .12), rgb(255 236 200 / .12));
+    animation: cosmKTot 11s ease-in-out infinite alternate;
 }
-.cosm-k[data-ck="totalita"] > .cosm-k-l::after {
-    opacity: .07; mix-blend-mode: screen;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+.cosm-k[data-ck="totalita"] > .cosm-k-l::after { /* la corona che sorge dall'alto */
+    background:
+        repeating-conic-gradient(from var(--cosm-b) at 50% -14%, rgb(255 222 160 / .28) 0 .7deg, transparent .7deg 2.6deg, rgb(255 240 210 / .18) 2.6deg 3.1deg, transparent 3.1deg 5.3deg),
+        radial-gradient(90% 55% at 50% -14%, rgb(255 228 170 / .42), rgb(255 200 120 / .12) 48%, transparent 72%);
+    mask: radial-gradient(120% 78% at 50% -14%, #000 22%, rgb(0 0 0 / .45) 50%, transparent 76%);
+    animation: cosmKCorona 9s ease-in-out infinite alternate;
 }
+@keyframes cosmKTot { from { --cosm-a: 100deg; } to { --cosm-a: 196deg; } }
+@keyframes cosmKCorona { from { --cosm-b: -4deg; opacity: .75; } to { --cosm-b: 4deg; opacity: 1; } }
 /* Carta Olografica (Prisma) */
 .cosm-k[data-ck="holo"][data-ck-base] { background: #111114; }
 .cosm-k[data-ck="holo"] > .cosm-k-l::before {
@@ -72,12 +80,19 @@
 .cosm-k[data-ck="cartariso"] > .cosm-k-l::after { box-shadow: inset 0 0 0 1px rgb(120 100 70 / .22); }
 .cosm-k[data-ck="cartariso"][data-ck-base] :is(.ct-name, b), .cosm-k[data-ck="cartariso"][data-ck-base] .cosm-n:not([data-cn]) { color: #1d1d1f; }
 .cosm-k[data-ck="cartariso"][data-ck-base] :is(.ct-user, small) { color: #6b655a; }
-/* Linea Sottile */
-.cosm-k[data-ck="lineasottile"] > .cosm-k-l::before { inset: 8px; border-radius: max(0px, calc(var(--p-radius-surface, 24px) - 8px)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--p1, #f5f5f7) 28%, transparent); }
+/* Linea Sottile. R6: le tacche stavano a meta' dei lati e sembravano errori di disegno. Ora: il bordo
+   tenue della card, un secondo filo dentro con un riflesso che lo percorre piano, e un piccolo rombo con
+   due punti al centro in alto e in basso, sul filo. */
+.cosm-k[data-ck="lineasottile"] > .cosm-k-l { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--p1, #f5f5f7) 14%, transparent); }
+.cosm-k[data-ck="lineasottile"] > .cosm-k-l::before {
+    inset: 7px; border-radius: max(0px, calc(var(--p-radius-surface, 24px) - 7px));
+    padding: 1px; mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude;
+    background: conic-gradient(from var(--cosm-a), color-mix(in srgb, var(--p1, #f5f5f7) 85%, transparent), color-mix(in srgb, var(--p1, #f5f5f7) 30%, transparent) 12%, color-mix(in srgb, var(--p1, #f5f5f7) 30%, transparent) 88%, color-mix(in srgb, var(--p1, #f5f5f7) 85%, transparent));
+    animation: cosmAngA 14s linear infinite;
+}
 .cosm-k[data-ck="lineasottile"] > .cosm-k-l::after {
-    --c: color-mix(in srgb, var(--p1, #f5f5f7) 70%, transparent);
-    background: linear-gradient(var(--c), var(--c)) 50% 3px / 22px 1px no-repeat, linear-gradient(var(--c), var(--c)) 50% calc(100% - 3px) / 22px 1px no-repeat, linear-gradient(var(--c), var(--c)) 3px 50% / 1px 22px no-repeat, linear-gradient(var(--c), var(--c)) calc(100% - 3px) 50% / 1px 22px no-repeat;
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--p1, #f5f5f7) 12%, transparent);
+    background: color-mix(in srgb, var(--p1, #f5f5f7) 80%, transparent);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 46 9'%3E%3Cpath d='M23 0l4.5 4.5L23 9l-4.5-4.5z'/%3E%3Ccircle cx='12' cy='4.5' r='1.2'/%3E%3Ccircle cx='34' cy='4.5' r='1.2'/%3E%3Cpath d='M0 4h8v1H0zM38 4h8v1h-8z'/%3E%3C/svg%3E") 50% 3px / 46px 9px no-repeat, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 46 9'%3E%3Cpath d='M23 0l4.5 4.5L23 9l-4.5-4.5z'/%3E%3Ccircle cx='12' cy='4.5' r='1.2'/%3E%3Ccircle cx='34' cy='4.5' r='1.2'/%3E%3Cpath d='M0 4h8v1H0zM38 4h8v1h-8z'/%3E%3C/svg%3E") 50% calc(100% - 3px) / 46px 9px no-repeat;
 }
 /* Marmo Nero */
 .cosm-k[data-ck="marmo"][data-ck-base] { background: #0c0c0d; }
@@ -128,8 +143,10 @@
 
 /* Notte di Hanami (Sakura): notte blu, un ramo in fiore sopra la card, la luna, petali che scendono. */
 .cosm-k[data-ck="hanami"][data-ck-base] { background: linear-gradient(172deg, #161a2b, #0d0e16 62%, #120f17); }
-.cosm-k[data-ck="hanami"] > .cosm-k-l::before { inset: -6px -4px auto; height: 96px;
-    background: var(--ck-branch) center top / 104% auto no-repeat, radial-gradient(circle at 82% 34%, #fff6e6 0 9px, rgb(255 246 230 / .18) 10px, transparent 30px);
+/* Il ramo: alto quanto serve alla larghezza della card (il disegno e' 320×70), al massimo 150 px; con la card
+   molto larga resta intero e centrato invece di essere tagliato. */
+.cosm-k[data-ck="hanami"] > .cosm-k-l::before { inset: 2px 0 auto; height: auto; aspect-ratio: 320 / 72; max-height: 150px;
+    background: var(--ck-branch) center top / contain no-repeat, radial-gradient(circle at 84% 40%, #fff6e6 0 8px, rgb(255 246 230 / .16) 9px, transparent 26px);
     animation: cosmKBranch 9s ease-in-out infinite alternate; transform-origin: 50% 0; }
 .cosm-k[data-ck="hanami"] > .cosm-k-l::after { inset: -360px 0 0; background: var(--ck-petals) 0 0 / 300px 360px; opacity: .85;
     mask: linear-gradient(transparent, #000 34%, #000 80%, transparent); animation: cosmKFall 26s linear infinite; }
@@ -220,9 +237,15 @@
 .cosm-ent-crack .h { stroke: #ffc08a; stroke-width: 1.4; }
 /* Hanami (Sakura Notturna) */
 .cosm-ent-night { inset: 0; background: radial-gradient(120% 80% at 50% 0%, #171a26, #08090e 70%); }
+/* Il velo della notte con il buco di luce che si apre dalla foto (--hole cresce, --hx/--hy: centro della foto). */
+@property --hole { syntax: '<length>'; inherits: false; initial-value: 0px; }
+.cosm-ent-night.is-hole { mask: radial-gradient(circle at var(--hx) var(--hy), transparent var(--hole), #000 calc(var(--hole) + 90px)); }
+.cosm-ent-moonrise { border-radius: 50%; background: radial-gradient(circle at 38% 36%, #fffdf6, #f6e9d2 55%, #e6d2b4 100%);
+    box-shadow: 0 0 0 1px rgb(255 246 226 / .25), 0 0 40px 6px rgb(255 240 210 / .12); }
+.cosm-ent-moonrise::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 30% 42%, rgb(190 165 140 / .18) 0 12%, transparent 13%), radial-gradient(circle at 62% 64%, rgb(190 165 140 / .14) 0 9%, transparent 10%), radial-gradient(circle at 58% 30%, rgb(190 165 140 / .1) 0 6%, transparent 7%); }
 .cosm-ent-branch { top: 0; background: var(--ck-branch) center / 100% auto no-repeat; }
 .cosm-ent-branch.l { left: -2%; transform-origin: 0 0; }
-.cosm-ent-branch.r { right: -2%; transform-origin: 100% 0; }
+.cosm-ent-branch.r { right: -2%; transform-origin: 50% 0; } /* specchiato sul posto, non fuori schermo */
 .cosm-ent-bolt { inset: 0; width: 100%; height: 100%; }
 .cosm-ent-bolt polyline { fill: none; stroke: #ffffff; stroke-width: 2.6; stroke-linejoin: bevel; stroke-dasharray: 2000; }
 .cosm-ent-bolt polyline.glow { stroke: #9ed0ff; stroke-width: 10; opacity: .45; filter: blur(3px); }

@@ -82,6 +82,24 @@
             g.fillStyle = disc; g.beginPath(); g.arc(80, 80, 22, 0, TAU); g.fill();
             g.fillStyle = 'rgba(200,175,155,.12)'; g.beginPath(); g.arc(73, 77, 5, 0, TAU); g.fill(); g.beginPath(); g.arc(88, 86, 3.4, 0, TAU); g.fill();
         });
+        // R6: corona dell'eclissi, cielo al tramonto dello stormo, lucciole, stelle colorate e a croce.
+        S.coronaGlow = glow(128, 'rgba(255,236,190,.55)', 'rgba(255,200,120,.16)');
+        S.coronaRay = sprite(512, 48, (g) => {
+            const gr = g.createLinearGradient(0, 0, 512, 0);
+            gr.addColorStop(0, 'rgba(255,246,224,.9)'); gr.addColorStop(.18, 'rgba(255,217,138,.45)'); gr.addColorStop(.55, 'rgba(255,190,110,.12)'); gr.addColorStop(1, 'rgba(255,190,110,0)');
+            g.fillStyle = gr; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(200, 20, 512, 23.5); g.lineTo(512, 24.5); g.quadraticCurveTo(200, 28, 0, 48); g.closePath(); g.fill();
+        });
+        S.dusk = glow(128, 'rgba(255,176,132,.30)', 'rgba(255,128,118,.10)');
+        S.fireCore = glow(8, 'rgba(255,252,220,1)', 'rgba(255,214,120,.55)');
+        S.fireHalo = glow(48, 'rgba(255,220,140,.32)', 'rgba(255,190,110,.08)');
+        S.starWarm = glow(3, 'rgba(255,240,220,1)', 'rgba(255,200,150,.35)');
+        S.starBlue = glow(3, 'rgba(225,238,255,1)', 'rgba(150,190,255,.35)');
+        S.spark = sprite(18, 18, (g) => {
+            const h = g.createLinearGradient(0, 9, 18, 9); h.addColorStop(0, 'rgba(255,255,255,0)'); h.addColorStop(.5, 'rgba(255,255,255,.9)'); h.addColorStop(1, 'rgba(255,255,255,0)');
+            g.fillStyle = h; g.fillRect(0, 8.4, 18, 1.2);
+            const v = g.createLinearGradient(9, 0, 9, 18); v.addColorStop(0, 'rgba(255,255,255,0)'); v.addColorStop(.5, 'rgba(255,255,255,.9)'); v.addColorStop(1, 'rgba(255,255,255,0)');
+            g.fillStyle = v; g.fillRect(8.4, 0, 1.2, 18);
+        });
         S.ready = true;
         return S;
     }
@@ -148,19 +166,97 @@
         g.globalCompositeOperation = 'lighter'; g.strokeStyle = gr; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x0 - len, y0 - len * .45); g.lineTo(x0, y0); g.stroke();
     }
 
+    /* Stelle Cadenti (R6): prima pochi puntini. Ora un cielo vero: stelle di tre colori e grandezze, le
+       piu' luminose a croce, la Via Lattea in diagonale (disegnata una volta per misura), e stelle cadenti
+       con la testa luminosa e la scia che cresce e si spegne, in direzioni diverse. */
+    function milkyWay(W, H) {
+        const w = Math.max(1, Math.round(W / 2)), h = Math.max(1, Math.round(H / 2)), r = rngOf(4242);
+        return sprite(w, h, (g) => {
+            const ax = Math.cos(-.5), ay = Math.sin(-.5), L = Math.hypot(w, h);
+            for (let i = 0; i < 26; i++) { // la nube
+                const u = (r() - .5) * L, v = (r() + r() + r() - 1.5) * h * .1;
+                const x = w / 2 + ax * u - ay * v, y = h / 2 + ay * u + ax * v, rad = 30 + r() * 70;
+                const gr = g.createRadialGradient(x, y, 0, x, y, rad);
+                gr.addColorStop(0, `rgba(${r() < .3 ? '255,226,200' : '200,214,255'},${.035 + r() * .04})`); gr.addColorStop(1, 'rgba(0,0,0,0)');
+                g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+            }
+            g.fillStyle = '#ffffff';
+            for (let i = 0; i < 900; i++) { // la polvere di stelle
+                const u = (r() - .5) * L, v = (r() + r() + r() + r() - 2) * h * .09;
+                g.globalAlpha = .12 + r() * .4; g.fillRect(w / 2 + ax * u - ay * v, h / 2 + ay * u + ax * v, .6, .6);
+            }
+        });
+    }
+    function meteor(g, W, H, t, every, off, seed, bright) {
+        const tt = t + off, k = (tt % every) / every; if (k > .2) return;
+        const r = rngOf(Math.floor(tt / every) * 977 + seed);
+        const right = r() < .7;
+        const sx = W * (right ? .05 + r() * .55 : .4 + r() * .55), sy = H * (.04 + r() * .35), ang = (right ? .42 : Math.PI - .42) + (r() - .5) * .3;
+        const dist = Math.min(W, 1400) * (.35 + r() * .2), len = (140 + r() * 120) * bright;
+        const q = k / .2, e = 1 - Math.pow(1 - q, 1.6);
+        const x = sx + Math.cos(ang) * dist * e, y = sy + Math.sin(ang) * dist * e;
+        const fade = q < .12 ? q / .12 : 1 - Math.pow((q - .12) / .88, 2);
+        const tl = len * Math.min(1, q * 3), tx = x - Math.cos(ang) * tl, ty = y - Math.sin(ang) * tl;
+        g.globalCompositeOperation = 'lighter';
+        const gr = g.createLinearGradient(tx, ty, x, y);
+        gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.7, `rgba(200,225,255,${.35 * fade})`); gr.addColorStop(1, `rgba(255,255,255,${.95 * fade})`);
+        g.strokeStyle = gr; g.lineCap = 'round';
+        g.lineWidth = 3.2 * bright; g.globalAlpha = .35; g.beginPath(); g.moveTo(tx, ty); g.lineTo(x, y); g.stroke();
+        g.lineWidth = 1.3 * bright; g.globalAlpha = 1; g.stroke();
+        const hs = 10 * bright; g.globalAlpha = fade; g.drawImage(S.white, x - hs / 2, y - hs / 2, hs, hs);
+    }
     R.stellecadenti = {
-        n: 70,
-        init(p, r, W, H) { p.x = r() * W; p.y = r() * H * .85; p.ph = r() * TAU; p.sp = .3 + r() * 1.2; p.s = .4 + r() * .9; },
+        n: 150, poster: 5,
+        init(p, r, W, H) { p.x = r() * W; p.y = r() * H; p.ph = r() * TAU; p.sp = .4 + r() * 1.6; const b = r(); p.s = b < .9 ? .35 + r() * .55 : 1 + r() * .8; p.big = b >= .965; p.c = r() < .15 ? 1 : r() < .2 ? 2 : 0; },
         step() {},
-        draw(g, p, t) { g.globalAlpha = .25 + (Math.sin(t * p.sp + p.ph) * .5 + .5) * .55; const s = 5 * p.s; g.drawImage(S.white, p.x - s / 2, p.y - s / 2, s, s); },
-        frame(g, W, H, t) { shootingStar(g, W, H, t, 4.2, '255,255,255'); shootingStar(g, W, H, t + 2.3, 6.1, '255,240,220'); },
+        frame(g, W, H, t) {
+            if (!this._mw || this._mw.w !== W || this._mw.h !== H) this._mw = { w: W, h: H, c: milkyWay(W, H) };
+            g.globalAlpha = .9; g.drawImage(this._mw.c, 0, 0, W, H);
+            meteor(g, W, H, t, 4.6, 0, 13, 1); meteor(g, W, H, t, 7.3, 2.9, 29, .8); meteor(g, W, H, t, 13.7, 8.1, 61, 1.5);
+        },
+        draw(g, p, t) {
+            const tw = Math.sin(t * p.sp + p.ph) * .5 + .5, s = 5 * p.s;
+            g.globalAlpha = .25 + tw * (p.big ? .75 : .5);
+            g.drawImage(p.c === 1 ? S.starWarm : p.c === 2 ? S.starBlue : S.white, p.x - s / 2, p.y - s / 2, s, s);
+            if (p.big) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = .3 + tw * .6; const k = 14 + tw * 6; g.drawImage(S.spark, p.x - k / 2, p.y - k / 2, k, k); }
+        },
     };
 
+    /* Aura dell'Eclissi (R6): prima qualche puntino. Ora la corona: una luce calda che respira dietro la
+       card, raggi lunghi di lunghezza diversa che girano piano e si allungano, il pulviscolo che scorre
+       lungo i raggi, e ogni 9 s il «diamante» che si accende sul bordo. */
     R.eclissi = {
-        n: 70,
-        init(p, r, W, H, first) { p.a = r() * TAU; p.d = first ? r() : 0; p.v = .03 + r() * .05; p.s = .5 + r() * .9; },
-        step(p, dt, W, H, t, r) { p.d += p.v * dt; if (p.d > 1) this.init(p, r, W, H, false); p.a += .01 * dt; },
-        draw(g, p, t, W, H) { const cx = W * (this.cx ?? .5), cy = H * (this.cy ?? .4), R0 = Math.min(W, H) * .2, R1 = Math.max(W, H) * .75; const rr = R0 + (R1 - R0) * p.d; g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.sin(p.d * Math.PI) * .55; const s = 7 * p.s; g.drawImage(S.mote, cx + Math.cos(p.a) * rr - s / 2, cy + Math.sin(p.a) * rr - s / 2, s, s); },
+        n: 90, poster: 3,
+        geo(W, H) { return { cx: W * (this.cx ?? .5), cy: H * (this.cy ?? .4), R0: Math.min(W, H) * .2, R1: Math.hypot(W, H) * .55 }; },
+        rays() {
+            if (!this._rays) { const r = rngOf(41); this._rays = Array.from({ length: 44 }, (_, i) => ({ a: i / 44 * TAU + (r() - .5) * .16, l: .3 + Math.pow(r(), .7) * .7, h: 7 + r() * 26, al: .1 + r() * .22, ph: r() * TAU })); }
+            return this._rays;
+        },
+        init(p, r, W, H, first) { p.ray = Math.floor(r() * 44); p.j = (r() - .5) * .05; p.d = first ? r() : 0; p.v = .025 + r() * .045; p.s = .5 + r() * 1.1; },
+        step(p, dt, W, H, t, r) { p.d += p.v * dt; if (p.d > 1) this.init(p, r, W, H, false); },
+        frame(g, W, H, t) {
+            const { cx, cy, R0, R1 } = this.geo(W, H), breath = .5 + .5 * Math.sin(t * .55), spin = t * .012;
+            g.globalCompositeOperation = 'lighter';
+            g.globalAlpha = .3 + .16 * breath; const gs = R0 * (4.6 + .6 * breath); g.drawImage(S.coronaGlow, cx - gs / 2, cy - gs / 2, gs, gs);
+            g.translate(cx, cy);
+            for (const ry of this.rays()) {
+                const len = R1 * ry.l * (.9 + .14 * Math.sin(t * .4 + ry.ph));
+                g.save(); g.rotate(ry.a + spin); g.globalAlpha = ry.al * (.7 + .3 * breath);
+                g.drawImage(S.coronaRay, R0 * .55, -ry.h / 2, len, ry.h); g.restore();
+            }
+            const k = (t % 9) / 9;
+            if (k < .14) {
+                const q = Math.sin(k / .14 * Math.PI), a = -.9 + (Math.floor(t / 9) % 3) * .5, x = Math.cos(a) * R0 * 1.15, y = Math.sin(a) * R0 * .75, z = 40 + q * 60;
+                g.globalAlpha = q; g.drawImage(S.coronaGlow, x - z / 2, y - z / 2, z, z);
+                g.globalAlpha = q * .9; g.drawImage(S.spark, x - 14, y - 14, 28, 28);
+            }
+        },
+        draw(g, p, t, W, H) {
+            const { cx, cy, R0, R1 } = this.geo(W, H), ry = this.rays()[p.ray], a = ry.a + t * .012 + p.j;
+            const rr = R0 * .9 + (R1 * ry.l - R0 * .9) * p.d;
+            g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.sin(p.d * Math.PI) * .75; const z = 7 * p.s;
+            g.drawImage(S.mote, cx + Math.cos(a) * rr - z / 2, cy + Math.sin(a) * rr - z / 2, z, z);
+        },
     };
 
     R.caustiche = {
@@ -226,11 +322,24 @@
         extraDraw(g, p, t) { const a = Math.max(0, Math.sin(t * 2 + p.ph)); if (a < .7) return; g.globalCompositeOperation = 'lighter'; g.globalAlpha = (a - .7) * 3; g.drawImage(S.mote, p.x - 5, p.y - 5, 10, 10); },
     };
 
+    /* Lucciole (R6): prima lucine che si vedevano appena. Ora ognuna ha il suo ritmo (si accende in
+       fretta, si spegne piano, resta un filo di luce), un alone che illumina attorno, e vola su curve
+       morbide invece che dritta; le vicine piu' grandi. */
     R.lucciole = {
-        n: 26,
-        init(p, r, W, H) { p.x = r() * W; p.y = H * (.35 + r() * .65); p.ph = r() * TAU; p.vx = (r() - .5) * 14; p.vy = (r() - .5) * 10; },
-        step(p, dt, W, H, t) { p.x += (p.vx + Math.sin(t * .9 + p.ph) * 9) * dt; p.y += (p.vy + Math.cos(t * .7 + p.ph) * 7) * dt; if (p.x < -10) p.x = W + 10; if (p.x > W + 10) p.x = -10; if (p.y < H * .25) p.vy = Math.abs(p.vy); if (p.y > H) p.vy = -Math.abs(p.vy); },
-        draw(g, p, t) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.max(0, Math.sin(t * 1.2 + p.ph)) * .9; g.drawImage(S.lantern, p.x - 9, p.y - 9, 18, 18); },
+        n: 56, poster: 2.6,
+        init(p, r, W, H) { p.x = r() * W; p.y = H * (.3 + r() * .7); p.z = .5 + r() * .5; p.ax = r() * TAU; p.ay = r() * TAU; p.h = r() * TAU; p.sp = (8 + r() * 12) * p.z; p.per = 2 + r() * 2.4; p.off = r() * 10; },
+        step(p, dt, W, H, t) {
+            p.h += (Math.sin(t * .37 + p.ax) * .9 + Math.sin(t * 1.1 + p.ay) * .5) * dt;
+            p.x += Math.cos(p.h) * p.sp * dt; p.y += Math.sin(p.h) * p.sp * .7 * dt;
+            if (p.x < -20) p.x = W + 20; else if (p.x > W + 20) p.x = -20;
+            if ((p.y < H * .22 && Math.sin(p.h) < 0) || (p.y > H + 10 && Math.sin(p.h) > 0)) p.h = -p.h;
+        },
+        draw(g, p, t) {
+            const k = ((t + p.off) % p.per) / p.per, f = k < .08 ? k / .08 : k < .5 ? Math.pow(1 - (k - .08) / .42, 1.6) : 0, z = p.z;
+            g.globalCompositeOperation = 'lighter';
+            if (f > .02) { g.globalAlpha = f * .65; const hs = 96 * z; g.drawImage(S.fireHalo, p.x - hs / 2, p.y - hs / 2, hs, hs); }
+            g.globalAlpha = .18 + f * .82; const cs = 19 * z; g.drawImage(S.fireCore, p.x - cs / 2, p.y - cs / 2, cs, cs);
+        },
     };
 
     R.pioggianeon = {
@@ -288,28 +397,34 @@
 
     // Stormo: uccelli che seguono un punto che si muove piano, con un po' di
     // separazione: si muovono insieme senza ammucchiarsi.
+    /* Stormo (R6): prima 28 segnetti vicino alla card. Ora un vero stormo di 120 uccelli che vola come uno
+       solo: la forma si allunga, gira e si ripiega (ogni uccello insegue il suo posto nella forma, con un
+       po' di ritardo, cosi' l'onda passa attraverso lo stormo), il cielo al tramonto lo segue, le ali battono. */
+    function stormoShape(W, H, t) {
+        return {
+            cx: W * (.5 + Math.sin(t * .071) * .34 + Math.sin(t * .17) * .06), cy: H * (.24 + Math.sin(t * .097 + 1) * .12),
+            rot: Math.sin(t * .05) * 1.2 + t * .02, sx: Math.min(W, 900) * (.12 + .07 * Math.sin(t * .23)), sy: Math.min(H, 700) * (.045 + .03 * Math.sin(t * .31 + 2)),
+        };
+    }
     R.stormo = {
-        n: 28,
-        init(p, r, W, H) { p.x = W * (.3 + r() * .4); p.y = H * (.2 + r() * .3); p.vx = (r() - .5) * 40; p.vy = (r() - .5) * 20; p.ph = r() * TAU; p.s = .7 + r() * .6; },
+        n: 170, poster: 3,
+        init(p, r) { const a = r() * TAU, d = Math.sqrt(r()); p.u = Math.cos(a) * d; p.v = Math.sin(a) * d; p.z = .55 + r() * .45; p.ph = r() * TAU; p.fl = 7 + r() * 4; p.x = null; p.y = null; p.vx = 0; p.vy = 0; },
+        shape(W, H, t) { if (this._Ft !== t || !this._F) { this._Ft = t; this._F = stormoShape(W, H, t); } return this._F; },
         step(p, dt, W, H, t) {
-            const tx = W * (.5 + Math.sin(t * .13) * .38), ty = H * (.32 + Math.sin(t * .21) * .18);
-            p.vx += (tx - p.x) * .9 * dt + Math.sin(t * 1.7 + p.ph) * 18 * dt;
-            p.vy += (ty - p.y) * .9 * dt + Math.cos(t * 1.3 + p.ph) * 12 * dt;
-            const sp = Math.hypot(p.vx, p.vy), max = 90;
-            if (sp > max) { p.vx *= max / sp; p.vy *= max / sp; }
-            p.x += p.vx * dt; p.y += p.vy * dt; p.ph += dt * 9;
+            const F = this.shape(W, H, t), fold = Math.sin(p.u * 2.6 + t * .9) * .5;
+            const ox = p.u * F.sx, oy = (p.v + fold) * F.sy, c = Math.cos(F.rot), sn = Math.sin(F.rot);
+            const tx = F.cx + ox * c - oy * sn, ty = F.cy + ox * sn + oy * c;
+            if (p.x == null) { p.x = tx; p.y = ty; }
+            const k = Math.min(1, dt * (2.2 + p.z));
+            p.vx += ((tx - p.x) * 2.2 - p.vx) * k; p.vy += ((ty - p.y) * 2.2 - p.vy) * k;
+            p.x += p.vx * dt; p.y += p.vy * dt; p.ph += dt * p.fl;
         },
+        frame(g, W, H, t) { const F = this.shape(W, H, t), z = Math.max(F.sx, 120) * 5.2; g.globalAlpha = .6; g.drawImage(S.dusk, F.cx - z / 2, F.cy - z * .35, z, z * .7); },
         draw(g, p) {
-            const a = Math.atan2(p.vy, p.vx), flap = Math.sin(p.ph) * 3.5 * p.s, w = 6 * p.s;
+            const a = Math.hypot(p.vx, p.vy) > 2 ? Math.atan2(p.vy, p.vx) : 0, w = 4.2 * p.z, flap = Math.sin(p.ph) * w * .55;
             g.translate(p.x, p.y); g.rotate(a);
-            g.globalAlpha = .62; g.strokeStyle = '#f5f5f7'; g.lineWidth = 1.3; g.lineCap = 'round';
-            g.beginPath(); g.moveTo(-w, -w * .6 - flap); g.quadraticCurveTo(-w * .3, 0, 0, 0); g.quadraticCurveTo(-w * .3, 0, -w, w * .6 + flap); g.stroke();
-        },
-        sep(ps, dt) {
-            for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) {
-                const a = ps[i], b = ps[j], dx = a.x - b.x, dy = a.y - b.y, d2 = dx * dx + dy * dy;
-                if (d2 < 220 && d2 > .01) { const f = 40 * dt / Math.sqrt(d2); a.vx += dx * f; a.vy += dy * f; b.vx -= dx * f; b.vy -= dy * f; }
-            }
+            g.globalAlpha = .45 + p.z * .4; g.strokeStyle = '#eef0f5'; g.lineWidth = .9 + p.z * .7; g.lineCap = 'round'; g.lineJoin = 'round';
+            g.beginPath(); g.moveTo(-w * .7, -w - flap); g.quadraticCurveTo(-w * .1, -w * .2, 0, 0); g.quadraticCurveTo(-w * .1, w * .2, -w * .7, w + flap); g.stroke();
         },
     };
 
@@ -326,6 +441,26 @@
         g.fillStyle = '#ffe08a';
         for (let i = 0; i < 7; i++) { const a = i * TAU / 7 + .3; g.beginPath(); g.arc(Math.cos(a) * s * .36, Math.sin(a) * s * .36, s * .065, 0, TAU); g.fill(); }
         g.restore();
+    }
+    // La luna alla misura vera (raggio r in px CSS): alone tenue, disco con il bordo che scurisce, mari, crateri.
+    function hanamiMoon(r) {
+        const R = r * 2.4;
+        return sprite(R * 2, R * 2, (g) => {
+            const halo = g.createRadialGradient(R, R, r * .9, R, R, R);
+            halo.addColorStop(0, 'rgba(255,240,214,.16)'); halo.addColorStop(.35, 'rgba(255,240,214,.05)'); halo.addColorStop(1, 'rgba(0,0,0,0)');
+            g.fillStyle = halo; g.fillRect(0, 0, R * 2, R * 2);
+            const disc = g.createRadialGradient(R - r * .3, R - r * .32, r * .1, R, R, r);
+            disc.addColorStop(0, '#fffdf6'); disc.addColorStop(.6, '#f5e8d0'); disc.addColorStop(1, '#e2cdaa');
+            g.fillStyle = disc; g.beginPath(); g.arc(R, R, r, 0, TAU); g.fill();
+            g.save(); g.beginPath(); g.arc(R, R, r, 0, TAU); g.clip();
+            [[-.32, -.18, .34, .14], [.22, .26, .26, .12], [.3, -.34, .17, .1], [-.1, .4, .2, .08], [-.45, .25, .12, .1]].forEach(([dx, dy, rr, a]) => {
+                const m = g.createRadialGradient(R + dx * r, R + dy * r, 0, R + dx * r, R + dy * r, rr * r);
+                m.addColorStop(0, `rgba(176,150,124,${a})`); m.addColorStop(1, 'rgba(176,150,124,0)');
+                g.fillStyle = m; g.fillRect(0, 0, R * 2, R * 2);
+            });
+            g.restore();
+            g.strokeStyle = 'rgba(255,250,236,.5)'; g.lineWidth = Math.max(.6, r * .02); g.beginPath(); g.arc(R, R, r - g.lineWidth / 2, 0, TAU); g.stroke();
+        });
     }
     function hanamiBranch(w, h, seed) {
         const r = rngOf(seed);
@@ -394,8 +529,9 @@
                 this._branch = hanamiBranch(this._bw, this._bh, 91);
                 this._branch2 = hanamiBranch(this._bw * .92, this._bh * .9, 137); // due rami diversi, non uno specchiato
             }
-            const mr = Math.min(W, H) * .1, mx = W * .78, my = H * .15;
-            g.drawImage(S.moon, mx - mr * 1.8, my - mr * 1.8, mr * 3.6, mr * 3.6);
+            const mr = Math.min(W, H) * .07, mx = W * .78, my = H * .15;
+            if (this._mr !== mr) { this._mr = mr; this._moon = hanamiMoon(mr); } // nitida: disegnata alla misura vera
+            g.drawImage(this._moon, mx - mr * 2.4, my - mr * 2.4, mr * 4.8, mr * 4.8);
             g.save(); g.rotate(Math.sin(t * .5) * .012); g.drawImage(this._branch, 0, 0, this._bw * 1.15, this._bh * 1.35); g.restore();
             g.save(); g.translate(W, 0); g.scale(-1, 1); g.rotate(Math.sin(t * .43 + 1) * .012); g.drawImage(this._branch2, 0, 0, this._bw * .92 * 1.15, this._bh * .9 * 1.35); g.restore();
         },

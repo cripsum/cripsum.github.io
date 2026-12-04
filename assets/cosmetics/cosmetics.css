@@ -107,37 +107,42 @@
 @keyframes cosmEcFlash { 0%, 58% { opacity: 0; scale: .4; } 66% { opacity: 1; scale: 1.15; } 74% { opacity: .85; scale: 1; } 86%, 100% { opacity: 0; scale: .6; } }
 @keyframes cosmBreath { 0%, 100% { opacity: 1; } 50% { opacity: .78; } }
 
-/* ═════════ Prisma — Rifrazione ═════════ */
-.cosm-f[data-cf="prisma"] > i:nth-child(1) {
+/* ═════════ Prisma — Rifrazione ═════════
+   R6: era troppo sottile. Vetro a dodici facce piu' spesso, i colori sugli spigoli e sui bordi, un
+   riflesso dal lato del puntatore e il ventaglio di spettro che esce dal lato opposto (--pr-pt lo
+   scrive cosmetics.js; senza mouse la luce viene dall'alto e lo spettro cade in basso). */
+@property --pr-pt { syntax: '<angle>'; initial-value: 0deg; inherits: true; }
+.cosm-f[data-cf="prisma"] { transition: --pr-pt .9s var(--cosm-ease); }
+.cosm-f[data-cf="prisma"] > i:nth-child(1) { /* il ventaglio di spettro fuori dal vetro */
+    background: conic-gradient(from calc(var(--pr-pt) + 133deg), transparent 0, rgb(255 95 126 / .9) 3%, rgb(255 179 71 / .9) 7%, rgb(255 230 107 / .85) 11%, rgb(111 240 160 / .85) 15%, rgb(95 214 255 / .9) 19%, rgb(169 139 255 / .85) 23%, transparent 26% 100%);
+    mask: repeating-conic-gradient(#000 0 1.2deg, rgb(0 0 0 / .4) 1.2deg 3deg), radial-gradient(closest-side, transparent 82%, #000 84%, rgb(0 0 0 / .35) 93%, transparent 100%);
+    mask-composite: intersect;
+    animation: cosmPrFan 6s ease-in-out infinite alternate;
+}
+.cosm-f[data-cf="prisma"] > i:nth-child(2) { /* il vetro: facce chiare da un lato e scure dall'altro, spettro sugli spigoli, riflesso */
     background:
-        repeating-conic-gradient(from 7deg, rgb(255 255 255 / .5) 0 .5deg, rgb(255 255 255 / .2) .5deg 15deg, rgb(255 255 255 / .04) 15deg 29.5deg, rgb(255 255 255 / .5) 29.5deg 30deg),
-        conic-gradient(from var(--cosm-a), rgb(255 170 200 / .32), rgb(255 230 150 / .26), rgb(150 240 210 / .26), rgb(150 200 255 / .32), rgb(235 180 255 / .26), rgb(255 170 200 / .32)),
-        radial-gradient(closest-side, rgb(30 30 34 / .9) 70%, rgb(60 60 66 / .6) 76%, rgb(20 20 22 / .85) 81%);
-    mask: radial-gradient(closest-side, transparent 70.5%, #000 71.3%, #000 80.4%, transparent 81.2%);
-    animation: cosmAngA 16s linear infinite;
+        conic-gradient(from calc(var(--cosm-b) + var(--pr-pt) - 30deg), transparent 0 330deg, rgb(255 255 255 / 0) 330deg, rgb(255 255 255 / .85) 348deg, rgb(255 255 255 / 0) 360deg),
+        repeating-conic-gradient(from 7deg, rgb(255 255 255 / .95) 0 .45deg, rgb(120 205 255 / .75) .45deg 1.4deg, rgb(255 255 255 / .2) 1.4deg 6deg, rgb(255 255 255 / .05) 15deg, rgb(0 0 0 / .32) 28deg, rgb(255 120 165 / .75) 28.6deg 29.55deg, rgb(255 255 255 / .95) 29.55deg 30deg),
+        conic-gradient(from calc(var(--pr-pt) - var(--cosm-a)), rgb(255 120 160 / .3), rgb(255 210 110 / .26), rgb(120 240 190 / .26), rgb(110 190 255 / .3), rgb(200 150 255 / .26), rgb(255 120 160 / .3)),
+        radial-gradient(closest-side, #222227 70%, #3c3c45 76.5%, #17171b 83%);
+    mask: radial-gradient(closest-side, transparent 70.6%, #000 71.2%, #000 82.8%, transparent 83.4%);
+    animation: cosmAngA 20s linear infinite, cosmPrGlint 6.5s ease-in-out infinite alternate;
 }
-.cosm-f[data-cf="prisma"] > i:nth-child(2) {
-    background: conic-gradient(from var(--cosm-a), #ff8fb0, #ffd66b, #6ff0c4, #74b8ff, #d79bff, #ff8fb0);
-    mask: radial-gradient(closest-side, transparent 80.6%, #000 81.2%, rgb(0 0 0 / .5) 82.2%, transparent 83.4%);
-    opacity: .8;
-    animation: cosmAngA 9s linear infinite reverse;
-}
-.cosm-f[data-cf="prisma"] > i:nth-child(3) {
-    background: radial-gradient(closest-side, transparent 70.6%, rgb(26 26 28 / .8) 71.1%, rgb(255 255 255 / .85) 71.8%, transparent 72.8%, transparent 80%, rgb(255 255 255 / .9) 80.6%, transparent 81.4%);
-}
-.cosm-f[data-cf="prisma"] > i:nth-child(4) {
-    background: conic-gradient(from var(--cosm-b), transparent 0 330deg, rgb(255 255 255 / 0) 330deg, rgb(255 255 255 / .95) 348deg, rgb(255 255 255 / 0) 360deg);
-    mask: radial-gradient(closest-side, transparent 72%, #000 72.6%, #000 80%, transparent 80.8%);
-    animation: cosmPrGlint 6.5s ease-in-out infinite alternate;
+.cosm-f[data-cf="prisma"] > i:nth-child(3) { /* i due bordi: filo bianco con lo spettro attorno */
+    background:
+        radial-gradient(closest-side, transparent 71.1%, rgb(255 255 255 / .95) 71.6%, transparent 72.3%, transparent 81.9%, #fff 82.5%, transparent 83.1%),
+        conic-gradient(from calc(var(--cosm-a) + var(--pr-pt)), #ff7a9c, #ffd36b, #7ff0b8, #74c8ff, #c79bff, #ff7a9c);
+    mask: radial-gradient(closest-side, transparent 70.6%, #000 71%, #000 73.2%, transparent 73.8%, transparent 80.6%, #000 81.2%, #000 83.4%, transparent 84%);
+    animation: cosmAngA 11s linear infinite reverse;
 }
 .cosm-f[data-cf="prisma"] > i:nth-child(4)::before, .cosm-f[data-cf="prisma"] > i:nth-child(4)::after {
-    width: 11%; height: 11%; translate: -50% -50%; background: #fff;
+    width: 8%; height: 8%; translate: -50% -50%; background: #fff;
     clip-path: polygon(50% 0, 57% 43%, 100% 50%, 57% 57%, 50% 100%, 43% 57%, 0 50%, 43% 43%);
-    animation: cosmTwinkle 3.4s var(--cosm-ease) infinite;
+    left: 80%; top: 18%; animation: cosmTwinkle 3.4s var(--cosm-ease) infinite;
 }
-.cosm-f[data-cf="prisma"] > i:nth-child(4)::before { left: 78%; top: 16%; }
-.cosm-f[data-cf="prisma"] > i:nth-child(4)::after { left: 14%; top: 74%; width: 8%; height: 8%; animation-delay: 1.7s; }
+.cosm-f[data-cf="prisma"] > i:nth-child(4)::after { left: 15%; top: 76%; width: 6%; height: 6%; animation-delay: 1.7s; }
 @keyframes cosmPrGlint { from { --cosm-b: -60deg; } to { --cosm-b: 150deg; } }
+@keyframes cosmPrFan { from { opacity: .45; } to { opacity: .8; } }
 
 /* ═════════ Oro Imperiale — Alloro Imperiale ═════════ */
 .cosm-f[data-cf="alloro"] { --c1: var(--p1, #d6a84f); --c2: var(--p2, #f5ead0); --c3: var(--p3, #4a0f14); }
@@ -217,30 +222,39 @@
 @keyframes cosmHdGlitch { 0%, 84%, 88%, 100% { translate: 0 0; clip-path: none; } 85% { translate: 2.5% 0; clip-path: inset(10% 0 52% 0); } 86.5% { translate: -2% 0; clip-path: inset(48% 0 12% 0); } }
 @keyframes cosmHdGhost { 0%, 84%, 88%, 100% { opacity: 0; } 85% { opacity: .9; translate: -3% 0; clip-path: inset(30% 0 40% 0); } 86.5% { opacity: .7; translate: 2% 0; clip-path: inset(62% 0 8% 0); } }
 
-/* ═════════ Abisso Cosmico — Lente Gravitazionale ═════════ */
-.cosm-f[data-cf="lente"] { --c1: var(--p1, #3fe0c5); --c2: var(--p2, #eafffb); }
-.cosm-f[data-cf="lente"] > i:nth-child(1) {
-    background: conic-gradient(from 230deg, var(--c2), color-mix(in srgb, var(--c1) 35%, transparent) 18%, color-mix(in srgb, var(--c1) 12%, transparent) 45%, color-mix(in srgb, var(--c1) 40%, transparent) 70%, var(--c2));
-    mask: radial-gradient(closest-side, transparent 72.5%, #000 74%, rgb(0 0 0 / .5) 77%, transparent 82%);
-    animation: cosmLnBreath 9s ease-in-out infinite alternate;
+/* ═════════ Abisso Cosmico — Lente Gravitazionale ═════════
+   R6: prima un alone e due lune piccole. Ora l'anello di Einstein (luce piegata attorno alla foto,
+   con l'ombra scura in mezzo), le stelle dietro stirate in archi dalla lente, e due lune con le
+   loro orbite che passano davanti e dietro la foto. */
+.cosm-f[data-cf="lente"] { --c1: var(--p1, #3fe0c5); --c2: var(--p2, #eafffb);
+    --cosm-ln-archi: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cg fill='none' stroke='%23fff' stroke-linecap='round'%3E%3Cpath d='M105.0 185.3A85.4 85.4 0 0 1 82.2 183.6' stroke-width='1.23' stroke-opacity='0.91'/%3E%3Cpath d='M41.6 170.5A91.5 91.5 0 0 1 33.5 162.9' stroke-width='0.58' stroke-opacity='0.54'/%3E%3Cpath d='M142.7 166.5A79.0 79.0 0 0 1 120.0 176.4' stroke-width='1.40' stroke-opacity='0.78'/%3E%3Cpath d='M69.4 22.7A83.1 83.1 0 0 1 91.5 17.3' stroke-width='0.81' stroke-opacity='0.85'/%3E%3Cpath d='M163.0 160.1A87.1 87.1 0 0 1 145.4 174.3' stroke-width='0.87' stroke-opacity='0.55'/%3E%3Cpath d='M117.2 21.3A80.6 80.6 0 0 1 137.0 28.4' stroke-width='1.25' stroke-opacity='0.44'/%3E%3Cpath d='M15.2 73.9A88.7 88.7 0 0 1 23.7 54.8' stroke-width='0.63' stroke-opacity='0.77'/%3E%3Cpath d='M179.2 109.2A79.8 79.8 0 0 1 171.8 134.8' stroke-width='1.13' stroke-opacity='0.94'/%3E%3Cpath d='M50.7 37.4A79.7 79.7 0 0 1 72.7 25.1' stroke-width='0.93' stroke-opacity='0.48'/%3E%3Cpath d='M174.9 126.9A79.6 79.6 0 0 1 164.3 146.9' stroke-width='1.48' stroke-opacity='0.51'/%3E%3Cpath d='M46.5 156.7A78.0 78.0 0 0 1 32.1 138.4' stroke-width='1.15' stroke-opacity='0.81'/%3E%3Cpath d='M185.5 60.1A94.4 94.4 0 0 1 190.2 72.4' stroke-width='0.62' stroke-opacity='0.51'/%3E%3Cpath d='M159.7 167.6A90.2 90.2 0 0 1 143.8 178.8' stroke-width='0.88' stroke-opacity='0.61'/%3E%3Cpath d='M90.1 10.5A90.0 90.0 0 0 1 102.6 10.0' stroke-width='1.00' stroke-opacity='0.68'/%3E%3Cpath d='M98.7 188.2A88.3 88.3 0 0 1 77.2 185.3' stroke-width='0.69' stroke-opacity='0.52'/%3E%3Cpath d='M26.3 132.5A80.6 80.6 0 0 1 20.3 112.0' stroke-width='1.03' stroke-opacity='0.73'/%3E%3Cpath d='M180.2 105.7A80.4 80.4 0 0 1 176.1 126.2' stroke-width='1.47' stroke-opacity='0.81'/%3E%3Cpath d='M104.7 23.1A77.1 77.1 0 0 1 128.3 28.3' stroke-width='0.75' stroke-opacity='0.67'/%3E%3Cpath d='M143.4 178.4A89.6 89.6 0 0 1 131.8 183.7' stroke-width='0.86' stroke-opacity='0.56'/%3E%3Cpath d='M23.0 102.8A77.1 77.1 0 0 1 27.0 75.2' stroke-width='1.55' stroke-opacity='0.97'/%3E%3Cpath d='M44.1 27.6A91.5 91.5 0 0 1 58.9 18.3' stroke-width='0.87' stroke-opacity='0.99'/%3E%3Cpath d='M178.5 106.7A78.8 78.8 0 0 1 172.8 130.3' stroke-width='1.55' stroke-opacity='0.97'/%3E%3Cpath d='M27.5 142.4A83.9 83.9 0 0 1 19.5 123.6' stroke-width='0.74' stroke-opacity='0.60'/%3E%3Cpath d='M183.5 144.3A94.5 94.5 0 0 1 176.9 154.9' stroke-width='0.84' stroke-opacity='0.67'/%3E%3Cpath d='M175.6 84.7A77.1 77.1 0 0 1 176.7 107.8' stroke-width='1.31' stroke-opacity='0.42'/%3E%3Cpath d='M34.0 46.7A84.9 84.9 0 0 1 48.6 32.5' stroke-width='0.76' stroke-opacity='0.51'/%3E%3Cpath d='M23.1 148.0A90.7 90.7 0 0 1 16.3 135.0' stroke-width='0.96' stroke-opacity='0.58'/%3E%3Cpath d='M29.6 158.2A91.3 91.3 0 0 1 19.2 142.5' stroke-width='1.14' stroke-opacity='0.70'/%3E%3Cpath d='M62.6 168.3A77.8 77.8 0 0 1 43.8 153.9' stroke-width='1.46' stroke-opacity='0.45'/%3E%3Cpath d='M169.3 50.7A85.0 85.0 0 0 1 180.3 72.1' stroke-width='1.34' stroke-opacity='0.79'/%3E%3Cpath d='M185.8 95.0A86.0 86.0 0 0 1 184.4 116.2' stroke-width='0.54' stroke-opacity='0.88'/%3E%3Cpath d='M170.5 41.7A91.5 91.5 0 0 1 179.7 55.1' stroke-width='0.86' stroke-opacity='0.76'/%3E%3Cpath d='M44.5 154.1A77.5 77.5 0 0 1 31.2 135.8' stroke-width='1.39' stroke-opacity='0.93'/%3E%3Cpath d='M31.6 143.0A80.8 80.8 0 0 1 22.6 123.2' stroke-width='0.67' stroke-opacity='0.49'/%3E%3Cpath d='M184.8 136.8A92.5 92.5 0 0 1 179.9 146.5' stroke-width='0.61' stroke-opacity='0.51'/%3E%3Cpath d='M171.7 51.9A86.4 86.4 0 0 1 180.7 69.3' stroke-width='0.96' stroke-opacity='0.52'/%3E%3Cpath d='M189.6 83.4A91.1 91.1 0 0 1 191.0 96.2' stroke-width='0.95' stroke-opacity='0.66'/%3E%3Cpath d='M180.2 148.1A93.6 93.6 0 0 1 175.2 155.7' stroke-width='0.84' stroke-opacity='0.45'/%3E%3Cpath d='M126.5 9.9A93.9 93.9 0 0 1 134.8 12.8' stroke-width='0.87' stroke-opacity='0.87'/%3E%3Cpath d='M173.7 66.1A81.1 81.1 0 0 1 179.9 85.9' stroke-width='1.37' stroke-opacity='0.84'/%3E%3Cpath d='M30.0 149.5A85.7 85.7 0 0 1 20.0 130.8' stroke-width='1.27' stroke-opacity='0.46'/%3E%3Cpath d='M54.5 37.9A77.0 77.0 0 0 1 77.5 26.4' stroke-width='0.96' stroke-opacity='0.62'/%3E%3Cpath d='M59.5 26.0A84.4 84.4 0 0 1 76.8 18.9' stroke-width='0.55' stroke-opacity='0.90'/%3E%3Cpath d='M185.8 60.8A94.3 94.3 0 0 1 190.4 73.1' stroke-width='1.01' stroke-opacity='0.68'/%3E%3Cpath d='M19.1 139.8A90.2 90.2 0 0 1 12.8 123.0' stroke-width='1.20' stroke-opacity='0.38'/%3E%3Cpath d='M176.3 74.8A80.4 80.4 0 0 1 180.3 97.8' stroke-width='0.55' stroke-opacity='0.84'/%3E%3C/g%3E%3C/svg%3E"); }
+.cosm-f[data-cf="lente"] > i:nth-child(1) { /* ombra, anello di Einstein, alone */
+    background:
+        radial-gradient(closest-side, transparent 71%, rgb(2 8 10 / .92) 71.4%, rgb(2 8 10 / .65) 73.2%, transparent 73.8%),
+        radial-gradient(closest-side, transparent 73.6%, var(--c2) 74.5%, color-mix(in srgb, var(--c1) 85%, #fff) 75.3%, color-mix(in srgb, var(--c1) 32%, transparent) 77.5%, color-mix(in srgb, var(--c1) 10%, transparent) 85%, transparent 94%);
 }
-.cosm-f[data-cf="lente"] > i:nth-child(2), .cosm-f[data-cf="lente"] > i:nth-child(3) { rotate: -22deg; scale: 1 .3; animation: cosmLnZ 12s steps(1, end) infinite; }
-.cosm-f[data-cf="lente"] > i:nth-child(3) { rotate: 31deg; scale: 1 .42; animation-duration: 19s; animation-delay: -6s; }
-.cosm-f[data-cf="lente"] > i:nth-child(2)::before, .cosm-f[data-cf="lente"] > i:nth-child(3)::before {
-    left: 50%; top: 50%; width: 8%; height: 8%; margin: -4% 0 0 -4%; border-radius: 50%;
-    background: radial-gradient(circle at 35% 35%, #ffffff, color-mix(in srgb, var(--c2) 70%, var(--c1)) 45%, color-mix(in srgb, var(--c1) 55%, #000) 100%);
-    transform: rotate(var(--cosm-a)) translate(560%) rotate(calc(-1 * var(--cosm-a))) scaleY(3.333);
+.cosm-f[data-cf="lente"] > i:nth-child(1)::before, .cosm-f[data-cf="lente"] > i:nth-child(1)::after { /* le orbite */
+    inset: 5.2%; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--c1) 34%, transparent); rotate: -22deg; scale: 1 .3;
+}
+.cosm-f[data-cf="lente"] > i:nth-child(1)::after { inset: 8%; rotate: 31deg; scale: 1 .42; border-color: rgb(255 226 184 / .2); }
+.cosm-f[data-cf="lente"] > i:nth-child(2) { /* le stelle dietro, stirate in archi */
+    background: conic-gradient(from 20deg, var(--c2), color-mix(in srgb, var(--c1) 70%, #fff) 30%, #fff 55%, var(--c1) 80%, var(--c2));
+    mask: var(--cosm-ln-archi) center / 100% 100% no-repeat;
+    animation: cosmSpin 120s linear infinite, cosmLnBreath 9s ease-in-out infinite alternate;
+}
+.cosm-f[data-cf="lente"] > i:nth-child(3), .cosm-f[data-cf="lente"] > i:nth-child(4) { rotate: -22deg; scale: 1 .3; animation: cosmLnZ 12s steps(1, end) infinite; }
+.cosm-f[data-cf="lente"] > i:nth-child(4) { rotate: 31deg; scale: 1 .42; animation-duration: 19s; animation-delay: -6s; }
+.cosm-f[data-cf="lente"] > i:nth-child(3)::before, .cosm-f[data-cf="lente"] > i:nth-child(4)::before {
+    left: 50%; top: 50%; width: 9%; height: 9%; margin: -4.5% 0 0 -4.5%; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #ffffff, color-mix(in srgb, var(--c2) 70%, var(--c1)) 40%, color-mix(in srgb, var(--c1) 50%, #06110f) 100%);
+    box-shadow: 0 0 10px 1px color-mix(in srgb, var(--c1) 55%, transparent);
+    transform: rotate(var(--cosm-a)) translate(498%) rotate(calc(-1 * var(--cosm-a))) scaleY(3.333);
     animation: cosmAngA 12s linear infinite;
 }
-.cosm-f[data-cf="lente"] > i:nth-child(3)::before { width: 5%; height: 5%; margin: -2.5% 0 0 -2.5%; transform: rotate(var(--cosm-a)) translate(840%) rotate(calc(-1 * var(--cosm-a))) scaleY(2.381); animation-duration: 19s; animation-delay: -6s; }
-.cosm-f[data-cf="lente"] > i:nth-child(2)::after, .cosm-f[data-cf="lente"] > i:nth-child(3)::after { inset: 5.5%; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--c1) 16%, transparent); }
-.cosm-f[data-cf="lente"] > i:nth-child(3)::after { inset: 8%; }
-.cosm-f[data-cf="lente"][data-lod="s"] > i:nth-child(2), .cosm-f[data-cf="lente"][data-lod="s"] > i:nth-child(3) { display: none; }
-.cosm-f[data-cf="lente"] > i:nth-child(4)::before, .cosm-f[data-cf="lente"] > i:nth-child(4)::after {
-    width: 1.6%; height: 1.6%; border-radius: 50%; background: var(--c2); box-shadow: 0 0 6px 1px color-mix(in srgb, var(--c1) 70%, transparent);
-    left: 12%; top: 24%; animation: cosmTwinkle 4.2s ease-in-out infinite;
-}
-.cosm-f[data-cf="lente"] > i:nth-child(4)::after { left: 86%; top: 70%; animation-delay: 2.1s; }
+.cosm-f[data-cf="lente"] > i:nth-child(4)::before { width: 5.5%; height: 5.5%; margin: -2.75% 0 0 -2.75%;
+    background: radial-gradient(circle at 35% 35%, #ffffff, #ffe2b8 45%, #6b4a2a 100%); box-shadow: 0 0 8px rgb(255 210 150 / .45);
+    transform: rotate(var(--cosm-a)) translate(764%) rotate(calc(-1 * var(--cosm-a))) scaleY(2.381); animation-duration: 19s; animation-delay: -6s; }
+.cosm-f[data-cf="lente"][data-lod="s"] > i:nth-child(n+2), .cosm-f[data-cf="lente"][data-lod="s"] > i:nth-child(1)::before, .cosm-f[data-cf="lente"][data-lod="s"] > i:nth-child(1)::after { display: none; }
 @keyframes cosmLnZ { 0% { z-index: 2; } 50% { z-index: 0; } 100% { z-index: 0; } }
 @keyframes cosmLnBreath { from { scale: 1.035 .975; } to { scale: .985 1.03; } }
 
@@ -297,18 +311,30 @@
 @keyframes cosmGdFlip { 0% { scale: 1 1; } 25% { scale: .12 1; } 50% { scale: -1 1; } 75% { scale: -.12 1; } 100% { scale: 1 1; } }
 
 /* ═════════ Cornici singole ═════════ */
-/* Filo (argento, rame, ossidiana: cambia solo la tavolozza) */
+/* Filo (argento, rame, ossidiana: cambia solo la tavolozza). R6: prima era un filo da 3 px che
+   quasi spariva; ora e' una fascia di metallo con lo smusso, l'ombra sotto e un riflesso con la scintilla. */
 .cosm-f[data-cf="filo"] { --c1: var(--p1, #d9dbe0); --c2: var(--p2, #ffffff); --c3: var(--p3, #6b6f78); }
+.cosm-f[data-cf="filo"] > i:nth-child(1) { /* ombra morbida che stacca l'anello dallo sfondo */
+    background: radial-gradient(closest-side, transparent 70%, rgb(0 0 0 / .55) 74%, rgb(0 0 0 / .2) 81%, transparent 88%);
+    translate: 0 1.5%;
+}
 .cosm-f[data-cf="filo"] > i:nth-child(3) {
-    background: conic-gradient(from 30deg, var(--c3), var(--c1) 20%, var(--c2) 30%, var(--c1) 40%, var(--c3) 55%, var(--c1) 75%, var(--c2) 85%, var(--c3));
-    mask: radial-gradient(closest-side, transparent 71%, #000 71.6%, #000 74%, transparent 74.6%);
+    background:
+        conic-gradient(from var(--cosm-a), transparent 0 320deg, color-mix(in srgb, var(--c2) 0%, transparent) 320deg, var(--c2) 359deg, transparent 360deg),
+        radial-gradient(closest-side, transparent 70.9%, color-mix(in srgb, var(--c3) 80%, #000) 71.2%, transparent 72.4%, transparent 77.6%, rgb(255 255 255 / .55) 78.3%, color-mix(in srgb, var(--c3) 70%, #000) 79.2%),
+        linear-gradient(150deg, rgb(255 255 255 / .5), transparent 38% 62%, rgb(0 0 0 / .35)),
+        conic-gradient(from 30deg, var(--c3), var(--c1) 12%, var(--c2) 20%, var(--c1) 30%, var(--c3) 46%, color-mix(in srgb, var(--c1) 70%, var(--c3)) 60%, var(--c2) 72%, var(--c1) 82%, var(--c3));
+    mask: radial-gradient(closest-side, transparent 70.6%, #000 71.1%, #000 79.2%, transparent 79.8%);
+    animation: cosmAngA 7s cubic-bezier(.45, 0, .25, 1) infinite;
 }
-.cosm-f[data-cf="filo"] > i:nth-child(4) {
-    background: conic-gradient(from var(--cosm-a), transparent 0 330deg, var(--c2) 352deg, transparent 360deg);
-    mask: radial-gradient(closest-side, transparent 71%, #000 71.6%, #000 74%, transparent 74.6%);
-    animation: cosmAngA 8s cubic-bezier(.5, 0, .5, 1) infinite;
+/* la scintilla gira insieme al riflesso (stessa durata e curva) */
+.cosm-f[data-cf="filo"] > i:nth-child(4) { animation: cosmSpin 7s cubic-bezier(.45, 0, .25, 1) infinite; }
+.cosm-f[data-cf="filo"] > i:nth-child(4)::before {
+    left: 50%; top: 12.5%; width: 9%; height: 9%; translate: -50% -50%; background: #fff;
+    clip-path: polygon(50% 0, 57% 43%, 100% 50%, 57% 57%, 50% 100%, 43% 57%, 0 50%, 43% 43%);
+    filter: drop-shadow(0 0 3px var(--c2)); animation: cosmFlSpark 1.75s ease-in-out infinite;
 }
-.cosm-f[data-cf="filo"][data-lod="s"] > i:nth-child(3) { mask: radial-gradient(closest-side, transparent 70%, #000 71%, #000 77%, transparent 78%); }
+@keyframes cosmFlSpark { 0%, 100% { scale: .45; opacity: .55; } 50% { scale: 1; opacity: 1; } }
 /* Doppio Filo */
 .cosm-f[data-cf="doppio"] { --c1: var(--p1, #f5f5f7); --c2: var(--p2, #a1a1a6); }
 .cosm-f[data-cf="doppio"] > i:nth-child(3) { background: repeating-conic-gradient(var(--c1) 0 2.2deg, transparent 2.2deg 5deg); mask: radial-gradient(closest-side, transparent 73.5%, #000 74%, #000 75.6%, transparent 76.1%); animation: cosmSpin 46s linear infinite; }
@@ -323,21 +349,42 @@
 .cosm-f[data-cf="orbita"] > i:nth-child(4) { background: radial-gradient(closest-side, transparent 79.2%, rgb(255 255 255 / .12) 79.6%, transparent 80.2%); animation: cosmSpin 4.5s linear infinite; }
 .cosm-f[data-cf="orbita"] > i:nth-child(4)::after { left: 50%; top: 10.2%; width: 5.4%; height: 5.4%; translate: -50% -50%; border-radius: 50%; background: radial-gradient(circle, #fff 0 35%, var(--c2) 70%); box-shadow: 0 0 8px 1px color-mix(in srgb, var(--c2) 60%, transparent); }
 .cosm-f[data-cf="orbita"][data-lod="s"] > i:nth-child(4)::after { display: none; }
-/* Radar */
+/* Radar. R6: il fascio arrivava al bordo della cornice e usciva dalle righe; ora sta in un
+   quadrante attaccato alla foto, con le tacche, e i punti si accendono quando il fascio ci passa sopra. */
 .cosm-f[data-cf="radar"] { --c1: var(--p1, #30d158); }
-.cosm-f[data-cf="radar"] > i:nth-child(1) {
-    background: conic-gradient(from 0deg, transparent 0 290deg, color-mix(in srgb, var(--c1) 0%, transparent) 290deg, color-mix(in srgb, var(--c1) 42%, transparent) 359deg, color-mix(in srgb, var(--c1) 60%, #fff) 360deg);
-    mask: radial-gradient(closest-side, transparent 70%, #000 71%, #000 97%, transparent 98%);
+.cosm-f[data-cf="radar"] > i:nth-child(1) { /* il quadrante: vetro scuro, croce e cerchio di mezzo */
+    background:
+        repeating-conic-gradient(from -.4deg, color-mix(in srgb, var(--c1) 22%, transparent) 0 .8deg, transparent .8deg 90deg),
+        radial-gradient(closest-side, transparent 79.7%, color-mix(in srgb, var(--c1) 30%, transparent) 80%, transparent 80.4%),
+        radial-gradient(closest-side, color-mix(in srgb, var(--c1) 12%, #030805) 71%, color-mix(in srgb, var(--c1) 7%, #020503) 86%, color-mix(in srgb, var(--c1) 14%, #040a06) 88.6%);
+    mask: radial-gradient(closest-side, transparent 70.5%, #000 71%, #000 88.8%, transparent 89.3%);
+}
+.cosm-f[data-cf="radar"] > i:nth-child(2) { /* il fascio */
+    background: conic-gradient(from 0deg, transparent 0 270deg, color-mix(in srgb, var(--c1) 0%, transparent) 270deg, color-mix(in srgb, var(--c1) 50%, transparent) 358deg, color-mix(in srgb, var(--c1) 30%, #fff) 359.2deg, transparent 360deg);
+    mask: radial-gradient(closest-side, transparent 71%, #000 71.5%, #000 88.4%, transparent 88.8%);
     animation: cosmSpin 3.2s linear infinite;
 }
-.cosm-f[data-cf="radar"][data-lod="s"] > i:nth-child(1) { animation-play-state: running !important; }
-.cosm-f[data-cf="radar"] > i:nth-child(3) { background: radial-gradient(closest-side, transparent 96.5%, color-mix(in srgb, var(--c1) 60%, transparent) 97%, transparent 98%), radial-gradient(closest-side, transparent 84%, color-mix(in srgb, var(--c1) 20%, transparent) 84.4%, transparent 85%); }
-.cosm-f[data-cf="radar"] > i:nth-child(4)::before, .cosm-f[data-cf="radar"] > i:nth-child(4)::after {
-    width: 3%; height: 3%; border-radius: 50%; background: color-mix(in srgb, var(--c1) 40%, #fff); box-shadow: 0 0 6px 1px var(--c1);
-    left: 86%; top: 58%; animation: cosmRdBlip 3.2s linear infinite; animation-delay: -2.9s;
+.cosm-f[data-cf="radar"][data-lod="s"] > i:nth-child(2) { animation-play-state: running !important; }
+.cosm-f[data-cf="radar"] > i:nth-child(3) { /* i due bordi */
+    background:
+        radial-gradient(closest-side, transparent 71%, color-mix(in srgb, var(--c1) 75%, #fff) 71.5%, transparent 72.6%),
+        radial-gradient(closest-side, transparent 88.2%, var(--c1) 88.7%, color-mix(in srgb, var(--c1) 30%, transparent) 89.6%, transparent 90.6%);
 }
-.cosm-f[data-cf="radar"] > i:nth-child(4)::after { left: 22%; top: 18%; animation-delay: -.9s; }
-@keyframes cosmRdBlip { 0% { opacity: 1; scale: 1.3; } 60% { opacity: .15; scale: .8; } 100% { opacity: 0; } }
+/* i punti: a 120 e 330 gradi, si accendono quando passa il fascio (3,2 s il giro) */
+.cosm-f[data-cf="radar"] > i:nth-child(3)::before, .cosm-f[data-cf="radar"] > i:nth-child(3)::after {
+    width: 3.2%; height: 3.2%; translate: -50% -50%; border-radius: 50%; background: color-mix(in srgb, var(--c1) 40%, #fff); box-shadow: 0 0 6px 1px var(--c1);
+    left: 84.6%; top: 70%; animation: cosmRdBlip 3.2s linear infinite; animation-delay: -2.133s;
+}
+.cosm-f[data-cf="radar"] > i:nth-child(3)::after { left: 30%; top: 15.4%; animation-delay: -.267s; }
+.cosm-f[data-cf="radar"][data-lod="s"] > i:nth-child(3)::before, .cosm-f[data-cf="radar"][data-lod="s"] > i:nth-child(3)::after { display: none; }
+.cosm-f[data-cf="radar"] > i:nth-child(4) { /* tacche: grandi ogni 30 gradi, piccole ogni 10 */
+    background: var(--c1); opacity: .8;
+    mask: repeating-conic-gradient(from -.4deg, #000 0 .8deg, transparent .8deg 10deg, rgb(0 0 0 / .5) 10deg 10.6deg, transparent 10.6deg 20deg, rgb(0 0 0 / .5) 20deg 20.6deg, transparent 20.6deg 30deg),
+        radial-gradient(closest-side, transparent 85.4%, #000 85.8%, #000 88%, transparent 88.3%);
+    mask-composite: intersect;
+}
+.cosm-f[data-cf="radar"][data-lod="s"] > i:nth-child(4) { display: none; }
+@keyframes cosmRdBlip { 0% { opacity: 1; scale: 1.4; } 8% { opacity: .95; scale: 1; } 70% { opacity: .1; } 100% { opacity: 0; } }
 /* Vinile */
 .cosm-f[data-cf="vinile"] { --c2: var(--p2, #ff453a); }
 .cosm-f[data-cf="vinile"] > i:nth-child(1) { background: repeating-radial-gradient(circle, #19191b 0 1.1px, #0d0d0e 1.1px 2.3px); mask: radial-gradient(closest-side, transparent 70%, #000 70.5%, #000 98%, transparent 98.6%); }
@@ -353,17 +400,43 @@
 .cosm-f[data-cf="neon"] > i:nth-child(3) { background: conic-gradient(from 200deg, var(--c1), var(--c2) 50%, var(--c1)); mask: radial-gradient(closest-side, transparent 75.2%, #000 75.8%, #000 77.6%, transparent 78.2%); animation: cosmNeFlick 9s steps(1) infinite; }
 .cosm-f[data-cf="neon"] > i:nth-child(4) { background: radial-gradient(closest-side, transparent 76.2%, rgb(255 236 244 / .9) 76.5%, transparent 77%); animation: cosmNeFlick 9s steps(1) infinite; }
 @keyframes cosmNeFlick { 0%, 61%, 63%, 64.5%, 100% { opacity: 1; } 62% { opacity: .25; } 64% { opacity: .55; } }
-/* Anelli Orbitali */
+/* Anelli Orbitali. R6: prima tre ellissi sottili e larghe, tutte dietro la foto. Ora tre anelli piu'
+   stretti e spessi; ognuno e' disegnato due volte: intero dietro la foto e solo la meta' vicina davanti
+   (la maschera taglia prima dell'inclinazione), cosi' girano davvero attorno alla foto. Su ogni anello
+   corre una cometa di luce. */
 .cosm-f[data-cf="giroscopio"] { --c1: var(--p1, #e8e8ed); --c2: var(--p2, #c084fc); }
-.cosm-f[data-cf="giroscopio"] > i:nth-child(-n+3) { inset: 4%; border-radius: 50%; border: 1.6px solid color-mix(in srgb, var(--c1) 85%, transparent); }
-.cosm-f[data-cf="giroscopio"] > i:nth-child(1) { animation: cosmGyA 7s linear infinite; }
-.cosm-f[data-cf="giroscopio"] > i:nth-child(2) { inset: 1%; border-color: color-mix(in srgb, var(--c2) 70%, transparent); animation: cosmGyB 9.5s linear infinite; }
-.cosm-f[data-cf="giroscopio"] > i:nth-child(3) { inset: 7%; z-index: 0; border-color: color-mix(in srgb, var(--c1) 35%, transparent); animation: cosmGyC 12s linear infinite; }
-.cosm-f[data-cf="giroscopio"] > i:nth-child(-n+3)::after { left: 50%; top: -2.2%; width: 5%; height: 5%; translate: -50% 0; border-radius: 50%; background: #fff; box-shadow: 0 0 8px 2px color-mix(in srgb, var(--c2) 70%, transparent); }
-.cosm-f[data-cf="giroscopio"][data-lod="s"] > i:nth-child(1), .cosm-f[data-cf="giroscopio"][data-lod="s"] > i:nth-child(2) { display: none; }
-@keyframes cosmGyA { from { transform: perspective(600px) rotateX(68deg) rotateZ(0deg); } to { transform: perspective(600px) rotateX(68deg) rotateZ(360deg); } }
-@keyframes cosmGyB { from { transform: perspective(600px) rotateY(64deg) rotateZ(0deg); } to { transform: perspective(600px) rotateY(64deg) rotateZ(-360deg); } }
-@keyframes cosmGyC { from { transform: perspective(600px) rotate3d(1, 1, 0, 60deg) rotateZ(0deg); } to { transform: perspective(600px) rotate3d(1, 1, 0, 60deg) rotateZ(360deg); } }
+.cosm-f[data-cf="giroscopio"] > i::before, .cosm-f[data-cf="giroscopio"] > i::after { border-radius: 50%; }
+.cosm-f[data-cf="giroscopio"] > i:nth-child(-n+2) { opacity: .7; } /* la meta' lontana un po' piu' spenta */
+.cosm-f[data-cf="giroscopio"] > i:nth-child(1)::before, .cosm-f[data-cf="giroscopio"] > i:nth-child(3)::before { /* A: quasi orizzontale */
+    inset: 8%;
+    background: conic-gradient(from var(--cosm-a), transparent 0 300deg, color-mix(in srgb, var(--c2) 0%, transparent) 300deg, var(--c2) 350deg, #fff 359deg, transparent 360deg),
+        conic-gradient(from 200deg, var(--c1), color-mix(in srgb, var(--c1) 40%, #2c2c33) 25%, var(--c1) 50%, color-mix(in srgb, var(--c1) 40%, #2c2c33) 75%, var(--c1));
+    mask: radial-gradient(closest-side, transparent 95.2%, #000 96%, #000 99.2%, transparent 100%);
+    animation: cosmAngA 4.2s linear infinite, cosmGyA 9s ease-in-out infinite alternate;
+}
+.cosm-f[data-cf="giroscopio"] > i:nth-child(1)::after, .cosm-f[data-cf="giroscopio"] > i:nth-child(3)::after { /* B: quasi di fronte, attorno alla foto; gira al contrario */
+    inset: 10%;
+    background: conic-gradient(from var(--cosm-a), #fff 0 1deg, color-mix(in srgb, var(--c1) 80%, #fff) 10deg, transparent 60deg 360deg),
+        conic-gradient(from 20deg, var(--c2), color-mix(in srgb, var(--c2) 45%, #1d1424) 30%, var(--c2) 55%, color-mix(in srgb, var(--c2) 45%, #1d1424) 80%, var(--c2));
+    mask: radial-gradient(closest-side, transparent 95.6%, #000 96.4%, #000 99.2%, transparent 100%);
+    animation: cosmAngA 5.6s linear infinite reverse, cosmGyB 11s ease-in-out infinite alternate;
+}
+.cosm-f[data-cf="giroscopio"] > i:nth-child(2)::before, .cosm-f[data-cf="giroscopio"] > i:nth-child(4)::before { /* C: in diagonale, piu' sottile */
+    inset: 6%;
+    background: conic-gradient(from var(--cosm-a), transparent 0 310deg, color-mix(in srgb, var(--c2) 0%, transparent) 310deg, color-mix(in srgb, var(--c2) 70%, #fff) 358deg, transparent 360deg),
+        color-mix(in srgb, var(--c1) 45%, transparent);
+    mask: radial-gradient(closest-side, transparent 96.6%, #000 97.3%, #000 99.3%, transparent 100%);
+    animation: cosmAngA 7.4s linear infinite, cosmGyC 13s ease-in-out infinite alternate;
+}
+/* le meta' vicine, davanti alla foto */
+.cosm-f[data-cf="giroscopio"] > i:nth-child(3)::before { mask: radial-gradient(closest-side, transparent 95.2%, #000 96%, #000 99.2%, transparent 100%), linear-gradient(to bottom, transparent 50%, #000 50%); mask-composite: intersect; }
+.cosm-f[data-cf="giroscopio"] > i:nth-child(3)::after { mask: radial-gradient(closest-side, transparent 95.6%, #000 96.4%, #000 99.2%, transparent 100%), linear-gradient(to bottom, transparent 50%, #000 50%); mask-composite: intersect; }
+.cosm-f[data-cf="giroscopio"] > i:nth-child(4)::before { mask: radial-gradient(closest-side, transparent 96.6%, #000 97.3%, #000 99.3%, transparent 100%), linear-gradient(to bottom left, transparent 50%, #000 50%); mask-composite: intersect; }
+.cosm-f[data-cf="giroscopio"][data-lod="s"] > i:nth-child(1)::after, .cosm-f[data-cf="giroscopio"][data-lod="s"] > i:nth-child(3)::after,
+.cosm-f[data-cf="giroscopio"][data-lod="s"] > i:nth-child(2), .cosm-f[data-cf="giroscopio"][data-lod="s"] > i:nth-child(4) { display: none; }
+@keyframes cosmGyA { from { transform: perspective(700px) rotateX(64deg) rotateY(-6deg); } to { transform: perspective(700px) rotateX(70deg) rotateY(6deg); } }
+@keyframes cosmGyB { from { transform: perspective(700px) rotateX(18deg) rotateY(-10deg); } to { transform: perspective(700px) rotateX(26deg) rotateY(10deg); } }
+@keyframes cosmGyC { from { transform: perspective(700px) rotate3d(1, 1, 0, 54deg); } to { transform: perspective(700px) rotate3d(1, 1, 0, 62deg); } }
 /* Catene Dorate */
 .cosm-f[data-cf="catene"] { --c1: var(--p1, #d6a84f); --c2: var(--p2, #fff1c9); }
 .cosm-f[data-cf="catene"] > i:nth-child(1) { background: rgb(0 0 0 / .55); mask: var(--cosm-m-catene) center / 100% 100% no-repeat; translate: 0 1.2%; animation: cosmSpin 48s linear infinite; }
@@ -377,17 +450,37 @@
 .cosm-f[data-cf="fiamma"][data-lod="s"] > i:nth-child(1) { animation-play-state: running !important; }
 @keyframes cosmFmA { 0% { scale: 1; rotate: 0deg; opacity: .9; } 50% { scale: 1.035 1.02; opacity: 1; } 100% { scale: .99 1.04; rotate: 4deg; opacity: .85; } }
 @keyframes cosmFmB { 0% { scale: 1; rotate: 2deg; } 100% { scale: 1.04; rotate: -3deg; } }
-/* Aurora: nastri verde-rosa che ondeggiano attorno alla foto */
-.cosm-f[data-cf="aurora"] { --c1: var(--p1, #30d18c); --c2: var(--p2, #ff78b4); }
+/* Aurora. R6: era una macchia verde (e poi un anello di raggi a pelliccia). Ora sono nastri di luce che
+   ondeggiano attorno alla foto, piu' larghi e piu' stretti lungo il giro come le tende dell'aurora:
+   verdi alla base, rosa verso l'esterno, con le pieghe sottili dentro. Due strati girano in versi
+   opposti e respirano; i nastri sono SVG generati (strumenti R6, cornici-4). */
+.cosm-f[data-cf="aurora"] { --c1: var(--p1, #30d18c); --c2: var(--p2, #ff78b4);
+    --cosm-au-a: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cdefs%3E%3Cfilter id='b1' x='-10%25' y='-10%25' width='120%25' height='120%25'%3E%3CfeGaussianBlur stdDeviation='1.4'/%3E%3C/filter%3E%3Cfilter id='b2' x='-10%25' y='-10%25' width='120%25' height='120%25'%3E%3CfeGaussianBlur stdDeviation='2.4'/%3E%3C/filter%3E%3C/defs%3E%3Cpath fill-rule='evenodd' d='M100.0 13.9L103.0 13.5L106.1 13.2L109.1 13.1L112.2 13.2L115.3 13.4L118.3 13.8L121.3 14.4L124.3 15.2L127.3 16.1L130.2 17.2L133.0 18.4L135.7 19.8L138.4 21.3L141.0 22.9L143.5 24.7L145.9 26.6L148.2 28.5L150.4 30.6L152.6 32.7L154.7 34.9L156.6 37.1L158.5 39.4L160.4 41.7L162.1 44.1L163.8 46.5L165.4 48.9L167.0 51.3L168.5 53.8L169.9 56.3L171.2 58.9L172.5 61.4L173.7 64.0L174.9 66.7L175.9 69.3L176.9 72.0L177.8 74.7L178.6 77.4L179.4 80.2L180.0 83.0L180.6 85.8L181.0 88.6L181.3 91.5L181.6 94.3L181.7 97.1L181.8 100.0L181.8 102.9L181.6 105.7L181.4 108.6L181.1 111.4L180.7 114.2L180.3 117.1L179.7 119.9L179.1 122.7L178.4 125.5L177.7 128.3L176.9 131.1L176.0 133.8L175.0 136.6L174.0 139.3L172.9 142.1L171.7 144.8L170.4 147.5L169.0 150.1L167.5 152.8L166.0 155.3L164.3 157.9L162.5 160.3L160.6 162.7L158.5 165.0L156.4 167.2L154.2 169.3L151.8 171.3L149.3 173.2L146.8 174.9L144.1 176.4L141.4 177.8L138.6 179.1L135.7 180.2L132.8 181.1L129.8 181.8L126.8 182.4L123.8 182.9L120.7 183.2L117.7 183.3L114.7 183.4L111.7 183.3L108.7 183.1L105.8 182.8L102.9 182.4L100.0 181.9L97.2 181.4L94.3 180.8L91.6 180.2L88.8 179.6L86.1 178.9L83.4 178.2L80.7 177.4L78.0 176.7L75.4 175.9L72.7 175.0L70.0 174.2L67.4 173.3L64.7 172.3L62.1 171.3L59.5 170.2L56.9 169.0L54.3 167.8L51.7 166.5L49.2 165.1L46.7 163.6L44.2 161.9L41.8 160.2L39.5 158.4L37.3 156.5L35.1 154.4L33.0 152.3L31.1 150.1L29.2 147.8L27.4 145.4L25.7 142.9L24.2 140.3L22.7 137.7L21.4 135.0L20.2 132.3L19.1 129.5L18.1 126.6L17.2 123.8L16.4 120.9L15.7 117.9L15.1 115.0L14.6 112.0L14.3 109.0L14.0 106.0L13.8 103.0L13.8 100.0L13.9 97.0L14.0 94.0L14.3 91.0L14.7 88.0L15.3 85.1L15.9 82.1L16.7 79.2L17.6 76.4L18.7 73.6L19.8 70.8L21.1 68.1L22.5 65.5L24.0 62.9L25.7 60.5L27.4 58.1L29.2 55.8L31.1 53.5L33.1 51.4L35.1 49.3L37.3 47.4L39.4 45.5L41.6 43.6L43.9 41.9L46.1 40.2L48.4 38.5L50.7 36.9L53.1 35.4L55.4 33.9L57.8 32.4L60.1 30.9L62.5 29.5L64.9 28.1L67.4 26.7L69.8 25.3L72.3 24.0L74.9 22.7L77.5 21.4L80.1 20.2L82.8 19.0L85.5 17.9L88.3 16.9L91.2 16.0L94.1 15.2L97.0 14.5L100.0 13.9ZM100.0 27.4L97.5 27.8L95.0 28.3L92.5 28.9L90.1 29.6L87.7 30.3L85.3 31.1L83.0 31.9L80.7 32.8L78.4 33.6L76.2 34.6L73.9 35.5L71.7 36.4L69.5 37.4L67.2 38.4L65.0 39.4L62.7 40.4L60.5 41.4L58.2 42.5L56.0 43.6L53.7 44.8L51.4 46.0L49.1 47.3L46.9 48.7L44.7 50.2L42.5 51.7L40.3 53.4L38.2 55.1L36.2 56.9L34.2 58.9L32.3 60.9L30.6 63.1L28.9 65.3L27.4 67.7L25.9 70.1L24.6 72.6L23.5 75.1L22.5 77.8L21.6 80.4L20.8 83.2L20.2 85.9L19.8 88.7L19.5 91.5L19.3 94.4L19.2 97.2L19.3 100.0L19.5 102.8L19.8 105.6L20.2 108.4L20.8 111.1L21.4 113.9L22.2 116.5L23.1 119.2L24.1 121.8L25.1 124.3L26.3 126.8L27.6 129.2L29.0 131.6L30.5 133.9L32.1 136.1L33.8 138.2L35.5 140.3L37.4 142.2L39.3 144.1L41.3 145.8L43.4 147.5L45.5 149.0L47.7 150.5L50.0 151.8L52.2 153.1L54.5 154.2L56.8 155.3L59.1 156.2L61.5 157.1L63.8 157.9L66.1 158.7L68.4 159.4L70.7 160.1L73.0 160.7L75.2 161.4L77.4 162.0L79.7 162.6L81.9 163.2L84.1 163.8L86.3 164.5L88.5 165.1L90.8 165.8L93.0 166.4L95.3 167.1L97.6 167.8L100.0 168.4L102.4 169.0L104.9 169.6L107.4 170.1L109.9 170.6L112.5 171.0L115.1 171.3L117.8 171.5L120.5 171.5L123.2 171.5L125.9 171.3L128.7 170.9L131.4 170.4L134.0 169.8L136.7 169.0L139.3 168.0L141.8 166.9L144.2 165.6L146.6 164.2L148.9 162.6L151.1 161.0L153.3 159.2L155.3 157.3L157.2 155.2L159.0 153.2L160.8 151.0L162.4 148.7L163.9 146.4L165.3 144.1L166.7 141.7L167.9 139.2L169.1 136.7L170.2 134.2L171.1 131.7L172.1 129.1L172.9 126.5L173.6 123.9L174.3 121.3L174.9 118.7L175.4 116.0L175.8 113.4L176.1 110.7L176.3 108.0L176.4 105.3L176.4 102.7L176.3 100.0L176.1 97.3L175.8 94.7L175.4 92.1L174.8 89.5L174.2 86.9L173.5 84.4L172.7 81.9L171.7 79.4L170.7 77.0L169.7 74.6L168.5 72.3L167.3 70.1L166.0 67.8L164.6 65.6L163.2 63.5L161.8 61.4L160.3 59.4L158.7 57.3L157.1 55.4L155.5 53.4L153.9 51.5L152.2 49.6L150.4 47.8L148.6 46.0L146.8 44.2L144.9 42.5L143.0 40.8L141.0 39.2L138.9 37.7L136.8 36.2L134.7 34.8L132.4 33.5L130.1 32.3L127.8 31.2L125.4 30.2L123.0 29.3L120.5 28.6L118.0 28.0L115.4 27.5L112.8 27.2L110.3 27.0L107.7 26.9L105.1 27.0L102.5 27.1L100.0 27.4Z' filter='url(%23b1)'/%3E%3Cg opacity='.55'%3E%3Cpath fill-rule='evenodd' d='M100.0 6.4L103.3 6.9L106.5 7.6L109.6 8.3L112.8 9.2L115.9 10.1L118.9 11.1L121.9 12.1L124.9 13.1L127.9 14.2L130.8 15.4L133.7 16.6L136.6 17.8L139.5 19.1L142.3 20.4L145.1 21.9L147.9 23.3L150.6 24.9L153.4 26.6L156.0 28.3L158.6 30.1L161.2 32.1L163.7 34.1L166.1 36.2L168.5 38.4L170.7 40.6L173.0 43.0L175.1 45.4L177.1 48.0L179.1 50.6L180.9 53.3L182.7 56.0L184.3 58.9L185.8 61.8L187.2 64.8L188.4 67.8L189.5 70.9L190.4 74.1L191.1 77.3L191.6 80.5L191.9 83.8L192.1 87.1L192.1 90.3L192.0 93.6L191.7 96.8L191.2 100.0L190.7 103.2L190.0 106.3L189.3 109.4L188.6 112.5L187.8 115.5L187.0 118.5L186.2 121.5L185.5 124.5L184.7 127.5L183.9 130.5L183.1 133.6L182.3 136.6L181.5 139.7L180.6 142.8L179.6 145.9L178.5 149.0L177.2 152.1L175.9 155.1L174.3 158.1L172.6 160.9L170.7 163.7L168.6 166.3L166.3 168.7L163.9 171.0L161.3 173.0L158.5 174.9L155.6 176.6L152.7 178.1L149.6 179.4L146.5 180.5L143.4 181.5L140.2 182.4L137.0 183.2L133.9 183.9L130.8 184.6L127.7 185.2L124.6 185.8L121.5 186.4L118.5 187.0L115.4 187.6L112.4 188.2L109.3 188.8L106.3 189.4L103.1 189.9L100.0 190.4L96.8 190.8L93.6 191.1L90.4 191.3L87.2 191.4L83.9 191.3L80.6 191.0L77.4 190.6L74.2 190.0L71.0 189.2L67.9 188.3L64.8 187.2L61.8 185.9L58.8 184.5L55.9 182.9L53.1 181.2L50.4 179.4L47.8 177.5L45.2 175.4L42.7 173.3L40.3 171.1L38.1 168.8L35.8 166.4L33.7 164.0L31.7 161.5L29.8 158.9L28.0 156.3L26.2 153.6L24.6 150.9L23.0 148.1L21.6 145.3L20.2 142.4L19.0 139.5L17.7 136.6L16.6 133.7L15.5 130.8L14.5 127.8L13.5 124.8L12.5 121.8L11.6 118.8L10.7 115.7L9.9 112.7L9.1 109.6L8.4 106.4L7.8 103.2L7.2 100.0L6.8 96.7L6.5 93.5L6.4 90.2L6.4 86.8L6.6 83.5L7.1 80.2L7.7 77.0L8.6 73.8L9.7 70.7L11.0 67.6L12.5 64.7L14.2 61.8L16.1 59.1L18.1 56.5L20.2 53.9L22.4 51.5L24.7 49.2L27.0 47.0L29.3 44.8L31.7 42.7L34.0 40.5L36.3 38.4L38.5 36.3L40.8 34.2L43.0 32.1L45.2 29.9L47.5 27.7L49.8 25.5L52.1 23.3L54.5 21.2L57.0 19.1L59.5 17.0L62.2 15.1L65.0 13.3L67.8 11.7L70.8 10.2L73.9 8.9L77.0 7.8L80.2 7.0L83.5 6.4L86.8 6.0L90.1 5.8L93.4 5.8L96.7 6.0L100.0 6.4ZM100.0 13.3L96.9 12.6L93.9 12.1L90.7 11.7L87.6 11.6L84.4 11.6L81.3 11.9L78.2 12.4L75.1 13.2L72.1 14.2L69.2 15.4L66.4 16.8L63.6 18.3L61.0 20.1L58.5 21.9L56.1 23.9L53.7 25.9L51.5 28.0L49.3 30.1L47.1 32.3L45.0 34.4L42.9 36.6L40.8 38.7L38.7 40.8L36.6 43.0L34.6 45.1L32.5 47.3L30.5 49.5L28.5 51.8L26.5 54.1L24.6 56.5L22.9 59.0L21.2 61.6L19.7 64.3L18.4 67.0L17.3 69.9L16.3 72.8L15.6 75.8L15.0 78.8L14.7 81.9L14.5 84.9L14.6 88.0L14.8 91.0L15.1 94.1L15.5 97.1L16.1 100.0L16.7 102.9L17.4 105.8L18.1 108.6L18.8 111.4L19.5 114.2L20.3 116.9L21.0 119.7L21.7 122.4L22.5 125.2L23.2 127.9L24.0 130.7L24.8 133.5L25.7 136.3L26.6 139.0L27.6 141.8L28.6 144.6L29.8 147.4L31.0 150.1L32.4 152.8L33.9 155.5L35.5 158.1L37.1 160.7L38.9 163.2L40.9 165.7L42.9 168.1L45.0 170.4L47.3 172.6L49.6 174.7L52.1 176.6L54.7 178.5L57.4 180.2L60.1 181.8L63.0 183.2L65.9 184.4L68.9 185.4L72.0 186.2L75.1 186.9L78.2 187.3L81.4 187.5L84.6 187.6L87.7 187.4L90.8 187.1L93.9 186.6L97.0 186.0L100.0 185.3L103.0 184.5L105.9 183.7L108.7 182.8L111.5 181.9L114.3 181.0L117.0 180.2L119.8 179.3L122.5 178.5L125.3 177.8L128.0 177.0L130.8 176.2L133.6 175.5L136.4 174.7L139.2 173.8L142.1 172.9L144.9 171.8L147.6 170.6L150.3 169.3L153.0 167.8L155.5 166.2L158.0 164.4L160.3 162.4L162.4 160.3L164.5 158.0L166.3 155.7L168.0 153.2L169.6 150.6L171.1 147.9L172.4 145.2L173.6 142.5L174.7 139.7L175.8 137.0L176.9 134.2L177.9 131.5L178.9 128.7L179.9 126.0L180.9 123.2L181.9 120.4L182.9 117.6L183.9 114.8L184.9 111.9L185.8 109.0L186.7 106.1L187.4 103.1L188.1 100.0L188.6 96.9L189.0 93.8L189.1 90.6L189.1 87.5L188.9 84.3L188.5 81.2L187.9 78.1L187.1 75.0L186.0 72.0L184.8 69.1L183.5 66.3L181.9 63.5L180.3 60.9L178.4 58.3L176.5 55.8L174.5 53.5L172.4 51.2L170.2 49.0L167.9 46.9L165.6 44.9L163.3 43.0L160.9 41.2L158.4 39.5L156.0 37.9L153.5 36.3L150.9 34.8L148.4 33.4L145.8 32.1L143.3 30.8L140.7 29.5L138.1 28.3L135.5 27.2L132.9 26.0L130.3 24.9L127.7 23.8L125.1 22.7L122.5 21.5L119.8 20.4L117.2 19.3L114.4 18.2L111.7 17.1L108.8 16.0L105.9 15.0L103.0 14.1L100.0 13.3Z' filter='url(%23b2)'/%3E%3C/g%3E%3C/svg%3E"); --cosm-au-b: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cdefs%3E%3Cfilter id='b1' x='-10%25' y='-10%25' width='120%25' height='120%25'%3E%3CfeGaussianBlur stdDeviation='1.2'/%3E%3C/filter%3E%3C/defs%3E%3Cpath fill-rule='evenodd' d='M100.0 17.1L102.9 17.5L105.7 18.1L108.5 18.8L111.3 19.7L114.0 20.6L116.7 21.6L119.3 22.7L121.9 23.8L124.4 24.9L126.9 26.1L129.3 27.4L131.8 28.7L134.1 30.0L136.5 31.3L138.8 32.7L141.1 34.1L143.4 35.6L145.7 37.2L147.9 38.7L150.0 40.4L152.1 42.1L154.2 43.9L156.2 45.7L158.2 47.6L160.1 49.6L161.9 51.6L163.7 53.7L165.4 55.9L167.1 58.1L168.7 60.4L170.2 62.7L171.7 65.0L173.1 67.5L174.4 69.9L175.7 72.5L176.9 75.0L178.0 77.6L179.0 80.3L180.0 83.0L180.8 85.7L181.6 88.5L182.2 91.4L182.6 94.2L183.0 97.1L183.1 100.0L183.1 102.9L183.0 105.8L182.6 108.7L182.1 111.5L181.4 114.4L180.5 117.1L179.5 119.8L178.3 122.5L177.0 125.0L175.6 127.5L174.0 129.9L172.4 132.2L170.7 134.5L168.9 136.6L167.1 138.7L165.3 140.8L163.5 142.8L161.7 144.8L159.8 146.8L158.1 148.7L156.3 150.7L154.5 152.6L152.8 154.6L151.0 156.6L149.2 158.7L147.4 160.7L145.6 162.8L143.7 164.8L141.8 166.8L139.7 168.8L137.6 170.8L135.4 172.6L133.1 174.4L130.7 176.1L128.2 177.6L125.7 178.9L123.0 180.1L120.2 181.2L117.4 182.0L114.6 182.6L111.7 183.1L108.8 183.3L105.8 183.4L102.9 183.2L100.0 182.9L97.1 182.5L94.3 181.9L91.5 181.2L88.7 180.3L86.0 179.4L83.3 178.4L80.7 177.3L78.1 176.2L75.6 175.1L73.1 173.9L70.7 172.6L68.2 171.3L65.9 170.0L63.5 168.7L61.2 167.3L58.9 165.9L56.6 164.4L54.3 162.8L52.1 161.3L50.0 159.6L47.9 157.9L45.8 156.1L43.8 154.3L41.8 152.4L39.9 150.4L38.1 148.4L36.3 146.3L34.6 144.1L32.9 141.9L31.3 139.6L29.8 137.3L28.3 135.0L26.9 132.5L25.6 130.1L24.3 127.5L23.1 125.0L22.0 122.4L21.0 119.7L20.0 117.0L19.2 114.3L18.4 111.5L17.8 108.6L17.4 105.8L17.0 102.9L16.9 100.0L16.9 97.1L17.0 94.2L17.4 91.3L17.9 88.5L18.6 85.6L19.5 82.9L20.5 80.2L21.7 77.5L23.0 75.0L24.4 72.5L26.0 70.1L27.6 67.8L29.3 65.5L31.1 63.4L32.9 61.3L34.7 59.2L36.5 57.2L38.3 55.2L40.2 53.2L41.9 51.3L43.7 49.3L45.5 47.4L47.2 45.4L49.0 43.4L50.8 41.3L52.6 39.3L54.4 37.2L56.3 35.2L58.2 33.2L60.3 31.2L62.4 29.2L64.6 27.4L66.9 25.6L69.3 23.9L71.8 22.4L74.3 21.1L77.0 19.9L79.8 18.8L82.6 18.0L85.4 17.4L88.3 16.9L91.2 16.7L94.2 16.6L97.1 16.8L100.0 17.1ZM100.0 24.9L97.4 24.8L94.7 24.9L92.1 25.1L89.5 25.5L87.0 26.0L84.4 26.7L81.9 27.5L79.5 28.5L77.1 29.6L74.8 30.9L72.6 32.2L70.5 33.7L68.4 35.2L66.4 36.8L64.5 38.4L62.6 40.1L60.7 41.8L58.9 43.5L57.2 45.2L55.4 46.8L53.6 48.5L51.8 50.1L50.0 51.7L48.1 53.3L46.3 54.9L44.4 56.5L42.4 58.2L40.5 59.8L38.5 61.6L36.5 63.4L34.6 65.2L32.7 67.2L30.9 69.2L29.1 71.4L27.5 73.6L26.0 75.9L24.6 78.4L23.4 80.9L22.4 83.5L21.6 86.2L20.9 88.9L20.5 91.6L20.3 94.4L20.3 97.2L20.5 100.0L20.8 102.8L21.4 105.5L22.1 108.2L22.9 110.8L23.9 113.4L25.0 115.9L26.2 118.4L27.5 120.8L28.9 123.1L30.3 125.4L31.8 127.6L33.3 129.7L34.9 131.8L36.5 133.8L38.1 135.7L39.7 137.7L41.4 139.5L43.1 141.3L44.9 143.1L46.6 144.8L48.4 146.4L50.2 148.1L52.0 149.7L53.9 151.2L55.8 152.7L57.6 154.2L59.5 155.7L61.5 157.1L63.4 158.6L65.4 160.0L67.3 161.4L69.3 162.8L71.4 164.3L73.5 165.7L75.6 167.1L77.7 168.5L80.0 169.9L82.2 171.3L84.6 172.6L87.0 173.9L89.5 175.0L92.0 176.2L94.6 177.1L97.3 178.0L100.0 178.7L102.8 179.3L105.6 179.6L108.4 179.8L111.2 179.7L114.0 179.4L116.8 178.9L119.5 178.2L122.2 177.3L124.7 176.1L127.2 174.7L129.6 173.2L131.8 171.5L134.0 169.7L136.0 167.7L137.9 165.7L139.8 163.6L141.5 161.5L143.1 159.3L144.6 157.1L146.1 155.0L147.6 152.8L149.0 150.7L150.4 148.7L151.8 146.6L153.2 144.6L154.6 142.7L156.0 140.7L157.5 138.8L158.9 136.8L160.4 134.8L161.8 132.9L163.2 130.8L164.7 128.8L166.0 126.7L167.3 124.5L168.6 122.3L169.7 120.0L170.8 117.7L171.7 115.3L172.6 112.8L173.3 110.3L173.8 107.8L174.3 105.2L174.6 102.6L174.7 100.0L174.8 97.4L174.7 94.8L174.5 92.2L174.2 89.6L173.7 87.0L173.2 84.4L172.6 81.9L172.0 79.4L171.2 76.9L170.4 74.4L169.5 71.9L168.5 69.5L167.4 67.1L166.2 64.8L165.0 62.5L163.7 60.2L162.3 58.0L160.8 55.8L159.3 53.7L157.6 51.7L155.8 49.7L154.0 47.8L152.1 46.0L150.1 44.3L148.1 42.7L146.0 41.2L143.8 39.7L141.6 38.3L139.3 37.1L137.0 35.8L134.7 34.7L132.4 33.6L130.0 32.6L127.6 31.6L125.2 30.7L122.8 29.8L120.4 29.0L117.9 28.2L115.4 27.5L112.9 26.8L110.4 26.3L107.8 25.8L105.2 25.4L102.6 25.1L100.0 24.9Z' filter='url(%23b1)'/%3E%3C/svg%3E"); }
 .cosm-f[data-cf="aurora"] > i:nth-child(1), .cosm-f[data-cf="aurora"] > i:nth-child(2) {
-    background: conic-gradient(from var(--cosm-a), transparent 0 6%, color-mix(in srgb, var(--c1) 75%, transparent) 14%, transparent 26% 38%, color-mix(in srgb, var(--c2) 55%, transparent) 46%, transparent 58% 66%, color-mix(in srgb, var(--c1) 60%, #fff) 74%, transparent 84% 100%);
-    mask: radial-gradient(closest-side, transparent 69%, rgb(0 0 0 / .9) 73%, rgb(0 0 0 / .35) 86%, transparent 96%);
-    animation: cosmAngA 14s linear infinite, cosmAuWave 5s ease-in-out infinite alternate;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--c1) 40%, #fff) 72%, var(--c1) 77%, color-mix(in srgb, var(--c1) 55%, var(--c2)) 85%, var(--c2) 92%, color-mix(in srgb, var(--c2) 70%, #fff) 98%);
+    mask: var(--cosm-au-a) center / 100% 100% no-repeat, repeating-conic-gradient(#000 0 1.2deg, rgb(0 0 0 / .8) 2deg 3.4deg, #000 4deg 4.6deg, rgb(0 0 0 / .72) 5.4deg 7.3deg);
+    mask-composite: intersect;
+    animation: cosmSpin 46s linear infinite, cosmAuWave 5s ease-in-out infinite alternate;
 }
-.cosm-f[data-cf="aurora"] > i:nth-child(2) { inset: 6%; opacity: .7; animation-duration: 21s, 6.5s; animation-direction: reverse, alternate; }
-.cosm-f[data-cf="aurora"] > i:nth-child(3) { background: radial-gradient(closest-side, transparent 70.6%, color-mix(in srgb, var(--c1) 70%, #fff) 71.2%, transparent 72.6%); }
-.cosm-f[data-cf="aurora"][data-lod="s"] > i:nth-child(1) { animation-play-state: running !important; }
-@keyframes cosmAuWave { from { scale: 1.02 .97; } to { scale: .97 1.03; } }
+.cosm-f[data-cf="aurora"] > i:nth-child(2) {
+    opacity: .85;
+    mask: var(--cosm-au-b) center / 100% 100% no-repeat, repeating-conic-gradient(#000 0 .9deg, rgb(0 0 0 / .78) 1.6deg 2.9deg, #000 3.5deg 4deg, rgb(0 0 0 / .7) 4.8deg 6.1deg);
+    mask-composite: intersect; /* lo shorthand mask lo rimette ad add */
+    animation: cosmSpinR 63s linear infinite, cosmAuWave 6.5s ease-in-out -2s infinite alternate;
+}
+.cosm-f[data-cf="aurora"][data-lod="s"] > i:nth-child(1) { mask: var(--cosm-au-a) center / 100% 100% no-repeat; animation-play-state: running !important; }
+.cosm-f[data-cf="aurora"][data-lod="s"] > i:nth-child(2) { display: none; }
+.cosm-f[data-cf="aurora"] > i:nth-child(3) { /* filo di luce sul bordo, verde e rosa che girano */
+    background: conic-gradient(from var(--cosm-a), color-mix(in srgb, var(--c1) 60%, #fff), color-mix(in srgb, var(--c2) 70%, #fff) 30%, color-mix(in srgb, var(--c1) 60%, #fff) 55%, color-mix(in srgb, var(--c1) 40%, var(--c2)) 80%, color-mix(in srgb, var(--c1) 60%, #fff));
+    mask: radial-gradient(closest-side, transparent 70.8%, #000 71.3%, rgb(0 0 0 / .6) 72.4%, transparent 73.6%);
+    animation: cosmAngA 22s linear infinite;
+}
+.cosm-f[data-cf="aurora"] > i:nth-child(4)::before, .cosm-f[data-cf="aurora"] > i:nth-child(4)::after {
+    width: 4%; height: 4%; translate: -50% -50%; background: #fff; clip-path: polygon(50% 0, 57% 43%, 100% 50%, 57% 57%, 50% 100%, 43% 57%, 0 50%, 43% 43%);
+    left: 10%; top: 22%; animation: cosmTwinkle 4.6s var(--cosm-ease) infinite;
+}
+.cosm-f[data-cf="aurora"] > i:nth-child(4)::after { left: 91%; top: 74%; width: 3%; height: 3%; animation-delay: 2.3s; }
+@keyframes cosmAuWave { from { scale: 1.02 .975; } to { scale: .975 1.025; } }
 /* Tempesta */
 .cosm-f[data-cf="tempesta"] { --c1: var(--p1, #dff3ff); --c2: var(--p2, #7cc4ff); }
 .cosm-f[data-cf="tempesta"] > i:nth-child(1) { background: radial-gradient(closest-side, transparent 71%, color-mix(in srgb, var(--c2) 32%, transparent) 72.5%, color-mix(in srgb, var(--c2) 10%, transparent) 82%, transparent 90%); animation: cosmTpGlow 2.3s steps(1) infinite; }
@@ -414,36 +507,91 @@
 .cosm-f[data-cf="fenice"][data-lod="s"] > i:nth-child(2) { animation-play-state: running !important; }
 @keyframes cosmFnWing { 0%, 100% { scale: .94 .96; opacity: .85; } 45% { scale: 1.05 1.03; opacity: 1; } 60% { scale: 1.02 1.01; } }
 @keyframes cosmFnEmber { 0% { opacity: 0; translate: 0 0; } 15% { opacity: 1; } 100% { opacity: 0; translate: 0 -900%; } }
-/* Buco Nero */
+/* Buco Nero. R6: da Mitico doveva farsi vedere. Il disco e' piu' largo, con le venature che girano e
+   il lato che viene verso di te piu' chiaro (Doppler); sopra la foto si piega l'arco di luce del disco
+   dietro (spesso in alto, un filo ai lati e sotto), attorno un alone caldo morbido. Dove il disco passa
+   davanti alla foto si fa velato: il viso resta. */
 .cosm-f[data-cf="buconero"] { --c1: var(--p1, #ffb35c); --c2: var(--p2, #fff2d6); }
-.cosm-f[data-cf="buconero"] > i:nth-child(1), .cosm-f[data-cf="buconero"] > i:nth-child(3) {
-    inset: -6%; rotate: -14deg; scale: 1 .17;
-    background: radial-gradient(closest-side, #fffaf0 56%, rgb(255 210 140 / 0) 75%), conic-gradient(from var(--cosm-a), var(--c2), var(--c1) 10%, #b8501c 28%, rgb(120 40 10 / .5) 45%, #7a2c0e 60%, var(--c1) 80%, var(--c2));
-    mask: radial-gradient(closest-side, transparent 54%, #000 57%, rgb(0 0 0 / .55) 72%, transparent 90%);
-    animation: cosmAngA 5s linear infinite;
+.cosm-f[data-cf="buconero"] > i:nth-child(1) { /* l'arco di luce piegata: mezzaluna sopra la foto, staccata da un filo di buio */
+    background:
+        radial-gradient(ellipse 38% 42% at 50% 44%, transparent 82%, color-mix(in srgb, var(--c1) 55%, transparent) 85.5%, var(--c2) 89%, color-mix(in srgb, var(--c1) 85%, #fff) 92.5%, color-mix(in srgb, var(--c1) 40%, transparent) 96.5%, transparent 100%),
+        radial-gradient(closest-side, transparent 70%, color-mix(in srgb, var(--c1) 26%, transparent) 72.5%, color-mix(in srgb, var(--c1) 8%, transparent) 84%, transparent 96%);
 }
-.cosm-f[data-cf="buconero"] > i:nth-child(1) { clip-path: inset(0 0 50% 0); }
-.cosm-f[data-cf="buconero"] > i:nth-child(3) { clip-path: inset(50% 0 0 0); opacity: .82; }
-.cosm-f[data-cf="buconero"] > i:nth-child(2) { background: radial-gradient(closest-side, transparent 70.8%, var(--c2) 71.6%, color-mix(in srgb, var(--c1) 80%, transparent) 73%, color-mix(in srgb, var(--c1) 15%, transparent) 77%, transparent 80%); mask: linear-gradient(to bottom, #000 0 30%, rgb(0 0 0 / .35) 70%, rgb(0 0 0 / .6) 100%); }
-.cosm-f[data-cf="buconero"] > i:nth-child(4) { background: radial-gradient(closest-side, transparent 70.6%, rgb(0 0 0 / .9) 71%, transparent 71.8%); }
-/* Supernova */
-.cosm-f[data-cf="supernova"] { --c1: var(--p1, #9be7ff); --c3: var(--p3, #ff6b6b); }
-.cosm-f[data-cf="supernova"] > i:nth-child(1) {
-    inset: -10%;
-    background: repeating-conic-gradient(from 0deg, rgb(255 255 255 / .55) 0 .5deg, transparent .5deg 9deg), radial-gradient(closest-side, color-mix(in srgb, var(--c1) 50%, transparent), transparent 80%);
-    mask: radial-gradient(closest-side, transparent 55%, #000 60%, transparent 92%);
+.cosm-f[data-cf="buconero"] > i:nth-child(1)::before { /* le venature dell'arco, morbide */
+    inset: 0; border-radius: 50%;
+    background: repeating-conic-gradient(from var(--cosm-a), rgb(255 255 255 / .4) 0, transparent 3deg 7deg, rgb(110 35 0 / .35) 9deg, transparent 11deg 15deg, rgb(255 255 255 / .25) 17deg, transparent 19.5deg 23deg);
+    mask: radial-gradient(ellipse 38% 42% at 50% 44%, transparent 86%, #000 89.5%, #000 94%, transparent 98%);
+    animation: cosmAngA 14s linear infinite;
+}
+.cosm-f[data-cf="buconero"] > i:nth-child(2), .cosm-f[data-cf="buconero"] > i:nth-child(3) { /* il disco: meta' lontana dietro, meta' vicina davanti */
+    inset: -10%; rotate: -12deg; scale: 1 .18;
+    background:
+        linear-gradient(90deg, rgb(255 255 255 / .5), rgb(255 240 220 / .12) 32%, transparent 55%, rgb(60 10 0 / .45)),
+        repeating-conic-gradient(from var(--cosm-a), rgb(255 255 255 / .32) 0 1.5deg, transparent 1.5deg 7deg, rgb(80 20 0 / .28) 7deg 9deg, transparent 9deg 13deg),
+        radial-gradient(closest-side, #fffaf0 52%, var(--c2) 58%, var(--c1) 67%, #c2531a 79%, rgb(120 30 8 / .6) 90%, transparent 100%);
+    mask: radial-gradient(closest-side, transparent 50%, #000 54%, #000 74%, rgb(0 0 0 / .5) 86%, transparent 99%);
+    animation: cosmAngA 6s linear infinite;
+}
+.cosm-f[data-cf="buconero"] > i:nth-child(2) { clip-path: inset(0 0 50% 0); }
+.cosm-f[data-cf="buconero"] > i:nth-child(3) { clip-path: inset(50% 0 0 0);
+    mask: radial-gradient(closest-side, transparent 50%, #000 54%, #000 74%, rgb(0 0 0 / .5) 86%, transparent 99%), linear-gradient(90deg, #000 0 19%, rgb(0 0 0 / .22) 28% 72%, #000 81% 100%);
+    mask-composite: intersect; }
+.cosm-f[data-cf="buconero"] > i:nth-child(4) { /* l'orizzonte: filo di luce sul bordo e ombra dentro la foto */
+    background: radial-gradient(closest-side, transparent 60%, rgb(0 0 0 / .4) 70.4%, rgb(255 244 222 / .95) 71.1%, color-mix(in srgb, var(--c1) 60%, transparent) 72%, transparent 73.2%);
+}
+.cosm-f[data-cf="buconero"][data-lod="s"] > i:nth-child(1)::before { display: none; }
+/* Supernova. R6: prima raggi e onde quasi invisibili. Ora il nucleo si accende con le quattro punte di
+   luce e i raggi, la nube di gas rossa e azzurra gira piano, e a ogni lampo un'onda d'urto spessa (bianca
+   davanti, rossa dietro) esce da dietro la foto seguita dai detriti; il bordo della foto si accende. */
+.cosm-f[data-cf="supernova"] { --c1: var(--p1, #9be7ff); --c2: var(--p2, #ffffff); --c3: var(--p3, #ff6b6b); }
+.cosm-f[data-cf="supernova"] > i:nth-child(1) { /* nucleo: punte, raggi, bagliore */
+    inset: -12%;
+    background:
+        repeating-conic-gradient(from 44.2deg, rgb(255 255 255 / .9) 0 1.6deg, transparent 1.6deg 90deg),
+        repeating-conic-gradient(from 3deg, color-mix(in srgb, var(--c1) 75%, #fff) 0 .6deg, transparent .6deg 7deg, color-mix(in srgb, var(--c1) 40%, transparent) 7deg 7.4deg, transparent 7.4deg 11deg),
+        radial-gradient(closest-side, color-mix(in srgb, var(--c1) 70%, #fff) 50%, color-mix(in srgb, var(--c1) 30%, transparent) 64%, transparent 90%);
+    mask: radial-gradient(closest-side, transparent 50%, #000 56%, rgb(0 0 0 / .55) 74%, transparent 100%);
     animation: cosmSnCore 3.6s var(--cosm-ease) infinite;
 }
-.cosm-f[data-cf="supernova"] > i:nth-child(3), .cosm-f[data-cf="supernova"] > i:nth-child(4) { inset: 14%; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--c1) 90%, transparent); animation: cosmSnShock 3.6s cubic-bezier(.2, .6, .3, 1) infinite; }
-.cosm-f[data-cf="supernova"] > i:nth-child(4) { border-color: color-mix(in srgb, var(--c3) 70%, transparent); border-width: 1px; animation-delay: .35s; }
-@keyframes cosmSnCore { 0%, 100% { opacity: .5; scale: .92; } 12% { opacity: 1; scale: 1.06; } 40% { opacity: .65; scale: 1; } }
-@keyframes cosmSnShock { 0% { scale: .98; opacity: 0; } 6% { opacity: 1; } 70% { opacity: 0; scale: 1.42; } 100% { opacity: 0; scale: 1.42; } }
+.cosm-f[data-cf="supernova"] > i:nth-child(2) { /* la nube di gas */
+    inset: -8%;
+    background: conic-gradient(from var(--cosm-a), color-mix(in srgb, var(--c3) 55%, transparent), transparent 13%, color-mix(in srgb, var(--c1) 42%, transparent) 27%, transparent 41%, color-mix(in srgb, var(--c3) 42%, transparent) 57%, color-mix(in srgb, #ffb36b 32%, transparent) 69%, transparent 82%, color-mix(in srgb, var(--c3) 55%, transparent));
+    mask: radial-gradient(closest-side, transparent 56%, #000 64%, rgb(0 0 0 / .4) 82%, transparent 100%);
+    animation: cosmAngA 30s linear infinite;
+}
+.cosm-f[data-cf="supernova"] > i:nth-child(3) { z-index: 0; } /* l'onda esce da dietro la foto */
+.cosm-f[data-cf="supernova"] > i:nth-child(3)::before, .cosm-f[data-cf="supernova"] > i:nth-child(3)::after { inset: 0; border-radius: 50%; }
+.cosm-f[data-cf="supernova"] > i:nth-child(3)::before {
+    background: radial-gradient(closest-side, transparent 80%, color-mix(in srgb, var(--c3) 55%, transparent) 86%, var(--c1) 92%, var(--c2) 94.5%, color-mix(in srgb, var(--c1) 40%, transparent) 97%, transparent 100%);
+    animation: cosmSnShock 3.6s cubic-bezier(.15, .7, .3, 1) infinite;
+}
+.cosm-f[data-cf="supernova"] > i:nth-child(3)::after { /* i detriti, 0,3 s dopo l'onda */
+    background: var(--c2);
+    mask: repeating-conic-gradient(#000 0 1.1deg, transparent 1.1deg 6deg, rgb(0 0 0 / .6) 6deg 6.7deg, transparent 6.7deg 13deg), radial-gradient(closest-side, transparent 89%, #000 90.5%, #000 92%, transparent 93.5%);
+    mask-composite: intersect;
+    animation: cosmSnDebris 3.6s cubic-bezier(.2, .6, .3, 1) -3.3s infinite;
+}
+.cosm-f[data-cf="supernova"] > i:nth-child(4) { /* il bordo della foto che si accende col lampo */
+    background: radial-gradient(closest-side, transparent 70.4%, var(--c2) 71.1%, color-mix(in srgb, var(--c1) 70%, transparent) 72.4%, transparent 75%);
+    animation: cosmSnRim 3.6s var(--cosm-ease) infinite;
+}
+.cosm-f[data-cf="supernova"][data-lod="s"] > i:nth-child(3)::before { animation-play-state: running !important; }
+.cosm-f[data-cf="supernova"][data-lod="s"] > i:nth-child(3)::after, .cosm-f[data-cf="supernova"][data-lod="s"] > i:nth-child(2) { display: none; }
+@keyframes cosmSnCore { 0%, 100% { opacity: .55; scale: .94; } 10% { opacity: 1; scale: 1.06; } 40% { opacity: .7; scale: 1; } }
+@keyframes cosmSnShock { 0% { scale: .74; opacity: 0; } 5% { opacity: 1; } 62% { opacity: .12; scale: 1.04; } 100% { opacity: 0; scale: 1.06; } }
+@keyframes cosmSnDebris { 0% { scale: .78; opacity: 0; } 8% { opacity: .9; } 70% { opacity: 0; scale: 1.1; } 100% { opacity: 0; scale: 1.1; } }
+@keyframes cosmSnRim { 0%, 100% { opacity: .35; } 8% { opacity: 1; } 45% { opacity: .5; } }
 
 /* ═════════ Stili del nome ═════════ */
 .cosm-n { position: relative; display: inline-block; }
 .cosm-n[data-cn] { color: transparent; }
-.cosm-n[data-cn="luce"] { background: linear-gradient(100deg, #e8dcc2 0 38%, #fffaf0 46%, var(--p2, #ffd98a) 50%, #fffaf0 54%, #e8dcc2 62% 100%) 0 0 / 260% 100%; filter: drop-shadow(0 0 14px rgb(255 217 138 / .22)); animation: cosmNSweep 5.5s var(--cosm-ease) infinite; }
-.cosm-n[data-cn="holo"] { background: linear-gradient(105deg, #f4f1ea 0%, #ffd9e2 16%, #fff3c9 30%, #d2f7ea 46%, #d6e7ff 60%, #f6e0ff 74%, #f4f1ea 90%) 0 0 / 300% 100%; animation: cosmNDrift 9s ease-in-out infinite alternate; }
+.cosm-n[data-cn="luce"] { /* R6: oro chiaro vero con la luce che passa, non piu' avorio quasi bianco */
+    background: linear-gradient(100deg, transparent 40%, #fffdf2 49%, #fff 50%, #fffdf2 51%, transparent 60%) 0 0 / 260% 100%, linear-gradient(180deg, #fff1c7 0%, var(--p2, #ffd98a) 36%, #d9a240 62%, #ffe9b8 100%);
+    filter: drop-shadow(0 1px 0 rgb(58 37 8 / .75)) drop-shadow(0 0 12px rgb(255 217 138 / .3)); animation: cosmNSweep2 5s var(--cosm-ease) infinite; }
+.cosm-n[data-cn="holo"] { /* R6: olografico saturo e un luccichio bianco che attraversa */
+    background: linear-gradient(105deg, transparent 42%, rgb(255 255 255 / .95) 50%, transparent 58%) 0 0 / 260% 100%, linear-gradient(105deg, #ff9fb8, #ffd36b 18%, #7ff0c4 36%, #7fb8ff 54%, #d59bff 72%, #ff9fb8 90%) 0 0 / 300% 100%;
+    filter: drop-shadow(0 1px 0 rgb(20 16 40 / .7)); animation: cosmNHolo 9s ease-in-out infinite alternate; }
+@keyframes cosmNHolo { 0% { background-position: 120% 0, 0% 0; } 40% { background-position: -20% 0, 40% 0; } 100% { background-position: -20% 0, 100% 0; } }
 .cosm-n[data-cn="oro"] {
     background: linear-gradient(105deg, transparent 40%, rgb(255 250 232 / .95) 50%, transparent 60%) 0 0 / 260% 100%, linear-gradient(180deg, #fff1c9 0%, #e8c374 34%, #b8862f 54%, #f0d79a 74%, #9c7a35 100%);
     filter: drop-shadow(0 1px 0 rgb(60 40 8 / .8)); animation: cosmNSweep2 6s var(--cosm-ease) infinite;
@@ -453,7 +601,8 @@
 .cosm-n[data-cn="sakura"]::before { content: ""; position: absolute; top: -.18em; left: -.42em; width: .5em; height: .5em; background: var(--cosm-sk-fiore) center / contain no-repeat; -webkit-text-fill-color: initial; animation: cosmSpin 14s linear infinite; }
 .cosm-n[data-cn="sakura"]::after { content: ""; position: absolute; top: 10%; left: -6%; width: .34em; height: .34em; background: linear-gradient(#ffe3ea, #ffb3c4); mask: var(--cosm-m-petalo) center / 100% 100% no-repeat; animation: cosmNPetal 8s cubic-bezier(.3, .1, .5, 1) infinite; }
 .cosm-n[data-cn="sakura"][data-lite]::before { width: .42em; height: .42em; top: -.1em; left: -.36em; animation: none; }
-.cosm-n[data-cn="glitch"] { color: #effbe3; }
+.cosm-n[data-cn="glitch"] { /* R6: lime con il bordo RGB sempre un po' sfasato, il glitch vero ogni tanto */
+    background: linear-gradient(180deg, #f6ffe0, var(--p1, #c8ff2e) 72%, #9fd11e); filter: drop-shadow(1.5px 0 0 rgb(255 45 85 / .6)) drop-shadow(-1.5px 0 0 rgb(0 230 255 / .45)); }
 .cosm-n[data-cn="glitch"]::before, .cosm-n[data-cn="glitch"]::after, .cosm-n[data-cn="glitchlieve"]::after { content: attr(data-text); position: absolute; inset: 0; opacity: 0; }
 .cosm-n[data-cn="glitch"]::before { color: var(--p1, #c8ff2e); animation: cosmNGlA 6s steps(1) infinite; }
 .cosm-n[data-cn="glitch"]::after { color: var(--p2, #ff2d55); animation: cosmNGlB 6s steps(1) infinite; }
@@ -483,9 +632,10 @@
 }
 .cosm-n[data-cn="tramonto"] { background: linear-gradient(95deg, #ff7a59, #ffb36b 25%, #ff4f9a 50%, #ff7a59 75%, #ffb36b) 0 0 / 220% 100%; animation: cosmNDrift 8s ease-in-out infinite alternate; }
 .cosm-n[data-cn="mare"] { background: linear-gradient(95deg, #7fe3d4, #1fb5a8 30%, #0f6f8a 50%, #1fb5a8 70%, #7fe3d4) 0 0 / 220% 100%; animation: cosmNDrift 6s ease-in-out infinite alternate; }
-.cosm-n[data-cn="marmo"] {
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='120'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='turbulence' baseFrequency='.012 .05' numOctaves='3' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .43 0 0 0 0 .47 -2.4 0 0 0 1.1'/%3E%3C/filter%3E%3Crect width='300' height='120' filter='url(%23m)'/%3E%3C/svg%3E"), linear-gradient(180deg, #ffffff, #e6e6ea);
-}
+.cosm-n[data-cn="marmo"] { /* R6: vene grigie e d'oro che si vedono, e un lucido che passa */
+    background: linear-gradient(105deg, transparent 42%, rgb(255 255 255 / .8) 50%, transparent 58%) 0 0 / 260% 100%,
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='80'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='turbulence' baseFrequency='.014 .06' numOctaves='3' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .36 0 0 0 0 .32 0 0 0 0 .28 -3.2 0 0 0 1.35'/%3E%3C/filter%3E%3Crect width='240' height='80' fill='%23f4f1ea'/%3E%3Crect width='240' height='80' filter='url(%23m)'/%3E%3C/svg%3E") 0 0 / 240px 100%;
+    filter: drop-shadow(0 1px 0 rgb(0 0 0 / .55)); animation: cosmNSweep2 8s var(--cosm-ease) infinite; }
 .cosm-n[data-cn="neonrosso"] { color: #ffd4d0; text-shadow: 0 0 2px #fff, 0 0 6px var(--p1, #ff453a), 0 0 14px color-mix(in srgb, var(--p1, #ff453a) 70%, transparent); animation: cosmNeFlick 9s steps(1) infinite; }
 .cosm-n[data-cn="lava"] {
     background:
@@ -493,8 +643,13 @@
         radial-gradient(ellipse 18% 70% at 92% 70%, #ffe08a, transparent 70%) 0 0 / 200% 100%, linear-gradient(180deg, #ff9a4a, #d9480f 55%, #8a2a10);
     filter: drop-shadow(0 0 10px rgb(255 90 31 / .22)); animation: cosmNLava 12s ease-in-out infinite alternate;
 }
-.cosm-n[data-cn="inchiostro"] { color: #f5f5f7; text-shadow: 0 0 1px rgb(255 255 255 / .6), .04em .05em .14em rgb(255 255 255 / .16), -.03em .08em .22em rgb(180 180 200 / .14); }
-.cosm-n[data-cn="glitchlieve"] { color: #e8e8ed; }
+.cosm-n[data-cn="inchiostro"] { /* R6: macchie d'inchiostro che si muovono dentro le lettere */
+    background: radial-gradient(ellipse 22% 70% at 20% 60%, #23366f 0 40%, transparent 70%) 0 0 / 200% 100%, radial-gradient(ellipse 18% 60% at 70% 35%, #2a1f5a 0 38%, transparent 68%) 0 0 / 200% 100%,
+        radial-gradient(ellipse 14% 50% at 45% 80%, #1c2a52 0 35%, transparent 65%) 0 0 / 200% 100%, linear-gradient(180deg, #ffffff, #e9ebf3);
+    filter: drop-shadow(0 1px 0 rgb(10 14 30 / .6)); animation: cosmNInk 14s ease-in-out infinite alternate; }
+@keyframes cosmNInk { to { background-position: 100% 0, -60% 0, 40% 0, 0 0; } }
+.cosm-n[data-cn="glitchlieve"] { /* R6: righe di scansione dentro le lettere */
+    background: repeating-linear-gradient(180deg, #ffffff 0 .09em, #9ea2b0 .09em .14em) 0 0 / 100% .14em; filter: drop-shadow(1px 0 0 rgb(255 255 255 / .25)); }
 .cosm-n[data-cn="glitchlieve"]::after { color: #fff; mix-blend-mode: difference; animation: cosmNGlB 7s steps(1) infinite; }
 .cosm-n[data-cn="brace"] { background: linear-gradient(to top, #ffb24a, var(--p1, #ff7a2f) 40%, #8a1e0c 85%); filter: drop-shadow(0 0 6px rgb(255 122 47 / .35)); animation: cosmNEmber 2.8s ease-in-out infinite alternate; }
 .cosm-n[data-cn="aurora"] { background: linear-gradient(100deg, var(--p1, #30d18c), #7af0c8 25%, var(--p2, #ff78b4) 50%, #9fe8ff 75%, var(--p1, #30d18c)) 0 0 / 300% 100%; animation: cosmNDrift 10s ease-in-out infinite alternate; filter: drop-shadow(0 0 10px rgb(48 209 140 / .2)); }
@@ -513,6 +668,17 @@
 /* Versione leggera (chat, righe): niente particelle, niente bagliori. */
 .cosm-n[data-lite]::after { display: none; }
 .cosm-n[data-lite] { filter: none; }
+/* R6: nella versione leggera ogni stile resta riconoscibile (in chat i nomi sono piccoli). */
+.cosm-n[data-lite][data-cn="luce"] { background: linear-gradient(180deg, #fff1c7, #ffd98a 50%, #e0a948); animation: none; }
+.cosm-n[data-lite][data-cn="holo"] { background: linear-gradient(90deg, #ff9fb8, #ffd36b 25%, #7ff0c4 50%, #7fb8ff 75%, #d59bff); animation: none; }
+.cosm-n[data-lite][data-cn="glitch"] { background: linear-gradient(180deg, #f2ffd2, #c8ff2e); }
+.cosm-n[data-lite][data-cn="glitchlieve"] { background: repeating-linear-gradient(180deg, #ffffff 0 2px, #a9adba 2px 3px); }
+.cosm-n[data-lite][data-cn="inchiostro"] { background: linear-gradient(100deg, #ffffff 30%, #9fb0ff 50%, #ffffff 70%); animation: none; }
+.cosm-n[data-lite][data-cn="marmo"] { background: linear-gradient(100deg, #f4f1ea 20%, #c9b48a 40%, #f4f1ea 60%, #b7b0a6 80%); animation: none; }
+.cosm-n[data-lite][data-cn="brina"] { background: linear-gradient(180deg, #f2fcff, #8fdcff); }
+.cosm-n[data-lite][data-cn="argento"] { background: linear-gradient(180deg, #ffffff, #b7bcc8 55%, #e6e8ee); animation: none; }
+.cosm-n[data-lite][data-cn="ossidiana"] { background: linear-gradient(180deg, #eceef4, #8c8aa6 55%, #d2d0e4); animation: none; }
+.cosm-n[data-lite][data-cn] { -webkit-background-clip: text; background-clip: text; } /* lo shorthand qui sopra azzera il ritaglio sul testo */
 
 /* ═════════ Titoli ═════════ */
 .cosm-t {
@@ -524,9 +690,51 @@
 }
 .cosm-t[data-r="raro"] { --rc: var(--cosm-r-raro); } .cosm-t[data-r="epico"] { --rc: var(--cosm-r-epico); } .cosm-t[data-r="leggendario"] { --rc: var(--cosm-r-leggendario); } .cosm-t[data-r="mitico"] { --rc: var(--cosm-r-mitico); }
 .cosm-t > .cosm-em { width: .8em; height: .8em; border-radius: 50%; flex: none; }
+/* ═════════ Titoli: un aspetto per rarità (R6) ═════════
+   I titoli senza modello (semplice) prima cambiavano solo colore. Adesso:
+   Comune la pillola di sempre; Raro smalto con una gemma; Epico smalto con la
+   stella e un riflesso che passa; Leggendario una targa d'oro con l'alloro.
+   I titoli-impresa hanno il loro emblema (torre, the one, stagione, collezione). */
+.cosm-t:not([data-ct])[data-r="raro"] { padding-left: .75em; color: color-mix(in srgb, var(--rc) 55%, #fff);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--rc) 26%, #18191c), color-mix(in srgb, var(--rc) 9%, #101113));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rc) 55%, transparent), inset 0 1px 0 rgb(255 255 255 / .14); }
+.cosm-t:not([data-ct])[data-r="raro"]::before { content: ""; width: .42em; height: .42em; flex: none; rotate: 45deg; border-radius: 1px;
+    background: linear-gradient(135deg, #fff, var(--rc) 55%); box-shadow: 0 0 0 2px color-mix(in srgb, var(--rc) 22%, transparent); }
+
+.cosm-t:not([data-ct])[data-r="epico"] { position: relative; overflow: hidden; padding-left: .7em; font-weight: 600; color: color-mix(in srgb, var(--rc) 40%, #fff);
+    background: linear-gradient(115deg, color-mix(in srgb, var(--rc) 34%, #16121c), color-mix(in srgb, var(--rc) 12%, #100e14) 58%, color-mix(in srgb, var(--rc) 28%, #16121c));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rc) 65%, transparent), inset 0 1px 0 rgb(255 255 255 / .16); }
+.cosm-t:not([data-ct])[data-r="epico"]::before { content: ""; width: .7em; height: .7em; flex: none; background: linear-gradient(135deg, #fff, color-mix(in srgb, var(--rc) 70%, #fff));
+    clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); }
+.cosm-t:not([data-ct])[data-r="epico"]::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / .22) 50%, transparent 65%);
+    transform: translateX(-110%); animation: cosmTSheen 6s ease-in-out 1s infinite; }
+
+.cosm-t:not([data-ct])[data-r="leggendario"], .cosm-t:is([data-ct="torre"], [data-ct="theone"], [data-ct="stagione"], [data-ct="collezione"]) {
+    position: relative; overflow: hidden; gap: .4em; padding: 0 1.1em 0 .95em; border: 1.5px solid transparent; border-radius: .55em; font-weight: 600; letter-spacing: .03em;
+    color: transparent; -webkit-text-fill-color: transparent;
+    background-image: linear-gradient(180deg, #fff6d6, #f2c14e 48%, #c4891f), linear-gradient(180deg, #1e170b, #0e0a05), linear-gradient(135deg, #fff1c9, #d6a84f 38%, #7c5718 68%, #f0d18a);
+    background-size: 100% 240%, auto, auto; background-origin: border-box; background-repeat: no-repeat;
+    -webkit-background-clip: text, padding-box, border-box; background-clip: text, padding-box, border-box;
+    animation: cosmTGold 7s ease-in-out infinite; }
+.cosm-t:not([data-ct])[data-r="leggendario"]::before, .cosm-t:not([data-ct])[data-r="leggendario"]::after { content: ""; width: .95em; height: .95em; flex: none;
+    background: linear-gradient(135deg, #fff1c9, #d6a84f 55%, #9c7128); mask: var(--cosm-t-alloro) center / contain no-repeat; }
+.cosm-t:not([data-ct])[data-r="leggendario"]::after { transform: scaleX(-1); }
+.cosm-t:is([data-ct="torre"], [data-ct="theone"], [data-ct="stagione"], [data-ct="collezione"])::before { content: ""; width: 1.05em; height: 1.05em; flex: none;
+    background: linear-gradient(135deg, #fff6d6, #f2c14e 50%, #b07a1c); mask: var(--cosm-t-icon) center / contain no-repeat; }
+.cosm-t:is([data-ct="torre"], [data-ct="theone"], [data-ct="stagione"], [data-ct="collezione"])::after { content: ""; position: absolute; inset: 0;
+    background: linear-gradient(105deg, transparent 38%, rgb(255 240 200 / .25) 50%, transparent 62%); transform: translateX(-110%); animation: cosmTSheen 5s ease-in-out .6s infinite; }
+.cosm-t[data-ct="torre"] { --cosm-t-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 24'%3E%3Cpath d='M3 4h2.5v2h2V4h5v2h2V4H17v5h-1.6l1 13H3.6l1-13H3z M8.4 22v-4.6a1.6 1.6 0 0 1 3.2 0V22z' fill-rule='evenodd'/%3E%3C/svg%3E"); }
+.cosm-t[data-ct="theone"] { --cosm-t-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1l2.6 7.4L22 11l-7.4 2.6L12 21l-2.6-7.4L2 11l7.4-2.6z'/%3E%3Ccircle cx='19.5' cy='4.5' r='1.6'/%3E%3Ccircle cx='4.5' cy='19' r='1.2'/%3E%3C/svg%3E"); }
+.cosm-t[data-ct="stagione"] { --cosm-t-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 2h12v2h4v3a5 5 0 0 1-5.2 5A6 6 0 0 1 13 15.9V19h4v3H7v-3h4v-3.1A6 6 0 0 1 7.2 12 5 5 0 0 1 2 7V4h4z M4 6v1a3 3 0 0 0 2.4 2.9A10 10 0 0 1 6 6z M20 6h-2a10 10 0 0 1-.4 3.9A3 3 0 0 0 20 7z' fill-rule='evenodd'/%3E%3C/svg%3E"); }
+.cosm-t[data-ct="collezione"] { --cosm-t-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 3h12a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z M4.5 6.5l1.5-.4v13.4h11l-.4 1.5a1 1 0 0 1-1.2.7L4.2 18.9a1 1 0 0 1-.7-1.2z M14 7.5l1.2 2.6 2.8.3-2.1 1.9.6 2.8-2.5-1.5-2.5 1.5.6-2.8-2.1-1.9 2.8-.3z' fill-rule='evenodd'/%3E%3C/svg%3E"); }
+:root { --cosm-t-alloro: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M15 18C9 16 5 11 4.5 3.5' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round'/%3E%3Cellipse cx='5.2' cy='6' rx='1.5' ry='3' transform='rotate(-30 5.2 6)'/%3E%3Cellipse cx='8.4' cy='5.6' rx='1.4' ry='2.8' transform='rotate(40 8.4 5.6)'/%3E%3Cellipse cx='6.6' cy='10.4' rx='1.5' ry='3' transform='rotate(-48 6.6 10.4)'/%3E%3Cellipse cx='10.6' cy='9.6' rx='1.4' ry='2.8' transform='rotate(28 10.6 9.6)'/%3E%3Cellipse cx='9.6' cy='14' rx='1.5' ry='2.9' transform='rotate(-60 9.6 14)'/%3E%3Cellipse cx='13.6' cy='12.8' rx='1.3' ry='2.6' transform='rotate(18 13.6 12.8)'/%3E%3C/svg%3E"); }
+@keyframes cosmTSheen { 0%, 70% { transform: translateX(-110%); } 100% { transform: translateX(110%); } }
+@keyframes cosmTGold { 0%, 100% { background-position: 0 0, 0 0, 0 0; } 50% { background-position: 0 100%, 0 0, 0 0; } }
+.cosm-t.is-sm:not([data-ct])[data-r="leggendario"], .cosm-t.is-sm:is([data-ct="torre"], [data-ct="theone"], [data-ct="stagione"], [data-ct="collezione"]) { padding: 0 .8em 0 .65em; }
+
 .cosm-t[data-ct="corona"] { color: #ffe7b0; background: #0b0b0c; box-shadow: inset 0 0 0 1px rgb(255 217 138 / .45), 0 0 0 1px rgb(0 0 0 / .6); letter-spacing: .08em; text-transform: uppercase; font-size: 11px; font-weight: 600; }
 .cosm-t[data-ct="corona"]::before { content: ""; width: .8em; height: .8em; border-radius: 50%; background: radial-gradient(circle, #0b0b0c 0 45%, #ffd98a 50%, transparent 72%); box-shadow: 0 0 6px rgb(255 217 138 / .6); }
-.cosm-t[data-ct="foil"] { color: #1a1a1c; font-weight: 600; background: linear-gradient(105deg, #f4f1ea, #ffd9e2 25%, #fff3c9 45%, #d2f7ea 62%, #d6e7ff 80%, #f4f1ea) 0 0 / 220% 100%; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .7); animation: cosmNDrift 7s ease-in-out infinite alternate; }
+.cosm-t[data-ct="foil"] { color: #1a1a1c; font-weight: 600; background: linear-gradient(110deg, #f6f3ec 8%, #ffc4d3 22%, #ffe79c 34%, #b9f0dc 46%, #bcd6ff 58%, #e9c8ff 70%, #f6f3ec 84%) 0 0 / 240% 100%; /* R6: le fasce di colore si vedono */ box-shadow: inset 0 0 0 1px rgb(255 255 255 / .7); animation: cosmNDrift 7s ease-in-out infinite alternate; }
 .cosm-t[data-ct="oro"] { color: #3a2508; font-weight: 600; letter-spacing: .04em; background: linear-gradient(180deg, #fff1c9, #e8c374 45%, #c9973e); box-shadow: inset 0 1px 0 rgb(255 255 255 / .6), inset 0 -1px 0 rgb(90 60 10 / .5); }
 .cosm-t[data-ct="hanami"] { color: #ffd1dc; font-style: italic; font-weight: 500; background: linear-gradient(100deg, #1a1622, #120f19 60%, #1d1420); box-shadow: inset 0 0 0 1px rgb(255 179 196 / .38), inset 0 -1px 0 rgb(255 179 196 / .18); padding-left: 1.7em; position: relative; }
 .cosm-t[data-ct="hanami"]::before { content: ""; position: absolute; left: .45em; top: 50%; width: 1em; height: 1em; margin-top: -.5em; background: var(--cosm-sk-fiore) center / contain no-repeat; animation: cosmSpin 16s linear infinite; }

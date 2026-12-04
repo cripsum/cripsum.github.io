@@ -89,6 +89,31 @@
         list.forEach((el) => { if (!el._cosmSeen) { el._cosmSeen = true; io.observe(el); } });
     }
 
+    /* Rifrazione: la luce entra dal lato del puntatore e lo spettro esce dall'altro (--pr-pt, in gradi
+       da mezzogiorno in senso orario). Un solo ascoltatore, al massimo un calcolo per fotogramma, solo
+       con il mouse; il valore segue la via piu' corta, cosi' la transizione CSS non fa il giro lungo. */
+    function prismPointer() {
+        if (!window.matchMedia || !matchMedia('(hover: hover)').matches || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        let raf = 0, px = 0, py = 0;
+        document.addEventListener('pointermove', (e) => {
+            px = e.clientX; py = e.clientY;
+            if (raf) return;
+            raf = requestAnimationFrame(() => {
+                raf = 0;
+                document.querySelectorAll('.cosm-f[data-cf="prisma"]:not([data-off]):not([data-lod="s"])').forEach((el) => {
+                    const b = el.getBoundingClientRect();
+                    if (!b.width) return;
+                    const deg = Math.atan2(px - (b.left + b.width / 2), (b.top + b.height / 2) - py) * 180 / Math.PI;
+                    const prev = el._prPt ?? deg;
+                    const next = prev + ((((deg - prev) % 360) + 540) % 360 - 180);
+                    el._prPt = next;
+                    el.style.setProperty('--pr-pt', next.toFixed(1) + 'deg');
+                });
+            });
+        }, { passive: true });
+    }
+    prismPointer();
+
     window.CripsumCosm = { esc, vars, lodFor, frame, avatar, name, title, badges, emblem, flairAttrs, observe };
     if (document.readyState !== 'loading') observe(); else document.addEventListener('DOMContentLoaded', () => observe());
 })();
