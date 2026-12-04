@@ -20,9 +20,10 @@ require_once __DIR__ . '/templates.php';
  * avvio con una versione nuova cosm_after_ready() rilancia il riempimento, che
  * aggiunge solo gli slug che mancano (INSERT IGNORE): non tocca niente del resto.
  * 1 = B1 (146 pezzi), 2 = B5 (10 badge in piu'), 3 = effetti chat come veste della bolla
- * (nomi e descrizioni nuove: i database gia' riempiti le prendono da revisions.php).
+ * (nomi e descrizioni nuove: i database gia' riempiti le prendono da revisions.php), 4 = Set completi:
+ * 7 pezzi per Set (13 nuovi, 5 ingressi singoli dentro il loro Set), Sakura Notturna rifatto.
  */
-const COSM_CATALOG_VERSION = 3;
+const COSM_CATALOG_VERSION = 4;
 
 /**
  * Un pezzo del catalogo.
@@ -48,7 +49,7 @@ function cosm_seed_item(string $slug, string $slot, string $template, string $ra
     ];
 }
 
-/** I 9 Set con i loro 5 pezzi. */
+/** I 9 Set con i loro 7 pezzi: un pezzo per tipo (cornice, effetto, nome, titolo, card, chat, ingresso). */
 function cosm_seed_sets(): array
 {
     $s = static fn(string $slug, string $rarity, string $palette, int $discount, string $nameIt, string $nameEn, string $descIt, string $descEn, string $badgeColor, array $pieces): array => [
@@ -71,6 +72,9 @@ function cosm_seed_sets(): array
                 $i('eclissi-titolo', 'title', 'corona', 'epico', 'Ombra del Sole', 'Shadow of the Sun', '', '', '#0b0b0c,#ffd98a'),
                 $i('eclissi-card', 'card_theme', 'totalita', 'leggendario', 'Totalità', 'Totality',
                     'Card nera a grana fine con un arco di corona sul bordo.', 'A fine-grain black card with a corona arc on its edge.', '#0b0b0c,#ffd98a,#fff6e0'),
+                $i('eclissi-chat', 'chat_flair', 'corona', 'leggendario', 'Corona', 'Corona',
+                    'Nero assoluto e un\'eclissi nell\'angolo della bolla: la corona gira piano.', 'Absolute black and an eclipse in the corner of your bubble: the corona slowly turns.', '#0b0b0c,#ffd98a,#fff6e0'),
+                $i('ingresso-eclissi', 'entrance', 'eclissi', 'leggendario', 'Eclissi Totale', 'Total Eclipse', 'Un disco nero passa sulla card, poi il lampo della corona.', 'A black disc crosses your card, then the corona flash.', '#0b0b0c,#ffd98a'),
             ]),
         $s('prisma', 'mitico', '#f4f1ea,#1a1a1c', 25, 'Prisma', 'Prism',
             'Vetro tagliato, luce che si piega e colori che compaiono solo sui bordi. Il Set più elegante dello shop.',
@@ -84,6 +88,10 @@ function cosm_seed_sets(): array
                 $i('prisma-titolo', 'title', 'foil', 'epico', 'Mito Vivente', 'Living Myth', '', '', '#f4f1ea'),
                 $i('prisma-card', 'card_theme', 'holo', 'leggendario', 'Carta Olografica', 'Holo Card',
                     'La card diventa una carta collezionabile olografica.', 'Your card becomes a holographic collectible card.', '#f4f1ea,#1a1a1c'),
+                $i('prisma-chat', 'chat_flair', 'prisma', 'leggendario', 'Prisma', 'Prism',
+                    'Perla con il bordo iridescente; una banda di luce scomposta passa sulla bolla.', 'Pearl with an iridescent edge; a band of split light sweeps across your bubble.', '#f4f1ea,#1a1a1c'),
+                $i('prisma-ingresso', 'entrance', 'rifrazione', 'leggendario', 'Raggio Prismatico', 'Prismatic Beam',
+                    'Un raggio bianco colpisce la foto e si apre in un ventaglio di colori.', 'A white beam hits your photo and opens into a fan of colours.', '#f4f1ea,#1a1a1c'),
             ]),
         $s('oro-imperiale', 'mitico', '#d6a84f,#f5ead0,#4a0f14', 25, 'Oro Imperiale', 'Imperial Gold',
             'Alloro, oro lucido e un sigillo di ceralacca. Per chi i Godos li conta a pile.',
@@ -97,19 +105,27 @@ function cosm_seed_sets(): array
                 $i('oro-titolo', 'title', 'oro', 'epico', 'Imperatore dei Godos', 'Emperor of Godos', '', '', '#d6a84f'),
                 $i('oro-chat', 'chat_flair', 'sigillo', 'leggendario', 'Sigillo d\'Oro', 'Gold Seal',
                     'Lacca nera, doppio filo e angoli d\'oro, un sigillo di ceralacca accanto all\'ora.', 'Black lacquer, a double gold line and gold corners, a wax seal by the time.', '#d6a84f,#4a0f14'),
+                $i('oro-card', 'card_theme', 'lacca', 'leggendario', 'Lacca Imperiale', 'Imperial Lacquer',
+                    'Lacca nera e rossa, damasco d\'oro, doppio filo e alloro negli angoli.', 'Black and red lacquer, gold damask, a double line and laurel in the corners.', '#d6a84f,#f5ead0,#4a0f14'),
+                $i('oro-ingresso', 'entrance', 'proclama', 'leggendario', 'Proclama', 'Proclamation',
+                    'Due rami d\'alloro si chiudono attorno alla foto, poi un anello e un riflesso d\'oro.', 'Two laurel branches close around your photo, then a ring and a gleam of gold.', '#d6a84f,#f5ead0,#4a0f14'),
             ]),
         $s('sakura-notturna', 'leggendario', '#0e0f13,#ffb3c4,#ffc98a', 20, 'Sakura Notturna', 'Night Sakura',
-            'Un ramo di ciliegio sotto le lanterne. Petali che cadono anche quando nessuno guarda.',
-            'A cherry branch under the lanterns. Petals falling even when nobody is watching.', '#ffb3c4', [
+            'Una notte di hanami: la luna, i rami in fiore, petali che cadono anche quando nessuno guarda.',
+            'A hanami night: the moon, blossoming branches, petals falling even when nobody is watching.', '#ffb3c4', [
                 $i('sakura-cornice', 'frame', 'sakura', 'leggendario', 'Ramo di Ciliegio', 'Cherry Branch',
-                    'Un ramo in fiore abbraccia la foto; ogni tanto un petalo si stacca.', 'A blooming branch hugs your photo; now and then a petal falls off.', '#0e0f13,#ffb3c4,#ffc98a'),
-                $i('sakura-effetto', 'profile_fx', 'petali', 'leggendario', 'Petali nella Notte', 'Petals at Night',
-                    'Petali portati dal vento e qualche luce di lanterna.', 'Wind-blown petals and a few lantern lights.', '#ffb3c4,#ffc98a'),
+                    'Un ramo vero che abbraccia la foto: fiori, boccioli e petali che si staccano.', 'A real branch hugging your photo: blossoms, buds and drifting petals.', '#0e0f13,#ffb3c4,#ffc98a'),
+                $i('sakura-effetto', 'profile_fx', 'hanami', 'leggendario', 'Hanami', 'Hanami',
+                    'La luna, due rami in fiore che ondeggiano dagli angoli, petali su tre piani e una folata ogni tanto.', 'The moon, two blossoming branches swaying from the corners, petals in three layers and a gust now and then.', '#ffb3c4,#ffc98a'),
                 $i('sakura-nome', 'name_style', 'sakura', 'epico', 'Inchiostro di Sakura', 'Sakura Ink',
-                    'Inchiostro rosa che sfuma; un petalo attraversa il nome.', 'Fading pink ink; a petal drifts across your name.', '#ffb3c4,#ffc98a'),
-                $i('sakura-titolo', 'title', 'inchiostro', 'epico', 'Fiore di Mezzanotte', 'Midnight Bloom', '', '', '#ffb3c4'),
+                    'Rosa e pesca che scorrono, un fiore che gira davanti al nome, un petalo che passa.', 'Pink and peach flowing, a blossom turning before your name, a passing petal.', '#ffb3c4,#ffc98a'),
+                $i('sakura-titolo', 'title', 'hanami', 'epico', 'Fiore di Mezzanotte', 'Midnight Bloom', '', '', '#ffb3c4'),
                 $i('sakura-chat', 'chat_flair', 'petalo', 'raro', 'Petalo', 'Petal',
                     'Carta rosa con un ramo di ciliegio; due petali cadono piano.', 'Pink paper with a cherry branch; two petals drift down.', '#ffb3c4', 'rotazione'),
+                $i('sakura-card', 'card_theme', 'hanami', 'leggendario', 'Notte di Hanami', 'Hanami Night',
+                    'Notte, un ramo in fiore sopra la card, la luna e petali che scendono.', 'Night, a blossoming branch over your card, the moon and falling petals.', '#0e0f13,#ffb3c4,#ffc98a'),
+                $i('sakura-ingresso', 'entrance', 'hanami', 'leggendario', 'Folata di Hanami', 'Hanami Gust',
+                    'Scende la notte, entrano i rami e una folata di petali gira attorno alla foto.', 'Night falls, the branches come in and a gust of petals swirls around your photo.', '#0e0f13,#ffb3c4,#ffc98a'),
             ]),
         $s('cyber-2099', 'leggendario', '#070807,#c8ff2e,#ff2d55', 20, 'Cyber Glitch 2099', 'Cyber Glitch 2099',
             'Interfaccia da mirino, segnale corrotto e un kernel che non ce la fa più.',
@@ -123,6 +139,9 @@ function cosm_seed_sets(): array
                 $i('cyber-titolo', 'title', 'glitch', 'epico', 'Kernel Panic', 'Kernel Panic', '', '', '#c8ff2e'),
                 $i('cyber-card', 'card_theme', 'hud', 'epico', 'Interfaccia', 'Interface',
                     'Angoli da mirino e una riga di scansione che passa sulla card.', 'Targeting corners and a scan line sweeping the card.', '#c8ff2e'),
+                $i('cyber-chat', 'chat_flair', 'terminale', 'epico', 'Terminale', 'Terminal',
+                    'Un terminale: «>» davanti, angoli da mirino, ogni tanto un glitch; arrivando si scrive da solo.', 'A terminal: «>» in front, crosshair corners, a glitch now and then; it types itself when it arrives.', '#070807,#c8ff2e,#ff2d55'),
+                $i('ingresso-avvio', 'entrance', 'avvio', 'epico', 'Avvio di Sistema', 'System Boot', 'Il profilo si accende come un terminale che parte.', 'Your profile boots up like a terminal.', '#c8ff2e,#ff2d55'),
             ]),
         $s('abisso-cosmico', 'leggendario', '#020608,#3fe0c5,#eafffb', 20, 'Abisso Cosmico', 'Cosmic Abyss',
             'Una lente gravitazionale, due lune e una nebbia che non finisce mai.',
@@ -136,6 +155,9 @@ function cosm_seed_sets(): array
                 $i('abisso-titolo', 'title', 'abisso', 'epico', 'Viandante dell\'Abisso', 'Abyss Walker', '', '', '#3fe0c5'),
                 $i('abisso-chat', 'chat_flair', 'orbita', 'raro', 'Orbita', 'Orbit',
                     'Mare profondo con luci che salgono; una piccola luna gira attorno alla tua foto.', 'The deep sea with rising lights; a tiny moon orbits your photo.', '#3fe0c5', 'rotazione'),
+                $i('abisso-card', 'card_theme', 'abisso', 'leggendario', 'Fondale', 'Seabed',
+                    'Il fondo del mare: luci che salgono e onde di luce che ondeggiano.', 'The seabed: rising lights and swaying ripples of light.', '#020608,#3fe0c5,#eafffb'),
+                $i('ingresso-portale', 'entrance', 'portale', 'leggendario', 'Portale', 'Portal', 'Un anello di luce si apre e il profilo ci passa attraverso.', 'A ring of light opens and your profile steps through.', '#f5f5f7'),
             ]),
         $s('caos-cremisi', 'leggendario', '#0a0607,#e3122f,#ff7a2f', 20, 'Caos Cremisi', 'Crimson Chaos',
             'Lame che girano a scatti, braci e ferro rovente. Per chi in chat lascia il segno.',
@@ -149,6 +171,10 @@ function cosm_seed_sets(): array
                 $i('caos-titolo', 'title', 'brace', 'epico', 'Architetto del Caos', 'Architect of Chaos', '', '', '#e3122f'),
                 $i('caos-chat', 'chat_flair', 'squarcio', 'raro', 'Squarcio', 'Slash',
                     'Nero con uno strappo rosso che trema e braci che salgono.', 'Black with a trembling red tear and rising embers.', '#e3122f,#ff7a2f', 'rotazione'),
+                $i('caos-card', 'card_theme', 'cremisi', 'leggendario', 'Ferita Cremisi', 'Crimson Wound',
+                    'Nero con uno strappo cremisi nell\'angolo e braci che salgono.', 'Black with a crimson tear in the corner and rising embers.', '#0a0607,#e3122f,#ff7a2f'),
+                $i('caos-ingresso', 'entrance', 'lacerazione', 'leggendario', 'Lacerazione', 'Laceration',
+                    'Uno strappo cremisi apre il buio e il profilo esce dalle braci.', 'A crimson tear rips the dark and your profile steps out of the embers.', '#0a0607,#e3122f,#ff7a2f'),
             ]),
         $s('gelo-artico', 'epico', '#eafcff,#8fdcff,#06202b', 20, 'Gelo Artico', 'Arctic Frost',
             'Cristalli, neve profonda e brina che cresce negli angoli. Il Set per iniziare.',
@@ -162,6 +188,9 @@ function cosm_seed_sets(): array
                 $i('gelo-titolo', 'title', 'gelo', 'raro', 'Cuore di Ghiaccio', 'Heart of Ice', '', '', '#8fdcff', 'rotazione'),
                 $i('gelo-card', 'card_theme', 'brina', 'raro', 'Vetro Brinato', 'Frosted Pane',
                     'La brina cresce negli angoli della card.', 'Frost grows in the corners of your card.', '#eafcff,#8fdcff,#06202b', 'rotazione'),
+                $i('gelo-chat', 'chat_flair', 'brina', 'raro', 'Lastra di Ghiaccio', 'Ice Sheet',
+                    'Ghiaccio chiaro con la brina negli angoli e un luccichio che passa.', 'Clear ice with frost in the corners and a passing glint.', '#eafcff,#8fdcff,#06202b', 'rotazione'),
+                $i('ingresso-cristallo', 'entrance', 'cristallo', 'epico', 'Cristallizzazione', 'Crystallize', 'La card si ghiaccia e il ghiaccio si rompe.', 'Your card freezes over and the ice shatters.', '#eafcff,#8fdcff'),
             ]),
         $s('tesoro-godo', 'epico', '#f2c14e,#2f8f5b,#0a0a0b', 20, 'Tesoro del Godo', 'Godo Treasure',
             'Monete che girano, pioggia di Godos e un titolo che dice tutto.',
@@ -175,6 +204,9 @@ function cosm_seed_sets(): array
                 $i('godo-titolo', 'title', 'conio', 'raro', 'Whale Certificato', 'Certified Whale', '', '', '#f2c14e', 'rotazione'),
                 $i('godo-chat', 'chat_flair', 'godo', 'raro', 'Godo', 'Godo',
                     'Oro scuro coniato a monete; la moneta nell\'angolo gira.', 'Dark gold minted with coins; the coin in the corner spins.', '#f2c14e', 'rotazione'),
+                $i('godo-card', 'card_theme', 'forziere', 'raro', 'Forziere', 'Treasure Chest',
+                    'Panno verde da tavolo da gioco, il bordo zigrinato di una moneta e due Godos negli angoli.', 'Green gaming-table felt, the milled edge of a coin and two Godos in the corners.', '#f2c14e,#2f8f5b,#0a0a0b', 'rotazione'),
+                $i('ingresso-oro', 'entrance', 'oro', 'leggendario', 'Corsa all\'Oro', 'Gold Rush', 'Una pioggia di monete scopre il profilo.', 'A shower of coins reveals your profile.', '#f2c14e'),
             ]),
     ];
 }
@@ -302,13 +334,8 @@ function cosm_seed_singles(): array
     // Ingressi
     $items[] = $i('ingresso-dissolvenza', 'entrance', 'dissolvenza', 'raro', 'Dissolvenza', 'Fade In', 'Il profilo compare dal buio.', 'Your profile appears out of the dark.');
     $items[] = $i('ingresso-sipario', 'entrance', 'sipario', 'raro', 'Sipario', 'Curtain', 'Due teli si aprono sul tuo profilo.', 'Two curtains open on your profile.');
-    $items[] = $i('ingresso-avvio', 'entrance', 'avvio', 'epico', 'Avvio di Sistema', 'System Boot', 'Il profilo si accende come un terminale che parte.', 'Your profile boots up like a terminal.', '#c8ff2e,#ff2d55');
     $items[] = $i('ingresso-petali', 'entrance', 'petali', 'epico', 'Esplosione di Petali', 'Petal Burst', 'Una raffica di petali parte dalla tua foto.', 'A burst of petals flies out of your photo.', '#ffb3c4');
-    $items[] = $i('ingresso-cristallo', 'entrance', 'cristallo', 'epico', 'Cristallizzazione', 'Crystallize', 'La card si ghiaccia e il ghiaccio si rompe.', 'Your card freezes over and the ice shatters.', '#eafcff,#8fdcff');
     $items[] = $i('ingresso-fulmine', 'entrance', 'fulmine', 'epico', 'Fulmine', 'Lightning Strike', 'Un fulmine colpisce e il profilo appare.', 'Lightning strikes and your profile appears.', '#dff3ff,#7cc4ff');
-    $items[] = $i('ingresso-eclissi', 'entrance', 'eclissi', 'leggendario', 'Eclissi Totale', 'Total Eclipse', 'Un disco nero passa sulla card, poi il lampo della corona.', 'A black disc crosses your card, then the corona flash.', '#0b0b0c,#ffd98a');
-    $items[] = $i('ingresso-oro', 'entrance', 'oro', 'leggendario', 'Corsa all\'Oro', 'Gold Rush', 'Una pioggia di monete scopre il profilo.', 'A shower of coins reveals your profile.', '#f2c14e');
-    $items[] = $i('ingresso-portale', 'entrance', 'portale', 'leggendario', 'Portale', 'Portal', 'Un anello di luce si apre e il profilo ci passa attraverso.', 'A ring of light opens and your profile steps through.', '#f5f5f7');
 
     // Badge (si appoggiano a custom_badges)
     $items[] = $i('badge-cliente', 'badge', 'badge', 'comune', 'Cliente dello Shop', 'Shop Regular', 'Il badge di chi ha fatto spesa allo Shop Godos.', 'The badge of a Godos Shop customer.', '#f5f5f7', 'permanente', null,

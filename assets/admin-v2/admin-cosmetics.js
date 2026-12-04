@@ -419,7 +419,7 @@
                 ${field('s-until', 'Fino al', `<input id="cadm-s-until" name="available_until" type="datetime-local" value="${e(toLocal(cur.available_until))}"${ownerOnly}>`)}
                 ${field('s-desc_it', 'Descrizione IT', `<textarea id="cadm-s-desc_it" name="desc_it" maxlength="240" rows="2">${e(cur.desc_it)}</textarea>`, { full: true })}
                 ${field('s-desc_en', 'Descrizione EN', `<textarea id="cadm-s-desc_en" name="desc_en" maxlength="240" rows="2">${e(cur.desc_en)}</textarea>`, { full: true })}
-                <div class="admin-field admin-field--full"><label>Pezzi (uno per tipo, da 2 a 6)</label><ul class="cadm-pieces" data-cadm-pieces>${piecesHtml()}</ul>
+                <div class="admin-field admin-field--full"><label>Pezzi (uno per tipo, da 2 a 7)</label><ul class="cadm-pieces" data-cadm-pieces>${piecesHtml()}</ul>
                     ${owner ? '<select data-cadm-add aria-label="Aggiungi un pezzo"></select>' : '<small class="admin-muted">I pezzi del Set li cambia l\'owner.</small>'}</div>
             </div>
             <div class="cadm-preview" data-cadm-preview aria-label="Anteprima del Set intero"></div>

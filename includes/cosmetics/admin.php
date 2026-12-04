@@ -366,7 +366,7 @@ function cosm_admin_item_archive(mysqli $mysqli, int $id, bool $archived): void
 /**
  * Crea o modifica un Set. Testi, rarita', tavolozza ed emblema: admin.
  * Sconto, gruppo, attivo, date e pezzi (owner): un pezzo sta in un Set solo,
- * al massimo uno per tipo, da 2 a 6 pezzi.
+ * al massimo uno per tipo, da 2 a 7 pezzi (uno per tipo: cornice, effetto, nome, titolo, card, chat, ingresso).
  */
 function cosm_admin_set_save(mysqli $mysqli, array $in, array $actor): int
 {
@@ -424,8 +424,8 @@ function cosm_admin_set_save(mysqli $mysqli, array $in, array $actor): int
         }
         if (array_key_exists('pieces', $in)) {
             $pieces = array_values(array_unique(array_map('intval', (array)$in['pieces'])));
-            if (count($pieces) < 2 || count($pieces) > 6) {
-                throw new CosmAdminError('Un Set ha da 2 a 6 pezzi.');
+            if (count($pieces) < 2 || count($pieces) > 7) {
+                throw new CosmAdminError('Un Set ha da 2 a 7 pezzi.');
             }
             $items = cosm_items($mysqli, true);
             $slots = [];

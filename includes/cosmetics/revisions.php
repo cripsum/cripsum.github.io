@@ -309,4 +309,69 @@ return array (
       ),
     ),
   ),
+  4 => 
+  array (
+    'sakura-cornice' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Un ramo in fiore abbraccia la foto; ogni tanto un petalo si stacca.',
+        1 => 'Un ramo vero che abbraccia la foto: fiori, boccioli e petali che si staccano.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'A blooming branch hugs your photo; now and then a petal falls off.',
+        1 => 'A real branch hugging your photo: blossoms, buds and drifting petals.',
+      ),
+    ),
+    'sakura-effetto' => 
+    array (
+      'template' => 
+      array (
+        0 => 'petali',
+        1 => 'hanami',
+      ),
+      'name_it' => 
+      array (
+        0 => 'Petali nella Notte',
+        1 => 'Hanami',
+      ),
+      'name_en' => 
+      array (
+        0 => 'Petals at Night',
+        1 => 'Hanami',
+      ),
+      'desc_it' => 
+      array (
+        0 => 'Petali portati dal vento e qualche luce di lanterna.',
+        1 => 'La luna, due rami in fiore che ondeggiano dagli angoli, petali su tre piani e una folata ogni tanto.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'Wind-blown petals and a few lantern lights.',
+        1 => 'The moon, two blossoming branches swaying from the corners, petals in three layers and a gust now and then.',
+      ),
+    ),
+    'sakura-nome' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Inchiostro rosa che sfuma; un petalo attraversa il nome.',
+        1 => 'Rosa e pesca che scorrono, un fiore che gira davanti al nome, un petalo che passa.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'Fading pink ink; a petal drifts across your name.',
+        1 => 'Pink and peach flowing, a blossom turning before your name, a passing petal.',
+      ),
+    ),
+    'sakura-titolo' => 
+    array (
+      'template' => 
+      array (
+        0 => 'inchiostro',
+        1 => 'hanami',
+      ),
+    ),
+  ),
 );

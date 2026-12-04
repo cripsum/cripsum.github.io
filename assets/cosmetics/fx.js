@@ -59,6 +59,29 @@
         }));
         S.confetti = ['#ff6b9a', '#ffd166', '#6ee7b7', '#60a5fa', '#f5f5f7', '#ff9f43'];
         S.coin = new Image(); S.coin.src = (window.COSM_COIN || '/img/godos.png');
+        // Hanami: tre forme di petalo (con l'intaglio, tondo, arricciato), chiaro e intenso; i lontani sfocati.
+        const petalShape = (g, k) => {
+            g.beginPath();
+            if (k === 0) { g.moveTo(12, 29); g.bezierCurveTo(1, 21, 2, 8, 10.5, 1.5); g.lineTo(12, 4.5); g.lineTo(13.5, 1.5); g.bezierCurveTo(22, 8, 23, 21, 12, 29); }
+            else if (k === 1) { g.moveTo(12, 29); g.bezierCurveTo(0, 22, 1, 4, 12, 2); g.bezierCurveTo(23, 4, 24, 22, 12, 29); }
+            else { g.moveTo(11, 29); g.bezierCurveTo(-1, 18, 5, 3, 14, 2); g.quadraticCurveTo(18, 9, 15, 12); g.bezierCurveTo(22, 16, 20, 25, 11, 29); }
+            g.fill();
+        };
+        const petalFill = (g, deep) => { const gr = g.createLinearGradient(0, 30, 0, 0); gr.addColorStop(0, deep ? '#ef6f92' : '#ff9fb6'); gr.addColorStop(.55, '#ffc7d4'); gr.addColorStop(1, '#fff4f7'); return gr; };
+        S.hanamiPetal = [false, true].flatMap((deep) => [0, 1, 2].map((k) => sprite(24, 30, (g) => {
+            g.fillStyle = petalFill(g, deep); petalShape(g, k);
+            g.strokeStyle = 'rgba(194,64,95,.35)'; g.lineWidth = .6; g.beginPath(); g.moveTo(12, 27); g.quadraticCurveTo(11, 16, 12, 7); g.stroke();
+        })));
+        S.hanamiFar = [0, 1, 2].map((k) => sprite(24, 30, (g) => { g.filter = 'blur(1.6px)'; g.fillStyle = petalFill(g, false); g.translate(0, 0); petalShape(g, k); }));
+        S.blossom = sprite(28, 28, (g) => { hanamiFlower(g, 14, 14, 12, 0, false); });
+        S.moon = sprite(160, 160, (g) => {
+            const halo = g.createRadialGradient(80, 80, 0, 80, 80, 80);
+            halo.addColorStop(0, 'rgba(255,244,226,.14)'); halo.addColorStop(.32, 'rgba(255,244,226,.05)'); halo.addColorStop(1, 'rgba(0,0,0,0)');
+            g.fillStyle = halo; g.fillRect(0, 0, 160, 160);
+            const disc = g.createRadialGradient(72, 72, 2, 80, 80, 22); disc.addColorStop(0, '#fffaf0'); disc.addColorStop(1, '#efd9bf');
+            g.fillStyle = disc; g.beginPath(); g.arc(80, 80, 22, 0, TAU); g.fill();
+            g.fillStyle = 'rgba(200,175,155,.12)'; g.beginPath(); g.arc(73, 77, 5, 0, TAU); g.fill(); g.beginPath(); g.arc(88, 86, 3.4, 0, TAU); g.fill();
+        });
         S.ready = true;
         return S;
     }
@@ -287,6 +310,94 @@
                 const a = ps[i], b = ps[j], dx = a.x - b.x, dy = a.y - b.y, d2 = dx * dx + dy * dy;
                 if (d2 < 220 && d2 > .01) { const f = 40 * dt / Math.sqrt(d2); a.vx += dx * f; a.vy += dy * f; b.vx -= dx * f; b.vy -= dy * f; }
             }
+        },
+    };
+
+    /* ── Hanami (Sakura Notturna): notte, luna, due rami in fiore dagli angoli, petali su tre piani, folate ── */
+    function hanamiFlower(g, x, y, s, rot, deep) {
+        g.save(); g.translate(x, y); g.rotate(rot);
+        for (let i = 0; i < 5; i++) {
+            g.save(); g.rotate(i * TAU / 5);
+            const gr = g.createLinearGradient(0, 0, 0, -s); gr.addColorStop(0, deep ? '#ef6f92' : '#ff9fb6'); gr.addColorStop(.6, '#ffc9d6'); gr.addColorStop(1, '#fff4f7');
+            g.fillStyle = gr; g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(-s * .58, -s * .3, -s * .52, -s * .95, -s * .13, -s); g.lineTo(0, -s * .85); g.lineTo(s * .13, -s); g.bezierCurveTo(s * .52, -s * .95, s * .58, -s * .3, 0, 0); g.fill();
+            g.restore();
+        }
+        g.fillStyle = '#c2405f'; g.beginPath(); g.arc(0, 0, s * .22, 0, TAU); g.fill();
+        g.fillStyle = '#ffe08a';
+        for (let i = 0; i < 7; i++) { const a = i * TAU / 7 + .3; g.beginPath(); g.arc(Math.cos(a) * s * .36, Math.sin(a) * s * .36, s * .065, 0, TAU); g.fill(); }
+        g.restore();
+    }
+    function hanamiBranch(w, h, seed) {
+        const r = rngOf(seed);
+        // Il disegno ha un margine sotto e a destra: i fiori in fondo ai rami non vengono tagliati.
+        return sprite(w * 1.15, h * 1.35, (g) => {
+            const flowers = [];
+            const k0 = Math.max(.6, Math.min(1.4, w / 560));
+            const limb = (x, y, a, len, wid, depth) => {
+                const segs = 7; let px = x, py = y;
+                for (let i = 0; i < segs; i++) {
+                    const k = i / segs; a += (r() - .5) * .32;
+                    const nx = px + Math.cos(a) * len / segs, ny = py + Math.sin(a) * len / segs, lw = Math.max(1, wid * (1 - k * .72));
+                    g.lineCap = 'round';
+                    g.strokeStyle = '#3b2129'; g.lineWidth = lw; g.beginPath(); g.moveTo(px, py); g.lineTo(nx, ny); g.stroke();
+                    g.strokeStyle = 'rgba(200,160,175,.4)'; g.lineWidth = Math.max(.6, lw * .24); g.beginPath(); g.moveTo(px, py - lw * .32); g.lineTo(nx, ny - lw * .32); g.stroke();
+                    if (depth > 0 && i > 0 && r() < .38) limb(nx, ny, a + (r() < .5 ? -1 : 1) * (.45 + r() * .55), len * (.32 + r() * .26), lw * .62, depth - 1);
+                    if (k > .3 && r() < .42) flowers.push([nx + (r() - .5) * 22 * k0, ny + (r() - .5) * 16 * k0]);
+                    px = nx; py = ny;
+                }
+                for (let i = 0; i < 3; i++) flowers.push([px + (r() - .5) * 26 * k0, py + (r() - .5) * 18 * k0]);
+            };
+            limb(-14, h * .1, .26, w * 1.02, 15 * k0, 3);
+            limb(w * .03, -8, 1.05, h * .95, 9 * k0, 2);
+            flowers.forEach(([x, y]) => hanamiFlower(g, x, y, (6 + r() * 7) * k0, r() * TAU, r() < .3));
+            for (let i = 0; i < 10 && flowers.length; i++) {
+                const [x, y] = flowers[Math.floor(r() * flowers.length)];
+                g.fillStyle = '#e45f86'; g.beginPath(); g.ellipse(x + 11 * k0, y + 7 * k0, 2.6 * k0, 3.8 * k0, r() * 3, 0, TAU); g.fill();
+            }
+        });
+    }
+    R.hanami = {
+        n: 72, extra: 7, poster: 3,
+        init(p, r, W, H, first) {
+            const L = r(); p.l = L < .42 ? 0 : L < .84 ? 1 : 2; // piano: lontano, medio, vicino
+            p.z = [.32, .62, 1][p.l];
+            const fromBranch = r() < .7, left = r() < .5;
+            p.x = fromBranch ? (left ? r() * W * .46 : W - r() * W * .46) : r() * W;
+            p.y = first ? r() * H : (fromBranch ? r() * H * .28 : -24);
+            p.vy = (13 + r() * 21) * (.6 + p.z * .7); p.vx = (r() - .35) * 10;
+            p.rot = r() * TAU; p.vr = (r() - .5) * 2.6; p.ph = r() * TAU; p.vp = 1.2 + r() * 2.8;
+            p.s = (.32 + r() * .26) * (.55 + p.z); p.k = Math.floor(r() * 3); p.deep = r() < .3;
+        },
+        step(p, dt, W, H, t, r) {
+            // una folata ogni 11 s: il vento sale per 3 s e i petali girano.
+            const cyc = t % 11, gust = cyc < 3 ? Math.sin(cyc / 3 * Math.PI) : 0;
+            const wind = Math.sin(t * .27) * 10 + gust * 115 + Math.sin(t * 1.1 + p.ph) * 6;
+            p.x += (p.vx + wind * (.4 + p.z * .8)) * dt + Math.sin(t * .9 + p.ph) * 12 * dt;
+            p.y += (p.vy - gust * 30 * Math.sin(p.ph + t * 2)) * dt;
+            p.rot += (p.vr + gust * 3) * dt; p.ph += p.vp * dt;
+            if (p.y > H + 30 || p.x > W + 40 || p.x < -60) this.init(p, r, W, H, false);
+        },
+        draw(g, p) {
+            const spr = p.l === 0 ? S.hanamiFar[p.k] : S.hanamiPetal[p.k + (p.deep ? 3 : 0)];
+            g.globalAlpha = [.45, .78, .96][p.l];
+            g.translate(p.x, p.y); g.rotate(p.rot); g.scale(p.s, p.s * Math.cos(p.ph));
+            g.drawImage(spr, -12, -15, 24, 30);
+        },
+        extraInit(p, r, W, H, first) { p.x = r() * W; p.y = first ? r() * H * .8 : -30; p.vy = 15 + r() * 12; p.rot = r() * TAU; p.vr = (r() - .5) * 1.2; p.s = .6 + r() * .5; p.ph = r() * TAU; },
+        extraStep(p, dt, W, H, t, r) { p.y += p.vy * dt; p.x += Math.sin(t * .5 + p.ph) * 14 * dt; p.rot += p.vr * dt; if (p.y > H + 30) this.extraInit(p, r, W, H, false); },
+        extraDraw(g, p) { g.globalAlpha = .92; g.translate(p.x, p.y); g.rotate(p.rot); g.scale(p.s, p.s); g.drawImage(S.blossom, -14, -14, 28, 28); },
+        frame(g, W, H, t) {
+            const key = Math.round(W) + 'x' + Math.round(H);
+            if (this._key !== key) {
+                this._key = key;
+                this._bw = Math.min(760, Math.max(220, W * .5)); this._bh = Math.min(440, Math.max(150, H * .42));
+                this._branch = hanamiBranch(this._bw, this._bh, 91);
+                this._branch2 = hanamiBranch(this._bw * .92, this._bh * .9, 137); // due rami diversi, non uno specchiato
+            }
+            const mr = Math.min(W, H) * .1, mx = W * .78, my = H * .15;
+            g.drawImage(S.moon, mx - mr * 1.8, my - mr * 1.8, mr * 3.6, mr * 3.6);
+            g.save(); g.rotate(Math.sin(t * .5) * .012); g.drawImage(this._branch, 0, 0, this._bw * 1.15, this._bh * 1.35); g.restore();
+            g.save(); g.translate(W, 0); g.scale(-1, 1); g.rotate(Math.sin(t * .43 + 1) * .012); g.drawImage(this._branch2, 0, 0, this._bw * .92 * 1.15, this._bh * .9 * 1.35); g.restore();
         },
     };
 

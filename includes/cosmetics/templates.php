@@ -64,16 +64,16 @@ function cosm_templates(): array
         ],
         'profile_fx' => [
             'eclissi', 'caustiche', 'foglia', 'petali', 'segnale', 'nebbia', 'braci', 'neve', 'jackpot',
-            'lucciole', 'neveleggera', 'stellecadenti', 'pioggianeon', 'foglie', 'coriandoli', 'fulmini', 'pixelrain', 'aurora', 'stormo',
+            'lucciole', 'neveleggera', 'stellecadenti', 'pioggianeon', 'foglie', 'coriandoli', 'fulmini', 'pixelrain', 'aurora', 'stormo', 'hanami',
         ],
         'name_style' => [
             'luce', 'holo', 'oro', 'sakura', 'glitch', 'stelle', 'rovente', 'brina', 'conio',
             'argento', 'rame', 'ossidiana', 'tramonto', 'mare', 'marmo', 'neonrosso', 'lava', 'inchiostro', 'glitchlieve', 'brace', 'orosa', 'aurora',
         ],
-        'title' => ['semplice', 'corona', 'foil', 'oro', 'inchiostro', 'glitch', 'abisso', 'brace', 'gelo', 'conio'],
-        'card_theme' => ['totalita', 'holo', 'hud', 'brina', 'carbonio', 'cartariso', 'lineasottile', 'marmo', 'circuito', 'iride', 'velluto', 'filigrana'],
-        'chat_flair' => ['accento', 'sigillo', 'petalo', 'orbita', 'squarcio', 'godo', 'scintilla', 'stella', 'cuorepixel', 'fulmine', 'firma', 'onda', 'cometa'],
-        'entrance' => ['dissolvenza', 'sipario', 'avvio', 'petali', 'cristallo', 'fulmine', 'eclissi', 'oro', 'portale'],
+        'title' => ['semplice', 'corona', 'foil', 'oro', 'inchiostro', 'glitch', 'abisso', 'brace', 'gelo', 'conio', 'hanami'],
+        'card_theme' => ['totalita', 'holo', 'hud', 'brina', 'carbonio', 'cartariso', 'lineasottile', 'marmo', 'circuito', 'iride', 'velluto', 'filigrana', 'lacca', 'hanami', 'abisso', 'cremisi', 'forziere'],
+        'chat_flair' => ['accento', 'sigillo', 'petalo', 'orbita', 'squarcio', 'godo', 'scintilla', 'stella', 'cuorepixel', 'fulmine', 'firma', 'onda', 'cometa', 'corona', 'prisma', 'terminale', 'brina'],
+        'entrance' => ['dissolvenza', 'sipario', 'avvio', 'petali', 'cristallo', 'fulmine', 'eclissi', 'oro', 'portale', 'rifrazione', 'proclama', 'lacerazione', 'hanami'],
         'badge' => ['badge'],
     ];
 }

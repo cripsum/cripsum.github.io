@@ -87,9 +87,63 @@
                 g.save(); g.translate(x, y); g.rotate(a); g.fillRect(-3, -1, 6, 2); g.restore();
             }
         },
+        // Prisma: schegge di luce nei colori dello spettro, lungo il ventaglio.
+        rifrazione(g, t, G) {
+            const r = rngOf(17), cols = ['255,143,168', '255,207,90', '80,214,160', '106,168,255', '210,150,255'];
+            g.globalCompositeOperation = 'lighter';
+            for (let i = 0; i < 46; i++) {
+                const c = cols[i % 5], a = G.beam + (r() - .5) * .9 + (i % 5 - 2) * .08, v = (260 + r() * 420) * G.k, delay = .32 + r() * .12, life = .55 + r() * .35;
+                const tt = t - delay; if (tt <= 0 || tt > life) continue;
+                const d = v * tt * (1 - tt / life * .45), x = G.cx + Math.cos(a) * (G.ar * .4 + d), y = G.cy + Math.sin(a) * (G.ar * .4 + d);
+                g.strokeStyle = `rgba(${c},${(1 - tt / life) * .9})`; g.lineWidth = 1.6;
+                g.beginPath(); g.moveTo(x, y); g.lineTo(x - Math.cos(a) * 14, y - Math.sin(a) * 14); g.stroke();
+            }
+        },
+        // Oro Imperiale: pagliuzze d'oro che si allargano piano dalla foto.
+        proclama(g, t, G) {
+            const r = rngOf(29);
+            for (let i = 0; i < 36; i++) {
+                const a = r() * Math.PI * 2, v = (40 + r() * 90) * G.k, delay = .5 + r() * .2, life = .9 + r() * .4;
+                const tt = t - delay; if (tt <= 0 || tt > life) continue;
+                const x = G.cx + Math.cos(a) * (G.ar * 1.3 + v * tt), y = G.cy + Math.sin(a) * (G.ar * 1.3 + v * tt) - 20 * tt;
+                const s = (2 + r() * 2.5) * Math.max(.8, G.k);
+                g.save(); g.translate(x, y); g.rotate(a + tt * 3); g.globalAlpha = Math.sin(Math.min(1, tt / life) * Math.PI);
+                g.fillStyle = r() < .5 ? '#ffe7ad' : '#d6a84f'; g.fillRect(-s / 2, -s / 2, s, s); g.restore();
+            }
+        },
+        // Caos Cremisi: braci che escono dallo strappo e salgono.
+        lacerazione(g, t, G) {
+            const r = rngOf(41);
+            g.globalCompositeOperation = 'lighter';
+            for (let i = 0; i < 70; i++) {
+                const k = r(), px = G.tear[0][0] + (G.tear[1][0] - G.tear[0][0]) * k, py = G.tear[0][1] + (G.tear[1][1] - G.tear[0][1]) * k;
+                const a = (r() < .5 ? -1 : 1) * (.3 + r() * .9) + G.tearNormal, v = (120 + r() * 260) * G.k, delay = .4 + r() * .15, life = .6 + r() * .6;
+                const tt = t - delay; if (tt <= 0 || tt > life) continue;
+                const x = px + Math.cos(a) * v * tt, y = py + Math.sin(a) * v * tt - 140 * G.k * tt * tt;
+                const hot = r() < .4;
+                g.fillStyle = hot ? `rgba(255,200,140,${1 - tt / life})` : `rgba(227,18,47,${(1 - tt / life) * .9})`;
+                g.beginPath(); g.arc(x, y, hot ? 1.6 : 2.2, 0, Math.PI * 2); g.fill();
+            }
+        },
+        // Sakura: una folata di petali che entra da sinistra, gira attorno alla foto e scende.
+        hanami(g, t, G) {
+            const r = rngOf(53), n = G.small ? 56 : 90;
+            for (let i = 0; i < n; i++) {
+                const delay = r() * .5, life = 1.2 + r() * .6, tt = t - delay; if (tt <= 0 || tt > life) continue;
+                const q = tt / life, orbit = (.9 + r() * 1.6) * G.ar, a0 = Math.PI + (r() - .5) * 1.4, swirl = a0 + q * (2.4 + r() * 1.4);
+                const ex = Math.min(1, q * 1.8), x0 = -40 + r() * 30, y0 = G.cy + (r() - .5) * G.H * .6;
+                const ox = G.cx + Math.cos(swirl) * orbit, oy = G.cy + Math.sin(swirl) * orbit * .7 + 120 * G.k * q * q;
+                const x = x0 + (ox - x0) * ex, y = y0 + (oy - y0) * ex;
+                const s = (4 + r() * 6) * Math.max(.75, G.k), deep = r();
+                g.save(); g.translate(x, y); g.rotate(r() * 6 + tt * (3 + r() * 4)); g.scale(1, Math.cos(tt * 6 + i));
+                g.globalAlpha = Math.min(1, (1 - q) * 3) * (.75 + deep * .25);
+                const gr = g.createLinearGradient(0, -s, 0, s); gr.addColorStop(0, '#fff2f5'); gr.addColorStop(1, deep < .35 ? '#f0577f' : '#ff9fb6');
+                g.fillStyle = gr; petal(g, s); g.restore();
+            }
+        },
     };
 
-    /* ── Le 9 entrate: (ctx) → durata in ms ─────────────────────────────── */
+    /* ── Le entrate: (ctx) → durata in ms ──────────────────────────────── */
     const E = {};
 
     E.dissolvenza = ({ card, A }) => {
@@ -193,6 +247,79 @@
         A(ring, [{ transform: 'translate(-50%,-50%) scale(0)', opacity: 1 }, { transform: 'translate(-50%,-50%) scale(.6)', opacity: 1, offset: .45 }, { transform: 'translate(-50%,-50%) scale(3.2)', opacity: 0 }], { duration: 1200, easing: 'cubic-bezier(.6,0,.2,1)' });
         burst('portale');
         return 1300;
+    };
+
+    // Prisma: un raggio bianco arriva sulla foto e si apre nei colori, la card compare dietro il ventaglio.
+    E.rifrazione = ({ fx, card, A, burst, G }) => {
+        const len = Math.hypot(G.cx, G.cy) + 40, ang = Math.atan2(G.cy + 20, G.cx + 20);
+        G.beam = ang;
+        const beam = el(fx, 'cosm-ent-beam', `width:${len}px;left:${G.cx - len}px;top:${G.cy - 1.5}px;transform-origin:100% 50%;transform:rotate(${ang}rad)`);
+        A(beam, [{ transform: `rotate(${ang}rad) scaleX(0)`, opacity: 1 }, { transform: `rotate(${ang}rad) scaleX(1)`, opacity: 1, offset: .45 }, { transform: `rotate(${ang}rad) scaleX(1)`, opacity: 0 }], { duration: 700, easing: 'cubic-bezier(.5,0,.2,1)' });
+        const size = Math.max(G.W, G.H) * 1.2;
+        const fan = el(fx, 'cosm-ent-fan', `width:${size}px;height:${size}px;left:${G.cx - size / 2}px;top:${G.cy - size / 2}px`);
+        const fa = ang + Math.PI / 2; // il ventaglio del conic-gradient punta in alto: lo si gira sulla direzione del raggio
+        A(fan, [{ opacity: 0, transform: `rotate(${fa}rad) scale(.2)` }, { opacity: .9, transform: `rotate(${fa}rad) scale(.75)`, offset: .35 }, { opacity: 0, transform: `rotate(${fa + .25}rad) scale(1.1)` }], { duration: 900, delay: 300, easing: EASE });
+        A(card, [{ opacity: 0, transform: 'scale(.96)' }, { opacity: 0, offset: .3 }, { opacity: 1, transform: 'none' }], { duration: 1000, easing: EASE });
+        burst('rifrazione');
+        return 1350;
+    };
+
+    // Oro Imperiale: il buio, due rami d'alloro che si chiudono attorno alla foto, un anello d'oro, il riflesso sulla card.
+    E.proclama = ({ fx, card, A, burst, extras, G }) => {
+        A(el(fx, 'cosm-ent-dark'), [{ opacity: .85 }, { opacity: .85, offset: .45 }, { opacity: 0 }], { duration: 1300 });
+        const w = G.ar * 3.3;
+        const box = `width:${w}px;height:${w}px;left:${G.cx - w / 2}px;top:${G.cy - w / 2}px`;
+        const l = el(fx, 'cosm-ent-wreath l', box), r = el(fx, 'cosm-ent-wreath r', box);
+        A(l, [{ opacity: 0, transform: 'rotate(-70deg) scale(.9)' }, { opacity: 1, transform: 'rotate(0deg) scale(1)', offset: .4 }, { opacity: 1, offset: .75 }, { opacity: 0, transform: 'scale(1.06)' }], { duration: 1450, easing: EASE });
+        A(r, [{ opacity: 0, transform: 'rotate(70deg) scale(.9)' }, { opacity: 1, transform: 'rotate(0deg) scale(1)', offset: .4 }, { opacity: 1, offset: .75 }, { opacity: 0, transform: 'scale(1.06)' }], { duration: 1450, easing: EASE });
+        const ring = el(fx, 'cosm-ent-goldring', `width:${G.ar * 2.4}px;height:${G.ar * 2.4}px;left:${G.cx - G.ar * 1.2}px;top:${G.cy - G.ar * 1.2}px`);
+        A(ring, [{ opacity: 0, transform: 'scale(.8)' }, { opacity: 1, transform: 'scale(1)', offset: .3 }, { opacity: 0, transform: 'scale(1.9)' }], { duration: 800, delay: 520, easing: EASE });
+        A(card, [{ opacity: .2 }, { opacity: .2, offset: .35 }, { opacity: 1 }], { duration: 1150, easing: EASE });
+        const sheen = el(card, 'cosm-ent-sheen');
+        extras.push(sheen);
+        A(sheen, [{ transform: 'translateX(-120%)' }, { transform: 'translateX(120%)' }], { duration: 700, delay: 950, easing: 'cubic-bezier(.4,0,.2,1)' });
+        burst('proclama');
+        return 1700;
+    };
+
+    // Caos Cremisi: il buio si strappa lungo una linea frastagliata che passa sulla foto, le due meta' si aprono, escono le braci.
+    E.lacerazione = ({ fx, card, A, burst, G }) => {
+        const top = [G.cx + G.H * .28, -10], bot = [G.cx - G.H * .28, G.H + 10];
+        G.tear = [top, bot];
+        G.tearNormal = Math.atan2(bot[1] - top[1], bot[0] - top[0]) - Math.PI / 2;
+        const r = rngOf(7), pts = [];
+        // Uno strappo vero: tratti di lunghezza diversa, rientranze irregolari, ogni tanto un dente piu' lungo.
+        let k = 0;
+        pts.push([top[0], top[1]]);
+        while (k < 1) { k = Math.min(1, k + .025 + r() * .06); const off = (r() - .5) * (r() < .2 ? 46 : 22); pts.push([top[0] + (bot[0] - top[0]) * k + off, top[1] + (bot[1] - top[1]) * k]); }
+        const poly = (side) => (side < 0 ? [[-20, -20], ...pts, [-20, G.H + 20]] : [[G.W + 20, -20], ...pts, [G.W + 20, G.H + 20]]).map((p) => `${p[0].toFixed(0)}px ${p[1].toFixed(0)}px`).join(', ');
+        const a = el(fx, 'cosm-ent-half', `clip-path: polygon(${poly(-1)})`), b = el(fx, 'cosm-ent-half', `clip-path: polygon(${poly(1)})`);
+        const nx = Math.cos(G.tearNormal) * 90 * G.k, ny = Math.sin(G.tearNormal) * 90 * G.k;
+        A(a, [{ transform: 'none', opacity: 1 }, { transform: 'none', opacity: 1, offset: .4 }, { transform: `translate(${-nx}px, ${-ny}px) rotate(-3deg)`, opacity: 0 }], { duration: 1050, easing: 'cubic-bezier(.5,0,.3,1)' });
+        A(b, [{ transform: 'none', opacity: 1 }, { transform: 'none', opacity: 1, offset: .4 }, { transform: `translate(${nx}px, ${ny}px) rotate(3deg)`, opacity: 0 }], { duration: 1050, easing: 'cubic-bezier(.5,0,.3,1)' });
+        const crack = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        crack.setAttribute('class', 'cosm-ent-crack');
+        crack.setAttribute('viewBox', `0 0 ${G.W} ${G.H}`);
+        const list = pts.map((p) => p.map((v) => v.toFixed(0)).join(',')).join(' ');
+        crack.innerHTML = `<polyline class="w" points="${list}"/><polyline class="c" points="${list}"/><polyline class="h" points="${list}"/>`;
+        fx.appendChild(crack);
+        crack.querySelectorAll('polyline').forEach((p) => A(p, [{ strokeDashoffset: 3000 }, { strokeDashoffset: 0 }], { duration: 360, easing: 'cubic-bezier(.6,0,.4,1)' }));
+        A(crack, [{ opacity: 1 }, { opacity: 1, offset: .45 }, { opacity: 0 }], { duration: 900 });
+        A(card, [{ transform: 'none' }, { transform: 'translate(-4px, 2px)', offset: .2 }, { transform: 'translate(3px, -2px)', offset: .45 }, { transform: 'none' }], { duration: 340, delay: 420 });
+        burst('lacerazione');
+        return 1400;
+    };
+
+    // Sakura (Hanami): scende la notte, i rami entrano dagli angoli in alto, una folata di petali gira attorno alla foto.
+    E.hanami = ({ fx, card, A, burst, G }) => {
+        A(el(fx, 'cosm-ent-night'), [{ opacity: 0 }, { opacity: .88, offset: .15 }, { opacity: .88, offset: .5 }, { opacity: 0 }], { duration: 1600 });
+        const bw = Math.min(G.W * .62, 520);
+        const l = el(fx, 'cosm-ent-branch l', `width:${bw}px;height:${bw * .22}px`), r = el(fx, 'cosm-ent-branch r', `width:${bw}px;height:${bw * .22}px`);
+        A(l, [{ transform: 'translate(-40%, -110%) rotate(-6deg)', opacity: 0 }, { transform: 'translate(0, 0) rotate(0deg)', opacity: 1, offset: .35 }, { transform: 'translate(0, 0)', opacity: 1, offset: .7 }, { transform: 'translate(-6%, -30%)', opacity: 0 }], { duration: 1600, easing: EASE });
+        A(r, [{ transform: 'scaleX(-1) translate(-40%, -110%) rotate(-6deg)', opacity: 0 }, { transform: 'scaleX(-1) translate(0, 0) rotate(0deg)', opacity: 1, offset: .35 }, { transform: 'scaleX(-1) translate(0, 0)', opacity: 1, offset: .7 }, { transform: 'scaleX(-1) translate(-6%, -30%)', opacity: 0 }], { duration: 1600, easing: EASE });
+        A(card, [{ opacity: 0, transform: 'translateY(8px) scale(.98)' }, { opacity: 0, offset: .28 }, { opacity: 1, transform: 'none' }], { duration: 1150, easing: EASE });
+        burst('hanami');
+        return 1800;
     };
 
     /* ── Motore ───────────────────────────────────────────────────────── */
