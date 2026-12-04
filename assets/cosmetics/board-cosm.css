@@ -1,0 +1,17 @@
+/* Shop Godos — i cosmetici nelle classifiche: Lootbox (js/lootbox-ui.js) e
+   Duelli (assets/duel/lobby.js, torre.js). Si carica solo quando nella
+   classifica c'e' qualcuno con un look, insieme a cosmetics.css. */
+
+/* Foto: resta come la disegna la pagina, la cornice ci va attorno. */
+.lm-ava.cosm-host > img, .d2p-pfp.cosm-host > img { position: absolute; inset: 0; z-index: 1; }
+.lm-ava.cosm-host, .d2p-pfp.cosm-host { overflow: visible; }
+
+/* Nome, badge accanto al nome e (Lootbox) titolo nella riga. */
+:is(.lm-lrow, .lm-pod, .d2p-lb) b .cosm-n { font: inherit; }
+:is(.lm-lrow, .lm-pod, .d2p-lb) b .cosm-bs { margin-left: 5px; font-size: 13px; }
+.lm-lrow b .cosm-t { margin-left: 6px; vertical-align: 1px; }
+/* Nel podio la cornice prende il posto dell'anello d'argento o di bronzo (resta il numero). */
+.lm-ava.cosm-host { box-shadow: none !important; }
+@media (max-width: 479px) {
+    .lm-lrow b .cosm-t { display: none; }
+}

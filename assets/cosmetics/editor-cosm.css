@@ -1,0 +1,64 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   Shop Godos — l'area «Cosmetici» dell'editor profilo e le note «un posto,
+   un effetto» (includes/profile_editor/views/cosmetics.php, editor-cosm.js).
+   L'editor non usa il tema del sito: i pulsanti nx- del guardaroba qui
+   prendono l'aspetto dei pulsanti dell'editor. Si carica solo per chi puo'
+   usare lo shop.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+.pe-cosm { display: grid; gap: 1rem; }
+.pe-cosm-intro { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.pe-cosm-intro .pe-btn { height: 34px; }
+.pe-cosm-saved { margin-left: auto; color: var(--pe-faint); font-size: .78rem; }
+
+/* Il guardaroba nella colonna dell'editor (~400 px a ogni larghezza di
+   finestra): le regole «strette» di wardrobe.css, che lo shop usa solo sul telefono. */
+.pe-cosm .cw { font-family: inherit; }
+.pe-cosm .cw-slots { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.pe-cosm .cw-slot { min-height: 118px; padding: 10px 4px; border-radius: 16px; min-width: 0; }
+.pe-cosm .cw-slot-prev { height: 56px; max-width: 100%; }
+.pe-cosm .cw-slot-prev .cosm-t { display: block; max-width: 84px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pe-cosm .cw-slot-val { font-size: 11.5px; max-width: 100%; }
+.pe-cosm .cw-body { grid-template-columns: minmax(0, 1fr); gap: 20px; margin-top: 20px; }
+.pe-cosm .cw-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.pe-cosm .cw-item { padding: 12px 4px 10px; min-width: 0; }
+.pe-cosm .cw-item-prev { height: 70px; max-width: 100%; }
+.pe-cosm .cw-pick-head h3 { font-size: 16px; }
+.pe-cosm .cw-side-block { padding: 16px; border-radius: 16px; }
+.pe-cosm .nx-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
+    min-height: 36px; padding: 0 .95rem; border: 1px solid transparent; border-radius: 999px;
+    background: transparent; color: var(--pe-text); font: inherit; font-size: .85rem; font-weight: 600; line-height: 1.2; cursor: pointer; text-decoration: none;
+    transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+.pe-cosm .nx-btn--sm { min-height: 30px; padding: 0 .75rem; font-size: .8rem; }
+.pe-cosm .nx-btn--primary { background: var(--pe-text); color: #07090e; }
+.pe-cosm .nx-btn--primary:hover { background: #fff; }
+.pe-cosm .nx-btn--outline { border-color: var(--pe-line-strong); }
+.pe-cosm .nx-btn--outline:hover { border-color: var(--pe-muted); }
+.pe-cosm .nx-btn--soft { background: var(--pe-surface-2); }
+.pe-cosm .nx-btn--soft:hover { background: var(--pe-surface-3); }
+.pe-cosm .nx-btn:disabled { opacity: .55; cursor: not-allowed; }
+.pe-cosm .nx-icon-btn {
+    display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%;
+    background: var(--pe-surface-2); color: var(--pe-muted); cursor: pointer;
+}
+.pe-cosm .nx-icon-btn:hover { background: var(--pe-surface-3); color: var(--pe-text); }
+.pe-cosm :is(.nx-btn, .nx-icon-btn):focus-visible { outline: 2px solid var(--pe-text); outline-offset: 3px; }
+.pe-cosm .nx-input {
+    box-sizing: border-box; width: 100%; min-height: 36px; padding: 0 .8rem; border: 1px solid var(--pe-line-strong);
+    border-radius: var(--pe-radius-xs); background: var(--pe-surface); color: var(--pe-text); font: inherit; font-size: .85rem;
+}
+.pe-cosm .nx-input:focus { outline: none; border-color: var(--pe-accent-line); }
+
+/* ── Note «un posto, un effetto» nelle altre aree ─────────────────────── */
+.pe-cosm-note {
+    display: flex; align-items: flex-start; flex-wrap: wrap; gap: .35rem .55rem; margin: 0 0 .8rem;
+    padding: .65rem .75rem; border-radius: var(--pe-radius-sm);
+    background: var(--pe-surface-2); box-shadow: inset 2px 0 0 var(--pe-premium); color: var(--pe-muted); font-size: .8rem;
+}
+.pe-cosm-note[hidden] { display: none; }
+.pe-cosm-note > i { margin-top: .15rem; color: var(--pe-premium); }
+.pe-cosm-note > p { flex: 1 1 14rem; margin: 0; }
+.pe-cosm-note > .pe-link { color: var(--pe-text); }
+.pe-cosm-note > .pe-link:disabled { opacity: .55; cursor: wait; text-decoration: none; }

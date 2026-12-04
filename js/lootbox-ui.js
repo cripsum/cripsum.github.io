@@ -765,13 +765,45 @@
     const lbCache = new Map();
     let lbType = 'casse_aperte';
 
-    function avatar(entry, cls = '') {
+    function avatar(entry, cls = '', extra = '', lod = 'm') {
         const name = decode(entry.username || '?');
         const initials = name.replace(/[^\p{L}\p{N}]/gu, '').slice(0, 2).toUpperCase() || '?';
         const hue = (Number(entry.id) * 47) % 360;
-        return `<span class="lm-ava ${cls}" style="--a1:hsl(${hue} 70% 50%);--a2:hsl(${(hue + 60) % 360} 70% 45%)">${esc(initials)}`
+        // Shop Godos: la cornice di chi ce l'ha (piccola nelle righe, media sul podio).
+        const C = window.CripsumCosm;
+        const frame = C && entry.cosm && entry.cosm.f ? C.frame(entry.cosm.f, lod) : '';
+        return `<span class="lm-ava ${cls}${frame ? ' cosm-host' : ''}" style="--a1:hsl(${hue} 70% 50%);--a2:hsl(${(hue + 60) % 360} 70% 45%)">${esc(initials)}`
             + (entry.avatar ? `<img src="${esc(entry.avatar)}" alt="" loading="lazy" onload="this.classList.add('is-loaded')" onerror="this.remove()">` : '')
-            + '</span>';
+            + frame + extra + '</span>';
+    }
+
+    /** Il nome nella classifica: con lo stile, i badge accanto e (nelle righe) il titolo di chi li ha (Shop Godos). */
+    function boardName(entry, podium) {
+        const C = window.CripsumCosm;
+        const cosm = C && entry.cosm;
+        const lang = EN ? 'en' : 'it';
+        const name = decode(entry.username);
+        if (!cosm) return esc(name);
+        return (cosm.n ? C.name(name, cosm.n, { lite: true }) : esc(name)) + C.badges(cosm.b, lang)
+            // Il titolo solo nelle righe: nel podio non c'e' spazio.
+            + (cosm.ti && !podium ? C.title(cosm.ti, lang, { small: true }) : '');
+    }
+
+    /** Fogli e script dei cosmetici, solo quando la classifica ne ha bisogno (una volta). */
+    let cosmLoading = null;
+    function loadCosm(assets) {
+        if (cosmLoading) return cosmLoading;
+        const ok = (url) => typeof url === 'string' && /^\/assets\/cosmetics\/[a-z0-9-]+\.(css|js)(\?v=\d+)?$/i.test(url);
+        const add = (tag, attrs) => new Promise((resolve) => {
+            const node = document.createElement(tag);
+            Object.assign(node, attrs);
+            node.onload = node.onerror = resolve;
+            document.head.appendChild(node);
+        });
+        const waits = ((assets && assets.css) || []).filter(ok).map((href) => add('link', { rel: 'stylesheet', href }));
+        if (!window.CripsumCosm) ((assets && assets.js) || []).filter(ok).forEach((src) => waits.push(add('script', { src })));
+        cosmLoading = Promise.all(waits);
+        return cosmLoading;
     }
 
     function renderLeaderboard(body, data, type) {
@@ -787,16 +819,16 @@
         const podium = `<div class="lm-podium lm-podium--${podiumOrder.length}">${podiumOrder.map((r) => `
             <div class="lm-pod lm-pod--${r.position}${isMe(r) ? ' is-me' : ''}">
                 ${r.position === 1 ? '<i class="fa-solid fa-crown lm-crown"></i>' : ''}
-                ${avatar(r).replace('</span>', `<span class="lm-pos" style="color:${['', '#fbbf24', '#cbd5e1', '#d97706'][r.position]}">${r.position}</span></span>`)}
-                <b>${esc(decode(r.username))}${r.is_premium ? '<img class="cr-premium-gem lm-gem" src="/img/premium.svg" alt="Premium">' : ''}</b>
+                ${avatar(r, '', `<span class="lm-pos" style="color:${['', '#fbbf24', '#cbd5e1', '#d97706'][r.position]}">${r.position}</span>`)}
+                <b>${boardName(r, true)}${r.is_premium ? '<img class="cr-premium-gem lm-gem" src="/img/premium.svg" alt="Premium">' : ''}</b>
                 <strong data-count="${Number(r.value)}">0</strong><small>${esc(unit)}</small>
             </div>`).join('')}</div>`;
 
         const rest = rows.slice(3);
         const restRow = (r, i) => `
             <div class="lm-lrow${isMe(r) ? ' is-me' : ''}" style="--i:${i}">
-                <span class="lm-n">${r.position}</span>${avatar(r)}
-                <b>${esc(decode(r.username))}${r.is_premium ? '<img class="cr-premium-gem lm-gem" src="/img/premium.svg" alt="Premium">' : ''}${isMe(r) ? `<span class="lm-you">· ${esc(T.lb_you)}</span>` : ''}</b>
+                <span class="lm-n">${r.position}</span>${avatar(r, '', '', 's')}
+                <b>${boardName(r, false)}${r.is_premium ? '<img class="cr-premium-gem lm-gem" src="/img/premium.svg" alt="Premium">' : ''}${isMe(r) ? `<span class="lm-you">· ${esc(T.lb_you)}</span>` : ''}</b>
                 <strong><span data-count="${Number(r.value)}">0</span><small>${esc(unit)}</small></strong>
             </div>`;
         const meOutside = me && me.position > rows.length;
@@ -822,6 +854,7 @@
             const r = await fetch(`/api/get_leaderboard?type=${encodeURIComponent(type)}`, { credentials: 'same-origin' });
             const d = await r.json();
             if (d.status !== 'success') throw new Error();
+            if (d.cosm_assets) await loadCosm(d.cosm_assets).catch(() => {});
             lbCache.set(type, { t: Date.now(), data: d });
             if (lbType === type) renderLeaderboard(body, d, type);
         } catch (e) {

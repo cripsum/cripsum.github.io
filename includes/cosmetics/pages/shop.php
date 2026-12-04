@@ -24,7 +24,8 @@ if ($cosmUid <= 0 || !cosm_ready($mysqli)) {
     return false;
 }
 $cosmNameCol = auth_column_exists($mysqli, 'utenti', 'display_name') ? 'display_name' : 'NULL';
-$cosmMe = cosm_row($mysqli, "SELECT id, username, ruolo, $cosmNameCol AS display_name FROM utenti WHERE id = ? LIMIT 1", 'i', [$cosmUid]);
+$cosmAliasCol = auth_column_exists($mysqli, 'utenti', 'custom_alias') ? 'custom_alias' : 'NULL';
+$cosmMe = cosm_row($mysqli, "SELECT id, username, ruolo, $cosmNameCol AS display_name, $cosmAliasCol AS custom_alias FROM utenti WHERE id = ? LIMIT 1", 'i', [$cosmUid]);
 if (!$cosmMe || !cosm_can_use($mysqli, (string)$cosmMe['ruolo'])) {
     return false;
 }
@@ -45,6 +46,11 @@ $cosmState['me'] = [
     'name' => trim((string)($cosmMe['display_name'] ?? '')) !== '' ? trim((string)$cosmMe['display_name']) : $cosmUsername,
     'avatar' => '/includes/get_pfp.php?id=' . $cosmUid . '&size=256',
     'avatar_s' => '/includes/get_pfp.php?id=' . $cosmUid . '&size=96',
+    // «Vedilo sul mio profilo vero» (fase B4): il proprio profilo con ?cosm_try=…, con la barra in fondo
+    // come i 301 di cripsum.com (includes/bio.php).
+    'profile' => function_exists('cripsum_profile_redirect_url')
+        ? cripsum_profile_redirect_url(['username' => $cosmUsername, 'custom_alias' => (string)($cosmMe['custom_alias'] ?? '')])
+        : '/u/' . rawurlencode(strtolower($cosmUsername)),
 ];
 
 // Si apre sulla scheda Godo Shards quando si torna da un pagamento o da una conversione.

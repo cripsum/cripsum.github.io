@@ -96,12 +96,25 @@ try {
         }
     }
 
+    // Shop Godos: il look di chi ha qualcosa addosso (cornice, nome, titolo, badge),
+    // con i fogli da caricare. Le righe degli altri restano come prima.
+    require_once __DIR__ . '/../includes/cosmetics/public.php';
+    $cosm = cosm_public_renders($mysqli, array_merge(array_column($leaderboard, 'id'), $me ? [$me['id']] : []), COSM_KEYS_ROW);
+    foreach ($leaderboard as &$entry) {
+        if (isset($cosm[$entry['id']])) {
+            $entry['cosm'] = $cosm[$entry['id']];
+        }
+    }
+    unset($entry);
+    if ($me && isset($cosm[$me['id']])) {
+        $me['cosm'] = $cosm[$me['id']];
+    }
     echo json_encode([
         'status' => 'success',
         'type' => $type,
         'data' => $leaderboard,
         'me' => $me,
-    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    ] + ($cosm ? ['cosm_assets' => cosm_public_assets(['board-cosm.css'])] : []), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 } catch (Throwable $e) {
     http_response_code($e instanceof InvalidArgumentException ? 400 : 500);
     echo json_encode(['status' => 'error', 'message' => $e instanceof InvalidArgumentException ? $e->getMessage() : 'Errore classifica']);

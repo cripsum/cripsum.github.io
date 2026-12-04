@@ -37,6 +37,7 @@
         noteHave: (h, m) => `You already have ${h} ${h === 1 ? 'piece' : 'pieces'}: you pay for the ${m} missing.`, noteBadge: (b) => `Includes the «${b}» badge and the Resonance.`, noteNone: 'Includes the Set badge and the Resonance.',
         setDone: 'Set complete', piecesOf: (h, n) => `${h}/${n}`, nowIn: 'In the showcase now',
         views: { profile: 'Profile', chat: 'Global chat', board: 'Leaderboard' },
+        realTry: 'See it on my real profile', realTryNote: 'Opens in a new tab, nothing gets saved',
         close: 'Close', buy: 'Buy', equip: 'Equip', unequip: 'Take off', equipped: 'Equipped', removed: 'Taken off', confirm: 'Confirm', cancel: 'Cancel',
         spend: (n, what) => `Spend <b>${n}</b> Godos on <b>${what}</b>?`, need: (n) => `You need ${n} more Godos`, price: 'Price', setPrice: (p) => `The whole Set, −${p}%`, setYou: 'Price for you',
         stShowcase: (d) => `In the showcase until ${d}`, stAlways: 'Always on sale', stBack: 'Back soon', stLast: (d) => `last time in the showcase ${d}`, stUntil: (d) => `Only until ${d}`, stLeft: (l, t) => `${l} of ${t} left`,
@@ -55,6 +56,7 @@
         noteHave: (h, m) => `Hai già ${h} ${h === 1 ? 'pezzo' : 'pezzi'}: paghi i ${m} che mancano.`, noteBadge: (b) => `Inclusi il badge «${b}» e la Risonanza.`, noteNone: 'Inclusi il badge del Set e la Risonanza.',
         setDone: 'Set completo', piecesOf: (h, n) => `${h}/${n}`, nowIn: 'In vetrina ora',
         views: { profile: 'Profilo', chat: 'Chat globale', board: 'Classifica' },
+        realTry: 'Vedilo sul mio profilo vero', realTryNote: 'Si apre in un\'altra scheda, non salva niente',
         close: 'Chiudi', buy: 'Compra', equip: 'Equipaggia', unequip: 'Togli', equipped: 'Equipaggiato', removed: 'Tolto', confirm: 'Conferma', cancel: 'Annulla',
         spend: (n, what) => `Spendi <b>${n}</b> Godos per <b>${what}</b>?`, need: (n) => `Ti mancano ${n} Godos`, price: 'Prezzo', setPrice: (p) => `Il Set completo, −${p}%`, setYou: 'Prezzo per te',
         stShowcase: (d) => `In vetrina fino a ${d}`, stAlways: 'Sempre in vendita', stBack: 'Torna presto', stLast: (d) => `ultima volta in vetrina il ${d}`, stUntil: (d) => `Solo fino al ${d}`, stLeft: (l, t) => `${l} su ${t} rimasti`,
@@ -440,6 +442,12 @@
     let D = null; // { kind, id, view, on: Set di id provati, confirm, busy, trigger, tryView }
     let lastView = 'profile';
 
+    /** Il proprio profilo con i pezzi della prova addosso (profile.php, ?cosm_try=): non salva niente. */
+    function realTryUrl() {
+        const ids = D.kind === 'item' ? [D.id] : setPieces(setById[D.id]).filter((it) => D.on.has(it.id)).map((it) => it.id);
+        return ME.profile + (ids.length ? '?cosm_try=' + ids.join(',') : '');
+    }
+
     function dlgLook() {
         if (D.kind === 'item') return lookWith([byId[D.id]]);
         return lookWith(setPieces(setById[D.id]).filter((it) => D.on.has(it.id)));
@@ -528,6 +536,7 @@
                 ${showViews ? `<div class="sg-views" role="tablist">${['profile', 'chat', 'board'].map((v) => `<button type="button" role="tab" class="sg-view" data-sg-view="${v}" aria-selected="${D.view === v}"><i class="${{ profile: 'fa-regular fa-user', chat: 'fa-regular fa-comments', board: 'fa-solid fa-ranking-star' }[v]}" aria-hidden="true"></i>${esc(L.views[v])}</button>`).join('')}</div>
                 <div class="sg-try" id="sgTry"></div>` : `<div class="sg-try sg-try-badge">${preview(it)}</div>`}
                 ${toggles}
+                ${showViews && ME.profile ? `<a class="sg-realtry" id="sgRealTry" href="${esc(realTryUrl())}" target="_blank" rel="noopener" title="${esc(L.realTryNote)}"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>${esc(L.realTry)}</a>` : ''}
                 <p class="sg-dlg-status"><i class="fa-regular fa-clock" aria-hidden="true"></i> ${esc(statusText())}</p>
             </div>
             <footer class="sg-dlg-foot">${footHtml()}</footer>`;
@@ -686,6 +695,8 @@
         if (!box || !D) return;
         if (box.checked) D.on.add(+box.dataset.sgPiece); else D.on.delete(+box.dataset.sgPiece);
         drawTry(false);
+        const real = document.getElementById('sgRealTry');
+        if (real) real.href = realTryUrl();
         const thumb = panelNode.querySelector('.sg-dlg-thumb');
         if (thumb) thumb.innerHTML = C.avatar(ME.avatar_s, 44, dlgLook().f, { lod: 's' });
     });
@@ -784,6 +795,9 @@
     const hashTab = { godos: 'shards', converti: 'shards', godosConversionModal: 'shards' };
     const start = () => {
         const h = location.hash.replace('#', '');
+        // #catalogo-frame ecc.: il catalogo gia' filtrato (dall'editor profilo, «Guarda nel catalogo»).
+        const typed = /^catalogo-([a-z_]+)$/.exec(h);
+        if (typed && !document.body.dataset.sgStart && SLOTS.includes(typed[1])) { F.slot = typed[1]; return 'catalogo'; }
         return document.body.dataset.sgStart || hashTab[h] || (TABS.includes(h) ? h : 'vetrina');
     };
     showTab(start(), false);

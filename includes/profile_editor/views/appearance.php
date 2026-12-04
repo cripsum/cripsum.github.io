@@ -90,6 +90,7 @@ $linkOptions = array_map(static fn($o) => $o + ['art' => '<span class="art-link 
     'columns' => 3,
     'keywords' => 'bottoni pillola pill',
 ]); ?>
+<?php if (!empty($cosmEditor)) pe_cosm_note($cosmEditor, 'frame', $tt('Con la cornice dello Shop Godos la foto è rotonda: la forma scelta qui torna quando la togli.', 'With a Godos Shop frame your photo is round: the shape chosen here comes back when you remove it.'), $tt('Togli la cornice', 'Remove the frame')); ?>
 <?php pe_choice('profile_avatar_shape', $style['avatar_shape'], $avatarOptions, [
     'label' => $tt('Forma della foto profilo', 'Profile photo shape'),
     'variant' => 'tiles',
@@ -110,6 +111,7 @@ $linkOptions = array_map(static fn($o) => $o + ['art' => '<span class="art-link 
 <?php pe_group_end(); ?>
 
 <?php pe_group('grp-borders', $tt('Bordi', 'Borders'), $tt('Valgono per tutti i riquadri, box delle statistiche compresi. Gli elementi dentro i riquadri usano lo stesso colore con un bordo sottile.', 'They apply to every box, stat boxes included. Items inside boxes use the same color with a thin border.'), ['keywords' => 'bordo contorno spessore']); ?>
+<?php if (!empty($cosmEditor)) pe_cosm_note($cosmEditor, 'card_theme', $tt('Hai un tema della card dello Shop Godos: sulla card principale vince il suo bordo. Colore, opacità e sfocatura restano.', 'You are wearing a Godos Shop card theme: its border wins on your main card. Color, opacity and blur stay.'), $tt('Togli il tema della card', 'Remove the card theme')); ?>
 <?php pe_slider('profile_border_width', $style['border_width'], ['label' => $tt('Spessore', 'Thickness'), 'min' => 0, 'max' => 5, 'format' => 'px', 'zero_label' => $tt('Nessuno', 'None'), 'default' => 1]); ?>
 <div data-show-if="profile_border_width!=0">
     <?php pe_color('profile_border_color', profile_style_hex($profile['profile_border_color'] ?? null), [

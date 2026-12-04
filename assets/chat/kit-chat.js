@@ -263,7 +263,7 @@
      * Mostra una conversazione e la tiene aggiornata senza ridisegnarla.
      *
      * Forma di un messaggio:
-     *   { id, ts, mine, author: { id, name, username, url, avatar, premium, role, badge },
+     *   { id, ts, mine, author: { id, name, username, url, avatar, premium, role, badge, cosm },
      *     system, deleted, text, gif: { url, preview, title }, attachments: [],
      *     reply: { id, name, text }, forwarded, edited, pinned, favorite,
      *     reactions: [{ emoji, count, mine, title }], status, mention }
@@ -851,7 +851,49 @@
             }
 
             article.appendChild(main);
+            if (author.cosm && window.CripsumCosm) this.dressCosm(article, author, showAuthor && !continues);
             return article;
+        }
+
+        /**
+         * Shop Godos: il look di chi scrive (author.cosm, dalla chat globale).
+         * Cornice piccola sulla foto, nome con lo stile leggero, badge accanto
+         * al nome al posto di quello di sempre, titolo (da 480 px in su) ed
+         * effetto chat sulla bolla. Markup di assets/cosmetics/cosmetics.js.
+         */
+        dressCosm(article, author, withMeta) {
+            const C = window.CripsumCosm;
+            const cosm = author.cosm;
+            const lang = (document.documentElement.lang || 'it').slice(0, 2) === 'en' ? 'en' : 'it';
+            if (cosm.c && cosm.c.t) {
+                article.dataset.cfl = cosm.c.t;
+                const vars = C.vars(cosm.c.p);
+                if (vars) article.setAttribute('style', vars);
+            }
+            article.querySelector('.ck-bubble')?.classList.add('cosm-fl-bubble');
+            article.querySelector('.ck-msg__foot time')?.classList.add('cosm-fl-time');
+            const avatar = article.querySelector('a.ck-msg__avatar');
+            if (avatar) {
+                avatar.classList.add('cosm-fl-avatar');
+                if (cosm.f) {
+                    avatar.classList.add('cosm-host');
+                    avatar.insertAdjacentHTML('beforeend', C.frame(cosm.f, 's'));
+                }
+            }
+            if (withMeta) {
+                const nameLink = article.querySelector('.ck-msg__name');
+                if (nameLink) {
+                    nameLink.classList.add('cosm-fl-name');
+                    if (cosm.n) nameLink.innerHTML = C.name(nameLink.textContent, cosm.n, { lite: true });
+                }
+                const meta = article.querySelector('.ck-msg__meta');
+                if (meta && cosm.b && cosm.b.length) {
+                    meta.querySelector('.ck-user-badge')?.remove();
+                    meta.insertAdjacentHTML('beforeend', C.badges(cosm.b, lang));
+                }
+                if (meta && cosm.ti) meta.insertAdjacentHTML('beforeend', C.title(cosm.ti, lang, { small: true }));
+            }
+            C.observe(article);
         }
 
         buildFoot(message) {

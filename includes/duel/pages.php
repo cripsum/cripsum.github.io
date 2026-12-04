@@ -199,6 +199,37 @@ function duel_friend_ids(mysqli $m, int $userId): ?array
     return array_values(array_unique($ids));
 }
 
+/**
+ * Shop Godos (fase B4): il look di chi ha qualcosa addosso nelle righe delle
+ * classifiche (cornice, nome, titolo, badge accanto al nome). Solo le righe di
+ * chi ce l'ha prendono la chiave 'cosm'; se ce n'e' almeno una la pagina ha
+ * ['cosm'] = true e carica i fogli (includes/duel/pages/lobby.php, torre.php).
+ */
+function duel_board_cosm(mysqli $m, array &$view, array &...$boards): void
+{
+    require_once __DIR__ . '/../cosmetics/public.php';
+    $ids = [];
+    foreach ($boards as $board) {
+        foreach ($board as $row) {
+            $ids[] = (int)($row['id'] ?? 0);
+        }
+    }
+    $cosm = cosm_public_renders($m, $ids, COSM_KEYS_ROW);
+    if (!$cosm) {
+        return;
+    }
+    foreach ($boards as &$board) {
+        foreach ($board as &$row) {
+            if (isset($cosm[(int)($row['id'] ?? 0)])) {
+                $row['cosm'] = $cosm[(int)$row['id']];
+            }
+        }
+        unset($row);
+    }
+    unset($board);
+    $view['cosm'] = true;
+}
+
 /** La lobby: la parte comune (duel_hub) piu' squadre, classifica, coda, partita in corso. */
 function duel_lobby_view(mysqli $m, int $userId, string $lang): array
 {
@@ -206,6 +237,7 @@ function duel_lobby_view(mysqli $m, int $userId, string $lang): array
     $hub['teams'] = duel_teams_view($m, $userId, $lang);
     $hub['traits'] = duel_traits_view($lang);
     $hub['board'] = duel_leaderboard($m, $userId);
+    duel_board_cosm($m, $hub, $hub['board']['all'], $hub['board']['friends']);
     $hub['collection'] = count(duel_db_collection($m, $userId));
     // Fase 8: la sfida del giorno (tavola 1).
     require_once __DIR__ . '/daily.php';
@@ -380,6 +412,7 @@ function duel_tower_page(mysqli $m, int $userId, string $lang): ?array
     }
     $friends = duel_friend_ids($m, $userId);
     $view['board_friends'] = $friends === null ? [] : duel_tower_board($m, 30, $friends);
+    duel_board_cosm($m, $view, $view['board'], $view['board_friends']);
     try {
         $view['sheet'] = duel_tower_sheet($m, $userId, $view['me']['next'], $lang);
     } catch (DuelUserError $e) {

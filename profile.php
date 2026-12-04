@@ -766,6 +766,70 @@ $hasDiscordSection = $showDiscord && (!empty($discordId) || !empty($widgetData))
 $hasRightContent = $hasStats || $visibleLinks || $visibleProjects || $visibleContents || $visibleBlocks || ($visibleBadges && $showBadgesSection) || $visibleActivity || $visibleCharacters || $embeds || $hasFavorites;
 $hasAnyPublicContent = $visibleSocials || $visibleLinks || $visibleProjects || $visibleContents || $visibleBlocks || $visibleBadges || $hasDiscordSection || $hasMusic || $embeds;
 
+// Shop Godos (includes/cosmetics/public.php): il look del proprietario. Senza
+// cosmetici addosso $cosm resta null e il profilo esce identico a prima.
+// «Un posto, un effetto» (piano § 5.2): la cornice spegne l'anello, lo stile
+// del nome spegne l'effetto del nome, l'effetto profilo spegne quello della
+// pagina. Le scelte gratuite restano salvate e tornano togliendo il pezzo.
+// ?cosm_try=… («Vedilo sul mio profilo vero» dello shop) prova dei pezzi sul
+// proprio profilo senza salvare niente.
+require_once __DIR__ . '/includes/cosmetics/public.php';
+$cosm = null;
+$cosmTry = false;
+$profileEffectFree = $profileEffect;
+if ($profile && !$isPrivateBlocked && !$isLoginBlocked) {
+    if ($isOwnProfile && isset($_GET['cosm_try']) && is_string($_GET['cosm_try'])) {
+        $cosm = cosm_profile_try($mysqli, (int)$profile['id'], $_SESSION['ruolo'] ?? null, $_GET['cosm_try']);
+        $cosmTry = $cosm !== null;
+    }
+    if (!$cosmTry) {
+        $cosm = cosm_public_render($mysqli, (int)$profile['id'], COSM_KEYS_PROFILE);
+    }
+}
+// I badge scelti accanto al nome non si ripetono nella striscia dei badge in evidenza.
+$miniPool = $visibleBadges;
+if (!empty($cosm['b'])) {
+    $miniPool = array_values(array_filter($visibleBadges, static function (array $b) use ($cosm): bool {
+        foreach ($cosm['b'] as $nb) {
+            if (($nb['k'] ?? '') === (($b['badge_source'] ?? '') === 'custom' ? 'c' : 'a') && (int)($nb['i'] ?? 0) === (int)($b['id'] ?? 0)) {
+                return false;
+            }
+        }
+        return true;
+    }));
+}
+// I pezzi di markup: vuoti senza cosmetici, cosi' il profilo esce uguale byte per byte.
+$cosmHtml = array_fill_keys(['heroClass', 'heroAttrs', 'heroLayer', 'wrapClass', 'frame', 'nameBadges', 'title'], '');
+if ($cosm) {
+    if (!empty($cosm['f'])) {
+        $avatarRingStyle = 'none';
+        $cosmHtml['wrapClass'] = ' cosm-host';
+        $cosmHtml['frame'] = cosm_html_frame($cosm['f'], 'l');
+    }
+    if (!empty($cosm['n'])) {
+        $nameStyle['effect'] = 'none';
+    }
+    if (!empty($cosm['x'])) {
+        $profileEffect = 'none';
+    }
+    if (!empty($cosm['k'])) {
+        // Il tema della card mette trama, bordo e riflessi sopra il colore scelto nel profilo.
+        $cosmHtml['heroClass'] = ' cosm-k';
+        $cosmHtml['heroAttrs'] = cosm_html_card_attrs($cosm['k']);
+        $cosmHtml['heroLayer'] = '                    <i class="cosm-k-l" aria-hidden="true"></i>' . "\n";
+    }
+    if (!empty($cosm['s'])) {
+        $cosmHtml['heroAttrs'] .= ' data-cosm-set="' . profile_h($cosm['s']) . '"';
+    }
+    if (!empty($cosm['b'])) {
+        $cosmHtml['nameBadges'] = cosm_html_badges($cosm['b'], $profileLang);
+    }
+    if (!empty($cosm['ti'])) {
+        // Ordine fisso: nome (+ badge accanto al nome) → @username → titolo → striscia dei badge.
+        $cosmHtml['title'] = '<div class="cosm-titlerow">' . (!empty($cosm['m']) ? cosm_html_emblem($cosm['m']) : '') . cosm_html_title($cosm['ti'], $profileLang) . '</div>';
+    }
+}
+
 $ogMeta = cripsum_og_profile($mysqli, $profile);
 ?>
 <!DOCTYPE html>
@@ -791,6 +855,11 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
     <link rel="stylesheet" href="/assets/css/profile-effects.css?v=1.1.0">
     <link rel="stylesheet" href="/assets/css/profile-name-effects.css?v=1.1.0">
     <link rel="stylesheet" href="/assets/chat/kit.css?v=<?php echo @filemtime(__DIR__ . '/assets/chat/kit.css') ?: 1; ?>">
+<?php if ($cosm): ?>
+    <link rel="stylesheet" href="<?php echo profile_h(cosm_asset_url('cosmetics.css')); ?>">
+    <link rel="stylesheet" href="<?php echo profile_h(cosm_asset_url('cosmetics-profile.css')); ?>">
+    <link rel="stylesheet" href="<?php echo profile_h(cosm_asset_url('profile-cosm.css')); ?>">
+<?php endif; ?>
     <style>
         .profile-dropdown-item--gift,
         .profile-dropdown-item--gift * {
@@ -853,6 +922,16 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
             }
         </style>
     <?php endif; ?>
+<?php if ($cosm): /* dopo gli script del nome e degli effetti: profile-cosm.js li tiene lontani dai posti dei cosmetici */ ?>
+    <script src="<?php echo profile_h(cosm_asset_url('cosmetics.js')); ?>" defer></script>
+<?php if (!empty($cosm['x'])): ?>
+    <script src="<?php echo profile_h(cosm_asset_url('fx.js')); ?>" defer></script>
+<?php endif; ?>
+<?php if (!empty($cosm['e'])): ?>
+    <script src="<?php echo profile_h(cosm_asset_url('entrance.js')); ?>" defer></script>
+<?php endif; ?>
+    <script src="<?php echo profile_h(cosm_asset_url('profile-cosm.js')); ?>" defer></script>
+<?php endif; ?>
     <?php
     // Vuoto per i font che non vanno chiesti a Google: quelli del repository e
     // Poppins, che head-import.php carica gia' su tutte le pagine.
@@ -1116,7 +1195,7 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
              "|", sezioni separate da ",". Prima ogni sezione era per forza
              una schermata a se'. */ ?>
     data-snap-screens="<?php echo profile_h(profile_snap_screens_attr($profile ?: [])); ?>"
-    data-bg-grain="<?php echo (int)($profile['is_premium'] ?? 0) === 1 && ((int)($profile['profile_bg_grain'] ?? 0) === 1 || $profileEffect === 'bg_grain') ? '1' : '0'; ?>"
+    data-bg-grain="<?php echo (int)($profile['is_premium'] ?? 0) === 1 && ((int)($profile['profile_bg_grain'] ?? 0) === 1 || $profileEffectFree === 'bg_grain') ? '1' : '0'; ?>"
     data-music-theme="<?php echo (int)($profile['is_premium'] ?? 0) === 1 ? profile_h($profile['profile_music_theme'] ?? 'default') : 'default'; ?>"
     <?php if ($cursorConfig): ?>data-cursor-config="<?php echo profile_h(json_encode($cursorConfig, JSON_UNESCAPED_SLASHES)); ?>"<?php endif; ?>
     style="--profile-ring: <?php echo profile_h($avatarRingColor); ?>;">
@@ -1156,6 +1235,20 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
     ?>
 
     <?php profile_render_background($profile, $backgroundUrl, $backgroundType); ?>
+<?php if ($cosm): /* l'effetto profilo dello Shop e' un canvas fisso dietro le card (assets/cosmetics/fx.js) */ ?>
+<?php if (!empty($cosm['x'])): ?>
+    <canvas class="cosm-fx-page" data-cosm-fx="<?php echo profile_h($cosm['x']['t']); ?>" aria-hidden="true"></canvas>
+<?php endif; ?>
+    <script type="application/json" id="cosmProfile"><?php echo json_encode([
+            'id' => (int)$profile['id'],
+            'lang' => $profileLang,
+            'preview' => isset($_GET['preview_mode']),
+            'try' => $cosmTry,
+            'shop' => '/' . $profileLang . '/shop',
+            'x' => $cosm['x'] ?? null,
+            'e' => $cosm['e'] ?? null,
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT); ?></script>
+<?php endif; ?>
     <div class="profile-effects-layer" aria-hidden="true"></div>
 
         <?php
@@ -1170,8 +1263,8 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
         ?>
         <main class="bio-page profile-smart-page <?php echo (!$hasRightContent) ? 'profile-smart-page--single' : ''; ?> layout-<?php echo profile_h($layoutCss); ?>" id="bioPage">
             <div class="profile-smart-hero-wrapper">
-                <section class="bio-hero bio-card profile-smart-hero js-tilt-card js-reveal" aria-label="Public Profile" <?php echo $tiltAttrs; ?>>
-                    <div class="profile-hero-actions-top">
+                <section class="bio-hero bio-card profile-smart-hero js-tilt-card js-reveal<?php echo $cosmHtml['heroClass']; ?>" aria-label="Public Profile" <?php echo $tiltAttrs; ?><?php echo $cosmHtml['heroAttrs']; ?>>
+<?php echo $cosmHtml['heroLayer']; ?>                    <div class="profile-hero-actions-top">
                         <?php // Le visite stanno sempre qui, anche con il box statistiche attivo: lo stato va nella riga in fondo alla card. ?>
                         <span class="bio-pill bio-pill--views<?php echo $viewsPill ? '' : ' bio-pill--bare'; ?>" data-views-pill>
                             <i class="fa-solid fa-eye"></i><span class="profile-views-count"><?php echo profile_compact_number($profile['profile_views'] ?? 0); ?></span><span class="profile-views-label"<?php echo $viewsLabel ? '' : ' hidden'; ?>><?php echo $pt('visite', 'views'); ?></span>
@@ -1232,20 +1325,20 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
                         <?php endif; ?>
                     </div>
 
-                    <div class="bio-avatar-wrap profile-smart-avatar<?php echo (!$isOwnProfile) ? ' user-card-trigger' : ''; ?>" data-ring="<?php echo profile_h($avatarRingStyle); ?>"
+                    <div class="bio-avatar-wrap profile-smart-avatar<?php echo (!$isOwnProfile) ? ' user-card-trigger' : ''; ?><?php echo $cosmHtml['wrapClass']; ?>" data-ring="<?php echo profile_h($avatarRingStyle); ?>"
                         <?php echo (!$isOwnProfile) ? 'data-user-id="' . (int)$profile['id'] . '" data-username="' . profile_h($profile['username']) . '" style="cursor: pointer; --profile-ring: ' . profile_h($avatarRingColor) . ';"' : 'style="--profile-ring: ' . profile_h($avatarRingColor) . ';"'; ?>>
-                        <div class="bio-avatar-ring" aria-hidden="true"><?php echo profile_ring_inner_html(); ?></div>
-                        <img class="bio-avatar" src="<?php echo profile_h(profile_avatar_url($profile, 256)); ?>" alt="Avatar di <?php echo profile_h($profile['username']); ?>" loading="eager" data-richpresence-pfp<?php echo (int)($profile['discord_use_avatar'] ?? 0) === 1 && !empty($profile['discord_id']) ? ' data-live-discord-avatar data-discord-id="' . profile_h($profile['discord_id']) . '" data-avatar-size="256"' : ''; ?>>
+                        <div class="bio-avatar-ring" aria-hidden="true"><?php /* con la cornice dello Shop l'anello non si disegna, nemmeno i suoi strati */ echo $cosmHtml['frame'] === '' ? profile_ring_inner_html() : ''; ?></div>
+                        <img class="bio-avatar" src="<?php echo profile_h(profile_avatar_url($profile, 256)); ?>" alt="Avatar di <?php echo profile_h($profile['username']); ?>" loading="eager" data-richpresence-pfp<?php echo (int)($profile['discord_use_avatar'] ?? 0) === 1 && !empty($profile['discord_id']) ? ' data-live-discord-avatar data-discord-id="' . profile_h($profile['discord_id']) . '" data-avatar-size="256"' : ''; ?>><?php echo $cosmHtml['frame'], "\n"; ?>
                     </div>
 
                     <?php
                     $renderMiniBadgesHtml = '';
-                    if ($visibleBadges && $showMiniBadges) {
+                    if ($miniPool && $showMiniBadges) {
                         ob_start();
                     ?>
                         <div class="profile-mini-badges badges-pos-<?php echo profile_h($badgesPosition); ?>" aria-label="Badge">
                             <?php
-                            $badgesToDisplay = $isPremium ? $visibleBadges : array_slice($visibleBadges, 0, 4);
+                            $badgesToDisplay = $isPremium ? $miniPool : array_slice($miniPool, 0, 4);
                             foreach ($badgesToDisplay as $badge):
                             ?>
                                 <?php
@@ -1288,11 +1381,11 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
                             <h1 class="profile-display-name cn-name"
                                 <?php echo profile_name_style_attributes($nameStyle); ?>
                                 data-text="<?php echo profile_h($displayName); ?>">
-                                <?php echo profile_format_name($displayName, $nameStyle); ?>
-                            </h1>
+                                <?php echo !empty($cosm['n']) ? cosm_html_name($displayName, $cosm['n']) : profile_format_name($displayName, $nameStyle); ?>
+                            </h1><?php echo $cosmHtml['nameBadges'], "\n"; ?>
                             <?php if ($badgesPosition === 'right_of_name') echo $renderMiniBadgesHtml; ?>
                         </div>
-                        <p class="bio-username">@<?php echo profile_h($profile['username']); ?></p>
+                        <p class="bio-username">@<?php echo profile_h($profile['username']); ?></p><?php echo $cosmHtml['title'], "\n"; ?>
                         <?php if ($badgesPosition === 'below_username') echo $renderMiniBadgesHtml; ?>
                         <?php if (!empty($profile['bio'])): ?>
                             <p class="bio-tagline"><?php echo nl2br(profile_h($profile['bio'])); ?></p>

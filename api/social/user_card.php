@@ -103,6 +103,15 @@ social_run(static function () use ($mysqli, $userId): void {
             'avatar_ring_color' => $profile['avatar_ring_color'] ?? null,
             'ui_shape' => $profile['profile_ui_shape'] ?? null,
         ];
+
+        // Shop Godos: cornice, nome, titolo, badge accanto al nome e tema della
+        // card, con i fogli da caricare. Solo per chi ha qualcosa addosso.
+        require_once __DIR__ . '/../../includes/cosmetics/public.php';
+        $cosm = cosm_public_render($mysqli, $targetId, COSM_KEYS_CARD);
+        if ($cosm !== null) {
+            $data['cosm'] = $cosm;
+            $data['cosm_assets'] = cosm_public_assets(['cosmetics-profile.css', 'ucard-cosm.css']);
+        }
     }
 
     send_api_success($data);

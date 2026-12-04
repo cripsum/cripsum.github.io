@@ -195,8 +195,8 @@
     function renderBoard() {
         const list = S.board === 'friends' ? H.board_friends : H.board;
         const meIn = list.some((x) => x.id === CFG.me);
-        let rows = list.map((x, i) => '<div class="d2p-lb' + (x.id === CFG.me ? ' d2p-me' : '') + '"><span class="d2p-p">' + (i + 1) + '</span>' + D.pfp(x.id, x.username)
-            + '<b>' + esc(x.username) + '</b><span class="d2p-d d2p-num">' + esc(x.floor >= FLOORS ? T('in cima', 'top') : T('piano ', 'floor ') + x.floor) + '</span></div>').join('');
+        let rows = list.map((x, i) => '<div class="d2p-lb' + (x.id === CFG.me ? ' d2p-me' : '') + '"><span class="d2p-p">' + (i + 1) + '</span>' + D.boardPfp(x, x.username)
+            + '<b>' + D.boardName(x) + '</b><span class="d2p-d d2p-num">' + esc(x.floor >= FLOORS ? T('in cima', 'top') : T('piano ', 'floor ') + x.floor) + '</span></div>').join('');
         if (S.board === 'all' && !meIn && H.me.pos) {
             rows += '<div class="d2p-lb d2p-me d2p-gap"><span class="d2p-p">' + H.me.pos + '</span>' + D.pfp(CFG.me, T('Tu', 'You')) + '<b>' + esc(T('Tu', 'You')) + '</b><span class="d2p-d d2p-num">'
                 + esc(T('piano ', 'floor ') + H.me.best) + '</span></div>';

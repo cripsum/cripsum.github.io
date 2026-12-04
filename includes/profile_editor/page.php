@@ -165,6 +165,21 @@ $views = [
     'settings' => ['icon' => 'fa-solid fa-gear', 'label' => $tt('Impostazioni', 'Settings'), 'short' => $tt('Opzioni', 'Settings'), 'title' => $tt('Impostazioni', 'Settings'), 'desc' => $tt('Privacy, indirizzo, Discord e scheda del browser.', 'Privacy, address, Discord and browser tab.')],
 ];
 
+// Shop Godos (fase B4): l'area «Cosmetici» e le note «un posto, un effetto»
+// nelle aree Aspetto ed Effetti. Solo per chi puo' usare lo shop e modifica il
+// proprio profilo (i cosmetici sono di chi li indossa); per gli altri l'editor
+// resta quello di prima.
+$cosmEditor = null;
+if ($targetUserId === $currentUserId) {
+    require_once __DIR__ . '/../cosmetics/editor.php';
+    $cosmEditor = cosm_editor_state($mysqli, $currentUserId, $editorLang);
+}
+if ($cosmEditor) {
+    $views = array_slice($views, 0, 4, true) + [
+        'cosmetics' => ['icon' => 'fa-solid fa-gem', 'label' => $tt('Cosmetici', 'Cosmetics'), 'title' => $tt('Cosmetici', 'Cosmetics'), 'desc' => $tt('Quello che hai preso nello Shop Godos. Ogni scelta vale subito, senza «Pubblica».', 'What you got in the Godos Shop. Every choice applies right away, no «Publish» needed.')],
+    ] + array_slice($views, 4, null, true);
+}
+
 /** Dati iniziali per il JS, stampati in un blocco JSON. */
 $editorData = [
     'lang' => $editorLang,
@@ -244,10 +259,23 @@ $pflag = static fn(string $col, int $default = 1): bool => (int)($profile[$col] 
     <script src="/assets/js/profile-editor/components.js?v=7.4.0" defer></script>
     <script src="/assets/js/profile-editor/items.js?v=7.4.1" defer></script>
     <script src="/assets/js/profile-editor/editor.js?v=7.4.0" defer></script>
+<?php if ($cosmEditor): ?>
+    <link rel="stylesheet" href="<?php echo pe_h(cripsum_asset('/assets/cosmetics/cosmetics.css')); ?>">
+    <link rel="stylesheet" href="<?php echo pe_h(cripsum_asset('/assets/cosmetics/cosmetics-profile.css')); ?>">
+    <link rel="stylesheet" href="<?php echo pe_h(cripsum_asset('/assets/cosmetics/wardrobe.css')); ?>">
+    <link rel="stylesheet" href="<?php echo pe_h(cripsum_asset('/assets/cosmetics/editor-cosm.css')); ?>">
+    <script src="<?php echo pe_h(cripsum_asset('/assets/cosmetics/cosmetics.js')); ?>" defer></script>
+    <script src="<?php echo pe_h(cripsum_asset('/assets/cosmetics/tryon.js')); ?>" defer></script>
+    <script src="<?php echo pe_h(cripsum_asset('/assets/cosmetics/wardrobe.js')); ?>" defer></script>
+    <script src="<?php echo pe_h(cripsum_asset('/assets/cosmetics/editor-cosm.js')); ?>" defer></script>
+<?php endif; ?>
 </head>
 
 <body class="pe-body<?php echo $isPremium ? ' is-premium' : ''; ?>" style="--pe-accent: <?php echo pe_h($style['accent']); ?>; --editor-accent: <?php echo pe_h($style['accent']); ?>;">
     <script type="application/json" id="peData"><?php echo json_encode($editorData, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT); ?></script>
+<?php if ($cosmEditor): ?>
+    <script type="application/json" id="peCosmState"><?php echo json_encode(['state' => $cosmEditor, 'lang' => $editorLang, 'shop' => cripsum_main_url($editorLang . '/shop')], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT); ?></script>
+<?php endif; ?>
 
     <?php if ($discordConnected): ?>
         <form id="disconnectDiscordForm" method="post" action="/auth/discord_disconnect.php" hidden>

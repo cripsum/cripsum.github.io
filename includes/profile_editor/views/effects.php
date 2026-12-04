@@ -26,6 +26,7 @@ $nameVars = '--name-color: ' . pe_h($nameStyle['color']) . '; --name-grad-1: ' .
 ?>
 
 <?php pe_group('grp-name', $tt('Nome', 'Name'), $tt('Il nome in cima al profilo: scegli un colore oppure un effetto.', 'The name at the top of your profile: pick a color or an effect.'), ['keywords' => 'nome colore sfumatura gradient effetto animazione']); ?>
+<?php if (!empty($cosmEditor)) pe_cosm_note($cosmEditor, 'name_style', $tt('Hai uno stile del nome dello Shop Godos: effetto e colore del nome qui sotto non si vedono finché ce l\'hai. Il font resta.', 'You are wearing a Godos Shop name style: the name effect and color below stay hidden while you wear it. Your font stays.'), $tt('Togli lo stile del nome', 'Remove the name style')); ?>
 <div class="pe-name-fx" id="peNameFx" style="<?php echo $nameVars; ?>">
     <div class="pe-name-preview" id="peNamePreview" aria-hidden="true">
         <span class="pe-name-sample cn-name" data-name-effect="<?php echo pe_h($nameStyle['effect']); ?>" data-text="<?php echo pe_h(profile_display_name($profile)); ?>"><?php echo pe_h(profile_display_name($profile)); ?></span>
@@ -59,6 +60,7 @@ $nameVars = '--name-color: ' . pe_h($nameStyle['color']) . '; --name-grad-1: ' .
 <?php pe_group_end(); ?>
 
 <?php pe_group('grp-ring', $tt('Foto profilo', 'Profile photo'), $tt('L\'anello animato attorno alla foto. La forma della foto è in Aspetto.', 'The animated ring around your photo. The photo shape is in Style.'), ['keywords' => 'anello ring avatar pfp bordo']); ?>
+<?php if (!empty($cosmEditor)) pe_cosm_note($cosmEditor, 'frame', $tt('Hai una cornice dello Shop Godos: anello e bordo della foto non si vedono finché ce l\'hai.', 'You are wearing a Godos Shop frame: the ring and the photo border stay hidden while you wear it.'), $tt('Togli la cornice', 'Remove the frame')); ?>
 <div class="pe-ring-picker" id="peRingPicker"
     data-avatar-shape="<?php echo pe_h($style['avatar_shape']); ?>"
     data-avatar-border="<?php echo $pflag('profile_avatar_border') ? '1' : '0'; ?>"
@@ -76,6 +78,7 @@ $nameVars = '--name-color: ' . pe_h($nameStyle['color']) . '; --name-grad-1: ' .
 <?php pe_group_end(); ?>
 
 <?php pe_group('grp-page-effect', $tt('Effetto della pagina', 'Page effect'), null, ['keywords' => 'particelle stelle aurora sakura pioggia effetto sfondo']); ?>
+<?php if (!empty($cosmEditor)) pe_cosm_note($cosmEditor, 'profile_fx', $tt('Hai un effetto profilo dello Shop Godos: l\'effetto della pagina resta spento finché ce l\'hai. Grana dello sfondo e cursore restano.', 'You are wearing a Godos Shop profile effect: the page effect stays off while you wear it. Background grain and cursor stay.'), $tt('Togli l\'effetto profilo', 'Remove the profile effect')); ?>
 <div class="pe-fx-picker" data-fx-picker style="<?php echo $fxColors; ?>">
     <?php pe_choice('profile_effect', $pageEffect, $pageEffectOptions, ['label' => $tt('Effetto', 'Effect'), 'variant' => 'tiles', 'columns' => 3, 'class' => 'pe-fx-choices', 'keywords' => 'particelle stelle aurora onde griglia rumore riflettore sakura pioggia grana scanline']); ?>
 </div>

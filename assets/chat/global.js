@@ -158,7 +158,9 @@
                 avatar: message.avatar_url,
                 premium: !!message.is_premium,
                 role: message.role,
-                badge: message.badge || null
+                badge: message.badge || null,
+                // Shop Godos: cornice, nome, titolo, badge accanto al nome, effetto chat (solo chi li ha).
+                cosm: message.cosm || null
             },
             deleted: !!message.is_deleted,
             text: message.is_deleted ? '' : (message.message || ''),

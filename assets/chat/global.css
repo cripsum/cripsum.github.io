@@ -766,3 +766,20 @@ html:root .gc-gate__card {
     border: 0;
     box-shadow: none;
 }
+
+/* ═════ Shop Godos: il look di chi scrive ═════
+   Markup e colori in assets/cosmetics/cosmetics.css; qui solo come sta nella
+   riga del messaggio (kit-chat.js, dressCosm). Chi non ha cosmetici non ha
+   nessuna di queste classi. */
+.ck-msg__avatar.cosm-host { overflow: visible; background: none; position: relative; }
+.ck-msg__avatar.cosm-host > img { position: relative; z-index: 1; }
+.ck-msg__name.cosm-fl-name .cosm-n { font: inherit; }
+.ck-msg__meta .cosm-bs { font-size: 15px; }
+.ck-msg__meta .cosm-t { flex: none; }
+@media (max-width: 479px) {
+    .ck-msg__meta .cosm-t { display: none; }
+}
+/* La tua bolla e' chiara: resta solo un filo del colore dell'effetto. */
+html:root .ck-msg.is-mine[data-cfl] .cosm-fl-bubble { background-image: none; box-shadow: inset -2px 0 0 var(--fc); }
+html:root .ck-msg.is-mine[data-cfl] .cosm-fl-bubble::before,
+html:root .ck-msg.is-mine[data-cfl] .cosm-fl-bubble::after { content: none; }

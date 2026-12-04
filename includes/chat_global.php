@@ -11,6 +11,7 @@
 require_once __DIR__ . '/chat_global_view.php';
 require_once __DIR__ . '/social_core.php';
 require_once __DIR__ . '/chat_core.php';
+require_once __DIR__ . '/cosmetics/public.php';
 
 if (!defined('GC_NEW_ACCOUNT_SECONDS')) {
     define('GC_NEW_ACCOUNT_SECONDS', 600);   // account più giovani di così: limiti più stretti
@@ -102,6 +103,8 @@ if (!function_exists('gc_fetch')) {
         }
         $badges = gc_badges($mysqli, array_map(static fn($r) => (int)$r['user_id'], $rows));
         $reactions = gc_reactions($mysqli, array_map(static fn($r) => (int)$r['id'], $rows));
+        // Shop Godos: il look di chi scrive (cornice, nome, titolo, badge, effetto chat). Solo per chi ne ha uno.
+        $cosm = cosm_public_renders($mysqli, array_map(static fn($r) => (int)$r['user_id'], $rows), COSM_KEYS_CHAT);
 
         $out = [];
         foreach ($rows as $row) {
@@ -148,7 +151,7 @@ if (!function_exists('gc_fetch')) {
                 'reactions' => $deleted ? [] : ($reactions[$id] ?? []),
                 'reply' => $reply,
                 'mentions' => $deleted ? [] : gc_mentions($text),
-            ];
+            ] + (isset($cosm[$userId]) ? ['cosm' => $cosm[$userId]] : []);
         }
         return $out;
     }

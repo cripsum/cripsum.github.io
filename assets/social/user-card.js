@@ -126,6 +126,9 @@
             const query = id ? 'target_id=' + id : 'username=' + encodeURIComponent(username);
             const data = await K.api('/api/social/user_card.php?' + query);
             if (overlay !== host) return;
+            // Shop Godos: i fogli dei cosmetici arrivano solo con chi ne ha.
+            if (data.data && data.data.cosm) await loadCosm(data.data.cosm_assets).catch(() => {});
+            if (overlay !== host) return;
             current = data.data;
             K.clear(host);
             host.appendChild(render(current));
@@ -138,6 +141,67 @@
                 K.emptyState('fa-solid fa-user-slash', error.message, ''),
                 h('button', { type: 'button', class: 'ck-btn ck-btn--ghost', onClick: close }, t('close'))));
         }
+    }
+
+    /**
+     * Shop Godos: carica fogli e script dei cosmetici (una volta sola). Solo
+     * file di /assets/cosmetics/ di questo sito.
+     */
+    let cosmLoading = null;
+    function loadCosm(assets) {
+        if (window.CripsumCosm && cosmLoading) return cosmLoading;
+        const ok = (url) => typeof url === 'string' && /^\/assets\/cosmetics\/[a-z0-9-]+\.(css|js)(\?v=\d+)?$/i.test(url);
+        const css = (assets && Array.isArray(assets.css) ? assets.css : []).filter(ok);
+        const js = (assets && Array.isArray(assets.js) ? assets.js : []).filter(ok);
+        const waits = css.map((url) => {
+            const path = url.split('?')[0];
+            if ([...document.querySelectorAll('link[rel="stylesheet"]')].some((l) => (l.getAttribute('href') || '').split('?')[0] === path)) return Promise.resolve();
+            return new Promise((resolve) => {
+                const link = document.createElement('link');
+                link.rel = 'stylesheet';
+                link.href = url;
+                link.onload = link.onerror = resolve;
+                document.head.appendChild(link);
+            });
+        });
+        if (!window.CripsumCosm) {
+            js.forEach((url) => waits.push(new Promise((resolve) => {
+                const script = document.createElement('script');
+                script.src = url;
+                script.onload = script.onerror = resolve;
+                document.head.appendChild(script);
+            })));
+        }
+        cosmLoading = Promise.all(waits);
+        return cosmLoading;
+    }
+
+    /** Cornice, nome, badge accanto al nome, titolo e tema della card (markup di assets/cosmetics/cosmetics.js). */
+    function dressCosm(card, user) {
+        const C = window.CripsumCosm;
+        const cosm = user.cosm;
+        if (!C || !cosm) return;
+        const lang = (document.documentElement.lang || 'it').slice(0, 2) === 'en' ? 'en' : 'it';
+        if (cosm.k && cosm.k.t) {
+            card.classList.add('cosm-k');
+            card.dataset.ck = cosm.k.t;
+            card.dataset.ckBase = '';
+            const vars = C.vars(cosm.k.p);
+            if (vars) card.setAttribute('style', vars);
+            card.insertAdjacentHTML('afterbegin', '<i class="cosm-k-l" aria-hidden="true"></i>');
+        }
+        const avatar = card.querySelector('.ck-ucard__avatar');
+        if (avatar && cosm.f) {
+            avatar.classList.add('cosm-host');
+            avatar.insertAdjacentHTML('beforeend', C.frame(cosm.f, 'm'));
+        }
+        const name = card.querySelector('.ck-ucard__name');
+        const strong = name && name.querySelector('strong');
+        if (strong && cosm.n) strong.innerHTML = C.name(strong.textContent, cosm.n);
+        if (name && cosm.b && cosm.b.length) name.insertAdjacentHTML('beforeend', C.badges(cosm.b, lang));
+        const handle = card.querySelector('.ck-ucard__handle');
+        if (handle && cosm.ti) handle.insertAdjacentHTML('afterend', '<div class="ck-ucard__title">' + C.title(cosm.ti, lang) + '</div>');
+        C.observe(card);
     }
 
     /** Colore valido in forma #rrggbb, altrimenti niente: finisce dentro uno stile. */
@@ -333,6 +397,7 @@
 
         body.appendChild(actions(user));
         card.appendChild(body);
+        if (user.cosm) dressCosm(card, user);
         return card;
     }
 

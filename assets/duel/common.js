@@ -135,5 +135,23 @@
             + '<img src="' + esc(pfpSrc(id, size)) + '" alt="" loading="lazy" decoding="async" onerror="this.remove()"></span>';
     }
 
-    window.D2P = { CFG, DATA, EN, T, $, esc, fmt, ic, api, toast, niceName, rarColor, rarName, roleName, emblem, card, pips, ago, hydrate, pfp, ROLE_ICON, MODE, TIER };
+    /**
+     * Shop Godos: la riga di classifica di chi ha un look (x.cosm). La foto con
+     * la cornice piccola e il nome con lo stile leggero con i badge accanto (il
+     * titolo nella colonna stretta non ci sta). Senza cosm restano pfp() e il nome di sempre.
+     */
+    function boardPfp(x, name) {
+        const C = window.CripsumCosm;
+        const html = pfp(x.id, name);
+        if (!C || !x.cosm || !x.cosm.f) return html;
+        return html.replace('<span class="d2p-pfp', '<span class="d2p-pfp cosm-host').replace(/<\/span>$/, C.frame(x.cosm.f, 's') + '</span>');
+    }
+    function boardName(x) {
+        const C = window.CripsumCosm;
+        if (!C || !x.cosm) return esc(x.username);
+        const c = x.cosm;
+        return (c.n ? C.name(x.username, c.n, { lite: true }) : esc(x.username)) + C.badges(c.b, EN ? 'en' : 'it');
+    }
+
+    window.D2P = { CFG, DATA, EN, T, $, esc, fmt, ic, api, toast, niceName, rarColor, rarName, roleName, emblem, card, pips, ago, hydrate, pfp, boardPfp, boardName, ROLE_ICON, MODE, TIER };
 })();

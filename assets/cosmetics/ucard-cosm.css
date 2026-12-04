@@ -1,0 +1,17 @@
+/* Shop Godos — i cosmetici nella scheda utente (assets/social/user-card.js).
+   Lo carica la scheda solo quando la persona ha qualcosa addosso, insieme a
+   cosmetics.css e cosmetics-profile.css (api/social/user_card.php, cosm_assets). */
+
+/* Il tema della card fa da sfondo alla scheda; gli strumenti restano in alto a destra. */
+.ck-ucard.cosm-k > .ck-ucard__tools { position: absolute; z-index: 3; }
+.ck-ucard.cosm-k > .ck-ucard__banner { z-index: 1; }
+
+/* Cornice: niente bordo attorno alla foto, la cornice ne fa le veci. */
+.ck-ucard__avatar.cosm-host { border: 0; background: none; }
+.ck-ucard__avatar.cosm-host > img { position: relative; z-index: 1; }
+.ck-ucard__avatar.cosm-host .ck-dot { z-index: 3; }
+
+.ck-ucard__name strong .cosm-n { font: inherit; }
+.ck-ucard__name .cosm-bs { font-size: 1.05rem; }
+.ck-ucard__title { display: flex; align-items: center; gap: .4rem; margin-top: 6px; }
+.ck-ucard__title .cosm-emb { width: 1.15rem; height: 1.15rem; }

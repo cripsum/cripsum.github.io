@@ -325,7 +325,7 @@
         if (S.board === null) S.board = b.friends.length > 1 ? 'friends' : 'all';
         const list = b[S.board];
         const meIn = list.some((x) => x.id === CFG.me);
-        let rows = list.map((x, i) => '<div class="d2p-lb' + (x.id === CFG.me ? ' d2p-me' : '') + '"><span class="d2p-p">' + (i + 1) + '</span>' + D.pfp(x.id, x.username) + '<b>' + esc(x.username) + '</b><span class="d2p-d d2p-num">' + D.emblem(x.rank) + fmt(x.rating) + '</span></div>').join('');
+        let rows = list.map((x, i) => '<div class="d2p-lb' + (x.id === CFG.me ? ' d2p-me' : '') + '"><span class="d2p-p">' + (i + 1) + '</span>' + D.boardPfp(x, x.username) + '<b>' + D.boardName(x) + '</b><span class="d2p-d d2p-num">' + D.emblem(x.rank) + fmt(x.rating) + '</span></div>').join('');
         if (S.board === 'all' && !meIn && b.pos) {
             rows += '<div class="d2p-lb d2p-me d2p-gap"><span class="d2p-p">' + b.pos + '</span>' + D.pfp(CFG.me, T('Tu', 'You')) + '<b>' + esc(T('Tu', 'You')) + '</b><span class="d2p-d d2p-num">' + D.emblem(H.me.rank.key) + fmt(H.me.rating) + '</span></div>';
         }
