@@ -16,6 +16,14 @@ declare(strict_types=1);
 require_once __DIR__ . '/templates.php';
 
 /**
+ * La versione del catalogo iniziale: si alza quando qui si aggiungono pezzi. Al primo
+ * avvio con una versione nuova cosm_after_ready() rilancia il riempimento, che
+ * aggiunge solo gli slug che mancano (INSERT IGNORE): non tocca niente del resto.
+ * 1 = B1 (146 pezzi), 2 = B5 (10 badge in piu').
+ */
+const COSM_CATALOG_VERSION = 2;
+
+/**
  * Un pezzo del catalogo.
  * $pool null = permanente per Comuni e Rari, rotazione per il resto.
  */
@@ -305,6 +313,24 @@ function cosm_seed_singles(): array
         ['badge' => ['slug' => 'shopgodos-cliente', 'image_url' => 'shopgodos/badge-cliente.svg', 'color' => '#f5f5f7', 'glow' => 0, 'animation' => 'none']]);
     $items[] = $i('badge-mecenate', 'badge', 'badge', 'leggendario', 'Mecenate', 'Patron', 'Per chi sostiene l\'economia dei Godos da solo.', 'For those who hold up the Godos economy on their own.', '#ffd98a', 'permanente', null,
         ['badge' => ['slug' => 'shopgodos-mecenate', 'image_url' => 'shopgodos/badge-mecenate.svg', 'color' => '#ffd98a', 'glow' => 1, 'animation' => 'none']]);
+
+    // Altri badge da comprare (catalogo versione 2, 5 dicembre 2026). Comuni e Rari sempre, Epici e
+    // Leggendari in vetrina. Emblemi in img/shopgodos/ (strumenti/bottega/emblemi.js).
+    foreach ([
+        ['primo-pull', 'comune', 'Primo Pull', 'First Pull', 'Per chi si ricorda ancora la prima cassa aperta.', 'For those who still remember their first crate.', '#bf8045'],
+        ['chiacchierone', 'comune', 'Chiacchierone', 'Chatterbox', 'Per chi in chat globale non sta mai zitto.', 'For those who never stop talking in global chat.', '#f5f5f7'],
+        ['nottambulo', 'comune', 'Nottambulo', 'Night Owl', 'Online quando tutti gli altri dormono.', 'Online while everyone else is asleep.', '#f5e6b8'],
+        ['fortuna', 'comune', 'Fortuna del Principiante', 'Beginner\'s Luck', 'Il ferro di cavallo di chi è appena arrivato e già pulla bene.', 'The horseshoe of the newcomer who already pulls well.', '#c9ccd4'],
+        ['quadrifoglio', 'raro', 'Quadrifoglio', 'Four-Leaf Clover', 'Quattro foglie, zero 50/50 persi. Più o meno.', 'Four leaves, no lost 50/50s. More or less.', '#3cbf6e'],
+        ['dado', 'raro', 'Dado Truccato', 'Loaded Die', 'Esce sempre il sei. Nessuno sa come.', 'It always lands on six. Nobody knows how.', '#c4161c'],
+        ['serie', 'raro', 'Serie di Fuoco', 'Hot Streak', 'Per chi passa sul sito tutti i giorni.', 'For those who show up every single day.', '#ff6a2f'],
+        ['clessidra', 'epico', 'Clessidra del Pity', 'Pity Hourglass', 'La sabbia che scende fino alla pull garantita.', 'The sand running down to the guaranteed pull.', '#f2b84b'],
+        ['cometa', 'epico', 'Cometa', 'Comet', 'Passa una volta ogni tanto, e la notano tutti.', 'Comes by once in a while, and everyone notices.', '#2fbfee'],
+        ['fenice', 'leggendario', 'Piuma di Fenice', 'Phoenix Feather', 'Rinasce dopo ogni multi andata male.', 'Rises again after every bad multi.', '#e3412b'],
+    ] as [$slug, $rarity, $it, $en, $dIt, $dEn, $color]) {
+        $items[] = $i('badge-' . $slug, 'badge', 'badge', $rarity, $it, $en, $dIt, $dEn, $color, null, null,
+            ['badge' => ['slug' => 'shopgodos-' . $slug, 'image_url' => 'shopgodos/badge-' . $slug . '.svg', 'color' => $color, 'glow' => $rarity === 'leggendario' ? 1 : 0, 'animation' => 'none']]);
+    }
 
     return $items;
 }

@@ -1,0 +1,809 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Shop Godos — il pannello admin (piano § 11): catalogo, Set, calendario
+ * della vetrina, vendite e rimborsi, impostazioni.
+ *
+ * L'endpoint e' api/admin/cosmetics.php; qui la logica, che lancia
+ * CosmAdminError con un messaggio da mostrare.
+ *
+ * Permessi (decisione D13): cio' che cambia quanto si paga o cosa si puo'
+ * comprare (prezzi, sconti, pezzi dei Set, attivo, archivio, date e pezzi
+ * contati, rimborsi, impostazioni) e' solo dell'owner. Gli admin vedono
+ * tutto, cambiano testi e aspetto, creano pezzi come bozze (spenti) e
+ * preparano la vetrina delle prossime settimane.
+ */
+
+require_once __DIR__ . '/rewards.php';
+require_once __DIR__ . '/loadout.php';
+require_once __DIR__ . '/render.php';
+require_once __DIR__ . '/state.php'; // cosm_badge_art()
+
+class CosmAdminError extends RuntimeException
+{
+}
+
+const COSM_ADMIN_SLOT_LABELS = [
+    'frame' => 'Cornice', 'profile_fx' => 'Effetto profilo', 'name_style' => 'Stile nome', 'title' => 'Titolo',
+    'card_theme' => 'Tema card', 'chat_flair' => 'Effetto chat', 'entrance' => 'Ingresso', 'badge' => 'Badge',
+];
+
+/* ── Lettura ──────────────────────────────────────────────────────────── */
+
+/** Quello che serve alla pagina: tipi, modelli, rarita', gruppi, prezzi, regole, impostazioni. */
+function cosm_admin_meta(mysqli $mysqli, array $actor): array
+{
+    $settings = cosm_settings($mysqli, true);
+    $rules = [];
+    foreach (COSM_REWARD_RULES as $rule) {
+        $rules[] = ['key' => $rule, 'how' => cosm_reward_how($rule, 'it')['how'] ?? $rule];
+    }
+    $emblems = [];
+    foreach (glob(__DIR__ . '/../../img/shopgodos/set-*.svg') ?: [] as $file) {
+        $emblems[] = substr(basename($file, '.svg'), 4);
+    }
+    sort($emblems);
+    $week = cosm_week_start();
+    [, $ends] = cosm_week_bounds($week);
+    return [
+        'owner' => admin_is_owner_role((string)($actor['ruolo'] ?? '')),
+        'slots' => COSM_ADMIN_SLOT_LABELS,
+        'templates' => cosm_templates(),
+        'rarities' => COSM_RARITIES,
+        'pools' => COSM_POOLS,
+        'set_pools' => COSM_SET_POOLS,
+        'prices' => COSM_PRICES,
+        'rules' => $rules,
+        'emblems' => $emblems,
+        'settings' => [
+            'aperto' => (int)$settings['aperto'] === 1,
+            'vetrina_set' => (int)$settings['vetrina_set'],
+            'vetrina_pezzi' => (int)$settings['vetrina_pezzi'],
+            'pausa_set' => (int)$settings['pausa_set'],
+            'pausa_pezzi' => (int)$settings['pausa_pezzi'],
+            'affare_sconto' => (int)$settings['affare_sconto'],
+            'mitici_set' => (int)$settings['mitici_set'],
+        ],
+        'week' => ['start' => $week, 'ends_at' => $ends],
+        'me' => ['id' => (int)$actor['id'], 'username' => (string)$actor['username'], 'avatar' => '/includes/get_pfp.php?id=' . (int)$actor['id'] . '&size=256',
+            'avatar_s' => '/includes/get_pfp.php?id=' . (int)$actor['id'] . '&size=96', 'name' => (string)$actor['username']],
+    ];
+}
+
+/** Il catalogo per la tabella: tutti i pezzi con quanti li hanno e quanto hanno reso. */
+function cosm_admin_items(mysqli $mysqli): array
+{
+    $items = cosm_items($mysqli, true);
+    $sets = cosm_sets($mysqli, true);
+    $owners = [];
+    foreach (cosm_rows($mysqli, 'SELECT item_id, COUNT(*) AS n FROM user_cosmetics GROUP BY item_id') as $r) {
+        $owners[(int)$r['item_id']] = (int)$r['n'];
+    }
+    $sold = [];
+    foreach (cosm_rows($mysqli, "SELECT ref_id, COUNT(*) AS n, SUM(price_godos) AS g FROM cosmetic_purchases
+        WHERE kind = 'item' AND refunded_at IS NULL GROUP BY ref_id") as $r) {
+        $sold[(int)$r['ref_id']] = ['n' => (int)$r['n'], 'godos' => (int)$r['g']];
+    }
+    $art = cosm_badge_art($mysqli, $items);
+    $out = [];
+    foreach ($items as $it) {
+        $set = $it['set_id'] !== null ? ($sets[$it['set_id']] ?? null) : null;
+        $out[] = [
+            'id' => (int)$it['id'], 'slug' => (string)$it['slug'], 'slot' => (string)$it['slot'], 'template' => (string)$it['template'],
+            'palette' => cosm_palette_list($it['palette']), 'rarity' => (string)$it['rarity'], 'price' => (int)$it['price_godos'],
+            'pool' => (string)$it['pool'], 'unlock_rule' => $it['unlock_rule'], 'name_it' => (string)$it['name_it'], 'name_en' => (string)$it['name_en'],
+            'desc_it' => (string)$it['desc_it'], 'desc_en' => (string)$it['desc_en'],
+            'set' => $set ? ['id' => (int)$set['id'], 'slug' => (string)$set['slug'], 'name' => (string)$set['name_it']] : null,
+            'badge_id' => $it['badge_id'] !== null ? (int)$it['badge_id'] : null,
+            'badge_img' => $art[$it['badge_id'] ?? 0]['img'] ?? null,
+            'stock_total' => $it['stock_total'] !== null ? (int)$it['stock_total'] : null,
+            'stock_left' => $it['stock_left'] !== null ? (int)$it['stock_left'] : null,
+            'available_from' => $it['available_from'], 'available_until' => $it['available_until'],
+            'active' => (int)$it['active'] === 1, 'archived' => $it['archived_at'] !== null,
+            'owners' => $owners[(int)$it['id']] ?? 0, 'sold' => $sold[(int)$it['id']] ?? ['n' => 0, 'godos' => 0],
+        ];
+    }
+    return $out;
+}
+
+/** I Set con i pezzi, chi li ha completi e quanto hanno reso. */
+function cosm_admin_sets(mysqli $mysqli): array
+{
+    $sets = cosm_sets($mysqli, true);
+    $sold = [];
+    foreach (cosm_rows($mysqli, "SELECT ref_id, COUNT(*) AS n, SUM(price_godos) AS g FROM cosmetic_purchases
+        WHERE kind = 'set' AND refunded_at IS NULL GROUP BY ref_id") as $r) {
+        $sold[(int)$r['ref_id']] = ['n' => (int)$r['n'], 'godos' => (int)$r['g']];
+    }
+    $out = [];
+    foreach ($sets as $set) {
+        $complete = 0;
+        if ($set['pieces']) {
+            $marks = implode(',', array_fill(0, count($set['pieces']), '?'));
+            $complete = (int)(cosm_row($mysqli, "SELECT COUNT(*) AS n FROM (SELECT user_id FROM user_cosmetics WHERE item_id IN ($marks)
+                GROUP BY user_id HAVING COUNT(*) = ?) t", str_repeat('i', count($set['pieces'])) . 'i', [...$set['pieces'], count($set['pieces'])])['n'] ?? 0);
+        }
+        $out[] = [
+            'id' => (int)$set['id'], 'slug' => (string)$set['slug'], 'name_it' => (string)$set['name_it'], 'name_en' => (string)$set['name_en'],
+            'desc_it' => (string)$set['desc_it'], 'desc_en' => (string)$set['desc_en'], 'rarity' => (string)$set['rarity'],
+            'palette' => cosm_palette_list($set['palette']), 'discount_pct' => (int)$set['discount_pct'], 'pool' => (string)$set['pool'],
+            'emblem' => (string)($set['emblem'] ?: $set['slug']), 'badge_id' => $set['badge_id'] !== null ? (int)$set['badge_id'] : null,
+            'available_from' => $set['available_from'], 'available_until' => $set['available_until'],
+            'active' => (int)$set['active'] === 1, 'archived' => $set['archived_at'] !== null,
+            'pieces' => array_map('intval', $set['pieces']), 'complete' => $complete, 'sold' => $sold[(int)$set['id']] ?? ['n' => 0, 'godos' => 0],
+        ];
+    }
+    return $out;
+}
+
+/** I badge personalizzati (per i pezzi di tipo badge). */
+function cosm_admin_badges(mysqli $mysqli): array
+{
+    if (!auth_table_exists($mysqli, 'custom_badges')) {
+        return [];
+    }
+    return array_map(static fn(array $b): array => [
+        'id' => (int)$b['id'], 'name' => (string)$b['name'], 'img' => cosm_badge_image($b['image_url'] ?? null), 'color' => (string)($b['color'] ?? ''),
+    ], cosm_rows($mysqli, 'SELECT id, name, image_url, color FROM custom_badges ORDER BY name ASC LIMIT 500'));
+}
+
+/* ── Catalogo: scrittura ──────────────────────────────────────────────── */
+
+function cosm_admin_text($value, string $label, int $max, bool $required = false): string
+{
+    $value = trim((string)preg_replace('/\s+/u', ' ', (string)$value));
+    if ($value === '' && $required) {
+        throw new CosmAdminError("$label: campo obbligatorio.");
+    }
+    if (mb_strlen($value, 'UTF-8') > $max) {
+        throw new CosmAdminError("$label: al massimo $max caratteri.");
+    }
+    return $value;
+}
+
+/** 'YYYY-MM-DDTHH:MM' o vuoto → 'YYYY-MM-DD HH:MM:00' o null. */
+function cosm_admin_datetime($value, string $label): ?string
+{
+    $value = trim((string)$value);
+    if ($value === '') {
+        return null;
+    }
+    $ts = strtotime($value);
+    if ($ts === false) {
+        throw new CosmAdminError("$label: data non valida.");
+    }
+    return date('Y-m-d H:i:s', $ts);
+}
+
+function cosm_admin_palette($value): ?string
+{
+    if (is_array($value)) {
+        $value = implode(',', array_map('strval', $value));
+    }
+    return cosm_palette_clean((string)$value);
+}
+
+/** Uno slug libero dal nome: minuscole, trattini, unico. */
+function cosm_admin_slug(mysqli $mysqli, string $table, string $base): string
+{
+    $base = strtolower((string)iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $base));
+    $base = trim((string)preg_replace('/[^a-z0-9]+/', '-', $base), '-');
+    $base = substr($base !== '' ? $base : 'pezzo', 0, 56);
+    $slug = $base;
+    for ($n = 2; cosm_row($mysqli, "SELECT 1 AS x FROM `$table` WHERE slug = ? LIMIT 1", 's', [$slug]); $n++) {
+        $slug = $base . '-' . $n;
+    }
+    return $slug;
+}
+
+/**
+ * Crea ($in['id'] vuoto) o modifica un pezzo. Restituisce l'id.
+ * Il tipo non cambia dopo la creazione (romperebbe i look di chi lo ha).
+ */
+function cosm_admin_item_save(mysqli $mysqli, array $in, array $actor): int
+{
+    $owner = admin_is_owner_role((string)($actor['ruolo'] ?? ''));
+    $id = (int)($in['id'] ?? 0);
+    $cur = $id > 0 ? cosm_row($mysqli, 'SELECT * FROM cosmetic_items WHERE id = ? LIMIT 1', 'i', [$id]) : null;
+    if ($id > 0 && !$cur) {
+        throw new CosmAdminError('Pezzo non trovato.');
+    }
+
+    $slot = $cur ? (string)$cur['slot'] : (string)($in['slot'] ?? '');
+    if (!cosm_slot_valid($slot)) {
+        throw new CosmAdminError('Tipo non valido.');
+    }
+    $template = (string)($in['template'] ?? ($cur['template'] ?? ''));
+    if (!cosm_template_valid($slot, $template)) {
+        throw new CosmAdminError('Modello non valido per questo tipo.');
+    }
+    $rarity = (string)($in['rarity'] ?? ($cur['rarity'] ?? 'comune'));
+    if (!in_array($rarity, COSM_RARITIES, true)) {
+        throw new CosmAdminError('Rarità non valida.');
+    }
+    $nameIt = cosm_admin_text($in['name_it'] ?? ($cur['name_it'] ?? ''), 'Nome IT', 80, true);
+    $nameEn = cosm_admin_text($in['name_en'] ?? ($cur['name_en'] ?? ''), 'Nome EN', 80);
+    $descIt = cosm_admin_text($in['desc_it'] ?? ($cur['desc_it'] ?? ''), 'Descrizione IT', 240);
+    $descEn = cosm_admin_text($in['desc_en'] ?? ($cur['desc_en'] ?? ''), 'Descrizione EN', 240);
+    $palette = array_key_exists('palette', $in) ? cosm_admin_palette($in['palette']) : ($cur['palette'] ?? null);
+
+    // Solo owner: prezzo, gruppo, regola, attivo, date, pezzi contati, badge collegato.
+    $price = $cur ? (int)$cur['price_godos'] : cosm_suggested_price($slot, $rarity);
+    $pool = $cur ? (string)$cur['pool'] : (in_array($rarity, ['comune', 'raro'], true) ? 'permanente' : 'rotazione');
+    $rule = $cur['unlock_rule'] ?? null;
+    $active = $cur ? (int)$cur['active'] : 0;
+    $from = $cur['available_from'] ?? null;
+    $until = $cur['available_until'] ?? null;
+    $stockTotal = $cur && $cur['stock_total'] !== null ? (int)$cur['stock_total'] : null;
+    $stockLeft = $cur && $cur['stock_left'] !== null ? (int)$cur['stock_left'] : null;
+    $badgeId = $cur && $cur['badge_id'] !== null ? (int)$cur['badge_id'] : null;
+    if ($owner) {
+        if (array_key_exists('price', $in)) {
+            $price = (int)$in['price'];
+            if ($price < 0 || $price > 1000000) {
+                throw new CosmAdminError('Prezzo: da 0 a 1.000.000 Godos.');
+            }
+        }
+        if (array_key_exists('pool', $in)) {
+            $pool = (string)$in['pool'];
+            if (!in_array($pool, COSM_POOLS, true)) {
+                throw new CosmAdminError('Gruppo non valido.');
+            }
+        }
+        if (array_key_exists('unlock_rule', $in)) {
+            $rule = trim((string)$in['unlock_rule']) !== '' ? (string)$in['unlock_rule'] : null;
+        }
+        if (array_key_exists('active', $in)) {
+            $active = !empty($in['active']) ? 1 : 0;
+        }
+        if (array_key_exists('available_from', $in)) {
+            $from = cosm_admin_datetime($in['available_from'], 'Disponibile dal');
+        }
+        if (array_key_exists('available_until', $in)) {
+            $until = cosm_admin_datetime($in['available_until'], 'Disponibile fino al');
+        }
+        if (array_key_exists('stock_total', $in)) {
+            $newTotal = trim((string)$in['stock_total']) === '' ? null : (int)$in['stock_total'];
+            if ($newTotal !== null && ($newTotal < 1 || $newTotal > 1000000)) {
+                throw new CosmAdminError('Pezzi contati: da 1 a 1.000.000, o vuoto per nessun limite.');
+            }
+            if ($newTotal !== $stockTotal) {
+                // Quelli gia' venduti restano venduti.
+                $soldOut = $stockTotal !== null ? max(0, $stockTotal - (int)$stockLeft) : 0;
+                $stockLeft = $newTotal === null ? null : max(0, $newTotal - $soldOut);
+                $stockTotal = $newTotal;
+            }
+        }
+        if (array_key_exists('badge_id', $in) && $slot === 'badge') {
+            $badgeId = (int)$in['badge_id'] ?: null;
+        }
+    } elseif (!$cur) {
+        $badgeId = $slot === 'badge' ? ((int)($in['badge_id'] ?? 0) ?: null) : null;
+    }
+    if ($pool === 'esclusivo') {
+        if ($rule === null || !in_array($rule, COSM_REWARD_RULES, true)) {
+            throw new CosmAdminError('Un pezzo «esclusivo» ha bisogno della regola che lo fa guadagnare.');
+        }
+    } else {
+        $rule = null;
+    }
+    if ($from !== null && $until !== null && strtotime($until) <= strtotime($from)) {
+        throw new CosmAdminError('La fine deve venire dopo l\'inizio.');
+    }
+    if ($slot === 'badge') {
+        if ($badgeId === null || !cosm_row($mysqli, 'SELECT id FROM custom_badges WHERE id = ? LIMIT 1', 'i', [$badgeId])) {
+            throw new CosmAdminError('Un pezzo di tipo badge va collegato a un badge esistente.');
+        }
+    }
+
+    if ($cur) {
+        cosm_exec($mysqli, 'UPDATE cosmetic_items SET template = ?, palette = ?, rarity = ?, name_it = ?, name_en = ?, desc_it = ?, desc_en = ?,
+            price_godos = ?, pool = ?, unlock_rule = ?, active = ?, available_from = ?, available_until = ?, stock_total = ?, stock_left = ?, badge_id = ?
+            WHERE id = ?', 'sssssssississiiii',
+            [$template, $palette, $rarity, $nameIt, $nameEn, $descIt, $descEn, $price, $pool, $rule, $active, $from, $until, $stockTotal, $stockLeft, $badgeId, $id]);
+        cosm_catalog_refresh($mysqli);
+        $changed = (string)$cur['template'] !== $template || (string)$cur['palette'] !== (string)$palette || (string)$cur['rarity'] !== $rarity
+            || (string)$cur['name_it'] !== $nameIt || (string)$cur['name_en'] !== $nameEn;
+        if ($changed) {
+            // Chi lo indossa vede subito il pezzo nuovo (chat, classifiche, profilo).
+            cosm_render_rebuild_item($mysqli, $id);
+        }
+        return $id;
+    }
+
+    $slug = cosm_admin_slug($mysqli, 'cosmetic_items', ($slot === 'frame' ? 'cornice-' : ($slot === 'title' ? 'titolo-' : $slot . '-')) . $nameIt);
+    $position = (int)(cosm_row($mysqli, 'SELECT COALESCE(MAX(position), 0) + 10 AS p FROM cosmetic_items')['p'] ?? 10);
+    cosm_exec($mysqli, 'INSERT INTO cosmetic_items (slug, slot, template, palette, name_it, name_en, desc_it, desc_en, rarity, price_godos, pool, unlock_rule,
+        active, available_from, available_until, stock_total, stock_left, badge_id, position) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'sssssssssississiiii',
+        [$slug, $slot, $template, $palette, $nameIt, $nameEn, $descIt, $descEn, $rarity, $price, $pool, $rule, $owner ? $active : 0, $from, $until, $stockTotal, $stockTotal, $badgeId, $position]);
+    $newId = (int)$mysqli->insert_id;
+    cosm_catalog_refresh($mysqli);
+    return $newId;
+}
+
+/** «Duplica come variante»: una copia spenta, fuori dai Set, con lo slug nuovo. */
+function cosm_admin_item_duplicate(mysqli $mysqli, int $id): int
+{
+    $cur = cosm_row($mysqli, 'SELECT * FROM cosmetic_items WHERE id = ? LIMIT 1', 'i', [$id]);
+    if (!$cur) {
+        throw new CosmAdminError('Pezzo non trovato.');
+    }
+    $slug = cosm_admin_slug($mysqli, 'cosmetic_items', (string)$cur['slug'] . '-variante');
+    $name = mb_substr((string)$cur['name_it'] . ' (variante)', 0, 80, 'UTF-8');
+    $nameEn = trim((string)$cur['name_en']) !== '' ? mb_substr((string)$cur['name_en'] . ' (variant)', 0, 80, 'UTF-8') : '';
+    $position = (int)(cosm_row($mysqli, 'SELECT COALESCE(MAX(position), 0) + 10 AS p FROM cosmetic_items')['p'] ?? 10);
+    $pool = (string)$cur['pool'] === 'esclusivo' ? 'rotazione' : (string)$cur['pool'];
+    cosm_exec($mysqli, 'INSERT INTO cosmetic_items (slug, slot, template, palette, name_it, name_en, desc_it, desc_en, rarity, price_godos, pool,
+        active, stock_total, stock_left, badge_id, position) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)', 'sssssssssisiiii',
+        [$slug, $cur['slot'], $cur['template'], $cur['palette'], $name, $nameEn, $cur['desc_it'], $cur['desc_en'], $cur['rarity'], (int)$cur['price_godos'], $pool,
+            $cur['stock_total'] !== null ? (int)$cur['stock_total'] : null, $cur['stock_total'] !== null ? (int)$cur['stock_total'] : null,
+            $cur['badge_id'] !== null ? (int)$cur['badge_id'] : null, $position]);
+    $newId = (int)$mysqli->insert_id;
+    cosm_catalog_refresh($mysqli);
+    return $newId;
+}
+
+/** Archivia (o ripristina): non si vende piu', chi lo ha lo tiene e lo usa. */
+function cosm_admin_item_archive(mysqli $mysqli, int $id, bool $archived): void
+{
+    if (!cosm_row($mysqli, 'SELECT id FROM cosmetic_items WHERE id = ? LIMIT 1', 'i', [$id])) {
+        throw new CosmAdminError('Pezzo non trovato.');
+    }
+    cosm_exec($mysqli, 'UPDATE cosmetic_items SET archived_at = ' . ($archived ? 'COALESCE(archived_at, NOW())' : 'NULL') . ' WHERE id = ?', 'i', [$id]);
+    cosm_catalog_refresh($mysqli);
+}
+
+/* ── Set ──────────────────────────────────────────────────────────────── */
+
+/**
+ * Crea o modifica un Set. Testi, rarita', tavolozza ed emblema: admin.
+ * Sconto, gruppo, attivo, date e pezzi (owner): un pezzo sta in un Set solo,
+ * al massimo uno per tipo, da 2 a 6 pezzi.
+ */
+function cosm_admin_set_save(mysqli $mysqli, array $in, array $actor): int
+{
+    $owner = admin_is_owner_role((string)($actor['ruolo'] ?? ''));
+    $id = (int)($in['id'] ?? 0);
+    $cur = $id > 0 ? cosm_row($mysqli, 'SELECT * FROM cosmetic_sets WHERE id = ? LIMIT 1', 'i', [$id]) : null;
+    if ($id > 0 && !$cur) {
+        throw new CosmAdminError('Set non trovato.');
+    }
+    if (!$cur && !$owner) {
+        throw new CosmAdminError('Solo l\'owner crea i Set.');
+    }
+    $nameIt = cosm_admin_text($in['name_it'] ?? ($cur['name_it'] ?? ''), 'Nome IT', 80, true);
+    $nameEn = cosm_admin_text($in['name_en'] ?? ($cur['name_en'] ?? ''), 'Nome EN', 80);
+    $descIt = cosm_admin_text($in['desc_it'] ?? ($cur['desc_it'] ?? ''), 'Descrizione IT', 240);
+    $descEn = cosm_admin_text($in['desc_en'] ?? ($cur['desc_en'] ?? ''), 'Descrizione EN', 240);
+    $rarity = (string)($in['rarity'] ?? ($cur['rarity'] ?? 'epico'));
+    if (!in_array($rarity, COSM_RARITIES, true)) {
+        throw new CosmAdminError('Rarità non valida.');
+    }
+    $palette = array_key_exists('palette', $in) ? cosm_admin_palette($in['palette']) : ($cur['palette'] ?? null);
+    $emblem = (string)($in['emblem'] ?? ($cur['emblem'] ?? 'generico'));
+    if (!is_file(__DIR__ . '/../../img/shopgodos/set-' . cosm_token($emblem) . '.svg')) {
+        throw new CosmAdminError('Emblema non trovato.');
+    }
+    $emblem = cosm_token($emblem);
+
+    $discount = $cur ? (int)$cur['discount_pct'] : 20;
+    $pool = $cur ? (string)$cur['pool'] : 'rotazione';
+    $active = $cur ? (int)$cur['active'] : 0;
+    $from = $cur['available_from'] ?? null;
+    $until = $cur['available_until'] ?? null;
+    $pieces = null;
+    if ($owner) {
+        if (array_key_exists('discount_pct', $in)) {
+            $discount = (int)$in['discount_pct'];
+            if ($discount < 0 || $discount > 60) {
+                throw new CosmAdminError('Sconto del Set: da 0 a 60%.');
+            }
+        }
+        if (array_key_exists('pool', $in)) {
+            $pool = (string)$in['pool'];
+            if (!in_array($pool, COSM_SET_POOLS, true)) {
+                throw new CosmAdminError('Gruppo non valido.');
+            }
+        }
+        if (array_key_exists('active', $in)) {
+            $active = !empty($in['active']) ? 1 : 0;
+        }
+        if (array_key_exists('available_from', $in)) {
+            $from = cosm_admin_datetime($in['available_from'], 'Disponibile dal');
+        }
+        if (array_key_exists('available_until', $in)) {
+            $until = cosm_admin_datetime($in['available_until'], 'Disponibile fino al');
+        }
+        if (array_key_exists('pieces', $in)) {
+            $pieces = array_values(array_unique(array_map('intval', (array)$in['pieces'])));
+            if (count($pieces) < 2 || count($pieces) > 6) {
+                throw new CosmAdminError('Un Set ha da 2 a 6 pezzi.');
+            }
+            $items = cosm_items($mysqli, true);
+            $slots = [];
+            foreach ($pieces as $pid) {
+                $it = $items[$pid] ?? null;
+                if (!$it || $it['archived_at'] !== null) {
+                    throw new CosmAdminError('Pezzo #' . $pid . ' non trovato o archiviato.');
+                }
+                if ($it['set_id'] !== null && $it['set_id'] !== $id) {
+                    throw new CosmAdminError('«' . $it['name_it'] . '» sta già in un altro Set.');
+                }
+                if (!cosm_slot_equippable((string)$it['slot']) || isset($slots[$it['slot']])) {
+                    throw new CosmAdminError('Un Set ha al massimo un pezzo per tipo (e niente badge).');
+                }
+                $slots[$it['slot']] = true;
+            }
+        }
+    }
+    if ($from !== null && $until !== null && strtotime($until) <= strtotime($from)) {
+        throw new CosmAdminError('La fine deve venire dopo l\'inizio.');
+    }
+
+    $mysqli->begin_transaction();
+    try {
+        if ($cur) {
+            cosm_exec($mysqli, 'UPDATE cosmetic_sets SET name_it = ?, name_en = ?, desc_it = ?, desc_en = ?, rarity = ?, palette = ?, discount_pct = ?, pool = ?,
+                emblem = ?, active = ?, available_from = ?, available_until = ? WHERE id = ?', 'ssssssississi',
+                [$nameIt, $nameEn, $descIt, $descEn, $rarity, $palette, $discount, $pool, $emblem, $active, $from, $until, $id]);
+        } else {
+            $slug = cosm_admin_slug($mysqli, 'cosmetic_sets', $nameIt);
+            $position = (int)(cosm_row($mysqli, 'SELECT COALESCE(MAX(position), 0) + 10 AS p FROM cosmetic_sets')['p'] ?? 10);
+            cosm_exec($mysqli, 'INSERT INTO cosmetic_sets (slug, name_it, name_en, desc_it, desc_en, rarity, palette, discount_pct, pool, emblem, active,
+                available_from, available_until, position) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', 'sssssssississi',
+                [$slug, $nameIt, $nameEn, $descIt, $descEn, $rarity, $palette, $discount, $pool, $emblem, $active, $from, $until, $position]);
+            $id = (int)$mysqli->insert_id;
+            if ($pieces === null) {
+                throw new CosmAdminError('Scegli i pezzi del Set.');
+            }
+        }
+        if ($pieces !== null) {
+            cosm_exec($mysqli, 'DELETE FROM cosmetic_set_items WHERE set_id = ?', 'i', [$id]);
+            foreach ($pieces as $k => $pid) {
+                cosm_exec($mysqli, 'INSERT INTO cosmetic_set_items (set_id, item_id, position) VALUES (?, ?, ?)', 'iii', [$id, $pid, $k + 1]);
+            }
+        }
+        $mysqli->commit();
+    } catch (Throwable $e) {
+        $mysqli->rollback();
+        throw $e;
+    }
+    cosm_catalog_refresh($mysqli);
+    return $id;
+}
+
+/* ── Vetrina ──────────────────────────────────────────────────────────── */
+
+/** Le voci di una vetrina come le disegna il calendario. */
+function cosm_admin_week_view(array $rotation, array $items, array $sets): array
+{
+    $warnings = [];
+    $setsOut = [];
+    foreach ($rotation['sets'] as $sid => $e) {
+        $set = $sets[$sid] ?? null;
+        if (!$set) {
+            continue;
+        }
+        if ((int)$set['active'] !== 1 || $set['archived_at'] !== null) {
+            $warnings[] = 'Il Set «' . $set['name_it'] . '» è spento o archiviato.';
+        }
+        $setsOut[] = ['id' => (int)$sid, 'name' => (string)$set['name_it'], 'rarity' => (string)$set['rarity'], 'emblem' => (string)($set['emblem'] ?: $set['slug']),
+            'pieces' => array_map('intval', $set['pieces'])];
+    }
+    $itemsOut = [];
+    foreach ($rotation['items'] as $iid => $e) {
+        $it = $items[$iid] ?? null;
+        if (!$it) {
+            continue;
+        }
+        if ((int)$it['active'] !== 1 || $it['archived_at'] !== null) {
+            $warnings[] = '«' . $it['name_it'] . '» è spento o archiviato.';
+        }
+        $itemsOut[] = ['id' => (int)$iid, 'name' => (string)$it['name_it'], 'slot' => (string)$it['slot'], 'rarity' => (string)$it['rarity'],
+            'template' => (string)$it['template'], 'palette' => cosm_palette_list($it['palette']), 'discount' => (int)$e['discount']];
+    }
+    return ['sets' => $setsOut, 'items' => $itemsOut, 'warnings' => $warnings];
+}
+
+/**
+ * Il calendario: da $back settimane fa a $ahead settimane avanti.
+ * Passate: lo storico salvato. In corso: quella vera. Future: fissate a mano
+ * se lo sono, altrimenti l'anteprima di quello che uscira' (stesso seme,
+ * calcolata una dopo l'altra come se le precedenti fossero gia' uscite,
+ * dentro una transazione annullata alla fine: non resta scritto niente).
+ */
+function cosm_admin_calendar(mysqli $mysqli, int $back = 8, int $ahead = 8): array
+{
+    $current = cosm_week_start();
+    cosm_rotation_current($mysqli); // la settimana in corso esiste sempre
+    $items = cosm_items($mysqli, true);
+    $sets = cosm_sets($mysqli, true);
+    $weeks = [];
+
+    for ($i = -$back; $i <= 0; $i++) {
+        $w = cosm_week_shift($current, $i);
+        $rot = cosm_rotation_get($mysqli, $w);
+        $weeks[] = ['week' => $w, 'state' => $i === 0 ? 'current' : 'past', 'mode' => $rot['mode'] ?? null, 'note' => $rot['note'] ?? null,
+            'stored' => $rot !== null] + ($rot ? cosm_admin_week_view($rot, $items, $sets) : ['sets' => [], 'items' => [], 'warnings' => []]);
+    }
+
+    $mysqli->begin_transaction();
+    try {
+        for ($i = 1; $i <= $ahead; $i++) {
+            $w = cosm_week_shift($current, $i);
+            $rot = cosm_rotation_get($mysqli, $w);
+            $stored = $rot !== null;
+            if (!$stored) {
+                // L'anteprima: la scrivo solo dentro questa transazione, cosi' la settimana dopo la vede nello storico.
+                $plan = cosm_rotation_plan($mysqli, $w);
+                cosm_exec($mysqli, 'INSERT INTO cosmetic_rotations (week_start, mode, seed) VALUES (?, ?, ?)', 'ssi', [$w, 'auto', (int)$plan['seed']]);
+                $pos = 0;
+                foreach (['set' => $plan['sets'], 'item' => $plan['items']] as $kind => $entries) {
+                    foreach ($entries as [$rid, $disc]) {
+                        $pos += 10;
+                        cosm_exec($mysqli, 'INSERT INTO cosmetic_rotation_entries (week_start, kind, ref_id, position, discount_pct) VALUES (?, ?, ?, ?, ?)',
+                            'ssiii', [$w, $kind, (int)$rid, $pos, (int)$disc]);
+                    }
+                }
+                $rot = cosm_rotation_get($mysqli, $w);
+            }
+            $weeks[] = ['week' => $w, 'state' => 'future', 'mode' => $stored ? $rot['mode'] : 'anteprima', 'note' => $rot['note'] ?? null,
+                'stored' => $stored] + cosm_admin_week_view($rot, $items, $sets);
+        }
+    } finally {
+        $mysqli->rollback();
+    }
+    return $weeks;
+}
+
+/**
+ * «Fissa a mano» una settimana futura: i Set, i pezzi singoli con lo sconto
+ * (l'affare) e una nota. Non tocca la settimana in corso ne' le passate.
+ */
+function cosm_admin_week_fix(mysqli $mysqli, string $week, array $in, int $actorId): void
+{
+    $week = cosm_admin_future_week($week);
+    $items = cosm_items($mysqli, true);
+    $sets = cosm_sets($mysqli, true);
+    $planSets = [];
+    foreach (array_values(array_unique(array_map('intval', (array)($in['sets'] ?? [])))) as $sid) {
+        $set = $sets[$sid] ?? null;
+        if (!$set || $set['archived_at'] !== null || (int)$set['active'] !== 1 || !$set['pieces']) {
+            throw new CosmAdminError('Set #' . $sid . ' non trovato, spento o senza pezzi.');
+        }
+        $planSets[] = [$sid, 0];
+    }
+    $planItems = [];
+    $seen = [];
+    foreach ((array)($in['items'] ?? []) as $entry) {
+        $iid = (int)(is_array($entry) ? ($entry['id'] ?? 0) : $entry);
+        $disc = is_array($entry) ? (int)($entry['discount'] ?? 0) : 0;
+        if (isset($seen[$iid])) {
+            continue;
+        }
+        $seen[$iid] = true;
+        $it = $items[$iid] ?? null;
+        if (!$it || $it['archived_at'] !== null || (int)$it['active'] !== 1) {
+            throw new CosmAdminError('Pezzo #' . $iid . ' non trovato o spento.');
+        }
+        if ($it['set_id'] !== null) {
+            throw new CosmAdminError('«' . $it['name_it'] . '» sta in un Set: si mette in vetrina con il suo Set.');
+        }
+        if ((string)$it['pool'] === 'esclusivo') {
+            throw new CosmAdminError('«' . $it['name_it'] . '» non si vende: si guadagna.');
+        }
+        if ($disc < 0 || $disc > 90) {
+            throw new CosmAdminError('Sconto: da 0 a 90%.');
+        }
+        $planItems[] = [$iid, $disc];
+    }
+    if (count($planSets) > 6 || count($planItems) > 24) {
+        throw new CosmAdminError('Al massimo 6 Set e 24 pezzi in una settimana.');
+    }
+    if (!$planSets && !$planItems) {
+        throw new CosmAdminError('Una vetrina vuota: usa «Torna automatica» invece.');
+    }
+    $note = cosm_admin_text($in['note'] ?? '', 'Nota', 200);
+    cosm_rotation_store($mysqli, $week, ['seed' => cosm_week_seed($week), 'sets' => $planSets, 'items' => $planItems], 'manuale', $actorId, $note !== '' ? $note : null, true);
+}
+
+/** «Torna automatica»: la settimana futura si sceglie da sola quando arriva. */
+function cosm_admin_week_auto(mysqli $mysqli, string $week): void
+{
+    $week = cosm_admin_future_week($week);
+    $mysqli->begin_transaction();
+    try {
+        cosm_exec($mysqli, 'DELETE FROM cosmetic_rotation_entries WHERE week_start = ?', 's', [$week]);
+        cosm_exec($mysqli, 'DELETE FROM cosmetic_rotations WHERE week_start = ?', 's', [$week]);
+        $mysqli->commit();
+    } catch (Throwable $e) {
+        $mysqli->rollback();
+        throw $e;
+    }
+}
+
+function cosm_admin_future_week(string $week): string
+{
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $week) || cosm_week_start(strtotime($week . ' 12:00:00')) !== $week) {
+        throw new CosmAdminError('Settimana non valida.');
+    }
+    if ($week <= cosm_week_start()) {
+        throw new CosmAdminError('Si cambiano solo le settimane future: quella in corso e le passate restano come sono.');
+    }
+    if ($week > cosm_week_shift(cosm_week_start(), 26)) {
+        throw new CosmAdminError('Al massimo 26 settimane avanti.');
+    }
+    return $week;
+}
+
+/* ── Vendite e rimborsi ───────────────────────────────────────────────── */
+
+function cosm_admin_sales(mysqli $mysqli, string $q = ''): array
+{
+    $items = cosm_items($mysqli, true);
+    $sets = cosm_sets($mysqli, true);
+    $nameOf = static fn(string $kind, int $id): string => $kind === 'set' ? 'Set ' . (string)($sets[$id]['name_it'] ?? '#' . $id) : (string)($items[$id]['name_it'] ?? '#' . $id);
+
+    $total = cosm_row($mysqli, 'SELECT COUNT(*) AS n, COALESCE(SUM(price_godos), 0) AS g, COUNT(DISTINCT user_id) AS u FROM cosmetic_purchases WHERE refunded_at IS NULL') ?? [];
+    $refunded = cosm_row($mysqli, 'SELECT COUNT(*) AS n, COALESCE(SUM(price_godos), 0) AS g FROM cosmetic_purchases WHERE refunded_at IS NOT NULL') ?? [];
+    $weeks = [];
+    foreach (cosm_rows($mysqli, 'SELECT week_start, COUNT(*) AS n, SUM(price_godos) AS g FROM cosmetic_purchases WHERE refunded_at IS NULL AND week_start IS NOT NULL
+        GROUP BY week_start ORDER BY week_start DESC LIMIT 12') as $r) {
+        $weeks[] = ['week' => (string)$r['week_start'], 'n' => (int)$r['n'], 'godos' => (int)$r['g']];
+    }
+    $top = [];
+    foreach (cosm_rows($mysqli, 'SELECT kind, ref_id, COUNT(*) AS n, SUM(price_godos) AS g FROM cosmetic_purchases WHERE refunded_at IS NULL
+        GROUP BY kind, ref_id ORDER BY g DESC LIMIT 10') as $r) {
+        $top[] = ['kind' => (string)$r['kind'], 'id' => (int)$r['ref_id'], 'name' => $nameOf((string)$r['kind'], (int)$r['ref_id']), 'n' => (int)$r['n'], 'godos' => (int)$r['g']];
+    }
+    $where = '';
+    $types = '';
+    $params = [];
+    if ($q !== '') {
+        $where = 'WHERE u.username LIKE ?';
+        $types = 's';
+        $params[] = '%' . addcslashes($q, '\\%_') . '%';
+    }
+    $recent = [];
+    foreach (cosm_rows($mysqli, "SELECT p.id, p.user_id, u.username, p.kind, p.ref_id, p.price_godos, p.list_price, p.discount_pct, p.week_start, p.created_at,
+        p.refunded_at, r.username AS refunded_by_name
+        FROM cosmetic_purchases p LEFT JOIN utenti u ON u.id = p.user_id LEFT JOIN utenti r ON r.id = p.refunded_by
+        $where ORDER BY p.id DESC LIMIT 60", $types, $params) as $r) {
+        $recent[] = [
+            'id' => (int)$r['id'], 'user_id' => (int)$r['user_id'], 'username' => (string)($r['username'] ?? '?'), 'kind' => (string)$r['kind'],
+            'ref_id' => (int)$r['ref_id'], 'name' => $nameOf((string)$r['kind'], (int)$r['ref_id']), 'price' => (int)$r['price_godos'],
+            'list' => (int)$r['list_price'], 'discount' => (int)$r['discount_pct'], 'created_at' => (string)$r['created_at'],
+            'refunded_at' => $r['refunded_at'], 'refunded_by' => $r['refunded_by_name'],
+        ];
+    }
+    return [
+        'total' => ['n' => (int)($total['n'] ?? 0), 'godos' => (int)($total['g'] ?? 0), 'buyers' => (int)($total['u'] ?? 0)],
+        'refunded' => ['n' => (int)($refunded['n'] ?? 0), 'godos' => (int)($refunded['g'] ?? 0)],
+        'weeks' => $weeks, 'top' => $top, 'recent' => $recent,
+    ];
+}
+
+/**
+ * Rimborso (solo owner): toglie i pezzi di quell'acquisto, restituisce i
+ * Godos, riga nel registro valute nella stessa transazione. Il badge del
+ * pezzo e quello del Set (se il Set non e' piu' completo) si tolgono; i
+ * pezzi contati tornano disponibili; chi li indossava li vede tolti dal look.
+ */
+function cosm_admin_refund(mysqli $mysqli, int $purchaseId, int $actorId): array
+{
+    cripsum_audit_ensure_tables($mysqli);
+    $mysqli->begin_transaction();
+    try {
+        $p = cosm_row($mysqli, 'SELECT * FROM cosmetic_purchases WHERE id = ? FOR UPDATE', 'i', [$purchaseId]);
+        if (!$p) {
+            throw new CosmAdminError('Acquisto non trovato.');
+        }
+        if ($p['refunded_at'] !== null) {
+            throw new CosmAdminError('Questo acquisto è già stato rimborsato.');
+        }
+        $userId = (int)$p['user_id'];
+        $price = (int)$p['price_godos'];
+        $itemIds = array_values(array_filter(array_map('intval', json_decode((string)$p['items'], true) ?: [])));
+        $user = cosm_row($mysqli, 'SELECT soldi FROM utenti WHERE id = ? FOR UPDATE', 'i', [$userId]);
+        if (!$user) {
+            throw new CosmAdminError('L\'utente non esiste più.');
+        }
+        $before = (int)$user['soldi'];
+        if ($price > 0) {
+            cosm_exec($mysqli, 'UPDATE utenti SET soldi = soldi + ? WHERE id = ?', 'ii', [$price, $userId]);
+        }
+        cosm_exec($mysqli, 'DELETE FROM user_cosmetics WHERE user_id = ? AND purchase_id = ?', 'ii', [$userId, $purchaseId]);
+        $items = cosm_items($mysqli, true);
+        $setIds = [];
+        foreach ($itemIds as $iid) {
+            $it = $items[$iid] ?? null;
+            if (!$it) {
+                continue;
+            }
+            if ($it['stock_total'] !== null) {
+                cosm_exec($mysqli, 'UPDATE cosmetic_items SET stock_left = LEAST(stock_total, stock_left + 1) WHERE id = ?', 'i', [$iid]);
+            }
+            if ((string)$it['slot'] === 'badge' && !empty($it['badge_id'])) {
+                cosm_exec($mysqli, 'DELETE FROM user_custom_badges WHERE utente_id = ? AND badge_id = ?', 'ii', [$userId, (int)$it['badge_id']]);
+            }
+            if ($it['set_id'] !== null) {
+                $setIds[(int)$it['set_id']] = true;
+            }
+        }
+        if ((string)$p['kind'] === 'set') {
+            $setIds[(int)$p['ref_id']] = true;
+        }
+        foreach (array_keys($setIds) as $sid) {
+            $set = cosm_row($mysqli, 'SELECT badge_id FROM cosmetic_sets WHERE id = ?', 'i', [$sid]);
+            $missing = cosm_row($mysqli, 'SELECT COUNT(*) AS n FROM cosmetic_set_items si LEFT JOIN user_cosmetics uc ON uc.item_id = si.item_id AND uc.user_id = ?
+                WHERE si.set_id = ? AND uc.item_id IS NULL', 'ii', [$userId, $sid]);
+            if (!empty($set['badge_id']) && (int)($missing['n'] ?? 0) > 0) {
+                cosm_exec($mysqli, 'DELETE FROM user_custom_badges WHERE utente_id = ? AND badge_id = ?', 'ii', [$userId, (int)$set['badge_id']]);
+            }
+        }
+        cosm_exec($mysqli, 'UPDATE cosmetic_purchases SET refunded_at = NOW(), refunded_by = ? WHERE id = ?', 'ii', [$actorId, $purchaseId]);
+        $ref = ((string)$p['kind'] === 'set' ? 'set#' : 'cosm#') . (int)$p['ref_id'];
+        cripsum_log_currency($mysqli, $userId, 'godos', $price, 'shop_cosmetic_refund', $ref, 'Rimborso Shop Godos (acquisto #' . $purchaseId . ')', $before, $before + $price);
+        $mysqli->commit();
+    } catch (Throwable $e) {
+        $mysqli->rollback();
+        throw $e;
+    }
+    // Fuori dalla transazione: il look si rifa' senza i pezzi tolti.
+    foreach ($itemIds as $iid) {
+        cosm_loadout_drop_item($mysqli, $userId, $iid);
+    }
+    // I badge accanto al nome che non ha piu' spariscono al primo salvataggio: lo facciamo adesso.
+    cosm_loadout_save($mysqli, $userId, cosm_loadout($mysqli, $userId)['slots']);
+    return ['user_id' => $userId, 'godos' => $price, 'items' => $itemIds];
+}
+
+/* ── Impostazioni ─────────────────────────────────────────────────────── */
+
+/**
+ * Salva le impostazioni (solo owner). Restituisce ['opened' => bool, 'granted' => n]:
+ * quando lo shop si apre a tutti, i titoli-impresa arrivano a chi li ha meritati.
+ */
+function cosm_admin_settings_save(mysqli $mysqli, array $in): array
+{
+    $limits = ['vetrina_set' => [0, 6], 'vetrina_pezzi' => [0, 24], 'pausa_set' => [0, 26], 'pausa_pezzi' => [0, 26], 'affare_sconto' => [0, 90], 'mitici_set' => [0, 6]];
+    $labels = ['vetrina_set' => 'Set in vetrina', 'vetrina_pezzi' => 'Pezzi in vetrina', 'pausa_set' => 'Pausa dei Set', 'pausa_pezzi' => 'Pausa dei pezzi',
+        'affare_sconto' => 'Sconto dell\'affare', 'mitici_set' => 'Set Mitici a settimana'];
+    $was = (int)cosm_settings($mysqli, true)['aperto'] === 1;
+    foreach ($limits as $key => [$min, $max]) {
+        if (!array_key_exists($key, $in)) {
+            continue;
+        }
+        $v = (int)$in[$key];
+        if ($v < $min || $v > $max) {
+            throw new CosmAdminError($labels[$key] . ": da $min a $max.");
+        }
+        cosm_setting_write($mysqli, $key, (string)$v);
+    }
+    $open = $was;
+    if (array_key_exists('aperto', $in)) {
+        $open = !empty($in['aperto']);
+        cosm_setting_write($mysqli, 'aperto', $open ? '1' : '0');
+    }
+    cosm_settings($mysqli, true);
+    $granted = 0;
+    if ($open && !$was) {
+        $granted = count(cosm_rewards_sync($mysqli));
+    }
+    return ['opened' => $open && !$was, 'granted' => $granted];
+}
+
+/** «Ricostruisci la cache dei profili»: il render di tutti, dal catalogo di adesso. */
+function cosm_admin_rebuild_renders(mysqli $mysqli): int
+{
+    cosm_catalog_refresh($mysqli);
+    $n = 0;
+    foreach (cosm_rows($mysqli, 'SELECT user_id FROM user_cosmetic_loadout') as $r) {
+        cosm_loadout_save($mysqli, (int)$r['user_id'], cosm_loadout($mysqli, (int)$r['user_id'])['slots']);
+        $n++;
+    }
+    return $n;
+}

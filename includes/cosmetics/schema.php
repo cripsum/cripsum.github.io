@@ -236,13 +236,14 @@ function cosm_after_ready(mysqli $mysqli): void
     $done = true;
     try {
         $settings = cosm_settings($mysqli);
-        if (!isset($settings['catalogo'])) {
+        $catalogOld = !isset($settings['catalogo']) || (int)($settings['catalogo_v'] ?? 1) < COSM_CATALOG_VERSION;
+        if ($catalogOld) {
             cosm_seed_catalog($mysqli);
         }
         if (!isset($settings['legacy_import'])) {
             cosm_import_legacy($mysqli);
         }
-        if (!isset($settings['catalogo']) || !isset($settings['legacy_import'])) {
+        if ($catalogOld || !isset($settings['legacy_import'])) {
             cosm_settings($mysqli, true);
         }
     } catch (Throwable $e) {
@@ -422,6 +423,7 @@ function cosm_seed_catalog(mysqli $mysqli): void
     $insSet->close();
 
     $mysqli->query("INSERT IGNORE INTO cosmetic_settings (chiave, valore) VALUES ('catalogo', '" . date('Y-m-d H:i:s') . "')");
+    $mysqli->query("INSERT INTO cosmetic_settings (chiave, valore) VALUES ('catalogo_v', '" . (int)COSM_CATALOG_VERSION . "') ON DUPLICATE KEY UPDATE valore = VALUES(valore)");
 }
 
 /**

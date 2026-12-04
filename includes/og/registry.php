@@ -155,8 +155,8 @@ return [
         'sitemap' => ['monthly', '0.6'],
         'card' => '/img/godoshards.png',
         'login' => true,
-        'it' => ['Shop Godo Shards', 'Prendi le Godo Shards e usale nelle lootbox.'],
-        'en' => ['Godo Shards Shop', 'Get Godo Shards and use them in the lootboxes.'],
+        'it' => ['Shop Godos', 'Cornici, stili del nome, titoli ed effetti per il tuo profilo, una vetrina nuova ogni lunedì e le Godo Shards per le lootbox.'],
+        'en' => ['Godos Shop', 'Frames, name styles, titles and effects for your profile, a new showcase every Monday and Godo Shards for the lootboxes.'],
     ],
     'inventario' => [
         'card' => '/img/waguri.jpeg',

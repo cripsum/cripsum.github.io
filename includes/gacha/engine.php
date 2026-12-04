@@ -956,6 +956,27 @@ function gacha_after_pull(mysqli $mysqli, int $userId, array $banner, array $pul
     } catch (Throwable $e) {
         error_log('[MissionTracking gacha] ' . $e->getMessage());
     }
+
+    // Shop Godos (B5): i titoli-impresa «Ha Visto The One» e «Collezione Completa»
+    // (includes/cosmetics/rewards.php). Solo quando la pull puo' averli cambiati.
+    try {
+        $rules = [];
+        foreach ($pulls as $pull) {
+            $rarity = strtolower(str_replace(' ', '', (string)($pull['character']['rarita'] ?? '')));
+            if (in_array($rarity, ['theone', 'one'], true)) {
+                $rules['theone'] = true;
+            }
+            if (!empty($pull['is_new'])) {
+                $rules['collezione_100'] = true;
+            }
+        }
+        if ($rules) {
+            require_once __DIR__ . '/../cosmetics/rewards.php';
+            cosm_rewards_sync($mysqli, $userId, array_keys($rules));
+        }
+    } catch (Throwable $e) {
+        error_log('[gacha] titoli dello Shop Godos: ' . $e->getMessage());
+    }
 }
 
 /* ── Risposte nella forma storica ─────────────────────────────────────── */

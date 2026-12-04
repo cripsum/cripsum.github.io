@@ -306,6 +306,15 @@ function duel_season_close(mysqli $m, int $seasonId): bool
             duel_exec($m, 'UPDATE game_player_stats SET rating = ROUND(1000 + (rating - 1000) / 2) WHERE rating <> 1000');
             return true;
         });
+        if ($closed) {
+            // Shop Godos (B5): «Campione di Stagione» a chi ha chiuso in Campione o Leggenda.
+            try {
+                require_once __DIR__ . '/../cosmetics/rewards.php';
+                cosm_rewards_sync($m, null, ['stagione_campione']);
+            } catch (Throwable $e) {
+                error_log('[duel stagione] titoli dello Shop Godos: ' . $e->getMessage());
+            }
+        }
         foreach ($paid as [$userId, $tier, $reward]) {
             $it = duel_rank_label($tier, 'it');
             $en = duel_rank_label($tier, 'en');

@@ -548,6 +548,13 @@ function duel_tower_record(mysqli $m, array $row, array $st, array $tower): ?arr
         } catch (Throwable $e) {
             error_log('[duel torre] badge del piano 100: ' . $e->getMessage());
         }
+        // Shop Godos (B5): il titolo-impresa «Re della Torre» (includes/cosmetics/rewards.php).
+        try {
+            require_once __DIR__ . '/../cosmetics/rewards.php';
+            cosm_rewards_sync($m, $userId, ['torre_100']);
+        } catch (Throwable $e) {
+            error_log('[duel torre] titolo del piano 100: ' . $e->getMessage());
+        }
     }
     return $out;
 }

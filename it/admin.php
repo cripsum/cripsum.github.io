@@ -40,6 +40,9 @@ if (admin_table_exists($mysqli, 'cripsumpedia_revisions') && ($pendingResult = $
     <title>Cripsum™ - Admin</title>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <link rel="stylesheet" href="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin.css')); ?>">
+    <link rel="stylesheet" href="<?php echo admin_h(cripsum_asset('/assets/cosmetics/cosmetics.css')); ?>">
+    <link rel="stylesheet" href="<?php echo admin_h(cripsum_asset('/assets/cosmetics/cosmetics-profile.css')); ?>">
+    <link rel="stylesheet" href="<?php echo admin_h(cripsum_asset('/assets/cosmetics/wardrobe.css')); ?>">
     <?php cripsum_theme_head(); ?>
 </head>
 
@@ -88,6 +91,12 @@ if (admin_table_exists($mysqli, 'cripsumpedia_revisions') && ($pendingResult = $
                 <button type="button" data-section="shop-merch"><i class="fa-solid fa-shirt"></i><span>Merch</span></button>
                 <button type="button" data-section="shop-gacha"><i class="fa-solid fa-gem"></i><span>Shop Gacha</span></button>
                 <button type="button" data-section="shop-download"><i class="fa-solid fa-download"></i><span>Download</span></button>
+                <span class="admin-nav-label">Shop Godos</span>
+                <button type="button" data-section="cosm-catalogo"><i class="fa-solid fa-gem"></i><span>Catalogo</span></button>
+                <button type="button" data-section="cosm-set"><i class="fa-solid fa-layer-group"></i><span>Set</span></button>
+                <button type="button" data-section="cosm-vetrina"><i class="fa-solid fa-calendar-week"></i><span>Vetrina</span></button>
+                <button type="button" data-section="cosm-vendite"><i class="fa-solid fa-coins"></i><span>Vendite</span></button>
+                <button type="button" data-section="cosm-impostazioni"><i class="fa-solid fa-sliders"></i><span>Impostazioni</span></button>
                 <span class="admin-nav-label">Esports</span>
                 <button type="button" data-section="esports"><i class="fa-solid fa-crosshairs"></i><span>Team OHPY</span></button>
                 <span class="admin-nav-label">Community</span>
@@ -367,7 +376,7 @@ if (admin_table_exists($mysqli, 'cripsumpedia_revisions') && ($pendingResult = $
                 <div class="admin-toolbar">
                     <div>
                         <strong>Shop Gacha</strong>
-                        <small>Pacchetti di Godo Shards (soldi veri) e oggetti comprabili con i Godos. Pagina: <a href="/it/shop" target="_blank" rel="noopener">/it/shop</a>.</small>
+                        <small>Pacchetti di Godo Shards (soldi veri) e i vecchi oggetti Godos. I cosmetici e i badge dello Shop Godos stanno nel gruppo «Shop Godos». Pagina: <a href="/it/shop" target="_blank" rel="noopener">/it/shop</a>.</small>
                     </div>
                 </div>
                 <div class="admin-table-card shop-admin" data-shop-admin="gacha"></div>
@@ -381,6 +390,58 @@ if (admin_table_exists($mysqli, 'cripsumpedia_revisions') && ($pendingResult = $
                     </div>
                 </div>
                 <div class="admin-table-card shop-admin" data-shop-admin="download"></div>
+            </section>
+
+            <section class="admin-section" id="section-cosm-catalogo" data-section-panel="cosm-catalogo">
+                <div class="admin-toolbar">
+                    <div>
+                        <strong>Shop Godos › Catalogo</strong>
+                        <small>Tutti i cosmetici: modifica con l'anteprima sulla tua foto. Prezzi, attivazione e archivio solo owner; gli admin creano bozze. Pagina: <a href="/it/shop" target="_blank" rel="noopener">/it/shop</a>.</small>
+                    </div>
+                    <button type="button" class="admin-btn admin-btn--primary" id="cosmNewItemBtn"><i class="fa-solid fa-plus"></i> Nuovo pezzo</button>
+                </div>
+                <div class="admin-table-card cadm" data-cosm-admin="catalogo"></div>
+            </section>
+
+            <section class="admin-section" id="section-cosm-set" data-section-panel="cosm-set">
+                <div class="admin-toolbar">
+                    <div>
+                        <strong>Shop Godos › Set</strong>
+                        <small>I Set con i loro pezzi, lo sconto e il badge di Set completo. Pezzi e sconto solo owner.</small>
+                    </div>
+                    <button type="button" class="admin-btn admin-btn--primary" id="cosmNewSetBtn" hidden><i class="fa-solid fa-plus"></i> Nuovo Set</button>
+                </div>
+                <div class="admin-table-card cadm" data-cosm-admin="set"></div>
+            </section>
+
+            <section class="admin-section" id="section-cosm-vetrina" data-section-panel="cosm-vetrina">
+                <div class="admin-toolbar">
+                    <div>
+                        <strong>Shop Godos › Vetrina</strong>
+                        <small>Cambia ogni lunedì alle 00:00 (Europe/Rome). Le settimane passate sono lo storico; le prossime si vedono in anteprima e si possono fissare a mano.</small>
+                    </div>
+                </div>
+                <div class="admin-table-card cadm" data-cosm-admin="vetrina"></div>
+            </section>
+
+            <section class="admin-section" id="section-cosm-vendite" data-section-panel="cosm-vendite">
+                <div class="admin-toolbar">
+                    <div>
+                        <strong>Shop Godos › Vendite</strong>
+                        <small>Incassi in Godos, i più venduti e gli ultimi acquisti. Il rimborso (solo owner) toglie il pezzo e restituisce i Godos.</small>
+                    </div>
+                </div>
+                <div class="admin-table-card cadm" data-cosm-admin="vendite"></div>
+            </section>
+
+            <section class="admin-section" id="section-cosm-impostazioni" data-section-panel="cosm-impostazioni">
+                <div class="admin-toolbar">
+                    <div>
+                        <strong>Shop Godos › Impostazioni</strong>
+                        <small>Apertura a tutti, quanti Set e pezzi in vetrina, pause e affare. Le impostazioni valgono dalla prossima vetrina.</small>
+                    </div>
+                </div>
+                <div class="admin-table-card cadm" data-cosm-admin="impostazioni"></div>
             </section>
 
             <section class="admin-section" id="section-chisiamo" data-section-panel="chisiamo">
@@ -608,6 +669,11 @@ if (admin_table_exists($mysqli, 'cripsumpedia_revisions') && ($pendingResult = $
     <script src="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin-api.js')); ?>"></script>
     <script src="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin-news.js')); ?>"></script>
     <script src="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin-duels.js')); ?>"></script>
+    <script src="<?php echo admin_h(cripsum_asset('/assets/cosmetics/cosmetics.js')); ?>"></script>
+    <script src="<?php echo admin_h(cripsum_asset('/assets/cosmetics/fx.js')); ?>"></script>
+    <script src="<?php echo admin_h(cripsum_asset('/assets/cosmetics/entrance.js')); ?>"></script>
+    <script src="<?php echo admin_h(cripsum_asset('/assets/cosmetics/tryon.js')); ?>"></script>
+    <script src="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin-cosmetics.js')); ?>"></script>
 </body>
 
 </html>

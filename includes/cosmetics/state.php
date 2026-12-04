@@ -10,6 +10,7 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/loadout.php';
+require_once __DIR__ . '/rewards.php';
 
 /** Il guardaroba come lo vede la pagina. */
 function cosm_api_loadout_view(array $loadout): array
@@ -62,6 +63,8 @@ function cosm_state_payload(mysqli $mysqli, array $user, string $lang): array
     $rotation = cosm_rotation_current($mysqli, $now);
     $items = cosm_items($mysqli);
     $sets = cosm_sets($mysqli);
+    // I titoli-impresa gia' meritati arrivano qui, prima di leggere cosa si possiede.
+    cosm_rewards_sync($mysqli, (int)$user['id']);
     $owned = cosm_owned($mysqli, (int)$user['id']);
     $lastItems = cosm_rotation_last_seen($mysqli, 'item', $rotation['week']);
     $lastSets = cosm_rotation_last_seen($mysqli, 'set', $rotation['week']);
@@ -105,6 +108,8 @@ function cosm_state_payload(mysqli $mysqli, array $user, string $lang): array
         'items' => $publicItems,
         'sets' => $publicSets,
         'badge_art' => (object)cosm_badge_art($mysqli, $items),
+        // Titoli-impresa: come si ottengono e quanto ti manca (includes/cosmetics/rewards.php).
+        'earn' => (object)cosm_reward_cards($mysqli, $items, (int)$user['id'], $lang),
         'loadout' => cosm_api_loadout_view($loadout),
         'presets' => cosm_presets($mysqli, (int)$user['id']),
         'badges' => array_values(array_map(static fn(array $b): array => [

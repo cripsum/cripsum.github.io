@@ -37,6 +37,7 @@
         noteHave: (h, m) => `You already have ${h} ${h === 1 ? 'piece' : 'pieces'}: you pay for the ${m} missing.`, noteBadge: (b) => `Includes the «${b}» badge and the Resonance.`, noteNone: 'Includes the Set badge and the Resonance.',
         setDone: 'Set complete', piecesOf: (h, n) => `${h}/${n}`, nowIn: 'In the showcase now',
         views: { profile: 'Profile', chat: 'Global chat', board: 'Leaderboard' },
+        earnHow: 'How to get it', earnDone: 'It is yours: you earned it.',
         realTry: 'See it on my real profile', realTryNote: 'Opens in a new tab, nothing gets saved',
         close: 'Close', buy: 'Buy', equip: 'Equip', unequip: 'Take off', equipped: 'Equipped', removed: 'Taken off', confirm: 'Confirm', cancel: 'Cancel',
         spend: (n, what) => `Spend <b>${n}</b> Godos on <b>${what}</b>?`, need: (n) => `You need ${n} more Godos`, price: 'Price', setPrice: (p) => `The whole Set, −${p}%`, setYou: 'Price for you',
@@ -56,6 +57,7 @@
         noteHave: (h, m) => `Hai già ${h} ${h === 1 ? 'pezzo' : 'pezzi'}: paghi i ${m} che mancano.`, noteBadge: (b) => `Inclusi il badge «${b}» e la Risonanza.`, noteNone: 'Inclusi il badge del Set e la Risonanza.',
         setDone: 'Set completo', piecesOf: (h, n) => `${h}/${n}`, nowIn: 'In vetrina ora',
         views: { profile: 'Profilo', chat: 'Chat globale', board: 'Classifica' },
+        earnHow: 'Come si ottiene', earnDone: 'È tuo: te lo sei guadagnato.',
         realTry: 'Vedilo sul mio profilo vero', realTryNote: 'Si apre in un\'altra scheda, non salva niente',
         close: 'Chiudi', buy: 'Compra', equip: 'Equipaggia', unequip: 'Togli', equipped: 'Equipaggiato', removed: 'Tolto', confirm: 'Conferma', cancel: 'Annulla',
         spend: (n, what) => `Spendi <b>${n}</b> Godos per <b>${what}</b>?`, need: (n) => `Ti mancano ${n} Godos`, price: 'Prezzo', setPrice: (p) => `Il Set completo, −${p}%`, setYou: 'Prezzo per te',
@@ -155,7 +157,7 @@
         }
         const reasons = { fuori_vetrina: L.backSoon, esaurito: L.soldOut, presto: L.soon, finito: L.ended, esclusivo: L.earned };
         const why = reasons[o.reason] || L.off;
-        const last = o.reason === 'fuori_vetrina' && it.last_seen ? ` · ${L.lastTime(dateShort(it.last_seen))}` : '';
+        const last = o.reason === 'fuori_vetrina' && it.last_seen ? ` · ${L.lastTime(dateShort(it.last_seen))}` : o.reason === 'esclusivo' && earnOf(it) ? ` · ${earnOf(it).short}` : '';
         return `<span class="sg-why">${o.reason === 'esclusivo' ? '<i class="fa-solid fa-lock" aria-hidden="true"></i> ' : ''}${esc(why + last)}</span>`;
     }
 
@@ -517,6 +519,21 @@
         return `<button type="button" class="nx-btn ${on ? 'nx-btn--outline' : 'nx-btn--primary'}" data-sg-equip="${on ? 0 : it.id}" data-slot="${esc(it.slot)}">${esc(on ? L.unequip : L.equip)}</button>`;
     }
 
+    /** Titolo-impresa: come si ottiene e quanto manca (S.earn, da includes/cosmetics/rewards.php). */
+    function earnOf(it) {
+        return it && it.offer && it.offer.reason === 'esclusivo' && S.earn ? S.earn[it.id] || null : null;
+    }
+    function earnHtml(it) {
+        const e = earnOf(it) || (it.owned && it.pool === 'esclusivo' && S.earn ? S.earn[it.id] : null);
+        if (!e) return '';
+        if (it.owned) return `<div class="sg-earn is-done"><b>${esc(L.earnHow)}</b><p>${esc(e.how)}</p><small><i class="fa-solid fa-check" aria-hidden="true"></i> ${esc(L.earnDone)}</small></div>`;
+        const pct = e.need > 0 ? Math.max(0, Math.min(100, Math.round((e.have / e.need) * 100))) : 0;
+        const link = /^\/(it|en)\/[a-z/]+$/.test(e.link || '') ? `<a class="sg-earn-go" href="${esc(e.link)}">${esc(e.cta)} <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>` : '';
+        return `<div class="sg-earn"><b>${esc(L.earnHow)}</b><p>${esc(e.how)}</p>
+            <div class="sg-earn-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${e.need}" aria-valuenow="${e.have}" aria-label="${esc(e.text)}"><i style="width:${pct}%"></i></div>
+            <div class="sg-earn-foot"><small>${esc(e.text)}</small>${link}</div></div>`;
+    }
+
     function drawDialog() {
         const isSet = D.kind === 'set';
         const it = isSet ? null : byId[D.id];
@@ -525,6 +542,7 @@
         const thumb = C.avatar(ME.avatar_s, 44, look.f, { lod: 's' });
         const sub = isSet ? `${L.setCount(set.pieces.length)} · ${L.rar[set.rarity]}` : `${L.slot[it.slot][0]} · ${L.rar[it.rarity]}`;
         const desc = isSet ? set.desc : it.desc;
+        const earn = isSet ? '' : earnHtml(it); // titoli-impresa: il blocco dice gia' come si ottengono
         const toggles = isSet ? `<div class="sg-toggles">${setPieces(set).map((p) => `<label class="nx-switch"><input type="checkbox" data-sg-piece="${p.id}"${D.on.has(p.id) ? ' checked' : ''}><i></i>${esc(p.name)}</label>`).join('')}</div>` : '';
         const partOf = !isSet && set ? `<button type="button" class="nx-link sg-partof" data-sg-open="set:${set.id}">${C.emblem(set.emblem)}${esc(L.partOf(set.name))}</button>` : '';
         const showViews = isSet || it.slot !== 'badge';
@@ -532,7 +550,7 @@
         panelNode.innerHTML = `<header class="sg-dlg-head"><span class="sg-dlg-thumb">${thumb}</span><div><h2 id="sgDialogTitle">${isSet ? C.emblem(set.emblem) : ''}${esc(isSet ? set.name : it.name)}</h2><p>${esc(sub)}</p></div>
                 <button type="button" class="nx-icon-btn sg-dlg-x" data-sg-close aria-label="${esc(L.close)}"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></header>
             <div class="sg-dlg-body">
-                ${desc ? `<p class="sg-dlg-desc">${esc(desc)}</p>` : ''}${partOf}
+                ${desc && !earn ? `<p class="sg-dlg-desc">${esc(desc)}</p>` : ''}${partOf}${earn}
                 ${showViews ? `<div class="sg-views" role="tablist">${['profile', 'chat', 'board'].map((v) => `<button type="button" role="tab" class="sg-view" data-sg-view="${v}" aria-selected="${D.view === v}"><i class="${{ profile: 'fa-regular fa-user', chat: 'fa-regular fa-comments', board: 'fa-solid fa-ranking-star' }[v]}" aria-hidden="true"></i>${esc(L.views[v])}</button>`).join('')}</div>
                 <div class="sg-try" id="sgTry"></div>` : `<div class="sg-try sg-try-badge">${preview(it)}</div>`}
                 ${toggles}
