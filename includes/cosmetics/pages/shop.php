@@ -63,6 +63,10 @@ $T = $en ? [
     'shards' => 'Shards',
     'history' => 'Movements',
     'sound' => 'Unlock sound',
+    'sound_hint' => 'The sound when you unlock a piece',
+    'sound_short' => 'Sound',
+    'music' => 'Music',
+    'music_hint' => 'The Godos Shop music: only you hear it, and it never starts on its own',
     'tabs' => 'Shop sections',
     'tab' => ['vetrina' => ['Showcase', 'Showcase'], 'catalogo' => ['Catalogue', 'Catalogue'], 'set' => ['Sets', 'Sets'], 'guardaroba' => ['Wardrobe', 'Wardrobe'], 'shards' => ['Godo Shards', 'Shards']],
     'clock' => 'New showcase in',
@@ -77,7 +81,11 @@ $T = $en ? [
     'staff_note' => 'Lo vede solo lo staff: lo Shop Godos è ancora chiuso. Gli altri vedono il negozio di sempre.',
     'shards' => 'Shards',
     'history' => 'Movimenti',
-    'sound' => 'Suono dello sblocco',
+    'sound' => 'Suono sblocco',
+    'sound_hint' => 'Il suono quando sblocchi un pezzo',
+    'sound_short' => 'Suono',
+    'music' => 'Musica',
+    'music_hint' => 'La musica dello Shop Godos: la senti solo tu e non parte mai da sola',
     'tabs' => 'Sezioni dello shop',
     'tab' => ['vetrina' => ['Vetrina', 'Vetrina'], 'catalogo' => ['Catalogo', 'Catalogo'], 'set' => ['Set', 'Set'], 'guardaroba' => ['Guardaroba', 'Armadio'], 'shards' => ['Godo Shards', 'Shards']],
     'clock' => 'Nuova vetrina tra',
@@ -136,7 +144,10 @@ $cosmJson = json_encode($cosmState, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLAS
                     <a href="impostazioni#wallet" data-wallet-open aria-haspopup="dialog" aria-controls="walletHistoryModal" title="<?php echo cosm_h($T['history']); ?>"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> <span class="sg-hist"><?php echo cosm_h($T['history']); ?></span></a>
                 </div>
             </div>
-            <button type="button" class="nx-icon-btn sg-sound" id="sgSound" aria-pressed="true" aria-label="<?php echo cosm_h($T['sound']); ?>" title="<?php echo cosm_h($T['sound']); ?>"><i class="fa-solid fa-volume-low" aria-hidden="true"></i></button>
+            <div class="sg-audio">
+                <button type="button" class="sg-pill sg-sound" id="sgSound" aria-pressed="true" title="<?php echo cosm_h($T['sound_hint']); ?>"><i class="fa-solid fa-volume-low" aria-hidden="true"></i><span class="sg-pill-l" data-short="<?php echo cosm_h($T['sound_short']); ?>"><?php echo cosm_h($T['sound']); ?></span></button>
+                <button type="button" class="sg-pill sg-music" id="sgMusic" aria-pressed="false" title="<?php echo cosm_h($T['music_hint']); ?>" hidden><i class="fa-solid fa-music" aria-hidden="true"></i><span class="sg-pill-l"><?php echo cosm_h($T['music']); ?></span></button>
+            </div>
         </header>
 
         <div class="sg-tabbar">

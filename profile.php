@@ -1237,7 +1237,7 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
     <?php profile_render_background($profile, $backgroundUrl, $backgroundType); ?>
 <?php if ($cosm): /* l'effetto profilo dello Shop e' un canvas fisso dietro le card (assets/cosmetics/fx.js) */ ?>
 <?php if (!empty($cosm['x'])): ?>
-    <canvas class="cosm-fx-page" data-cosm-fx="<?php echo profile_h($cosm['x']['t']); ?>" aria-hidden="true"></canvas>
+    <canvas class="cosm-fx-page" data-cosm-fx="<?php echo profile_h($cosm['x']['t']); ?>" style="position: fixed" aria-hidden="true"></canvas>
 <?php endif; ?>
     <script type="application/json" id="cosmProfile"><?php echo json_encode([
             'id' => (int)$profile['id'],

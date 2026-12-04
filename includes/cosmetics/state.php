@@ -110,6 +110,8 @@ function cosm_state_payload(mysqli $mysqli, array $user, string $lang): array
         'badge_art' => (object)cosm_badge_art($mysqli, $items),
         // Titoli-impresa: come si ottengono e quanto ti manca (includes/cosmetics/rewards.php).
         'earn' => (object)cosm_reward_cards($mysqli, $items, (int)$user['id'], $lang),
+        // Musica dello shop (pannello › Impostazioni): null se spenta o senza brano.
+        'music' => cosm_music_public($settings),
         'loadout' => cosm_api_loadout_view($loadout),
         'presets' => cosm_presets($mysqli, (int)$user['id']),
         'badges' => array_values(array_map(static fn(array $b): array => [
@@ -119,5 +121,19 @@ function cosm_state_payload(mysqli $mysqli, array $user, string $lang): array
         ], cosm_badges_owned($mysqli, (int)$user['id']))),
         'badges_max' => COSM_NAME_BADGES_MAX,
         'presets_max' => COSM_PRESETS_MAX,
+    ];
+}
+
+/** La musica dello shop per la pagina: indirizzo (con la data del file), titolo, volume di partenza. */
+function cosm_music_public(array $settings): ?array
+{
+    $url = (string)($settings['musica_url'] ?? '');
+    if ((string)($settings['musica_attiva'] ?? '0') !== '1' || !cosm_music_url_ok($url)) {
+        return null;
+    }
+    return [
+        'url' => $url . '?v=' . (int)@filemtime(__DIR__ . '/../..' . $url),
+        'title' => (string)($settings['musica_titolo'] ?? ''),
+        'volume' => max(0, min(100, (int)($settings['musica_volume'] ?? 30))),
     ];
 }

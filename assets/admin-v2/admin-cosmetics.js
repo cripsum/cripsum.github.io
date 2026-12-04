@@ -698,6 +698,22 @@
                         ${n('affare_sconto', 'Sconto dell\'affare (%)', st.affare_sconto, 90, '0 = niente affare')}
                         ${n('mitici_set', 'Set Mitici a settimana', st.mitici_set, 6, 'al massimo')}
                     </div>
+                    <div class="cadm-music" data-cadm-music>
+                        <div class="cadm-music-head"><b>Musica dello shop</b><p>Un brano in loop sotto lo Shop Godos. Ognuno la accende e la spegne per sé dal pulsante «Musica»; non parte mai da sola e si abbassa quando suona lo sblocco.</p></div>
+                        <label class="cadm-check"><input type="checkbox" name="musica_attiva"${st.musica_attiva ? ' checked' : ''}${dis}> Musica nello shop</label>
+                        <div class="cadm-music-file">
+                            <i class="fa-solid fa-file-audio" aria-hidden="true"></i>
+                            <span data-cadm-music-name>${st.musica_url ? `<b>${e(st.musica_url.split('/').pop())}</b>${st.musica_ok ? '' : ' <span class="cadm-warn">file non trovato</span>'}` : '<span class="admin-muted">Nessun brano caricato</span>'}</span>
+                            ${st.musica_url && st.musica_ok ? `<audio controls preload="none" src="${e(st.musica_url)}"></audio>` : ''}
+                            ${meta.owner ? `<label class="admin-btn admin-btn--sm"><i class="fa-solid fa-upload"></i> ${st.musica_url ? 'Cambia brano' : 'Carica un brano'}<input type="file" accept="audio/mpeg,audio/ogg,audio/mp4,.mp3,.ogg,.m4a" hidden data-cadm-music-up></label>` : ''}
+                            ${meta.owner && st.musica_url ? '<button type="button" class="admin-btn admin-btn--sm" data-cadm-music-del><i class="fa-solid fa-xmark"></i> Togli</button>' : ''}
+                        </div>
+                        <input type="hidden" name="musica_url" value="${e(st.musica_url)}">
+                        <div class="admin-form-grid">
+                            ${field('st-musica_titolo', 'Titolo (facoltativo)', `<input id="cadm-st-musica_titolo" name="musica_titolo" maxlength="80" value="${e(st.musica_titolo)}" placeholder="es. Lo-fi del Godo"${dis}>`, { hint: 'si vede passando sul pulsante' })}
+                            ${field('st-musica_volume', 'Volume di partenza (%)', `<input id="cadm-st-musica_volume" name="musica_volume" type="number" min="0" max="100" value="${Number(st.musica_volume)}"${dis}>`, { hint: '0–100, consigliato 30' })}
+                        </div>
+                    </div>
                     <div class="cadm-settings-foot">
                         ${meta.owner ? '<button type="button" class="admin-btn admin-btn--primary" data-cadm-stsave><i class="fa-solid fa-floppy-disk"></i> Salva</button>' : '<span class="cadm-foot-note"><i class="fa-solid fa-shield-halved"></i> Le impostazioni le cambia l\'owner</span>'}
                     </div>
@@ -716,7 +732,10 @@
             const form = $('[data-cadm-stform]');
             const fd = new FormData(form);
             const body = { aperto: form.elements.aperto.checked ? 1 : 0 };
-            ['vetrina_set', 'vetrina_pezzi', 'pausa_set', 'pausa_pezzi', 'affare_sconto', 'mitici_set'].forEach((k) => { body[k] = Number(fd.get(k)); });
+            ['vetrina_set', 'vetrina_pezzi', 'pausa_set', 'pausa_pezzi', 'affare_sconto', 'mitici_set', 'musica_volume'].forEach((k) => { body[k] = Number(fd.get(k)); });
+            body.musica_attiva = form.elements.musica_attiva.checked ? 1 : 0;
+            body.musica_url = String(fd.get('musica_url') || '');
+            body.musica_titolo = String(fd.get('musica_titolo') || '');
             const go = async () => {
                 save.disabled = true;
                 try {
@@ -737,6 +756,17 @@
             }
             return;
         }
+        const musicDel = ev.target.closest('[data-cadm-music-del]');
+        if (musicDel) {
+            const form = $('[data-cadm-stform]');
+            form.elements.musica_url.value = '';
+            form.elements.musica_attiva.checked = false;
+            const name = form.querySelector('[data-cadm-music-name]');
+            if (name) name.innerHTML = '<span class="admin-muted">Nessun brano: vale quando salvi</span>';
+            form.querySelector('.cadm-music-file audio')?.remove();
+            musicDel.remove();
+            return;
+        }
         const rewards = ev.target.closest('[data-cadm-rewards]');
         if (rewards) {
             rewards.disabled = true;
@@ -747,6 +777,31 @@
         if (rebuild) {
             rebuild.disabled = true;
             try { showToast((await post('rebuild_renders')).message); } catch (error) { showToast(error.message, true); } finally { rebuild.disabled = false; }
+        }
+    });
+
+    // Il brano si carica con l'upload del pannello in /audio/shop/; vale quando si salva.
+    document.addEventListener('change', async (ev) => {
+        const input = ev.target.closest('[data-cadm-music-up]');
+        if (!input || !input.files || !input.files[0]) return;
+        const form = $('[data-cadm-stform]');
+        const fd = new FormData();
+        fd.append('file', input.files[0]);
+        fd.append('type', 'audio');
+        fd.append('folder', 'shop');
+        try {
+            showToast('Caricamento del brano…');
+            const res = await api('upload_media.php', { method: 'POST', body: fd });
+            A.trackUpload?.(res.url);
+            form.elements.musica_url.value = res.url;
+            form.elements.musica_attiva.checked = true;
+            const name = form.querySelector('[data-cadm-music-name]');
+            if (name) name.innerHTML = `<b>${e(res.url.split('/').pop())}</b> <span class="admin-muted">· vale quando salvi</span>`;
+            showToast('Brano caricato: premi «Salva».');
+        } catch (error) {
+            showToast(error.message, true);
+        } finally {
+            input.value = '';
         }
     });
 

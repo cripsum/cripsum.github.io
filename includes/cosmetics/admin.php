@@ -65,6 +65,11 @@ function cosm_admin_meta(mysqli $mysqli, array $actor): array
             'pausa_pezzi' => (int)$settings['pausa_pezzi'],
             'affare_sconto' => (int)$settings['affare_sconto'],
             'mitici_set' => (int)$settings['mitici_set'],
+            'musica_attiva' => (int)($settings['musica_attiva'] ?? 0) === 1,
+            'musica_url' => (string)($settings['musica_url'] ?? ''),
+            'musica_titolo' => (string)($settings['musica_titolo'] ?? ''),
+            'musica_volume' => (int)($settings['musica_volume'] ?? 30),
+            'musica_ok' => cosm_music_url_ok((string)($settings['musica_url'] ?? '')),
         ],
         'week' => ['start' => $week, 'ends_at' => $ends],
         'me' => ['id' => (int)$actor['id'], 'username' => (string)$actor['username'], 'avatar' => '/includes/get_pfp.php?id=' . (int)$actor['id'] . '&size=256',
@@ -787,6 +792,35 @@ function cosm_admin_settings_save(mysqli $mysqli, array $in): array
     if (array_key_exists('aperto', $in)) {
         $open = !empty($in['aperto']);
         cosm_setting_write($mysqli, 'aperto', $open ? '1' : '0');
+    }
+    // Musica dello shop: un file caricato dal pannello in /audio/shop/ (upload_media.php).
+    if (array_key_exists('musica_url', $in)) {
+        $url = trim((string)$in['musica_url']);
+        if ($url !== '' && !cosm_music_url_ok($url)) {
+            throw new CosmAdminError('Musica: carica un file audio dal pannello (mp3, ogg, m4a).');
+        }
+        cosm_setting_write($mysqli, 'musica_url', $url);
+    }
+    if (array_key_exists('musica_titolo', $in)) {
+        $title = trim(preg_replace('/\s+/u', ' ', strip_tags((string)$in['musica_titolo'])) ?? '');
+        if (mb_strlen($title) > 80) {
+            throw new CosmAdminError('Musica: il titolo arriva a 80 caratteri.');
+        }
+        cosm_setting_write($mysqli, 'musica_titolo', $title);
+    }
+    if (array_key_exists('musica_volume', $in)) {
+        $vol = (int)$in['musica_volume'];
+        if ($vol < 0 || $vol > 100) {
+            throw new CosmAdminError('Musica: volume da 0 a 100.');
+        }
+        cosm_setting_write($mysqli, 'musica_volume', (string)$vol);
+    }
+    if (array_key_exists('musica_attiva', $in)) {
+        $on = !empty($in['musica_attiva']);
+        if ($on && !cosm_music_url_ok((string)($in['musica_url'] ?? cosm_settings($mysqli, true)['musica_url'] ?? ''))) {
+            throw new CosmAdminError('Musica: prima carica un brano.');
+        }
+        cosm_setting_write($mysqli, 'musica_attiva', $on ? '1' : '0');
     }
     cosm_settings($mysqli, true);
     $granted = 0;

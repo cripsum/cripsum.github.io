@@ -83,7 +83,10 @@
         io = io || new IntersectionObserver((entries) => {
             entries.forEach((e) => { if (e.isIntersecting) e.target.removeAttribute('data-off'); else e.target.setAttribute('data-off', ''); });
         }, { rootMargin: '80px' });
-        root.querySelectorAll('.cosm-f, .cosm-n[data-cn]').forEach((el) => { if (!el._cosmSeen) { el._cosmSeen = true; io.observe(el); } });
+        const SEL = '.cosm-f, .cosm-n[data-cn], [data-cfl]';
+        const list = [...root.querySelectorAll(SEL)];
+        if (root.matches && root.matches(SEL)) list.push(root); // il messaggio stesso (dressCosm)
+        list.forEach((el) => { if (!el._cosmSeen) { el._cosmSeen = true; io.observe(el); } });
     }
 
     window.CripsumCosm = { esc, vars, lodFor, frame, avatar, name, title, badges, emblem, flairAttrs, observe };

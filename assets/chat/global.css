@@ -779,7 +779,4 @@ html:root .gc-gate__card {
 @media (max-width: 479px) {
     .ck-msg__meta .cosm-t { display: none; }
 }
-/* La tua bolla e' chiara: resta solo un filo del colore dell'effetto. */
-html:root .ck-msg.is-mine[data-cfl] .cosm-fl-bubble { background-image: none; box-shadow: inset -2px 0 0 var(--fc); }
-html:root .ck-msg.is-mine[data-cfl] .cosm-fl-bubble::before,
-html:root .ck-msg.is-mine[data-cfl] .cosm-fl-bubble::after { content: none; }
+/* L'effetto chat veste tutta la bolla, anche la tua (assets/cosmetics/cosmetics.css). */

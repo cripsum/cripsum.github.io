@@ -194,7 +194,7 @@
     };
 
     R.jackpot = {
-        n: 22, extra: 18,
+        n: 22, extra: 18, poster: .55,
         init(p, r, W, H, first) { p.x = r() * W; p.y = first ? -r() * H * 2 : -30 - r() * H; p.vy = 110 + r() * 120; p.ph = r() * TAU; p.vp = 4 + r() * 5; p.s = .7 + r() * .6; p.rot = (r() - .5) * .6; },
         step(p, dt, W, H, t, r) { p.y += p.vy * dt; p.ph += p.vp * dt; if (p.y > H + 30 && (t % 9) < .1) this.init(p, r, W, H, false); },
         draw(g, p) { if (!S.coin.complete || !S.coin.naturalWidth || p.y < -30 || p.y > 4000) return; g.translate(p.x, p.y); g.rotate(p.rot); g.scale(p.s * Math.cos(p.ph), p.s); g.globalAlpha = .95; g.drawImage(S.coin, -12, -12, 24, 24); },
@@ -236,7 +236,7 @@
     };
 
     R.fulmini = {
-        n: 0,
+        n: 0, poster: .19,
         init() {}, step() {}, draw() {},
         frame(g, W, H, t) {
             const every = 5.5, k = (t % every) / every;
@@ -363,7 +363,9 @@
         };
         canvas._cosmFx = s;
         s.destroy = handle.destroy;
-        const still = opts.still ?? (REDUCED ? 4 : null);
+        // poster: l'istante in cui l'effetto si vede (Jackpot e Fulmini a 4 s sarebbero vuoti).
+        const poster = R[name].poster;
+        const still = opts.still != null ? (poster ?? opts.still) : (REDUCED ? (poster ?? 4) : null);
         const start = () => {
             if (still != null) { for (let k = 0; k < still * 60; k++) stepState(s, 1 / 60); drawState(s); return; }
             live.add(s);

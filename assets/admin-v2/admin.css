@@ -3325,3 +3325,12 @@ html:root .admin-table td {
 }
 .cadm-pastall { justify-self: start; }
 .cadm-pastnote { margin: 0 0 .2rem; color: var(--admin-muted); font-size: .84rem; }
+
+/* Shop Godos › Impostazioni: musica dello shop */
+.cadm-music { display: grid; gap: 12px; margin-top: 18px; padding: 16px 18px; border: 1px solid var(--admin-line, #2a2a2d); border-radius: 16px; }
+.cadm-music-head b { font-size: 1rem; }
+.cadm-music-head p { margin: 4px 0 0; color: var(--admin-muted); font-size: .85rem; }
+.cadm-music-file { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 12px; }
+.cadm-music-file > i { font-size: 20px; color: var(--admin-muted); }
+.cadm-music-file audio { height: 32px; max-width: 280px; }
+.cadm-warn { color: #ff9f0a; font-size: .8rem; }

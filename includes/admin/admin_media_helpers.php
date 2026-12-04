@@ -20,7 +20,7 @@ const ADMIN_MEDIA_FOLDERS = ['negozio', 'merch', 'download', 'gacha', 'personagg
  * team, le musiche delle ultimate dei duelli). Gli audio storici nella
  * radice di audio/ restano fuori, come le immagini nella radice di img/.
  */
-const ADMIN_AUDIO_FOLDERS = ['esports', 'ultimates'];
+const ADMIN_AUDIO_FOLDERS = ['esports', 'ultimates', 'shop'];
 
 /**
  * Cartelle di vid/ in cui carica il pannello (i video degli edit e le clip
@@ -116,6 +116,7 @@ function admin_media_reference_columns(mysqli $mysqli): array
         'achievement' => ['img_url', 'icona', 'icon_url', 'image_url'],
         'home_slides' => ['media'],
         'custom_badges' => ['image_url'],
+        'cosmetic_settings' => ['valore'], // la musica dello Shop Godos (/audio/shop/…)
         'banner_eventi' => ['banner_img_url', 'img_url', 'image_url', 'immagine'],
         'gacha_banner' => ['banner_img_url', 'thumb_url', 'arte_url'],
         'gacha_live_events' => ['image'],

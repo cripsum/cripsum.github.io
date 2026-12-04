@@ -603,6 +603,8 @@
                     if (!options.older) {
                         if (message.mine) mineArrived = true;
                         else if (!message.system) arrived += 1;
+                        // Arrivato con la chat aperta: l'effetto chat fa il suo arrivo (una volta).
+                        if (!message.system && !String(message.id).startsWith('tmp-')) this.markFresh(key);
                     }
                 }
                 this.items.set(key, message);
@@ -627,9 +629,23 @@
             this.render();
         }
 
+        /** I messaggi appena arrivati (non quelli caricati con la pagina): 2 s per l'arrivo dell'effetto chat. */
+        markFresh(key) {
+            if (!this.fresh) this.fresh = new Map();
+            this.fresh.set(key, Date.now() + 2000);
+        }
+
+        isFresh(key) {
+            const until = this.fresh && this.fresh.get(key);
+            if (!until) return false;
+            if (until < Date.now()) { this.fresh.delete(key); return false; }
+            return true;
+        }
+
         /** Sostituisce un messaggio in attesa con quello vero arrivato dal server. */
         swap(tempId, message) {
             const temp = this.key(tempId);
+            this.markFresh(this.key(message.id)); // il tuo: l'arrivo parte quando il server lo conferma
             const node = this.nodes.get(temp);
             this.items.delete(temp);
             if (node) {
@@ -851,7 +867,7 @@
             }
 
             article.appendChild(main);
-            if (author.cosm && window.CripsumCosm) this.dressCosm(article, author, showAuthor && !continues);
+            if (author.cosm && window.CripsumCosm) this.dressCosm(article, author, showAuthor && !continues, this.isFresh(this.key(message.id)));
             return article;
         }
 
@@ -861,7 +877,7 @@
          * al nome al posto di quello di sempre, titolo (da 480 px in su) ed
          * effetto chat sulla bolla. Markup di assets/cosmetics/cosmetics.js.
          */
-        dressCosm(article, author, withMeta) {
+        dressCosm(article, author, withMeta, arrive) {
             const C = window.CripsumCosm;
             const cosm = author.cosm;
             const lang = (document.documentElement.lang || 'it').slice(0, 2) === 'en' ? 'en' : 'it';
@@ -869,6 +885,10 @@
                 article.dataset.cfl = cosm.c.t;
                 const vars = C.vars(cosm.c.p);
                 if (vars) article.setAttribute('style', vars);
+                if (arrive) {
+                    article.classList.add('cosm-fl-in');
+                    setTimeout(() => article.classList.remove('cosm-fl-in'), 2200);
+                }
             }
             article.querySelector('.ck-bubble')?.classList.add('cosm-fl-bubble');
             article.querySelector('.ck-msg__foot time')?.classList.add('cosm-fl-time');

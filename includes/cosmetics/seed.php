@@ -19,9 +19,10 @@ require_once __DIR__ . '/templates.php';
  * La versione del catalogo iniziale: si alza quando qui si aggiungono pezzi. Al primo
  * avvio con una versione nuova cosm_after_ready() rilancia il riempimento, che
  * aggiunge solo gli slug che mancano (INSERT IGNORE): non tocca niente del resto.
- * 1 = B1 (146 pezzi), 2 = B5 (10 badge in piu').
+ * 1 = B1 (146 pezzi), 2 = B5 (10 badge in piu'), 3 = effetti chat come veste della bolla
+ * (nomi e descrizioni nuove: i database gia' riempiti le prendono da revisions.php).
  */
-const COSM_CATALOG_VERSION = 2;
+const COSM_CATALOG_VERSION = 3;
 
 /**
  * Un pezzo del catalogo.
@@ -95,7 +96,7 @@ function cosm_seed_sets(): array
                     'Oro metallico con un riflesso che passa.', 'Metallic gold with a passing glint.', '#d6a84f,#f5ead0'),
                 $i('oro-titolo', 'title', 'oro', 'epico', 'Imperatore dei Godos', 'Emperor of Godos', '', '', '#d6a84f'),
                 $i('oro-chat', 'chat_flair', 'sigillo', 'leggendario', 'Sigillo d\'Oro', 'Gold Seal',
-                    'Bordo d\'oro sui tuoi messaggi e un sigillo di ceralacca accanto all\'ora.', 'A gold edge on your messages and a wax seal next to the time.', '#d6a84f,#4a0f14'),
+                    'Lacca nera, doppio filo e angoli d\'oro, un sigillo di ceralacca accanto all\'ora.', 'Black lacquer, a double gold line and gold corners, a wax seal by the time.', '#d6a84f,#4a0f14'),
             ]),
         $s('sakura-notturna', 'leggendario', '#0e0f13,#ffb3c4,#ffc98a', 20, 'Sakura Notturna', 'Night Sakura',
             'Un ramo di ciliegio sotto le lanterne. Petali che cadono anche quando nessuno guarda.',
@@ -108,7 +109,7 @@ function cosm_seed_sets(): array
                     'Inchiostro rosa che sfuma; un petalo attraversa il nome.', 'Fading pink ink; a petal drifts across your name.', '#ffb3c4,#ffc98a'),
                 $i('sakura-titolo', 'title', 'inchiostro', 'epico', 'Fiore di Mezzanotte', 'Midnight Bloom', '', '', '#ffb3c4'),
                 $i('sakura-chat', 'chat_flair', 'petalo', 'raro', 'Petalo', 'Petal',
-                    'Bordo rosa e un petalo nell\'angolo dei tuoi messaggi.', 'A pink edge and a petal in the corner of your messages.', '#ffb3c4', 'rotazione'),
+                    'Carta rosa con un ramo di ciliegio; due petali cadono piano.', 'Pink paper with a cherry branch; two petals drift down.', '#ffb3c4', 'rotazione'),
             ]),
         $s('cyber-2099', 'leggendario', '#070807,#c8ff2e,#ff2d55', 20, 'Cyber Glitch 2099', 'Cyber Glitch 2099',
             'Interfaccia da mirino, segnale corrotto e un kernel che non ce la fa più.',
@@ -134,7 +135,7 @@ function cosm_seed_sets(): array
                     'Dentro le lettere scorre un cielo stellato.', 'A starry sky flows inside the letters.', '#3fe0c5,#eafffb'),
                 $i('abisso-titolo', 'title', 'abisso', 'epico', 'Viandante dell\'Abisso', 'Abyss Walker', '', '', '#3fe0c5'),
                 $i('abisso-chat', 'chat_flair', 'orbita', 'raro', 'Orbita', 'Orbit',
-                    'Una piccola luna gira attorno alla tua foto nei messaggi.', 'A tiny moon orbits your photo in messages.', '#3fe0c5', 'rotazione'),
+                    'Mare profondo con luci che salgono; una piccola luna gira attorno alla tua foto.', 'The deep sea with rising lights; a tiny moon orbits your photo.', '#3fe0c5', 'rotazione'),
             ]),
         $s('caos-cremisi', 'leggendario', '#0a0607,#e3122f,#ff7a2f', 20, 'Caos Cremisi', 'Crimson Chaos',
             'Lame che girano a scatti, braci e ferro rovente. Per chi in chat lascia il segno.',
@@ -147,7 +148,7 @@ function cosm_seed_sets(): array
                     'Metallo rovente che tremola.', 'Glowing hot metal that flickers.', '#e3122f,#ff7a2f'),
                 $i('caos-titolo', 'title', 'brace', 'epico', 'Architetto del Caos', 'Architect of Chaos', '', '', '#e3122f'),
                 $i('caos-chat', 'chat_flair', 'squarcio', 'raro', 'Squarcio', 'Slash',
-                    'Un taglio rosso sul bordo dei tuoi messaggi.', 'A red slash on the edge of your messages.', '#e3122f,#ff7a2f', 'rotazione'),
+                    'Nero con uno strappo rosso che trema e braci che salgono.', 'Black with a trembling red tear and rising embers.', '#e3122f,#ff7a2f', 'rotazione'),
             ]),
         $s('gelo-artico', 'epico', '#eafcff,#8fdcff,#06202b', 20, 'Gelo Artico', 'Arctic Frost',
             'Cristalli, neve profonda e brina che cresce negli angoli. Il Set per iniziare.',
@@ -173,7 +174,7 @@ function cosm_seed_sets(): array
                     'Il nome coniato in rilievo come su una moneta.', 'Your name minted in relief like on a coin.', '#f2c14e', 'rotazione'),
                 $i('godo-titolo', 'title', 'conio', 'raro', 'Whale Certificato', 'Certified Whale', '', '', '#f2c14e', 'rotazione'),
                 $i('godo-chat', 'chat_flair', 'godo', 'raro', 'Godo', 'Godo',
-                    'La moneta Godos accanto al tuo nome in chat.', 'The Godos coin next to your name in chat.', '#f2c14e', 'rotazione'),
+                    'Oro scuro coniato a monete; la moneta nell\'angolo gira.', 'Dark gold minted with coins; the coin in the corner spins.', '#f2c14e', 'rotazione'),
             ]),
     ];
 }
@@ -283,19 +284,20 @@ function cosm_seed_singles(): array
 
     // Effetti chat
     foreach ([
-        ['bianco', 'Bianco', 'White', '#f5f5f7'], ['rosso', 'Rosso', 'Red', '#ff453a'], ['verde', 'Verde', 'Green', '#30d158'],
+        // 'bianco' e' diventato Arancio (sarebbe stato uguale alla tua bolla bianca): lo slug resta.
+        ['bianco', 'Arancio', 'Orange', '#ff9f0a'], ['rosso', 'Rosso', 'Red', '#ff453a'], ['verde', 'Verde', 'Green', '#30d158'],
         ['ambra', 'Ambra', 'Amber', '#ffd98a'], ['ciano', 'Ciano', 'Cyan', '#38bdf8'], ['rosa', 'Rosa', 'Pink', '#ff6fa8'],
     ] as [$slug, $it, $en, $color]) {
-        $items[] = $i('chat-accento-' . $slug, 'chat_flair', 'accento', 'comune', 'Accento ' . $it, $en . ' Accent',
-            'Un bordo sottile e una tinta leggerissima sui tuoi messaggi.', 'A thin edge and a very light tint on your messages.', $color);
+        $items[] = $i('chat-accento-' . $slug, 'chat_flair', 'accento', 'comune', 'Tinta ' . $it, $en . ' Tint',
+            'Tutta la bolla dei tuoi messaggi nel tuo colore, anche per chi li legge.', 'Your whole message bubble in your colour, for everyone who reads it.', $color);
     }
-    $items[] = $i('chat-scintilla', 'chat_flair', 'scintilla', 'raro', 'Scintilla', 'Spark', 'Una scintilla che si accende accanto al tuo nome.', 'A spark flickering next to your name.', '#ffd98a');
-    $items[] = $i('chat-stella', 'chat_flair', 'stella', 'raro', 'Stella', 'Star', 'Una stellina accanto al tuo nome.', 'A little star next to your name.', '#f5f5f7');
-    $items[] = $i('chat-cuore-pixel', 'chat_flair', 'cuorepixel', 'raro', 'Cuore Pixel', 'Pixel Heart', 'Un cuore 8-bit accanto al tuo nome.', 'An 8-bit heart next to your name.', '#ff453a');
-    $items[] = $i('chat-fulmine', 'chat_flair', 'fulmine', 'raro', 'Fulmine', 'Bolt', 'Un fulmine accanto al tuo nome.', 'A bolt next to your name.', '#ffd60a');
-    $items[] = $i('chat-firma', 'chat_flair', 'firma', 'epico', 'Firma', 'Signature', 'Una sottolineatura scritta a mano sotto il tuo nome.', 'A handwritten underline under your name.', '#f5f5f7');
-    $items[] = $i('chat-onda', 'chat_flair', 'onda', 'epico', 'Onda', 'Wave', 'Il bordo dei tuoi messaggi ondeggia piano.', 'The edge of your messages slowly sways.', '#38bdf8');
-    $items[] = $i('chat-cometa', 'chat_flair', 'cometa', 'epico', 'Cometa', 'Comet', 'Una cometa passa sul bordo dei tuoi messaggi.', 'A comet passes along the edge of your messages.', '#ffffff');
+    $items[] = $i('chat-scintilla', 'chat_flair', 'scintilla', 'raro', 'Scintilla', 'Spark', 'Fondo ambra scuro con polvere d\'oro; una scintilla brilla nell\'angolo.', 'Dark amber with gold dust; a spark twinkles in the corner.', '#ffd98a');
+    $items[] = $i('chat-stella', 'chat_flair', 'stella', 'raro', 'Stella', 'Star', 'Un cielo di notte nella bolla: una stella respira e ogni tanto ne cade una.', 'A night sky in your bubble: one star breathes, now and then one falls.', '#f5f5f7');
+    $items[] = $i('chat-cuore-pixel', 'chat_flair', 'cuorepixel', 'raro', 'Cuore Pixel', 'Pixel Heart', 'Una bolla a 8 bit con gli angoli a scalini e un cuore che batte.', 'An 8-bit bubble with stepped corners and a beating heart.', '#ff453a');
+    $items[] = $i('chat-fulmine', 'chat_flair', 'fulmine', 'raro', 'Fulmine', 'Bolt', 'Un temporale nella bolla: pioggia di traverso e, ogni tanto, un lampo.', 'A storm in your bubble: slanted rain and, now and then, a flash.', '#ffd60a');
+    $items[] = $i('chat-firma', 'chat_flair', 'firma', 'epico', 'Firma', 'Signature', 'Carta da lettere con le righe e una firma a mano sotto i tuoi messaggi.', 'Letter paper with ruled lines and a handwritten flourish under your messages.', '#f5f5f7');
+    $items[] = $i('chat-onda', 'chat_flair', 'onda', 'epico', 'Onda', 'Wave', 'La marea dentro la bolla: due onde che vanno in versi opposti.', 'The tide inside your bubble: two waves moving in opposite directions.', '#38bdf8');
+    $items[] = $i('chat-cometa', 'chat_flair', 'cometa', 'epico', 'Cometa', 'Comet', 'Un cielo nero e una cometa che attraversa la bolla.', 'A black sky and a comet crossing your bubble.', '#ffffff');
 
     // Ingressi
     $items[] = $i('ingresso-dissolvenza', 'entrance', 'dissolvenza', 'raro', 'Dissolvenza', 'Fade In', 'Il profilo compare dal buio.', 'Your profile appears out of the dark.');

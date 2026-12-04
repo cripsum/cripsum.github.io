@@ -48,6 +48,8 @@
         badgeShow: 'Show next to my name', badgeHide: 'Remove from my name', badgeFull: (n) => `You already show ${n} badges next to your name: change them in the Wardrobe.`,
         newWeek: 'The new showcase is here', bought: 'Purchase done', network: 'Connection problem. Try again.', empty: 'The showcase is empty this week.', worn: 'You are wearing it', notMineDlg: 'Not in your wardrobe',
         days: 'd', setCount: (n) => `Set · ${n} pieces`,
+        alsoSub: 'Other Sets this week', limitedPl: 'Limited editions', limitedSub: 'Few pieces, then never again', endsIn: 'Ends in',
+        stLeftB: (l, t) => `<b>${l}</b> of ${t} left`, untilDay: (d) => `until ${d}`, stOn: 'on', stOff: 'off',
     } : {
         rar: { comune: 'Comune', raro: 'Raro', epico: 'Epico', leggendario: 'Leggendario', mitico: 'Mitico' },
         slot: { frame: ['Cornice', 'Cornici'], profile_fx: ['Effetto profilo', 'Effetti'], name_style: ['Stile nome', 'Nomi'], title: ['Titolo', 'Titoli'], card_theme: ['Tema card', 'Card'], chat_flair: ['Effetto chat', 'Chat'], entrance: ['Ingresso', 'Ingressi'], badge: ['Badge', 'Badge'] },
@@ -68,6 +70,8 @@
         badgeShow: 'Mostralo accanto al nome', badgeHide: 'Toglilo dal nome', badgeFull: (n) => `Hai già ${n} badge accanto al nome: cambiali nel Guardaroba.`,
         newWeek: 'È arrivata la nuova vetrina', bought: 'Acquisto fatto', network: 'Problema di connessione. Riprova.', empty: 'Questa settimana la vetrina è vuota.', worn: 'Lo stai indossando', notMineDlg: 'Non è nel tuo guardaroba',
         days: 'g', setCount: (n) => `Set · ${n} pezzi`,
+        alsoSub: 'altri Set questa settimana', limitedPl: 'Edizioni limitate', limitedSub: 'pochi pezzi, poi non tornano', endsIn: 'Finisce tra',
+        stLeftB: (l, t) => `<b>${l}</b> su ${t} rimasti`, untilDay: (d) => `fino a ${d}`, stOn: 'sì', stOff: 'no',
     };
     const RANK = { comune: 0, raro: 1, epico: 2, leggendario: 3, mitico: 4 };
     const SLOTS = ['frame', 'profile_fx', 'name_style', 'title', 'card_theme', 'chat_flair', 'entrance', 'badge'];
@@ -243,9 +247,74 @@
             <span class="sg-piece-name"><b>${esc(it.name)}</b><small>${esc(L.slot[it.slot][0])}</small></span><span class="sg-rchip" data-r="${esc(it.rarity)}">${esc(L.rar[it.rarity])}</span>${state}</button></li>`;
     }
 
+    /** Il pezzo in piccolo (tessere dei Set «Anche in vetrina»). */
+    function miniPreview(it) {
+        const p = Try.piece(it);
+        const look = S.loadout.render || {};
+        switch (it.slot) {
+            case 'frame': return C.avatar(ME.avatar_s || ME.avatar, 58, p, { lod: 's' });
+            case 'profile_fx': return `<canvas class="sg-pv-fx" data-fx="${esc(p.t)}" data-seed="${it.id % 97}" aria-hidden="true"></canvas>`;
+            case 'name_style': return C.name(ME.name, p);
+            case 'title': return C.title(p, lang, { small: true });
+            case 'card_theme': return `<span class="sg-pc-card cosm-k" data-ck="${esc(p.t)}" data-ck-base style="${C.vars(p.p)}"><i class="cosm-k-l"></i>${C.avatar(ME.avatar_s || ME.avatar, 26, look.f, { lod: 's' })}</span>`;
+            case 'chat_flair': return `<span class="sg-pc-chat"${C.flairAttrs(p)}><span class="cosm-fl-bubble">${esc(en ? 'hi all' : 'ciao a tutti')}</span></span>`;
+            case 'entrance': return '<span class="sg-pc-ent"><i class="fa-solid fa-play" aria-hidden="true"></i></span>';
+            default: return `<i class="${ICON[it.slot]}" aria-hidden="true"></i>`;
+        }
+    }
+
+    function miniTile(it) {
+        const state = it.owned ? `<span class="sg-own"><i class="fa-solid fa-check" aria-hidden="true"></i> ${esc(L.youHave)}</span>` : `<small class="sg-pc-price">${num(it.offer.list)}</small>`;
+        return `<li class="sg-pc" data-r="${esc(it.rarity)}" data-slot="${esc(it.slot)}"><button type="button" class="sg-hit" data-sg-open="item:${it.id}" aria-label="${esc(`${it.name} · ${L.slot[it.slot][0]}`)}"></button>
+            <span class="sg-pc-pv">${miniPreview(it)}</span><span class="sg-pc-txt"><b>${esc(it.name)}</b><small>${esc(L.slot[it.slot][0])}</small>${state}</span></li>`;
+    }
+
+    /** Un Set «Anche in vetrina»: un piccolo palco col profilo vestito e i pezzi in tessere. */
+    function setCard(set) {
+        const until = S.week && S.week.ends_at_iso ? ` <span class="sg-kicker-note">${esc(L.untilDay(dateShort(S.week.ends_at_iso)))}</span>` : '';
+        return `<section class="sg-also" data-r="${esc(set.rarity)}">
+            <div class="sg-also-look" data-sg-look="${set.id}"></div>
+            <div class="sg-also-info">
+                <p class="sg-kicker">${esc(L.alsoShowcase)} <span class="sg-rchip" data-r="${esc(set.rarity)}">${esc(L.rar[set.rarity])}</span>${until}</p>
+                <h2>${C.emblem(set.emblem)}${esc(set.name)}</h2>
+                ${set.desc ? `<p class="sg-desc">${esc(set.desc)}</p>` : ''}
+                <ul class="sg-also-pieces">${setPieces(set).map(miniTile).join('')}</ul>
+                <div class="sg-buy">${setPriceBlock(set, true)}
+                    <div class="sg-buy-btns"><button type="button" class="nx-btn nx-btn--outline" data-sg-open="set:${set.id}"><i class="fa-regular fa-eye" aria-hidden="true"></i> ${esc(L.tryOn)}</button>${setAction(set)}</div></div>
+            </div></section>`;
+    }
+
+    /** Un'edizione limitata: il pezzo in grande, a cosa serve e una tacca per ogni pezzo. */
+    function limCard(it) {
+        const st = it.stock;
+        const o = it.offer;
+        const bar = !st ? '' : st.total > 0 && st.total <= 40
+            ? `<span class="sg-seg-bar">${Array.from({ length: st.total }, (_, i) => `<i${i >= st.left ? ' class="is-sold"' : ''}></i>`).join('')}</span>`
+            : `<span class="sg-seg-bar is-solid"><i style="width:${Math.round(st.left / Math.max(1, st.total) * 100)}%"></i></span>`;
+        const until = o.ends_at ? `<span>${esc(L.endsIn)} <b data-sg-until="${o.ends_at}"></b></span>` : '';
+        const foot = it.owned ? `<span class="sg-own"><i class="fa-solid fa-check" aria-hidden="true"></i> ${esc(L.yours)}</span>`
+            : o.buyable ? `<button type="button" class="nx-btn nx-btn--primary nx-btn--sm" data-sg-open="item:${it.id}" data-sg-buy="1">${esc(L.buy)}</button>`
+                : `<span class="sg-why">${esc(o.reason === 'esaurito' ? L.soldOut : o.reason === 'presto' ? L.soon : L.off)}</span>`;
+        const stock = st ? `<div class="sg-seg" role="img" aria-label="${esc(L.stLeft(st.left, st.total))}">${bar}<span class="sg-seg-txt"><span>${L.stLeftB(st.left, st.total)}</span>${until}</span></div>`
+            : until ? `<div class="sg-seg"><span class="sg-seg-txt">${until}</span></div>` : '';
+        return `<article class="sg-limcard${o.reason === 'esaurito' ? ' is-out' : ''}" data-r="${esc(it.rarity)}" data-slot="${esc(it.slot)}">
+            <button type="button" class="sg-hit" data-sg-open="item:${it.id}" aria-label="${esc(it.name)}"></button>
+            <div class="sg-limcard-pv">${preview(it)}</div>
+            <div class="sg-limcard-body">
+                <p class="sg-kicker">${esc(L.limited)} <span class="sg-rchip" data-r="${esc(it.rarity)}">${esc(L.rar[it.rarity])}</span></p>
+                <h3>${esc(it.name)}</h3><p class="sg-meta">${esc(L.slot[it.slot][0])}</p>
+                ${it.desc ? `<p class="sg-desc">${esc(it.desc)}</p>` : ''}
+                ${stock}
+                <div class="sg-limcard-foot"><strong>${coin(o.price)}</strong>${foot}</div>
+            </div></article>`;
+    }
+
+    let setViews = [];
     function renderVetrina() {
         const panel = document.getElementById('sg-vetrina');
         if (stageView) { stageView.destroy(); stageView = null; }
+        setViews.forEach((v) => v && v.destroy && v.destroy());
+        setViews = [];
         stopLive();
         clearFx(panel);
         const [main, ...others] = rotSets;
@@ -268,29 +337,23 @@
             html += `<div class="sg-sec-head"><h2>${esc(L.inShowcase)}</h2><p>${esc(L.showcaseCount(rotItems.length))}</p></div>
                 <div class="sg-grid">${rotItems.map((r) => tile(r.item, { deal: r.discount > 0 ? r.discount : 0 })).join('')}</div>`;
         }
-        others.forEach((set) => {
-            html += `<section class="sg-strip" data-r="${esc(set.rarity)}">
-                <div class="sg-strip-look">${C.avatar(ME.avatar, 88, Try.piece(byId[set.pieces.find((id) => byId[id] && byId[id].slot === 'frame')]), { lod: 'm' })}</div>
-                <div class="sg-strip-info"><p class="sg-kicker">${esc(L.alsoShowcase)} <span class="sg-rchip" data-r="${esc(set.rarity)}">${esc(L.rar[set.rarity])}</span></p>
-                    <h2>${C.emblem(set.emblem)}${esc(set.name)}</h2>
-                    <ul class="sg-chips">${setPieces(set).map((it) => `<li><i class="${ICON[it.slot]}" aria-hidden="true"></i>${esc(it.name)}${it.owned ? ' <i class="fa-solid fa-check sg-ok" aria-hidden="true"></i>' : ''}</li>`).join('')}</ul></div>
-                <div class="sg-strip-buy">${setPriceBlock(set, false)}<button type="button" class="nx-btn nx-btn--outline nx-btn--sm" data-sg-open="set:${set.id}">${esc(L.openSet)}</button></div>
-            </section>`;
-        });
+        if (others.length) {
+            html += `<div class="sg-sec-head sg-sec-gap"><h2>${esc(L.alsoShowcase)}</h2><p>${esc(L.alsoSub)}</p></div>${others.map(setCard).join('')}`;
+        }
         const limited = S.items.filter((it) => it.pool === 'limitato' && (it.offer.buyable || it.owned || it.offer.reason === 'presto' || it.offer.reason === 'esaurito'));
-        limited.forEach((it) => {
-            const st = it.stock;
-            html += `<section class="sg-limited"><button type="button" class="sg-hit" data-sg-open="item:${it.id}" aria-label="${esc(it.name)}"></button>
-                <p class="sg-kicker">${esc(L.limited)}</p><p class="sg-limited-what"><b>${esc(it.name)}</b> · ${esc(L.slot[it.slot][0])}${it.offer.ends_at ? ` · ${esc(L.stUntil(dateShort(new Date(it.offer.ends_at * 1000).toISOString())))} · <span data-sg-until="${it.offer.ends_at}"></span>` : ''}</p>
-                ${st ? `<span class="sg-stock" role="img" aria-label="${esc(L.stLeft(st.left, st.total))}"><i style="width:${Math.round(st.left / Math.max(1, st.total) * 100)}%"></i><small>${esc(L.stLeft(st.left, st.total))}</small></span>` : ''}
-                <span class="sg-limited-price">${priceLine(it)}</span></section>`;
-        });
+        if (limited.length) {
+            html += `<div class="sg-sec-head sg-sec-gap"><h2>${esc(L.limitedPl)}</h2><p>${esc(L.limitedSub)}</p></div><div class="sg-limgrid">${limited.map(limCard).join('')}</div>`;
+        }
         panel.innerHTML = html;
 
         if (main) {
             const look = document.getElementById('sgStageLook');
             stageView = Try.render(look, { view: 'profile', me: ME, look: lookWith(setPieces(main)), lang });
         }
+        panel.querySelectorAll('[data-sg-look]').forEach((el) => {
+            const set = others.find((x) => x.id === +el.dataset.sgLook);
+            if (set) setViews.push(Try.render(el, { view: 'profile', me: ME, look: lookWith(setPieces(set)), lang }));
+        });
         wire(panel);
         tickLimited();
     }
@@ -656,6 +719,7 @@
             onEquip: () => equipAfter(kind, id),
             onClose: () => {},
         };
+        musicDuck();
         if (window.CripsumReveal) window.CripsumReveal.play(opts); else toast(L.bought, false);
         refresh();
     }
@@ -793,15 +857,74 @@
     tick();
     setInterval(tick, 1000);
 
-    /* ── Suono dello sblocco ───────────────────────────────────────────── */
+    /* ── Suono dello sblocco e musica dello shop ───────────────────────── */
+    const pillState = (btn) => { let b = btn.querySelector('b'); if (!b) { b = document.createElement('b'); btn.appendChild(b); } return b; };
     const soundBtn = document.getElementById('sgSound');
     function drawSound() {
         const on = window.CripsumReveal ? window.CripsumReveal.sound() : false;
         soundBtn.setAttribute('aria-pressed', String(on));
-        soundBtn.innerHTML = `<i class="fa-solid ${on ? 'fa-volume-low' : 'fa-volume-xmark'}" aria-hidden="true"></i>`;
+        soundBtn.querySelector('i').className = `fa-solid ${on ? 'fa-volume-low' : 'fa-volume-xmark'}`;
+        pillState(soundBtn).textContent = on ? L.stOn : L.stOff;
     }
     soundBtn.addEventListener('click', () => { if (window.CripsumReveal) window.CripsumReveal.sound(!window.CripsumReveal.sound()); drawSound(); });
     drawSound();
+
+    // La musica (pannello › Impostazioni): non parte mai da sola. Se l'avevi accesa, riparte al primo
+    // tocco sulla pagina (i browser non lasciano partire l'audio prima); si ferma se cambi scheda e si
+    // abbassa quando suona lo sblocco.
+    const musicBtn = document.getElementById('sgMusic');
+    const MUSIC_KEY = 'cripsum.shopMusica';
+    let audio = null, musicOn = false;
+    const musicStore = (v) => { try { localStorage.setItem(MUSIC_KEY, v); } catch (e) { /* niente */ } };
+    const musicWanted = () => { try { return localStorage.getItem(MUSIC_KEY) === '1'; } catch (e) { return false; } };
+    function drawMusic() {
+        if (!musicBtn) return;
+        musicBtn.hidden = !S.music;
+        if (musicBtn.dataset.hint === undefined) musicBtn.dataset.hint = musicBtn.title;
+        musicBtn.title = S.music && S.music.title ? `${S.music.title} · ${musicBtn.dataset.hint}` : musicBtn.dataset.hint;
+        musicBtn.setAttribute('aria-pressed', String(musicOn));
+        pillState(musicBtn).innerHTML = musicOn ? '<span class="sg-eq" aria-hidden="true"><span></span><span></span><span></span></span>' : esc(L.stOff);
+    }
+    function musicPlay() {
+        if (!S.music) return;
+        if (!audio || audio.dataset.src !== S.music.url) {
+            if (audio) audio.pause();
+            audio = new Audio(S.music.url);
+            audio.loop = true;
+            audio.dataset.src = S.music.url;
+        }
+        audio.volume = Math.max(0, Math.min(1, S.music.volume / 100));
+        musicOn = true;
+        drawMusic();
+        const p = audio.play();
+        if (p && p.catch) p.catch(() => { musicOn = false; drawMusic(); });
+    }
+    function musicStop() { if (audio) audio.pause(); musicOn = false; drawMusic(); }
+    function musicDuck() {
+        if (!audio || !musicOn || !S.music) return;
+        const v = S.music.volume / 100;
+        audio.volume = v * .25;
+        clearTimeout(musicDuck.t);
+        musicDuck.t = setTimeout(() => { if (audio) audio.volume = v; }, 2600);
+    }
+    if (musicBtn) {
+        musicBtn.addEventListener('click', () => { if (musicOn) { musicStop(); musicStore('0'); } else { musicStore('1'); musicPlay(); } });
+        if (S.music && musicWanted()) {
+            const kick = (e) => {
+                document.removeEventListener('pointerdown', kick, true);
+                document.removeEventListener('keydown', kick, true);
+                if (!musicOn && !(e.target && e.target.closest && e.target.closest('#sgMusic'))) musicPlay();
+            };
+            document.addEventListener('pointerdown', kick, true);
+            document.addEventListener('keydown', kick, true);
+        }
+        document.addEventListener('visibilitychange', () => {
+            if (!audio) return;
+            if (document.hidden) { if (musicOn) { audio.pause(); audio.resumeLater = true; } }
+            else if (audio.resumeLater) { audio.resumeLater = false; if (musicOn) audio.play().catch(() => {}); }
+        });
+        drawMusic();
+    }
 
     /* Una conversione in Shards cambia il saldo: tessere e prezzi da ridisegnare. */
     new MutationObserver(() => {

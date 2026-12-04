@@ -182,7 +182,22 @@ const COSM_SETTINGS_DEFAULTS = [
     'pausa_pezzi' => '3',     // settimane prima che un pezzo possa tornare
     'affare_sconto' => '25',  // sconto dell'affare della settimana (0 = niente affare)
     'mitici_set' => '1',      // al massimo quanti Set Mitici a settimana
+    // Musica dello shop (pannello › Impostazioni, solo owner): un brano in /audio/shop/ che
+    // ognuno accende e spegne per se'; non parte mai da sola.
+    'musica_attiva' => '0',
+    'musica_url' => '',
+    'musica_titolo' => '',
+    'musica_volume' => '30',  // volume di partenza, 0-100
 ];
+
+/** Un brano della musica dello shop: un file vero in /audio/shop/ (mp3, ogg, m4a). */
+function cosm_music_url_ok(string $url): bool
+{
+    if (!preg_match('~^/audio/shop/[A-Za-z0-9_.-]{1,160}\.(?:mp3|ogg|m4a)$~i', $url) || str_contains($url, '..')) {
+        return false;
+    }
+    return is_file(__DIR__ . '/../..' . $url);
+}
 
 /**
  * Vero se lo shop puo' lavorare. Al primo uso senza tabelle prova a crearle e
@@ -422,8 +437,68 @@ function cosm_seed_catalog(mysqli $mysqli): void
     }
     $insSet->close();
 
+    cosm_seed_apply_revisions($mysqli);
+
     $mysqli->query("INSERT IGNORE INTO cosmetic_settings (chiave, valore) VALUES ('catalogo', '" . date('Y-m-d H:i:s') . "')");
     $mysqli->query("INSERT INTO cosmetic_settings (chiave, valore) VALUES ('catalogo_v', '" . (int)COSM_CATALOG_VERSION . "') ON DUPLICATE KEY UPDATE valore = VALUES(valore)");
+}
+
+/**
+ * Ritocchi del catalogo per i database gia' riempiti (includes/cosmetics/revisions.php): il
+ * riempimento usa INSERT IGNORE e non cambierebbe le righe che ci sono. Un campo cambia solo se ha
+ * ancora il valore di prima del seed (quello cambiato dal pannello resta); se cambiano colori,
+ * modello o nome, il look di chi indossa il pezzo si rifa'. Restituisce gli slug toccati.
+ */
+function cosm_seed_apply_revisions(mysqli $mysqli): array
+{
+    $file = __DIR__ . '/revisions.php';
+    if (!is_file($file)) {
+        return [];
+    }
+    $allowed = ['template', 'palette', 'name_it', 'name_en', 'desc_it', 'desc_en'];
+    $touched = [];
+    $looks = [];
+    foreach ((array)require $file as $items) {
+        foreach ((array)$items as $slug => $fields) {
+            foreach ((array)$fields as $field => $pair) {
+                if (!in_array($field, $allowed, true) || !is_array($pair) || count($pair) !== 2) {
+                    continue;
+                }
+                [$old, $new] = array_values($pair);
+                $slug = (string)$slug;
+                $st = $old === null
+                    ? $mysqli->prepare("UPDATE cosmetic_items SET `$field` = ? WHERE slug = ? AND `$field` IS NULL")
+                    : $mysqli->prepare("UPDATE cosmetic_items SET `$field` = ? WHERE slug = ? AND BINARY `$field` = ?");
+                if (!$st) {
+                    continue;
+                }
+                if ($old === null) {
+                    $st->bind_param('ss', $new, $slug);
+                } else {
+                    $old = (string)$old;
+                    $st->bind_param('sss', $new, $slug, $old);
+                }
+                $st->execute();
+                if ($st->affected_rows > 0) {
+                    $touched[$slug] = true;
+                    if ($field === 'palette' || $field === 'template' || str_starts_with($field, 'name_')) {
+                        $looks[$slug] = true;
+                    }
+                }
+                $st->close();
+            }
+        }
+    }
+    if ($looks) {
+        require_once __DIR__ . '/loadout.php';
+        foreach (array_keys($looks) as $slug) {
+            $row = cosm_rows($mysqli, 'SELECT id FROM cosmetic_items WHERE slug = ?', 's', [$slug]);
+            if ($row) {
+                cosm_render_rebuild_item($mysqli, (int)$row[0]['id']);
+            }
+        }
+    }
+    return array_keys($touched);
 }
 
 /**

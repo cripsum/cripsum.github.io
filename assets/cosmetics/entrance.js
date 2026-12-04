@@ -206,6 +206,10 @@
         const fx = document.createElement('div');
         fx.className = 'cosm-ent' + (host ? ' is-local' : '');
         fx.setAttribute('aria-hidden', 'true');
+        // Sul profilo le regole per i figli di <body> (assets/css/profile.css) rendono ogni
+        // elemento absolute con z-index 4, sotto la pagina con la card (z-index 100): saltano
+        // solo chi ha position: fixed scritto nel suo style. Cosi' l'ingresso resta davanti.
+        if (!host) fx.style.position = 'fixed';
         (host || document.body).appendChild(fx);
         const canvas = document.createElement('canvas');
         fx.appendChild(canvas);
