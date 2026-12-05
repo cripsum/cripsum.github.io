@@ -11,18 +11,23 @@ declare(strict_types=1);
  * Si possono equipaggiare solo pezzi propri (user_cosmetics); un pezzo
  * archiviato o tolto dalla vendita resta usabile da chi lo ha.
  *
- * Badge accanto al nome: fino a COSM_NAME_BADGES_MAX badge scelti fra quelli
- * che la persona ha (badge personalizzati e achievement sbloccati). Si
- * vedono accanto al nome in chat, classifiche e scheda utente; sul profilo
- * stanno nella riga del nome. Riferimenti: 'c:<id custom_badges>' e
- * 'a:<id achievement>'. Senza scelta resta tutto come oggi.
+ * Badge accanto al nome (R9): fino a COSM_NAME_BADGES_MAX badge scelti fra
+ * quelli che la persona ha (badge personalizzati e achievement sbloccati),
+ * sul profilo nel posto scelto nell'editor (accanto al nome, sotto lo
+ * username o sotto la bio). Fra questi, fino a COSM_SITE_BADGES_MAX scelti a
+ * parte si vedono anche nel resto del sito (chat, classifiche, scheda utente).
+ * Riferimenti: 'c:<id custom_badges>' e 'a:<id achievement>'.
+ * name_badges NULL = mai scelti: il profilo mostra i badge della card come
+ * prima di R9 e il resto del sito niente. site_badges NULL = i primi 3 dei
+ * badge accanto al nome (com'era quando erano al massimo 3).
  */
 
 require_once __DIR__ . '/catalog.php';
 require_once __DIR__ . '/purchase.php';
 
 const COSM_PRESETS_MAX = 10;
-const COSM_NAME_BADGES_MAX = 3;
+const COSM_NAME_BADGES_MAX = 8;
+const COSM_SITE_BADGES_MAX = 3;
 
 /** Cosa ha addosso: slots [slot => item_id|null], badges, set_id e render. */
 function cosm_loadout(mysqli $mysqli, int $userId): array
@@ -37,9 +42,12 @@ function cosm_loadout(mysqli $mysqli, int $userId): array
         }
     }
     $badges = $row && !empty($row['name_badges']) ? json_decode((string)$row['name_badges'], true) : [];
+    $site = $row && isset($row['site_badges']) ? json_decode((string)$row['site_badges'], true) : null;
     return [
         'slots' => $slots,
         'badges' => is_array($badges) ? cosm_badge_refs_clean($badges, false) : [],
+        'badges_set' => $row !== null && $row['name_badges'] !== null,
+        'site_badges' => is_array($site) ? cosm_badge_refs_clean($site, false, COSM_SITE_BADGES_MAX) : null,
         'set_id' => $row && $row['set_id'] !== null ? (int)$row['set_id'] : null,
         'render' => $row && $row['render'] !== null ? json_decode((string)$row['render'], true) : null,
     ];
@@ -71,10 +79,10 @@ function cosm_loadout_set(array $slots, array $items, array $sets): ?int
 /* ── Badge accanto al nome ────────────────────────────────────────────── */
 
 /**
- * Riferimenti ripuliti: formato giusto, senza doppioni, al massimo tre.
+ * Riferimenti ripuliti: formato giusto, senza doppioni, al massimo $max.
  * Con $strict lancia se ce ne sono troppi o malformati.
  */
-function cosm_badge_refs_clean(array $refs, bool $strict = true): array
+function cosm_badge_refs_clean(array $refs, bool $strict = true, int $max = COSM_NAME_BADGES_MAX): array
 {
     $out = [];
     foreach ($refs as $ref) {
@@ -88,11 +96,11 @@ function cosm_badge_refs_clean(array $refs, bool $strict = true): array
         $out[$ref] = true;
     }
     $out = array_keys($out);
-    if (count($out) > COSM_NAME_BADGES_MAX) {
+    if (count($out) > $max) {
         if ($strict) {
-            throw new CosmError('badge_troppi', 400, ['n' => COSM_NAME_BADGES_MAX]);
+            throw new CosmError('badge_troppi', 400, ['n' => $max]);
         }
-        $out = array_slice($out, 0, COSM_NAME_BADGES_MAX);
+        $out = array_slice($out, 0, $max);
     }
     return $out;
 }
@@ -146,8 +154,12 @@ function cosm_badges_owned(mysqli $mysqli, int $userId): array
     return $out;
 }
 
-/** Sceglie i badge accanto al nome (lista vuota = come oggi). */
-function cosm_equip_badges(mysqli $mysqli, int $userId, array $refs): array
+/**
+ * Sceglie i badge accanto al nome (fino a 8) e, se $siteRefs non e' null,
+ * quali di questi si vedono nel resto del sito (fino a 3). Con $siteRefs null
+ * quelli del resto del sito restano, tolti quelli che non sono piu' accanto al nome.
+ */
+function cosm_equip_badges(mysqli $mysqli, int $userId, array $refs, ?array $siteRefs = null): array
 {
     $refs = cosm_badge_refs_clean($refs);
     $owned = cosm_badges_owned($mysqli, $userId);
@@ -156,20 +168,46 @@ function cosm_equip_badges(mysqli $mysqli, int $userId, array $refs): array
             throw new CosmError('badge_non_tuo', 403);
         }
     }
+    if ($siteRefs !== null) {
+        $siteRefs = cosm_badge_refs_clean($siteRefs, true, COSM_SITE_BADGES_MAX);
+        foreach ($siteRefs as $ref) {
+            if (!in_array($ref, $refs, true)) {
+                throw new CosmError('richiesta', 400);
+            }
+        }
+    }
     $current = cosm_loadout($mysqli, $userId);
-    return cosm_loadout_save($mysqli, $userId, $current['slots'], $refs, $owned);
+    return cosm_loadout_save($mysqli, $userId, $current['slots'], $refs, $owned, $siteRefs);
+}
+
+/** Una voce di badge del render (la stessa forma per «b» e «pb»). */
+function cosm_render_badge(array $b): array
+{
+    $entry = ['k' => $b['kind'] === 'custom' ? 'c' : 'a', 'i' => (int)$b['id'], 'it' => $b['name_it'], 'en' => $b['name_en']];
+    if (!empty($b['img'])) {
+        $entry['img'] = $b['img'];
+    } elseif (!empty($b['icon'])) {
+        $entry['ic'] = preg_replace('/[^a-z0-9 -]/i', '', (string)$b['icon']);
+    }
+    if (!empty($b['color']) && preg_match('/^#[0-9a-f]{6}$/i', (string)$b['color'])) {
+        $entry['c'] = strtolower((string)$b['color']);
+    }
+    return $entry;
 }
 
 /* ── Render ───────────────────────────────────────────────────────────── */
 
 /**
- * Il render di un look: null se non c'e' niente. Forma (piano § 8):
+ * Il render di un look: null se non c'e' niente. «b» = i badge del resto del
+ * sito (fino a 3); con $badgesChosen anche «pc» (badge accanto al nome scelti)
+ * e «pb» (quelli del profilo, fino a 8). $siteInfo null = i primi 3 di $badgeInfo.
+ * Forma (piano § 8):
  * {"v":1,"s":"eclissi","m":"eclissi",
  *  "f":{"i":12,"t":"eclissi","p":"#0b0b0c,#ffd98a","r":"mitico"},
  *  "ti":{"i":15,"t":"corona","r":"epico","it":"Ombra del Sole","en":"Shadow of the Sun"},
  *  "b":[{"k":"c","i":4,"it":"…","en":"…","img":"/img/…","c":"#ffd98a"}], …}
  */
-function cosm_render_build(array $slots, array $items, array $sets, ?int $setId, array $badgeInfo = []): ?array
+function cosm_render_build(array $slots, array $items, array $sets, ?int $setId, array $badgeInfo = [], ?array $siteInfo = null, bool $badgesChosen = false): ?array
 {
     $render = ['v' => 1];
     $any = false;
@@ -191,19 +229,15 @@ function cosm_render_build(array $slots, array $items, array $sets, ?int $setId,
         $render[$key] = $piece;
         $any = true;
     }
-    if ($badgeInfo) {
-        $render['b'] = [];
-        foreach ($badgeInfo as $b) {
-            $entry = ['k' => $b['kind'] === 'custom' ? 'c' : 'a', 'i' => (int)$b['id'], 'it' => $b['name_it'], 'en' => $b['name_en']];
-            if (!empty($b['img'])) {
-                $entry['img'] = $b['img'];
-            } elseif (!empty($b['icon'])) {
-                $entry['ic'] = preg_replace('/[^a-z0-9 -]/i', '', (string)$b['icon']);
-            }
-            if (!empty($b['color']) && preg_match('/^#[0-9a-f]{6}$/i', (string)$b['color'])) {
-                $entry['c'] = strtolower((string)$b['color']);
-            }
-            $render['b'][] = $entry;
+    $site = $siteInfo ?? array_slice($badgeInfo, 0, COSM_SITE_BADGES_MAX);
+    if ($site) {
+        $render['b'] = array_map('cosm_render_badge', array_slice($site, 0, COSM_SITE_BADGES_MAX));
+        $any = true;
+    }
+    if ($badgesChosen) {
+        $render['pc'] = 1;
+        if ($badgeInfo) {
+            $render['pb'] = array_map('cosm_render_badge', array_slice($badgeInfo, 0, COSM_NAME_BADGES_MAX));
         }
         $any = true;
     }
@@ -219,19 +253,30 @@ function cosm_render_build(array $slots, array $items, array $sets, ?int $setId,
 
 /**
  * Salva un look (gia' controllato) con Set e render ricalcolati.
- * $badges null = tiene quelli di adesso. $ownedBadges evita di rileggerli.
+ * $badges null = tiene i badge accanto al nome di adesso (anche il «mai
+ * scelti»); $siteBadges null = tiene quelli del resto del sito che sono ancora
+ * accanto al nome. $ownedBadges evita di rileggerli.
  */
-function cosm_loadout_save(mysqli $mysqli, int $userId, array $slots, ?array $badges = null, ?array $ownedBadges = null): array
+function cosm_loadout_save(mysqli $mysqli, int $userId, array $slots, ?array $badges = null, ?array $ownedBadges = null, ?array $siteBadges = null): array
 {
     $items = cosm_items($mysqli);
     $sets = cosm_sets($mysqli);
+    $current = null;
+    $chosen = true;
     if ($badges === null) {
-        $badges = cosm_loadout($mysqli, $userId)['badges'];
+        $current = cosm_loadout($mysqli, $userId);
+        $badges = $current['badges'];
+        $chosen = $current['badges_set'];
+    }
+    if ($siteBadges === null) {
+        $current ??= cosm_loadout($mysqli, $userId);
+        $siteBadges = $current['site_badges'];
     }
 
     // Il render dei badge si fa solo con quelli che la persona ha davvero:
     // uno tolto dallo staff sparisce al primo salvataggio.
     $badgeInfo = [];
+    $siteInfo = null;
     if ($badges) {
         $ownedBadges ??= cosm_badges_owned($mysqli, $userId);
         $badges = array_values(array_filter($badges, static fn(string $ref): bool => isset($ownedBadges[$ref])));
@@ -239,11 +284,20 @@ function cosm_loadout_save(mysqli $mysqli, int $userId, array $slots, ?array $ba
             $badgeInfo[] = $ownedBadges[$ref];
         }
     }
+    if ($siteBadges !== null) {
+        $siteBadges = array_values(array_slice(array_filter($siteBadges, static fn(string $ref): bool => in_array($ref, $badges, true)), 0, COSM_SITE_BADGES_MAX));
+        $siteInfo = [];
+        foreach ($siteBadges as $ref) {
+            $siteInfo[] = $ownedBadges[$ref];
+        }
+    }
 
     $setId = cosm_loadout_set($slots, $items, $sets);
-    $render = cosm_render_build($slots, $items, $sets, $setId, $badgeInfo);
+    $render = cosm_render_build($slots, $items, $sets, $setId, $badgeInfo, $siteInfo, $chosen);
     $json = $render !== null ? json_encode($render, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : null;
-    $badgesJson = $badges ? json_encode(array_values($badges)) : null;
+    // Scelti e vuoti = "[]" (niente badge); mai scelti = NULL (i badge della card di prima).
+    $badgesJson = $chosen ? json_encode(array_values($badges)) : null;
+    $siteJson = $siteBadges !== null ? json_encode($siteBadges) : null;
 
     $cols = [];
     $values = [];
@@ -253,12 +307,21 @@ function cosm_loadout_save(mysqli $mysqli, int $userId, array $slots, ?array $ba
             $values[] = $slots[$slot] ?? null;
         }
     }
-    $all = array_merge($cols, ['set_id', 'name_badges', 'render']);
+    $hasSite = cosm_loadout_has_site($mysqli);
+    $all = array_merge($cols, $hasSite ? ['set_id', 'name_badges', 'site_badges', 'render'] : ['set_id', 'name_badges', 'render']);
     $sql = 'INSERT INTO user_cosmetic_loadout (user_id, ' . implode(', ', $all) . ') VALUES (?' . str_repeat(', ?', count($all)) . ')
         ON DUPLICATE KEY UPDATE ' . implode(', ', array_map(static fn(string $c): string => "$c = VALUES($c)", $all));
-    cosm_exec($mysqli, $sql, 'i' . str_repeat('i', count($cols)) . 'iss', array_merge([$userId], $values, [$setId, $badgesJson, $json]));
+    cosm_exec($mysqli, $sql, 'i' . str_repeat('i', count($cols)) . ($hasSite ? 'isss' : 'iss'),
+        array_merge([$userId], $values, $hasSite ? [$setId, $badgesJson, $siteJson, $json] : [$setId, $badgesJson, $json]));
 
-    return ['slots' => $slots, 'badges' => $badges, 'set_id' => $setId, 'render' => $render];
+    return ['slots' => $slots, 'badges' => $badges, 'badges_set' => $chosen, 'site_badges' => $siteBadges, 'set_id' => $setId, 'render' => $render];
+}
+
+/** C'e' la colonna dei badge del resto del sito? (prima dell'aggiornamento di R9 no). */
+function cosm_loadout_has_site(mysqli $mysqli): bool
+{
+    static $has = null;
+    return $has ??= auth_column_exists($mysqli, 'user_cosmetic_loadout', 'site_badges');
 }
 
 /**
@@ -375,8 +438,11 @@ function cosm_preset_decode(?string $json): array
             $out[$slot] = (int)$id;
         }
     }
-    $badges = is_array($data['badges'] ?? null) ? cosm_badge_refs_clean($data['badges'], false) : [];
-    return ['slots' => $out, 'badges' => $badges];
+    // Un look salvato quando i badge accanto al nome non erano mai stati scelti non li tocca (badges_set falso).
+    $badgesSet = is_array($data['badges'] ?? null) && (!empty($data['badges']) || !empty($data['bset']));
+    $badges = $badgesSet ? cosm_badge_refs_clean($data['badges'], false) : [];
+    $site = is_array($data['site'] ?? null) ? cosm_badge_refs_clean($data['site'], false, COSM_SITE_BADGES_MAX) : null;
+    return ['slots' => $out, 'badges' => $badges, 'badges_set' => $badgesSet, 'site' => $site];
 }
 
 /** I preset di un utente, nell'ordine scelto. */
@@ -404,9 +470,13 @@ function cosm_preset_create(mysqli $mysqli, int $userId, string $name): array
     }
     $position = (int)$count['p'] + 10;
     $data = ['slots' => $slots, 'badges' => $loadout['badges']];
+    if ($loadout['badges_set']) {
+        $data['bset'] = 1;
+        $data['site'] = $loadout['site_badges'] ?? array_slice($loadout['badges'], 0, COSM_SITE_BADGES_MAX);
+    }
     cosm_exec($mysqli, 'INSERT INTO user_cosmetic_presets (user_id, name, loadout, position) VALUES (?, ?, ?, ?)', 'issi',
         [$userId, $name, json_encode($data), $position]);
-    return ['id' => (int)$mysqli->insert_id, 'name' => $name] + $data;
+    return ['id' => (int)$mysqli->insert_id, 'name' => $name] + cosm_preset_decode(json_encode($data));
 }
 
 function cosm_preset_get(mysqli $mysqli, int $userId, int $presetId): array
@@ -439,15 +509,19 @@ function cosm_preset_apply(mysqli $mysqli, int $userId, int $presetId): array
         }
         $slots[$slot] = $id;
     }
-    $badges = [];
-    foreach ($wanted['badges'] as $ref) {
-        if (isset($ownedBadges[$ref])) {
-            $badges[] = $ref;
-        } else {
-            $skipped[] = $ref;
+    $badges = null; // look senza scelta dei badge: restano quelli di adesso
+    if ($wanted['badges_set']) {
+        $badges = [];
+        foreach ($wanted['badges'] as $ref) {
+            if (isset($ownedBadges[$ref])) {
+                $badges[] = $ref;
+            } else {
+                $skipped[] = $ref;
+            }
         }
     }
-    return cosm_loadout_save($mysqli, $userId, $slots, $badges, $ownedBadges) + ['skipped' => $skipped];
+    $site = $badges !== null && $wanted['site'] !== null ? array_values(array_intersect($wanted['site'], $badges)) : null;
+    return cosm_loadout_save($mysqli, $userId, $slots, $badges, $ownedBadges, $site) + ['skipped' => $skipped];
 }
 
 function cosm_preset_rename(mysqli $mysqli, int $userId, int $presetId, string $name): void

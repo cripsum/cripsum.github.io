@@ -1119,6 +1119,23 @@ try {
         $_SESSION['username'] = $username;
     }
 
+    // R9: l'area «Cosmetici» dell'editor (pezzi dello Shop e badge accanto al
+    // nome) si salva con il profilo. Solo sul proprio profilo; un pezzo che non
+    // e' piu' tuo non blocca il resto: il profilo e' gia' salvato, arriva un avviso.
+    $cosmSaved = null;
+    $cosmWarning = null;
+    if ($targetUserId === $currentUserId && isset($_POST['cosm_slots'])) {
+        try {
+            require_once __DIR__ . '/../includes/cosmetics/editor.php';
+            $cosmSaved = cosm_editor_apply($mysqli, $currentUserId, $_POST);
+        } catch (Throwable $cosmErr) {
+            error_log('[cosm] salva dall\'editor: ' . $cosmErr->getMessage());
+            $cosmWarning = (($_POST['editor_lang'] ?? 'it') === 'en')
+                ? 'Your profile is saved, but the cosmetics were not: reload the editor and try again.'
+                : 'Il profilo è salvato, i cosmetici no: ricarica l\'editor e riprova.';
+        }
+    }
+
     // Clear draft on successful save
     if (isset($_SESSION['profile_draft'][$targetUserId])) {
         unset($_SESSION['profile_draft'][$targetUserId]);
@@ -1129,6 +1146,8 @@ try {
         'message' => 'Profile saved.',
         // «Vedi profilo» dopo Pubblica: l'indirizzo vero (bio, se i profili vivono li').
         'profile_url' => cripsum_profile_url(['username' => $username, 'custom_alias' => $customAliasDb]),
+        'cosm' => $cosmSaved !== null ? cosm_api_loadout_view($cosmSaved) : null,
+        'cosm_warning' => $cosmWarning,
     ]);
 } catch (Throwable $e) {
     $mysqli->rollback();

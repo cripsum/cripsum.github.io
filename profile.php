@@ -152,6 +152,7 @@ if ($profile) {
         // ── /MISSION TRACKING ────────────────────────────────────────────
         if (isset($_GET['preview_mode']) && isset($_SESSION['profile_draft'][$profileId])) {
             $draft = $_SESSION['profile_draft'][$profileId];
+            $cosmDraftInput = $draft; // R9: l'area «Cosmetici» viaggia con la bozza (cosm_draft_render)
 
             // The editor reloads this page on every change while it is also
             // saving drafts and uploading files. Rendering can take a while
@@ -782,21 +783,47 @@ if ($profile && !$isPrivateBlocked && !$isLoginBlocked) {
         $cosm = cosm_profile_try($mysqli, (int)$profile['id'], $_SESSION['ruolo'] ?? null, $_GET['cosm_try']);
         $cosmTry = $cosm !== null;
     }
-    if (!$cosmTry) {
+    // Anteprima dell'editor: il look della bozza (pezzi e badge scelti ma non ancora salvati).
+    $cosmDraft = null;
+    if (!$cosmTry && $isOwnProfile && isset($cosmDraftInput) && isset($cosmDraftInput['cosm_slots'])) {
+        require_once __DIR__ . '/includes/cosmetics/editor.php';
+        $cosmDraft = cosm_draft_render($mysqli, (int)$profile['id'], $cosmDraftInput);
+        if ($cosmDraft !== null) {
+            $cosm = $cosmDraft['render'];
+        }
+    }
+    if (!$cosmTry && !isset($cosmDraft)) {
         $cosm = cosm_public_render($mysqli, (int)$profile['id'], COSM_KEYS_PROFILE);
     }
 }
-// I badge scelti accanto al nome non si ripetono nella striscia dei badge in evidenza.
+// R9: i badge accanto al nome. Mai scelti (null) = i badge della card di prima,
+// presi dalla sezione Badge secondo «Dove mostrarli». Scelti = fino a 8, nel
+// posto scelto, disegnati come quelli di prima. «b» (i 3 del resto del sito)
+// sul profilo non si disegna.
+$cosmNameBadges = null;
+if ($cosm) {
+    if (!empty($cosm['pc']) || !empty($cosm['b'])) {
+        $cosmNameBadges = $cosm['pb'] ?? (!empty($cosm['pc']) ? [] : $cosm['b']);
+    }
+    unset($cosm['pb'], $cosm['pc'], $cosm['b']);
+    if (!$cosm) {
+        $cosm = null;
+    }
+}
 $miniPool = $visibleBadges;
-if (!empty($cosm['b'])) {
-    $miniPool = array_values(array_filter($visibleBadges, static function (array $b) use ($cosm): bool {
-        foreach ($cosm['b'] as $nb) {
-            if (($nb['k'] ?? '') === (($b['badge_source'] ?? '') === 'custom' ? 'c' : 'a') && (int)($nb['i'] ?? 0) === (int)($b['id'] ?? 0)) {
-                return false;
-            }
-        }
-        return true;
-    }));
+$miniAll = false;
+if ($cosmNameBadges !== null) {
+    $miniPool = array_map(static fn(array $b): array => [
+        'badge_source' => ($b['k'] ?? '') === 'c' ? 'custom' : 'achievement',
+        'id' => (int)($b['i'] ?? 0),
+        'nome' => (string)($b['it'] ?? ''),
+        'nome_en' => (string)($b['en'] ?? ''),
+        'img_url' => isset($b['img']) ? (str_starts_with((string)$b['img'], '/img/') ? substr((string)$b['img'], 5) : (string)$b['img']) : null,
+        'color' => $b['c'] ?? null,
+        'icon' => $b['ic'] ?? null,
+    ], $cosmNameBadges);
+    $showMiniBadges = $miniPool !== [];
+    $miniAll = true;
 }
 // I pezzi di markup: vuoti senza cosmetici, cosi' il profilo esce uguale byte per byte.
 $cosmHtml = array_fill_keys(['heroClass', 'heroAttrs', 'heroLayer', 'wrapClass', 'frame', 'nameBadges', 'title'], '');
@@ -1338,7 +1365,7 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
                     ?>
                         <div class="profile-mini-badges badges-pos-<?php echo profile_h($badgesPosition); ?>" aria-label="Badge">
                             <?php
-                            $badgesToDisplay = $isPremium ? $miniPool : array_slice($miniPool, 0, 4);
+                            $badgesToDisplay = ($isPremium || $miniAll) ? $miniPool : array_slice($miniPool, 0, 4);
                             foreach ($badgesToDisplay as $badge):
                             ?>
                                 <?php

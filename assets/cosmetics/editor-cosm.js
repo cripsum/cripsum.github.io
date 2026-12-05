@@ -1,32 +1,265 @@
-/* Shop Godos — l'area «Cosmetici» dell'editor profilo (fase B4).
+/* Shop Godos — la regia dell'area «Cosmetici» dell'editor profilo (R9).
  *
- * Monta il guardaroba dello shop (wardrobe.js) nell'area, tiene aggiornate le
- * note «un posto, un effetto» delle aree Aspetto ed Effetti (con il loro
- * pulsante «Togli …») e, dopo ogni cambio, ricarica l'anteprima del profilo
- * come fa l'editor ({type: 'cripsum:reload'}): equipaggiare vale subito e non
- * passa da «Pubblica». «Riproduci ingresso» fa ripartire l'ingresso
- * nell'anteprima (assets/cosmetics/profile-cosm.js).
+ * Gli effetti gratuiti (campi veri del form) e i pezzi dello Shop stanno nella
+ * stessa griglia per posto: nome, foto, effetto della pagina. Titolo, card,
+ * chat e ingresso esistono solo nello Shop. Sotto, i badge accanto al nome
+ * (fino a 8 sul profilo, fino a 3 col globo nel resto del sito) e i look salvati.
  *
- * Stato iniziale: #peCosmState (includes/cosmetics/editor.php).
+ * Niente si salva subito: le scelte dello Shop e dei badge vivono in tre campi
+ * nascosti del form (#peCosmSlots, #peCosmNames, #peCosmSite). Ogni cambio li
+ * riscrive e chiama PE.changed({ structural: true }): bozza, anteprima,
+ * annulla/ripeti e «Salva» funzionano come per il resto dell'editor.
+ * Le tessere non hanno name: per l'editor non sono campi.
+ *
+ * Stato iniziale: #peCosmState (includes/cosmetics/editor.php, page.php).
+ * Dopo «Salva» l'editor manda l'evento 'pe:saved' con il look salvato.
  */
 (function () {
     'use strict';
 
     const dataEl = document.getElementById('peCosmState');
-    const host = document.getElementById('peCosmWardrobe');
-    if (!dataEl || !host || !window.CripsumWardrobe) return;
+    const inSlots = document.getElementById('peCosmSlots');
+    const inNames = document.getElementById('peCosmNames');
+    const inSite = document.getElementById('peCosmSite');
+    if (!dataEl || !inSlots || !inNames || !inSite || !window.CripsumCosm) return;
     let cfg;
     try { cfg = JSON.parse(dataEl.textContent); } catch (e) { return; }
 
+    const C = window.CripsumCosm;
+    const esc = C.esc;
     const lang = cfg.lang === 'en' ? 'en' : 'it';
-    const en = lang === 'en';
     const S = cfg.state;
+    const light = !!S.light;
+    const items = S.items || [];
+    const byId = Object.fromEntries(items.map((it) => [it.id, it]));
+    const NAMES_MAX = S.badges_max || 8;
+    const SITE_MAX = S.site_badges_max || 3;
+    const RANK = { comune: 0, raro: 1, epico: 2, leggendario: 3, mitico: 4 };
     const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
-    const T = en
-        ? { network: 'No connection: try again.', removed: 'Removed from your look', saved: 'Saved · the preview is updating', error: 'Something went wrong' }
-        : { network: 'Nessuna connessione: riprova.', removed: 'Tolto dal tuo look', saved: 'Salvato · l\'anteprima si aggiorna', error: 'Qualcosa è andato storto' };
+    const $ = (s, r = document) => r.querySelector(s);
+    const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
-    async function post(url, body) {
+    const L = lang === 'en' ? {
+        free: 'Free', shop: 'From the Godos Shop', more: 'More in the Shop', none: 'None', moreLink: 'Find more in the Godos Shop',
+        own: { name_style: (n) => `«${n}» has its own colors. Pick a free effect to change color and gradient.`, frame: () => 'With a frame, ring color and border are not needed: they come back when you pick a ring.' },
+        slot: { frame: 'Photo', profile_fx: 'Page', name_style: 'Name', title: 'Title', card_theme: 'Card', chat_flair: 'Chat', entrance: 'Entrance', badges: 'Badges' },
+        empty: { title: 'No titles yet.', card_theme: 'No card themes yet.', chat_flair: 'No chat effects yet.', entrance: 'No entrances yet.' },
+        names: (n) => `${n}/${NAMES_MAX} next to your name`, site: (n) => `${n}/${SITE_MAX} across the site`,
+        globeOn: 'Also across the site (chat, leaderboards, user card): click to remove', globeOff: 'Show across the site too', siteFull: `Across the site you can show up to ${SITE_MAX}.`,
+        namesFull: `Up to ${NAMES_MAX} badges next to your name.`, noBadges: 'You have no badges yet: earn achievements or get them in the Shop.',
+        drag: 'Drag to reorder',
+        looks: 'Saved looks', looksEmpty: 'Save the look you have saved now to put it back on in one click.', wear: 'Wear', rename: 'Rename', del: 'Delete', sure: 'Sure?',
+        savePh: 'Look name', saveLook: 'Save this look', saveFirst: 'Save your profile first: a look stores what is saved.', saved: 'Look saved',
+        sets: 'Complete Sets', equipSet: 'Wear the whole Set', wearing: 'Wearing', worn: 'In the preview: press Save to keep it.', skipped: (n) => `${n} pieces you no longer have were skipped.`,
+        network: 'No connection: try again.', error: 'Something went wrong',
+    } : {
+        free: 'Gratis', shop: 'Dallo Shop Godos', more: 'Altri nello Shop', none: 'Nessuno', moreLink: 'Altri nello Shop Godos',
+        own: { name_style: (n) => `«${n}» ha i suoi colori. Scegli un effetto gratuito per cambiare colore e sfumatura.`, frame: () => 'Con una cornice il colore dell\'anello e il bordo non servono: tornano quando scegli un anello.' },
+        slot: { frame: 'Foto', profile_fx: 'Pagina', name_style: 'Nome', title: 'Titolo', card_theme: 'Card', chat_flair: 'Chat', entrance: 'Ingresso', badges: 'Badge' },
+        empty: { title: 'Ancora nessun titolo.', card_theme: 'Ancora nessun tema della card.', chat_flair: 'Ancora nessun effetto chat.', entrance: 'Ancora nessun ingresso.' },
+        names: (n) => `${n}/${NAMES_MAX} accanto al nome`, site: (n) => `${n}/${SITE_MAX} nel resto del sito`,
+        globeOn: 'Anche nel resto del sito (chat, classifiche, scheda utente): clicca per toglierlo', globeOff: 'Mostralo anche nel resto del sito', siteFull: `Nel resto del sito se ne possono mostrare al massimo ${SITE_MAX}.`,
+        namesFull: `Al massimo ${NAMES_MAX} badge accanto al nome.`, noBadges: 'Non hai ancora badge: si ottengono con gli achievement o nello Shop.',
+        drag: 'Trascina per riordinare',
+        looks: 'Look salvati', looksEmpty: 'Salva il look che hai salvato adesso per rimetterlo con un clic.', wear: 'Indossa', rename: 'Rinomina', del: 'Elimina', sure: 'Sicuro?',
+        savePh: 'Nome del look', saveLook: 'Salva questo look', saveFirst: 'Prima premi Salva: un look conserva quello che è salvato.', saved: 'Look salvato',
+        sets: 'Set completi', equipSet: 'Indossa tutto il Set', wearing: 'Addosso', worn: 'Nell\'anteprima: premi Salva per tenerlo.', skipped: (n) => `Saltati ${n} pezzi che non hai più.`,
+        network: 'Nessuna connessione: riprova.', error: 'Qualcosa è andato storto',
+    };
+    const ICONS = { frame: 'fa-regular fa-circle', profile_fx: 'fa-solid fa-wand-magic-sparkles', name_style: 'fa-solid fa-font', title: 'fa-solid fa-tag',
+        card_theme: 'fa-regular fa-id-card', chat_flair: 'fa-regular fa-message', entrance: 'fa-solid fa-door-open', badges: 'fa-solid fa-certificate' };
+    const GROUP = { frame: 'grp-ring', profile_fx: 'grp-page-effect', name_style: 'grp-name', title: 'grp-cosm-title', card_theme: 'grp-cosm-card',
+        chat_flair: 'grp-cosm-chat', entrance: 'grp-cosm-entrance', badges: 'grp-cosm-badges' };
+    // Le griglie gratuite che dividono il posto con lo Shop.
+    const FREE = { name_style: '.pe-name-effects', frame: '.pe-ring-choices', profile_fx: '#grp-page-effect .pe-fx-choices' };
+    const COLS = { name_style: 5, frame: 4, profile_fx: 3, title: 2, card_theme: 3, chat_flair: 3, entrance: 3 };
+
+    const toast = (text, isError) => window.PE?.toast?.(text, { type: isError ? 'error' : 'success' });
+    const changed = () => window.PE?.changed?.({ structural: true });
+    const avatar = () => (S.me && (S.me.avatar_s || S.me.avatar)) || '';
+
+    /* ── Lo stato dei tre campi nascosti ─────────────────────────────── */
+    const parse = (input, fallback) => { try { const v = JSON.parse(input.value || ''); return v ?? fallback; } catch (e) { return fallback; } };
+    const read = () => ({ slots: parse(inSlots, {}) || {}, names: parse(inNames, []) || [], site: parse(inSite, []) || [] });
+    function write(st) {
+        st.site = st.site.filter((r) => st.names.includes(r)).slice(0, SITE_MAX);
+        inSlots.value = JSON.stringify(st.slots);
+        inNames.value = JSON.stringify(st.names);
+        inSite.value = JSON.stringify(st.site);
+    }
+    function stage(mutate) {
+        const st = read();
+        mutate(st);
+        write(st);
+        render();
+        changed();
+    }
+
+    /* ── Anteprime piccole (come nel guardaroba dello Shop) ──────────── */
+    function art(it) {
+        const p = window.CripsumTryOn ? window.CripsumTryOn.piece(it) : { i: it.id, t: it.template, r: it.rarity };
+        switch (it.slot) {
+            case 'frame': return `<span class="pe-cosm-art-frame">${C.avatar(avatar(), 44, p, { lod: 'm' })}</span>`;
+            case 'name_style': return `<span class="pe-name-art">${C.name('Aa', p)}</span>`;
+            case 'title': return C.title(p, lang, { small: true });
+            case 'card_theme': return `<span class="cw-swatch cosm-k" data-ck="${esc(p.t)}" data-ck-base style="${C.vars(p.p)}"><i class="cosm-k-l"></i></span>`;
+            case 'chat_flair': return `<span class="cw-flair"${C.flairAttrs(p)}><span class="cosm-fl-bubble">Aa</span></span>`;
+            case 'profile_fx': {
+                const pal = Array.isArray(it.palette) && it.palette.length ? it.palette : ['#f5a623', '#151517'];
+                return `<span class="pe-cosm-fxart" style="background: radial-gradient(120% 120% at 30% 20%, ${esc(pal[0])}66, ${esc(pal[1] || '#151517')}e6)"><i class="${ICONS.profile_fx}" aria-hidden="true"></i></span>`;
+            }
+            default: return `<span class="pe-cosm-fxart"><i class="${ICONS[it.slot] || 'fa-solid fa-star'}" aria-hidden="true"></i></span>`;
+        }
+    }
+    const owned = (slot) => items.filter((i) => i.owned && i.slot === slot).sort((a, b) => (RANK[b.rarity] - RANK[a.rarity]) || a.name.localeCompare(b.name));
+    const tile = (attrs, on, artHtml, label, rarity) => `<label class="pe-choice pe-cosm-tile"${rarity ? ` data-r="${esc(rarity)}"` : ''} ${attrs}>
+        <input type="radio" tabindex="0"${on ? ' checked' : ''}><span class="pe-choice-body"><span class="pe-choice-art" aria-hidden="true">${artHtml}</span>
+        <span class="pe-choice-label">${esc(label)}</span></span>${rarity ? '<i class="pe-cosm-dot" aria-hidden="true"></i>' : ''}</label>`;
+    const moreTile = (slot) => tile(`data-cosm-shop="${slot}"`, false, '<i class="fa-solid fa-store" aria-hidden="true"></i>', L.more, null).replace('pe-cosm-tile', 'pe-cosm-tile pe-cosm-more');
+    const shopUrl = (slot) => cfg.shop + (slot ? '#catalogo-' + encodeURIComponent(slot) : '');
+
+    /* ── Le griglie dello Shop ───────────────────────────────────────── */
+    function drawGrid(slot, st) {
+        const host = $(`[data-cosm-grid="${slot}"]`);
+        if (!host) return;
+        const list = owned(slot);
+        const current = st.slots[slot] || null;
+        const merged = !!FREE[slot];
+        if (light) { host.hidden = true; return; }
+        host.hidden = false;
+        if (!list.length) {
+            host.innerHTML = merged
+                ? `<p class="pe-cosm-morelink"><a href="${esc(shopUrl(slot))}" target="_blank" rel="noopener"><i class="fa-solid fa-store" aria-hidden="true"></i>${esc(L.moreLink)}</a></p>`
+                : `<div class="pe-tiles" style="--pe-cols: ${COLS[slot]}">${tile('data-cosm-pick="0"', true, '<i class="fa-solid fa-ban" aria-hidden="true"></i>', L.none, null)}${moreTile(slot)}</div><p class="pe-help">${esc(L.empty[slot] || '')}</p>`;
+            return;
+        }
+        const tiles = list.map((it) => tile(`data-cosm-pick="${it.id}"`, current === it.id, art(it), it.name, it.rarity)).join('');
+        const none = merged ? '' : tile('data-cosm-pick="0"', !current, '<i class="fa-solid fa-ban" aria-hidden="true"></i>', L.none, null);
+        host.innerHTML = `${merged ? `<div class="pe-cosm-sub">${esc(L.shop)}</div>` : ''}<div class="pe-tiles${slot === 'title' ? ' pe-cosm-titles' : ''}" style="--pe-cols: ${COLS[slot]}">${none}${tiles}${moreTile(slot)}</div>`;
+    }
+
+    // Il posto condiviso: con un pezzo dello Shop la griglia gratuita resta
+    // com'e' (il suo campo non cambia) ma non risulta scelta, e i comandi che
+    // valgono solo per i gratuiti si nascondono.
+    function drawShared(slot, st) {
+        const free = $(FREE[slot]);
+        const it = st.slots[slot] ? byId[st.slots[slot]] : null;
+        if (free) {
+            free.classList.toggle('pe-cosm-over', !!it);
+            const title = free.querySelector('.pe-field-title');
+            if (title && !light && owned(slot).length && !title.querySelector('.pe-cosm-free')) title.insertAdjacentHTML('beforeend', ` <span class="pe-cosm-free">${esc(L.free)}</span>`);
+        }
+        $$(`[data-cosm-free="${slot}"]`).forEach((el) => { el.hidden = !!it; });
+        const own = $(`[data-cosm-own="${slot}"]`);
+        if (own) {
+            own.hidden = !it || !L.own[slot];
+            if (it && L.own[slot]) own.querySelector('span').textContent = L.own[slot](it.name);
+        }
+        if (slot === 'name_style') {
+            const box = $('#peNamePreview');
+            const sample = box && box.querySelector('.pe-name-sample:not(.pe-cosm-namepv)');
+            let pv = box && box.querySelector('.pe-cosm-namepv');
+            if (box && it) {
+                if (!pv) { pv = document.createElement('span'); pv.className = 'pe-name-sample pe-cosm-namepv'; box.appendChild(pv); }
+                pv.innerHTML = C.name(cfg.display || (S.me && S.me.name) || 'Aa', window.CripsumTryOn ? window.CripsumTryOn.piece(it) : null);
+                pv.hidden = false;
+                if (sample) sample.hidden = true;
+            } else if (box) {
+                if (pv) pv.hidden = true;
+                if (sample) sample.hidden = false;
+            }
+        }
+    }
+
+    /* ── Addosso ──────────────────────────────────────────────────────── */
+    function freeLabel(slot) {
+        const free = $(FREE[slot]);
+        const on = free && free.querySelector('input:checked');
+        return on ? (on.closest('.pe-choice')?.querySelector('.pe-choice-label')?.textContent || '').trim() : '';
+    }
+    function drawWorn(st) {
+        const host = $('#peCosmWorn');
+        if (!host) return;
+        const cells = ['name_style', 'frame', 'profile_fx', 'title', 'card_theme', 'chat_flair', 'entrance'].map((slot) => {
+            const it = st.slots[slot] ? byId[st.slots[slot]] : null;
+            const prev = it ? art(it) : `<i class="${ICONS[slot]} cw-ico is-empty" aria-hidden="true"></i>`;
+            const val = it ? it.name : (FREE[slot] ? (freeLabel(slot) || L.none) : L.none);
+            return `<button type="button" class="cw-slot" data-cosm-go="${slot}"><span class="cw-slot-prev">${prev}</span><span class="cw-slot-label">${esc(L.slot[slot])}</span><span class="cw-slot-val">${esc(val)}</span></button>`;
+        }).join('');
+        const badges = st.names.map((ref) => (S.badges || []).find((b) => b.ref === ref)).filter(Boolean);
+        const bprev = badges.length ? C.badges(badges.slice(0, 3).map((b) => ({ it: b.it, en: b.en, img: b.img, ic: b.icon, c: b.color })), lang) : `<i class="${ICONS.badges} cw-ico is-empty" aria-hidden="true"></i>`;
+        host.innerHTML = `<div class="cw"><div class="cw-slots">${cells}<button type="button" class="cw-slot" data-cosm-go="badges"><span class="cw-slot-prev">${bprev}</span><span class="cw-slot-label">${esc(L.slot.badges)}</span><span class="cw-slot-val">${badges.length}/${NAMES_MAX}</span></button></div></div>`;
+    }
+
+    /* ── Badge accanto al nome ───────────────────────────────────────── */
+    let sortable = null;
+    function drawBadges(st) {
+        const host = $('#peCosmBadges');
+        if (!host) return;
+        const all = S.badges || [];
+        if (!all.length) { host.innerHTML = `<p class="pe-help">${esc(L.noBadges)}</p>`; return; }
+        const chosen = st.names.map((ref) => all.find((b) => b.ref === ref)).filter(Boolean);
+        const rest = all.filter((b) => !st.names.includes(b.ref));
+        const row = (b, on) => {
+            const pic = b.img ? `<img src="${esc(b.img)}" alt="">` : `<i class="${esc(b.icon || 'fa-solid fa-medal')}" style="color:${esc(b.color || 'var(--pe-accent)')}" aria-hidden="true"></i>`;
+            const site = st.site.includes(b.ref);
+            return `<div class="pe-badge pe-cosm-badge${on ? ' is-selected' : ''}" data-cosm-badge="${esc(b.ref)}">
+                <span class="pe-drag"${on ? ` title="${esc(L.drag)}"` : ' aria-hidden="true"'}><i class="fa-solid fa-grip-vertical" aria-hidden="true"></i></span>
+                <input type="checkbox" data-cosm-name="${esc(b.ref)}"${on ? ' checked' : ''} aria-label="${esc(b.name || b.it)}">
+                <span class="pe-badge-art">${pic}</span><span class="pe-badge-name">${esc(lang === 'en' ? (b.en || b.it) : (b.it || b.en))}</span>
+                ${on ? `<button type="button" class="pe-cosm-globe${site ? ' is-on' : ''}" data-cosm-site="${esc(b.ref)}" aria-pressed="${site}" title="${esc(site ? L.globeOn : L.globeOff)}" aria-label="${esc(site ? L.globeOn : L.globeOff)}"><i class="fa-solid fa-earth-europe" aria-hidden="true"></i></button>` : ''}
+            </div>`;
+        };
+        host.innerHTML = `<p class="pe-help pe-cosm-counts"><span>${esc(L.names(chosen.length))}</span><span><i class="fa-solid fa-earth-europe" aria-hidden="true"></i> ${esc(L.site(st.site.length))}</span></p>
+            <div class="pe-badge-list pe-cosm-badge-list">${chosen.map((b) => row(b, true)).join('')}${rest.map((b) => row(b, false)).join('')}</div>`;
+        if (window.Sortable) {
+            sortable?.destroy?.();
+            sortable = window.Sortable.create(host.querySelector('.pe-cosm-badge-list'), {
+                handle: '.is-selected .pe-drag', draggable: '.is-selected', animation: 180, ghostClass: 'is-ghost',
+                onEnd: () => stage((s) => { s.names = $$('.pe-cosm-badge.is-selected', host).map((el) => el.dataset.cosmBadge); }),
+            });
+        }
+    }
+
+    /* ── Look salvati e Set completi ─────────────────────────────────── */
+    let deleting = null;
+    let renaming = null;
+    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    function publishedNow(st) {
+        const lo = S.loadout || {};
+        const slots = Object.fromEntries(Object.keys(st.slots).map((k) => [k, (lo.slots || {})[k] || null]));
+        const cur = Object.fromEntries(Object.keys(st.slots).map((k) => [k, st.slots[k] || null]));
+        return same(slots, cur) && (!lo.badges_set || same(lo.badges || [], st.names));
+    }
+    function drawLooks(st) {
+        const host = $('#peCosmLooks');
+        if (!host) return;
+        const presets = S.presets || [];
+        const rows = presets.map((p) => {
+            const n = Object.values(p.slots || {}).filter(Boolean).length + (p.badges || []).length;
+            if (renaming === p.id) {
+                return `<li class="cw-preset"><div class="cw-rename"><input class="nx-input" data-cosm-rename-in="${p.id}" maxlength="40" value="${esc(p.name)}" aria-label="${esc(L.rename)}"><button type="button" class="pe-btn pe-btn-secondary" data-cosm-rename="${p.id}"><i class="fa-solid fa-check" aria-hidden="true"></i></button></div></li>`;
+            }
+            return `<li class="cw-preset"><div><b>${esc(p.name)}</b><small>${n}</small></div>
+                <span class="cw-preset-act"><button type="button" class="pe-btn pe-btn-secondary" data-cosm-wear="${p.id}">${esc(L.wear)}</button>
+                <button type="button" class="pe-icon-btn" data-cosm-ren="${p.id}" aria-label="${esc(L.rename)}" title="${esc(L.rename)}"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>
+                <button type="button" class="pe-icon-btn${deleting === p.id ? ' is-danger' : ''}" data-cosm-del="${p.id}" aria-label="${esc(deleting === p.id ? L.sure : L.del)}" title="${esc(deleting === p.id ? L.sure : L.del)}">${deleting === p.id ? esc(L.sure) : '<i class="fa-solid fa-trash" aria-hidden="true"></i>'}</button></span></li>`;
+        }).join('');
+        const canSave = presets.length < (S.presets_max || 10);
+        const fresh = publishedNow(st);
+        const done = (S.sets || []).filter((s) => s.pieces && s.pieces.length && s.owned_count >= s.pieces.length);
+        const sets = done.map((s) => {
+            const on = s.pieces.every((id) => byId[id] && st.slots[byId[id].slot] === id);
+            return `<li>${C.emblem(s.emblem)}<b>${esc(s.name)}</b><button type="button" class="pe-btn ${on ? 'pe-btn-ghost' : 'pe-btn-secondary'}" data-cosm-set="${s.id}"${on ? ' disabled' : ''}>${esc(on ? L.wearing : L.equipSet)}</button></li>`;
+        }).join('');
+        host.innerHTML = `<div class="cw">${rows ? `<ul class="cw-presets">${rows}</ul>` : `<p class="pe-help">${esc(L.looksEmpty)}</p>`}
+            ${canSave ? `<div class="cw-save pe-cosm-save"><input class="nx-input" data-cosm-save-in maxlength="40" placeholder="${esc(L.savePh)}" aria-label="${esc(L.savePh)}"${fresh ? '' : ' disabled'}>
+            <button type="button" class="pe-btn pe-btn-secondary" data-cosm-save${fresh ? '' : ' disabled'}><i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>${esc(L.saveLook)}</span></button></div>
+            ${fresh ? '' : `<p class="pe-help">${esc(L.saveFirst)}</p>`}` : ''}
+            ${sets ? `<div class="cw-side-block"><div class="cw-pick-head"><h3>${esc(L.sets)}</h3><small>${done.length}</small></div><ul class="cw-sets">${sets}</ul></div>` : ''}</div>`;
+    }
+
+    async function api(url, body) {
         try {
             const res = await fetch(url, {
                 method: 'POST', credentials: 'same-origin',
@@ -34,74 +267,153 @@
                 body: JSON.stringify(Object.assign({ lang }, body)),
             });
             const data = await res.json().catch(() => ({}));
-            return { ok: res.ok && data.ok !== false, status: res.status, data };
+            if (!res.ok || data.ok === false) { toast(data.error || L.error, true); return null; }
+            return data;
         } catch (e) {
-            return { ok: false, status: 0, data: { error: T.network } };
+            toast(L.network, true);
+            return null;
         }
     }
 
-    function toast(text, isError) {
-        if (window.PE && typeof window.PE.toast === 'function') window.PE.toast(text, { type: isError ? 'error' : 'success' });
+    /* ── Note in Aspetto, «Riproduci» ────────────────────────────────── */
+    function drawNotes(st) {
+        $$('[data-cosm-note]').forEach((note) => { note.hidden = !st.slots[note.dataset.cosmNote]; });
+        const replay = $('#peCosmReplay');
+        if (replay) replay.hidden = !st.slots.entrance;
     }
 
-    /* ── Anteprima ────────────────────────────────────────────────────── */
-    const iframe = document.getElementById('profilePreviewIframe');
-    const frame = document.getElementById('peFrame');
-    function reloadPreview() {
-        if (!iframe || !iframe.contentWindow) return;
-        frame?.classList.add('is-loading');
-        iframe.contentWindow.postMessage({ type: 'cripsum:reload' }, window.location.origin);
-    }
-    const saved = document.getElementById('peCosmSaved');
-    let savedTimer = 0;
-    function markSaved() {
-        if (!saved) return;
-        saved.textContent = T.saved;
-        clearTimeout(savedTimer);
-        savedTimer = setTimeout(() => { saved.textContent = ''; }, 4000);
+    function render() {
+        const st = read();
+        ['name_style', 'frame', 'profile_fx', 'title', 'card_theme', 'chat_flair', 'entrance'].forEach((slot) => drawGrid(slot, st));
+        Object.keys(FREE).forEach((slot) => drawShared(slot, st));
+        drawWorn(st);
+        drawBadges(st);
+        drawLooks(st);
+        drawNotes(st);
     }
 
-    /* ── Note «un posto, un effetto» e «Riproduci ingresso» ───────────── */
-    const replayBtn = document.getElementById('peCosmReplay');
-    function syncWorn() {
-        const slots = (S.loadout && S.loadout.slots) || {};
-        document.querySelectorAll('[data-cosm-note]').forEach((note) => { note.hidden = !slots[note.dataset.cosmNote]; });
-        if (replayBtn) replayBtn.hidden = !slots.entrance;
-    }
-    replayBtn?.addEventListener('click', () => {
-        try { iframe?.contentWindow?.CripsumCosmProfile?.replay(); } catch (e) { /* anteprima non pronta */ }
-    });
-
-    let wardrobe = null;
-    function changed(patch) {
-        if (patch.presets) S.presets = patch.presets;
-        if (patch.loadout) {
-            S.loadout = patch.loadout;
-            syncWorn();
-            reloadPreview();
-            markSaved();
+    /* ── Clic ─────────────────────────────────────────────────────────── */
+    document.addEventListener('click', (event) => {
+        const t = event.target;
+        // Un gratuito nel posto condiviso toglie il pezzo dello Shop (il campo del gratuito lo gestisce l'editor).
+        for (const [slot, sel] of Object.entries(FREE)) {
+            if (t.closest(`${sel} .pe-choice`) && read().slots[slot]) { stage((s) => { s.slots[slot] = null; }); return; }
         }
+        const pick = t.closest('[data-cosm-pick]');
+        if (pick) {
+            event.preventDefault();
+            const slot = pick.closest('[data-cosm-grid]')?.dataset.cosmGrid;
+            const id = +pick.dataset.cosmPick || null;
+            if (!slot || read().slots[slot] === id) return;
+            stage((s) => { s.slots[slot] = id; });
+            return;
+        }
+        const shop = t.closest('[data-cosm-shop]');
+        if (shop) { event.preventDefault(); window.open(shopUrl(shop.dataset.cosmShop), '_blank', 'noopener'); return; }
+        const go = t.closest('[data-cosm-go]');
+        if (go) {
+            const el = document.getElementById(GROUP[go.dataset.cosmGo]);
+            if (el) { if (window.PE?.reveal) window.PE.reveal(el); else el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+            return;
+        }
+        const off = t.closest('[data-cosm-off]');
+        if (off) { stage((s) => { s.slots[off.dataset.cosmOff] = null; }); return; }
+        const name = t.closest('[data-cosm-name]');
+        if (name) {
+            const ref = name.dataset.cosmName;
+            const st = read();
+            if (name.checked && !st.names.includes(ref) && st.names.length >= NAMES_MAX) { name.checked = false; toast(L.namesFull, true); return; }
+            stage((s) => { s.names = name.checked ? s.names.concat(ref) : s.names.filter((r) => r !== ref); });
+            return;
+        }
+        const globe = t.closest('[data-cosm-site]');
+        if (globe) {
+            const ref = globe.dataset.cosmSite;
+            const st = read();
+            if (!st.site.includes(ref) && st.site.length >= SITE_MAX) { toast(L.siteFull, true); return; }
+            stage((s) => { s.site = s.site.includes(ref) ? s.site.filter((r) => r !== ref) : s.site.concat(ref); });
+            return;
+        }
+        if (t.closest('#peCosmReplay')) {
+            try { document.getElementById('profilePreviewIframe')?.contentWindow?.CripsumCosmProfile?.replay(); } catch (e) { /* anteprima non pronta */ }
+            return;
+        }
+        const set = t.closest('[data-cosm-set]');
+        if (set) {
+            const s0 = (S.sets || []).find((s) => s.id === +set.dataset.cosmSet);
+            if (s0) { stage((s) => { s0.pieces.forEach((id) => { if (byId[id]) s.slots[byId[id].slot] = id; }); }); toast(L.worn, false); }
+            return;
+        }
+        const wear = t.closest('[data-cosm-wear]');
+        if (wear) {
+            const p = (S.presets || []).find((x) => x.id === +wear.dataset.cosmWear);
+            if (!p) return;
+            let skipped = 0;
+            stage((s) => {
+                Object.keys(s.slots).forEach((k) => { s.slots[k] = null; });
+                Object.entries(p.slots || {}).forEach(([slot, id]) => { if (byId[id] && byId[id].owned && byId[id].slot === slot) s.slots[slot] = id; else skipped++; });
+                if (p.badges_set) {
+                    const mine = new Set((S.badges || []).map((b) => b.ref));
+                    s.names = (p.badges || []).filter((r) => mine.has(r) || !++skipped);
+                    if (Array.isArray(p.site)) s.site = p.site.filter((r) => s.names.includes(r));
+                }
+            });
+            toast(skipped ? L.skipped(skipped) : L.worn, false);
+            return;
+        }
+        const ren = t.closest('[data-cosm-ren]');
+        if (ren) { renaming = +ren.dataset.cosmRen; deleting = null; drawLooks(read()); $('[data-cosm-rename-in]')?.focus(); return; }
+        const ok = t.closest('[data-cosm-rename]');
+        if (ok) { renameLook(+ok.dataset.cosmRename); return; }
+        const del = t.closest('[data-cosm-del]');
+        if (del) {
+            const id = +del.dataset.cosmDel;
+            if (deleting !== id) { deleting = id; drawLooks(read()); return; }
+            deleting = null;
+            api('/api/cosmetics/preset.php', { action: 'delete', id }).then((d) => { if (d) { S.presets = d.presets; drawLooks(read()); } });
+            return;
+        }
+        if (t.closest('[data-cosm-save]')) saveLook();
+    });
+
+    async function saveLook() {
+        const input = $('[data-cosm-save-in]');
+        const name = (input?.value || '').trim();
+        if (!name) { input?.focus(); return; }
+        const d = await api('/api/cosmetics/preset.php', { action: 'create', name });
+        if (d) { S.presets = d.presets; drawLooks(read()); toast(L.saved, false); }
     }
-
-    document.addEventListener('click', async (event) => {
-        const btn = event.target.closest('[data-cosm-off]');
-        if (!btn) return;
-        btn.disabled = true;
-        const res = await post('/api/cosmetics/equip.php', { slot: btn.dataset.cosmOff, item_id: null });
-        btn.disabled = false;
-        if (!res.ok) { toast(res.data.error || T.error, true); return; }
-        changed({ loadout: res.data.loadout });
-        if (wardrobe) wardrobe.update(S);
-        toast(T.removed, false);
+    async function renameLook(id) {
+        const name = ($(`[data-cosm-rename-in="${id}"]`)?.value || '').trim();
+        renaming = null;
+        if (!name) { drawLooks(read()); return; }
+        const d = await api('/api/cosmetics/preset.php', { action: 'rename', id, name });
+        if (d) S.presets = d.presets;
+        drawLooks(read());
+    }
+    // Invio nei campi dei look: dentro il form dell'editor non deve partire «Salva».
+    document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter') return;
+        if (event.target.matches?.('[data-cosm-save-in]')) { event.preventDefault(); saveLook(); }
+        const ren = event.target.closest?.('[data-cosm-rename-in]');
+        if (ren) { event.preventDefault(); renameLook(+ren.dataset.cosmRenameIn); }
     });
 
-    /* ── Guardaroba ───────────────────────────────────────────────────── */
-    host.textContent = '';
-    wardrobe = window.CripsumWardrobe.mount(host, {
-        state: S, lang, post, toast,
-        onChange: changed,
-        // «Vai alla vetrina» / «Guarda nel catalogo»: lo shop in un'altra scheda, l'editor resta aperto.
-        onShop: (slot) => window.open(cfg.shop + (slot ? '#catalogo-' + encodeURIComponent(slot) : ''), '_blank', 'noopener'),
+    // Un effetto gratuito cambiato dall'editor: «Addosso» ne mostra il nome.
+    document.addEventListener('change', (event) => {
+        if (Object.values(FREE).some((sel) => event.target.closest?.(sel))) drawWorn(read());
     });
-    syncWorn();
+
+    // Dopo «Salva»: il look salvato diventa quello di riferimento (look salvati, avvisi).
+    document.addEventListener('pe:saved', (event) => {
+        const d = event.detail || {};
+        if (d.cosm) S.loadout = d.cosm;
+        if (d.cosm_warning) toast(d.cosm_warning, true);
+        render();
+    });
+
+    // Annulla/ripeti riscrivono i campi nascosti: l'editor chiama PE.cosm.sync().
+    window.PE = window.PE || {};
+    window.PE.cosm = { sync: render };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', render); else render();
 })();

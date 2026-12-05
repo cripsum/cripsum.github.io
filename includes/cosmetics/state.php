@@ -18,6 +18,8 @@ function cosm_api_loadout_view(array $loadout): array
     return [
         'slots' => $loadout['slots'],
         'badges' => $loadout['badges'] ?? [],
+        'badges_set' => (bool)($loadout['badges_set'] ?? !empty($loadout['badges'])),
+        'site_badges' => $loadout['site_badges'] ?? null,
         'set_id' => $loadout['set_id'],
         'render' => $loadout['render'],
     ];
@@ -120,6 +122,7 @@ function cosm_state_payload(mysqli $mysqli, array $user, string $lang): array
             'img' => $b['img'], 'icon' => $b['icon'], 'color' => $b['color'],
         ], cosm_badges_owned($mysqli, (int)$user['id']))),
         'badges_max' => COSM_NAME_BADGES_MAX,
+        'site_badges_max' => COSM_SITE_BADGES_MAX,
         'presets_max' => COSM_PRESETS_MAX,
     ];
 }

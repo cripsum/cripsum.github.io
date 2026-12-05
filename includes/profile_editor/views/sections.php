@@ -13,6 +13,13 @@ if ($badgesDisplay === 'none') {
     $badgesDisplay = 'both';
     $badgesVisible = false;
 }
+// R9: con i badge accanto al nome in «Cosmetici» la sezione Badge e' solo la
+// sezione: chi la mostrava solo sotto il nome (card_only) la trova spenta,
+// perche' prima non si vedeva, e si salva sempre con «both».
+$badgesSplit = !empty($cosmEditor);
+if ($badgesSplit && $badgesDisplay === 'card_only') {
+    $badgesVisible = false;
+}
 
 $sectionItemsLabel = [
     'links' => $tt('Aggiungi link', 'Add link'),
@@ -166,7 +173,11 @@ $sectionDescriptions = [
                     <?php endif; ?>
                 <?php endif; ?>
 
-                <?php if ($sectionKey === 'badges'): ?>
+                <?php if ($sectionKey === 'badges' && $badgesSplit): ?>
+                    <p class="pe-note"><i class="fa-solid fa-gem" aria-hidden="true"></i><?php echo pe_h($tt('Qui scegli i badge della sezione, mostrati come card. Quelli accanto al nome si scelgono in Cosmetici: sono due scelte separate.', 'Here you pick the badges of the section, shown as cards. The ones next to your name are picked in Cosmetics: two separate choices.')); ?></p>
+                    <div class="pe-badges" id="peBadges"></div>
+                    <input type="hidden" name="profile_badges_display" value="both">
+                <?php elseif ($sectionKey === 'badges'): ?>
                     <div class="pe-badges" id="peBadges"></div>
                     <?php pe_choice('profile_badges_display', $badgesDisplay, [
                         ['value' => 'both', 'label' => $tt('Ovunque', 'Everywhere')],

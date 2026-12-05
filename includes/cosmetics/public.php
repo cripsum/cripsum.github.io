@@ -19,7 +19,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/render.php';
 
 /** Le parti del look che servono in ogni posto (piano § 5). */
-const COSM_KEYS_PROFILE = ['f', 'x', 'n', 'ti', 'k', 'e', 'b', 's', 'm'];
+const COSM_KEYS_PROFILE = ['f', 'x', 'n', 'ti', 'k', 'e', 'b', 's', 'm', 'pb', 'pc'];
 const COSM_KEYS_CHAT = ['f', 'n', 'ti', 'b', 'c'];
 const COSM_KEYS_CARD = ['f', 'n', 'ti', 'b', 'k'];
 const COSM_KEYS_ROW = ['f', 'n', 'ti', 'b'];
@@ -78,9 +78,10 @@ function cosm_public_clean($render, array $keys = COSM_KEYS_PROFILE): ?array
     if (in_array('ti', $keys, true) && ($title = cosm_public_piece($render['ti'] ?? null, true)) !== null) {
         $out['ti'] = $title;
     }
-    if (in_array('b', $keys, true) && !empty($render['b']) && is_array($render['b'])) {
+    foreach (['b' => 3, 'pb' => 8] as $bKey => $bMax) {
+    if (in_array($bKey, $keys, true) && !empty($render[$bKey]) && is_array($render[$bKey])) {
         $badges = [];
-        foreach (array_slice($render['b'], 0, 3) as $b) {
+        foreach (array_slice($render[$bKey], 0, $bMax) as $b) {
             if (!is_array($b)) {
                 continue;
             }
@@ -102,8 +103,13 @@ function cosm_public_clean($render, array $keys = COSM_KEYS_PROFILE): ?array
             $badges[] = $entry;
         }
         if ($badges) {
-            $out['b'] = $badges;
+            $out[$bKey] = $badges;
         }
+    }
+    }
+    // pc: i badge accanto al nome sono stati scelti (anche se nessuno).
+    if (in_array('pc', $keys, true) && !empty($render['pc'])) {
+        $out['pc'] = 1;
     }
     if (in_array('s', $keys, true) && cosm_token($render['s'] ?? '') !== '') {
         $out['s'] = cosm_token((string)$render['s']);
@@ -192,8 +198,10 @@ function cosm_profile_try(mysqli $mysqli, int $userId, ?string $role, string $ra
             return null;
         }
         $render = cosm_render_build($slots, $items, $sets, cosm_loadout_set($slots, $items, $sets)) ?? [];
-        if (!empty($loadout['render']['b'])) {
-            $render['b'] = $loadout['render']['b'];
+        foreach (['b', 'pb', 'pc'] as $bKey) { // i badge restano quelli salvati
+            if (!empty($loadout['render'][$bKey])) {
+                $render[$bKey] = $loadout['render'][$bKey];
+            }
         }
         return cosm_public_clean($render);
     } catch (Throwable $e) {

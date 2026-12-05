@@ -1,5 +1,7 @@
 <?php
-/** Area "Effetti": nome, foto profilo, pagina, cursore, inclinazione. */
+/** La parte gratuita dell'area «Cosmetici» (views/cosmetics.php): nome, foto, pagina, cursore, inclinazione.
+ * R9: in ogni posto la griglia dello Shop (data-cosm-grid) sta sotto quella gratuita; i comandi che valgono
+ * solo per i gratuiti (data-cosm-free) si nascondono quando e' scelto un pezzo dello Shop. */
 
 $ownColorEffects = implode('|', PROFILE_NAME_EFFECTS_OWN_COLORS);
 $ringStyle = profile_ring_style($profile);
@@ -25,15 +27,17 @@ $nameVars = '--name-color: ' . pe_h($nameStyle['color']) . '; --name-grad-1: ' .
     . ($nameStyle['sparkle_color'] ? ' --name-sparkle-color: ' . pe_h($nameStyle['sparkle_color']) . ';' : '');
 ?>
 
-<?php pe_group('grp-name', $tt('Nome', 'Name'), $tt('Il nome in cima al profilo: scegli un colore oppure un effetto.', 'The name at the top of your profile: pick a color or an effect.'), ['keywords' => 'nome colore sfumatura gradient effetto animazione']); ?>
-<?php if (!empty($cosmEditor)) pe_cosm_note($cosmEditor, 'name_style', $tt('Hai uno stile del nome dello Shop Godos: effetto e colore del nome qui sotto non si vedono finché ce l\'hai. Il font resta.', 'You are wearing a Godos Shop name style: the name effect and color below stay hidden while you wear it. Your font stays.'), $tt('Togli lo stile del nome', 'Remove the name style')); ?>
+<?php pe_group('grp-name', $tt('Nome', 'Name'), $tt('Il nome in cima al profilo: un effetto gratuito con i tuoi colori oppure uno stile dello Shop.', 'The name at the top of your profile: a free effect in your colors or a Shop style.'), ['keywords' => 'nome colore sfumatura gradient effetto animazione']); ?>
 <div class="pe-name-fx" id="peNameFx" style="<?php echo $nameVars; ?>">
     <div class="pe-name-preview" id="peNamePreview" aria-hidden="true">
         <span class="pe-name-sample cn-name" data-name-effect="<?php echo pe_h($nameStyle['effect']); ?>" data-text="<?php echo pe_h(profile_display_name($profile)); ?>"><?php echo pe_h(profile_display_name($profile)); ?></span>
     </div>
 
     <?php pe_choice('profile_name_effect', $nameStyle['effect'], $nameEffectOptions, ['label' => $tt('Effetto', 'Effect'), 'variant' => 'tiles', 'columns' => 5, 'class' => 'pe-name-effects']); ?>
+    <div class="pe-cosm-grid" data-cosm-grid="name_style" hidden></div>
 </div>
+<p class="pe-note pe-cosm-own" data-cosm-own="name_style" hidden><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span></span></p>
+<div data-cosm-free="name_style">
 
 <div data-show-if="profile_name_effect!=<?php echo $ownColorEffects; ?>">
     <?php pe_color('profile_name_color', $nameStyle['color'], ['label' => $tt('Colore del nome', 'Name color'), 'keywords' => 'nome colore']); ?>
@@ -57,17 +61,20 @@ $nameVars = '--name-color: ' . pe_h($nameStyle['color']) . '; --name-grad-1: ' .
 <div data-show-if="profile_name_effect=sparkles">
     <?php pe_color('profile_name_sparkle_color', $nameStyle['sparkle_color'], ['label' => $tt('Colore delle scintille', 'Sparkle color'), 'auto' => true, 'auto_label' => $tt('Misto', 'Mixed'), 'auto_preview' => '#fff4b8', 'help' => pe_h($tt('"Misto" alterna bianco, oro e i colori del profilo.', '"Mixed" alternates white, gold and your profile colors.'))]); ?>
 </div>
+</div>
 <?php pe_group_end(); ?>
 
-<?php pe_group('grp-ring', $tt('Foto profilo', 'Profile photo'), $tt('L\'anello animato attorno alla foto. La forma della foto è in Aspetto.', 'The animated ring around your photo. The photo shape is in Style.'), ['keywords' => 'anello ring avatar pfp bordo']); ?>
-<?php if (!empty($cosmEditor)) pe_cosm_note($cosmEditor, 'frame', $tt('Hai una cornice dello Shop Godos: anello e bordo della foto non si vedono finché ce l\'hai.', 'You are wearing a Godos Shop frame: the ring and the photo border stay hidden while you wear it.'), $tt('Togli la cornice', 'Remove the frame')); ?>
+<?php pe_group('grp-ring', $tt('Foto', 'Photo'), $tt('Un anello gratuito o una cornice dello Shop attorno alla foto. La forma della foto è in Aspetto.', 'A free ring or a Shop frame around your photo. The photo shape is in Style.'), ['keywords' => 'anello ring avatar pfp bordo']); ?>
 <div class="pe-ring-picker" id="peRingPicker"
     data-avatar-shape="<?php echo pe_h($style['avatar_shape']); ?>"
     data-avatar-border="<?php echo $pflag('profile_avatar_border') ? '1' : '0'; ?>"
     style="--profile-ring: <?php echo pe_h(profile_style_hex($profile['avatar_ring_color'] ?? null) ?? $style['accent']); ?>; --accent-2: <?php echo pe_h($style['secondary']); ?>;">
-    <?php pe_choice('avatar_ring_style', $ringStyle, $ringOptions, ['label' => $tt('Anello', 'Ring'), 'variant' => 'tiles', 'columns' => 4, 'class' => 'pe-ring-choices', 'keywords' => 'anello ring scia battito orbita bagliore glow aureola halo neon scintille glitch arcobaleno']); ?>
+    <?php pe_choice('avatar_ring_style', $ringStyle, $ringOptions, ['label' => $tt('Anello', 'Ring'), 'variant' => 'tiles', 'columns' => 4, 'class' => 'pe-ring-choices', 'keywords' => 'anello ring scia battito orbita bagliore glow aureola halo neon scintille glitch arcobaleno cornice']); ?>
+    <div class="pe-cosm-grid" data-cosm-grid="frame" hidden></div>
 </div>
 <input type="hidden" name="avatar_ring_enabled" id="peRingEnabled" value="<?php echo $ringStyle === 'none' ? '0' : '1'; ?>">
+<p class="pe-note pe-cosm-own" data-cosm-own="frame" hidden><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span></span></p>
+<div data-cosm-free="frame">
 <div data-show-if="avatar_ring_style!=none">
     <?php pe_color('avatar_ring_color', profile_style_hex($profile['avatar_ring_color'] ?? null) ?? $style['accent'], ['label' => $tt('Colore dell\'anello', 'Ring color')]); ?>
 </div>
@@ -75,14 +82,17 @@ $nameVars = '--name-color: ' . pe_h($nameStyle['color']) . '; --name-grad-1: ' .
     'label' => $tt('Cornice attorno alla foto', 'Frame around the photo'),
     'description' => $tt('Un bordo pieno del colore dell\'anello.', 'A solid border in the ring color.'),
 ]); ?>
-<?php pe_group_end(); ?>
-
-<?php pe_group('grp-page-effect', $tt('Effetto della pagina', 'Page effect'), null, ['keywords' => 'particelle stelle aurora sakura pioggia effetto sfondo']); ?>
-<?php if (!empty($cosmEditor)) pe_cosm_note($cosmEditor, 'profile_fx', $tt('Hai un effetto profilo dello Shop Godos: l\'effetto della pagina resta spento finché ce l\'hai. Grana dello sfondo e cursore restano.', 'You are wearing a Godos Shop profile effect: the page effect stays off while you wear it. Background grain and cursor stay.'), $tt('Togli l\'effetto profilo', 'Remove the profile effect')); ?>
-<div class="pe-fx-picker" data-fx-picker style="<?php echo $fxColors; ?>">
-    <?php pe_choice('profile_effect', $pageEffect, $pageEffectOptions, ['label' => $tt('Effetto', 'Effect'), 'variant' => 'tiles', 'columns' => 3, 'class' => 'pe-fx-choices', 'keywords' => 'particelle stelle aurora onde griglia rumore riflettore sakura pioggia grana scanline']); ?>
 </div>
 <?php pe_group_end(); ?>
+
+<?php pe_group('grp-page-effect', $tt('Effetto della pagina', 'Page effect'), $tt('Dietro la card, su tutta la pagina: un effetto gratuito o uno dello Shop.', 'Behind your card, across the page: a free effect or a Shop one.'), ['keywords' => 'particelle stelle aurora sakura pioggia effetto sfondo']); ?>
+<div class="pe-fx-picker" data-fx-picker style="<?php echo $fxColors; ?>">
+    <?php pe_choice('profile_effect', $pageEffect, $pageEffectOptions, ['label' => $tt('Effetto', 'Effect'), 'variant' => 'tiles', 'columns' => 3, 'class' => 'pe-fx-choices', 'keywords' => 'particelle stelle aurora onde griglia rumore riflettore sakura pioggia grana scanline']); ?>
+    <div class="pe-cosm-grid" data-cosm-grid="profile_fx" hidden></div>
+</div>
+<?php pe_group_end(); ?>
+
+<?php if (!empty($cosmEditor)) include __DIR__ . '/cosmetics-shop.php'; /* R9: titolo, card, chat, ingresso, badge accanto al nome */ ?>
 
 <?php pe_group('grp-cursor', $tt('Cursore', 'Cursor'), $tt('Il puntatore del mouse sul tuo profilo.', 'The mouse pointer on your profile.'), ['keywords' => 'mouse puntatore cursore scia', 'premium' => true]); ?>
 <div class="pe-fx-picker" data-fx-picker style="<?php echo $fxColors; ?>">

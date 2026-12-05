@@ -166,12 +166,16 @@ function cosm_schema_sql(): array
   `entrance_id` INT UNSIGNED NULL DEFAULT NULL,
   `set_id` INT UNSIGNED NULL DEFAULT NULL,
   `name_badges` VARCHAR(255) NULL DEFAULT NULL,
+  `site_badges` VARCHAR(64) NULL DEFAULT NULL,
   `render` TEXT NULL,
   `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`user_id`)
 )" . $tail,
     ];
 }
+
+/** Versione delle colonne (cosm_schema_upgrade): 2 = site_badges (R9). */
+const COSM_SCHEMA_VERSION = 2;
 
 /** Le impostazioni dello shop e i valori di partenza. */
 const COSM_SETTINGS_DEFAULTS = [
@@ -258,11 +262,37 @@ function cosm_after_ready(mysqli $mysqli): void
         if (!isset($settings['legacy_import'])) {
             cosm_import_legacy($mysqli);
         }
-        if ($catalogOld || !isset($settings['legacy_import'])) {
+        // R9: la colonna dei badge «nel resto del sito» (fino a 3). Una volta sola, segnata in schema_v.
+        $schemaOld = (int)($settings['schema_v'] ?? 1) < COSM_SCHEMA_VERSION;
+        if ($schemaOld) {
+            cosm_schema_upgrade($mysqli);
+        }
+        if ($catalogOld || $schemaOld || !isset($settings['legacy_import'])) {
             cosm_settings($mysqli, true);
         }
     } catch (Throwable $e) {
         error_log('[cosm] preparazione: ' . $e->getMessage());
+    }
+}
+
+/**
+ * Le colonne aggiunte dopo B1 su un database che aveva gia' le tabelle (la
+ * migrazione 2026_12_08_badge_accanto_al_nome.sql fa la stessa cosa).
+ * 2 = user_cosmetic_loadout.site_badges (R9).
+ */
+function cosm_schema_upgrade(mysqli $mysqli): void
+{
+    if (!auth_column_exists($mysqli, 'user_cosmetic_loadout', 'site_badges')
+        && !$mysqli->query('ALTER TABLE user_cosmetic_loadout ADD COLUMN site_badges VARCHAR(64) NULL DEFAULT NULL AFTER name_badges')) {
+        error_log('[cosm] site_badges: ' . $mysqli->error);
+        return;
+    }
+    $v = (string)COSM_SCHEMA_VERSION;
+    $stmt = $mysqli->prepare("INSERT INTO cosmetic_settings (chiave, valore) VALUES ('schema_v', ?) ON DUPLICATE KEY UPDATE valore = VALUES(valore)");
+    if ($stmt) {
+        $stmt->bind_param('s', $v);
+        $stmt->execute();
+        $stmt->close();
     }
 }
 

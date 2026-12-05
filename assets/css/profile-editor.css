@@ -388,9 +388,10 @@
     transition: width 0.2s ease;
 }
 
-#pePublish.is-busy i {
-    animation: peSpin 1s linear infinite;
-}
+/* Durante il salvataggio il dischetto lascia il posto alla rotellina: gira solo lei. */
+#pePublish .pe-publish-spin { display: none; }
+#pePublish.is-busy .pe-publish-icon { display: none; }
+#pePublish.is-busy .pe-publish-spin { display: inline-block; animation: peSpin .8s linear infinite; }
 
 @keyframes peSpin {
     to { transform: rotate(360deg); }

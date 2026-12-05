@@ -8,9 +8,9 @@
  *   2. Bozza: dopo una breve pausa il form va a api/update_profile_draft.php;
  *      per i cambi che l'anteprima non sa disegnare da sola (liste, sezioni,
  *      layout) l'iframe si ricarica dalla bozza.
- *   3. Cronologia e stato: annulla/ripeti e "modifiche non pubblicate" si
+ *   3. Cronologia e stato: annulla/ripeti e "modifiche non salvate" si
  *      basano su un'istantanea del form.
- * "Pubblica" invia il form ad api/update_profile.php e resta nell'editor.
+ * "Salva" invia il form ad api/update_profile.php e resta nell'editor.
  */
 (function () {
     'use strict';
@@ -155,6 +155,7 @@
         PE.syncAll();
         syncDerived();
         PE.refreshSectionSummaries();
+        PE.cosm?.sync?.(); // R9: l'area «Cosmetici» ridisegna dai suoi campi nascosti
     };
 
     // ── Stato: bozza, pubblicato ────────────────────────────────────────────
@@ -166,7 +167,7 @@
         if (!statusEl) return;
         const dirty = snapshot() !== publishedSnapshot;
         let state = dirty ? 'dirty' : 'saved';
-        let label = dirty ? t('Modifiche non pubblicate', 'Unpublished changes') : t('Tutto pubblicato', 'Everything published');
+        let label = dirty ? t('Modifiche non salvate', 'Unsaved changes') : t('Tutto salvato', 'Everything saved');
         if (draftState === 'saving') { state = 'saving'; label = t('Salvo la bozza…', 'Saving draft…'); }
         if (draftState === 'error') { state = 'error'; label = t('Bozza non salvata', 'Draft not saved'); }
         statusEl.dataset.state = state;
@@ -178,9 +179,13 @@
     let draftQueue = Promise.resolve();
     let draftSeq = 0;
     let reloadPending = false;
+    // Quante modifiche: una bozza in volo non deve "consumare" il ricaricamento di una modifica
+    // arrivata dopo la sua istantanea, altrimenti l'anteprima resta alla modifica prima.
+    let changeCount = 0;
 
     const saveDraft = () => {
         const seq = ++draftSeq;
+        const upTo = changeCount;
         draftState = 'saving';
         renderStatus();
         const body = buildFormData();
@@ -192,7 +197,7 @@
                 if (!json.ok) throw new Error(json.message || '');
                 draftState = 'idle';
                 if (reloadPending && seq === draftSeq) {
-                    reloadPending = false;
+                    if (changeCount === upTo) reloadPending = false;
                     reloadPreview();
                 }
             } catch (error) {
@@ -258,6 +263,7 @@
     /** Da chiamare dopo ogni modifica. `structural`: l'anteprima va ricaricata. */
     PE.changed = ({ structural = false, live = true } = {}) => {
         if (!ready) return;
+        changeCount++;
         if (live) sendLive();
         if (structural) reloadPending = true;
         scheduleDraft(structural ? 350 : 700);
@@ -402,7 +408,17 @@
         liveTimer = setTimeout(() => post({ type: 'cripsum:settings', settings: settings(), premium: !!data.premium }), 30);
     };
 
+    // Un ricaricamento chiesto mentre l'anteprima sta gia' ricaricando andrebbe perso (il messaggio
+    // arriva alla pagina che se ne va): si segna e parte appena finisce. Il timer evita di restare
+    // bloccati se l'anteprima non risponde.
+    let previewLoading = false;
+    let reloadAgain = false;
+    let previewTimer = 0;
     const reloadPreview = () => {
+        if (previewLoading) { reloadAgain = true; return; }
+        previewLoading = true;
+        clearTimeout(previewTimer);
+        previewTimer = setTimeout(() => { previewLoading = false; }, 8000);
         frame?.classList.add('is-loading');
         post({ type: 'cripsum:reload' });
     };
@@ -410,6 +426,9 @@
     const media = { avatar: null, background: null, music: null };
 
     iframe?.addEventListener('load', () => {
+        previewLoading = false;
+        clearTimeout(previewTimer);
+        if (reloadAgain) { reloadAgain = false; reloadPreview(); return; }
         frame?.classList.remove('is-loading');
         sendLive();
         if (media.avatar) post({ type: 'cripsum:media', kind: 'avatar', url: media.avatar });
@@ -484,7 +503,7 @@
         reader.readAsDataURL(file);
         const useDiscord = form.querySelector('input[type="checkbox"][name="discord_use_avatar"]');
         if (useDiscord?.checked) { useDiscord.checked = false; }
-        PE.toast(t('Foto pronta: premi Pubblica per usarla.', 'Photo ready: press Publish to use it.'), { type: 'success' });
+        PE.toast(t('Foto pronta: premi Salva per usarla.', 'Photo ready: press Save to use it.'), { type: 'success' });
         PE.changed({ live: false });
         updateChecklist();
     });
@@ -502,7 +521,7 @@
             preview.innerHTML = file.type.startsWith('video/') ? `<video src="${url}" muted loop playsinline autoplay></video>` : `<img src="${url}" alt="">`;
         }
         post({ type: 'cripsum:media', kind: 'background', url, fileType: file.type });
-        PE.toast(t('Sfondo pronto: premi Pubblica per usarlo.', 'Background ready: press Publish to use it.'), { type: 'success' });
+        PE.toast(t('Sfondo pronto: premi Salva per usarlo.', 'Background ready: press Save to use it.'), { type: 'success' });
         PE.changed({ live: false });
         updateChecklist();
     });
@@ -539,7 +558,7 @@
     document.getElementById('peMusicDelete')?.addEventListener('click', async (event) => {
         const button = event.currentTarget;
         const ok = await PE.confirm(
-            t('Il file caricato viene cancellato subito, senza aspettare Pubblica.', 'The uploaded file is deleted right away, without waiting for Publish.'),
+            t('Il file caricato viene cancellato subito, senza aspettare Salva.', 'The uploaded file is deleted right away, without waiting for Save.'),
             { title: t('Eliminare l\'audio del profilo?', 'Delete your profile audio?'), confirmLabel: t('Elimina', 'Delete'), danger: true }
         );
         if (!ok) return;
@@ -595,6 +614,7 @@
 
     // ── Aree e navigazione ──────────────────────────────────────────────────
     const showView = (view, { focus = false } = {}) => {
+        if (view === 'effects') view = 'cosmetics'; // R9: Effetti e' dentro Cosmetici (vecchi link e schede ricordate)
         if (!document.getElementById(`view-${view}`)) return;
         $$('.pe-rail-btn[data-view]').forEach((btn) => {
             const active = btn.dataset.view === view;
@@ -859,7 +879,7 @@
                     : created.toLocaleString(data.lang === 'en' ? 'en-GB' : 'it-IT', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
                 row.querySelector('[data-act="load"]').addEventListener('click', async () => {
                     const ok = await PE.confirm(
-                        t('Sostituisce il profilo pubblicato e la pagina si ricarica.', 'It replaces your published profile and the page reloads.'),
+                        t('Sostituisce il profilo salvato e la pagina si ricarica.', 'It replaces your saved profile and the page reloads.'),
                         { title: t('Usare questo preset?', 'Apply this preset?'), confirmLabel: t('Usa il preset', 'Apply preset'), icon: 'fa-solid fa-wand-magic-sparkles' }
                     );
                     if (!ok) return;
@@ -989,7 +1009,7 @@
             </div>
             <div class="pe-checklist-bar"><span style="width:${(done / steps.length) * 100}%"></span></div>
             <ul>${steps.map((s) => `<li class="${s.done ? 'is-done' : ''}"><button type="button" data-goto="${s.go}"><i class="fa-solid ${s.done ? 'fa-circle-check' : 'fa-circle'}" aria-hidden="true"></i>${PE.escape(s.label)}</button></li>`).join('')}</ul>
-            <p class="pe-help">${PE.escape(t('Le modifiche si vedono subito nell\'anteprima. Quando ti piace, premi Pubblica.', 'Changes show up right away in the preview. When you like it, press Publish.'))}</p>`;
+            <p class="pe-help">${PE.escape(t('Le modifiche si vedono subito nell\'anteprima. Quando ti piace, premi Salva.', 'Changes show up right away in the preview. When you like it, press Publish.'))}</p>`;
         checklistEl.querySelector('[data-act="hide"]').addEventListener('click', () => {
             store.set('checklistDone', '1');
             checklistEl.hidden = true;
@@ -1004,7 +1024,9 @@
         store.set('planBannerHidden', '1');
     });
 
-    // ── Pubblica ────────────────────────────────────────────────────────────
+    PE.reveal = (el) => reveal(el); // R9: «Addosso» dell'area Cosmetici porta ai gruppi
+
+    // ── Salva ────────────────────────────────────────────────────────────
     const publishBtn = document.getElementById('pePublish');
     let publishing = false;
     let leaving = false;
@@ -1022,7 +1044,7 @@
                 return;
             }
             if (xhr.status < 200 || xhr.status >= 300 || !json.ok) {
-                const error = new Error(json.message || t('Pubblicazione non riuscita.', 'Publishing failed.'));
+                const error = new Error(json.message || t('Salvataggio non riuscito.', 'Saving failed.'));
                 error.code = json.code || null;
                 reject(error);
                 return;
@@ -1056,7 +1078,7 @@
                 label.textContent = t('Attendo i caricamenti…', 'Waiting for uploads…');
                 await PE.uploads.waitForAll();
             }
-            label.textContent = t('Pubblico…', 'Publishing…');
+            label.textContent = t('Salvo…', 'Saving…');
 
             let json;
             try {
@@ -1085,7 +1107,8 @@
             }
             renderStatus();
             reloadPreview();
-            PE.toast(t('Profilo pubblicato.', 'Profile published.'), {
+            document.dispatchEvent(new CustomEvent('pe:saved', { detail: json })); // R9: il look salvato all'area «Cosmetici»
+            PE.toast(t('Profilo salvato.', 'Profile saved.'), {
                 type: 'success',
                 timeout: 6000,
                 action: { label: t('Vedi profilo', 'View profile'), run: () => window.open(data.profileUrl, '_blank', 'noopener') },
@@ -1096,12 +1119,12 @@
             publishing = false;
             publishBtn.disabled = false;
             publishBtn.classList.remove('is-busy');
-            label.textContent = t('Pubblica', 'Publish');
+            label.textContent = t('Salva', 'Save');
             setProgress(0);
         }
     });
 
-    // ── Uscita con modifiche non pubblicate ─────────────────────────────────
+    // ── Uscita con modifiche non salvate ─────────────────────────────────
     window.addEventListener('beforeunload', (event) => {
         if (leaving || publishing || !ready) return;
         if (snapshot() !== publishedSnapshot) {
@@ -1117,8 +1140,8 @@
         // davvero, il link si segue a mano.
         event.preventDefault();
         const ok = await PE.confirm(
-            t('La bozza resta dove\'e\', ma il profilo pubblico non cambia finche\' non premi Pubblica.', 'The draft stays where it is, but your public profile will not change until you press Publish.'),
-            { title: t('Uscire senza pubblicare?', 'Leave without publishing?'), confirmLabel: t('Esci', 'Leave'), cancelLabel: t('Resta', 'Stay'), icon: 'fa-solid fa-door-open' }
+            t('La bozza resta dove\'e\', ma il profilo non cambia finche\' non premi Salva.', 'The draft stays where it is, but your profile will not change until you press Save.'),
+            { title: t('Uscire senza salvare?', 'Leave without saving?'), confirmLabel: t('Esci', 'Leave'), cancelLabel: t('Resta', 'Stay'), icon: 'fa-solid fa-door-open' }
         );
         if (!ok) return;
         leaving = true;

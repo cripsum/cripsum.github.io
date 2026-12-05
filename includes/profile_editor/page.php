@@ -6,7 +6,7 @@
  * questo file. Prima erano due copie quasi identiche (piu' due copie del JS)
  * e ogni correzione andava fatta due volte.
  *
- * Organizzazione: una barra in alto (stato, annulla, anteprima, pubblica), una
+ * Organizzazione: una barra in alto (stato, annulla, anteprima, salva), una
  * barra laterale con sei aree e il pannello dell'area scelta. Le aree stanno in
  * views/, i controlli in fields.php, le scelte possibili in catalog.php.
  */
@@ -160,25 +160,47 @@ $views = [
     'profile' => ['icon' => 'fa-solid fa-user', 'label' => $tt('Profilo', 'Profile'), 'title' => $tt('Il tuo profilo', 'Your profile'), 'desc' => $tt('Foto, nome, bio, tag e social: la parte che si vede per prima.', 'Photo, name, bio, tags and socials: what people see first.')],
     'sections' => ['icon' => 'fa-solid fa-layer-group', 'label' => $tt('Sezioni', 'Sections'), 'title' => $tt('Sezioni', 'Sections'), 'desc' => $tt('I blocchi sotto il profilo, nello stesso ordine in cui appaiono. Trascinali per riordinarli.', 'The blocks below your profile, in the order they appear. Drag to reorder.')],
     'appearance' => ['icon' => 'fa-solid fa-palette', 'label' => $tt('Aspetto', 'Style'), 'title' => $tt('Aspetto', 'Style'), 'desc' => $tt('Tema, colori, layout, forme e sfondo.', 'Theme, colors, layout, shapes and background.')],
-    'effects' => ['icon' => 'fa-solid fa-wand-magic-sparkles', 'label' => $tt('Effetti', 'Effects'), 'title' => $tt('Effetti', 'Effects'), 'desc' => $tt('Nome, anello della foto, effetti della pagina e del cursore.', 'Name, photo ring, page and cursor effects.')],
+    'cosmetics' => ['icon' => 'fa-solid fa-gem', 'label' => $tt('Cosmetici', 'Cosmetics'), 'title' => $tt('Cosmetici', 'Cosmetics'), 'desc' => $tt('Gli effetti gratuiti e quello che hai preso nello Shop Godos, in un posto solo. Si vede subito nell\'anteprima e si salva con «Salva».', 'Free effects and what you got in the Godos Shop, in one place. It shows right away in the preview and is saved with «Save».')],
     'music' => ['icon' => 'fa-solid fa-music', 'label' => $tt('Musica', 'Music'), 'title' => $tt('Musica', 'Music'), 'desc' => $tt('Una canzone che parte quando qualcuno apre il tuo profilo.', 'A song that plays when someone opens your profile.')],
     'settings' => ['icon' => 'fa-solid fa-gear', 'label' => $tt('Impostazioni', 'Settings'), 'short' => $tt('Opzioni', 'Settings'), 'title' => $tt('Impostazioni', 'Settings'), 'desc' => $tt('Privacy, indirizzo, Discord e scheda del browser.', 'Privacy, address, Discord and browser tab.')],
 ];
 
-// Shop Godos (fase B4): l'area «Cosmetici» e le note «un posto, un effetto»
-// nelle aree Aspetto ed Effetti. Solo per chi puo' usare lo shop e modifica il
-// proprio profilo (i cosmetici sono di chi li indossa); per gli altri l'editor
-// resta quello di prima.
+// R9: l'area «Cosmetici» unisce gli effetti gratuiti e lo Shop Godos.
+// $cosmEditor: lo stato dello shop (chi puo' usarlo, sul proprio profilo); a
+// shop chiuso, se le tabelle ci sono, uno stato leggero con i soli badge
+// accanto al nome ('light' => true). Null (staff sul profilo di un altro,
+// tabelle assenti) = solo gli effetti gratuiti e i badge come prima di R9.
+// $cosmInitial: i tre campi nascosti (cosm_slots, cosm_name_badges, cosm_site_badges).
 $cosmEditor = null;
+$cosmInitial = null;
 if ($targetUserId === $currentUserId) {
     require_once __DIR__ . '/../cosmetics/editor.php';
     $cosmEditor = cosm_editor_state($mysqli, $currentUserId, $editorLang);
+    if ($cosmEditor === null && auth_table_exists($mysqli, 'user_cosmetic_loadout') && auth_table_exists($mysqli, 'cosmetic_items')) {
+        try {
+            $cosmEditor = [
+                'light' => true,
+                'items' => [], 'sets' => [], 'presets' => [],
+                'loadout' => cosm_api_loadout_view(cosm_loadout($mysqli, $currentUserId)),
+                'badges' => array_values(array_map(static fn(array $b): array => [
+                    'ref' => $b['ref'], 'kind' => $b['kind'], 'name' => $editorLang === 'en' ? $b['name_en'] : $b['name_it'],
+                    'it' => $b['name_it'], 'en' => $b['name_en'], 'img' => $b['img'], 'icon' => $b['icon'], 'color' => $b['color'],
+                ], cosm_badges_owned($mysqli, $currentUserId))),
+                'badges_max' => COSM_NAME_BADGES_MAX, 'site_badges_max' => COSM_SITE_BADGES_MAX,
+            ];
+        } catch (Throwable $e) {
+            error_log('[cosm] editor leggero: ' . $e->getMessage());
+            $cosmEditor = null;
+        }
+    }
+    if ($cosmEditor) {
+        $cosmInitial = cosm_editor_initial(
+            $cosmEditor['loadout'] + ['badges_set' => false, 'site_badges' => null],
+            cosm_legacy_name_badges($profile, $availableBadges, $isPremium)
+        );
+    }
 }
-if ($cosmEditor) {
-    $views = array_slice($views, 0, 4, true) + [
-        'cosmetics' => ['icon' => 'fa-solid fa-gem', 'label' => $tt('Cosmetici', 'Cosmetics'), 'title' => $tt('Cosmetici', 'Cosmetics'), 'desc' => $tt('Quello che hai preso nello Shop Godos. Ogni scelta vale subito, senza «Pubblica».', 'What you got in the Godos Shop. Every choice applies right away, no «Publish» needed.')],
-    ] + array_slice($views, 4, null, true);
-}
+$cosmShop = $cosmEditor && empty($cosmEditor['light']);
 
 /** Dati iniziali per il JS, stampati in un blocco JSON. */
 $editorData = [
@@ -243,7 +265,7 @@ $pflag = static fn(string $col, int $default = 1): bool => (int)($profile[$col] 
     <?php include __DIR__ . '/../head-import.php'; ?>
     <title><?php echo pe_h($tt('Modifica profilo', 'Edit profile')); ?> · Cripsum™</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <link rel="stylesheet" href="/assets/css/profile-editor.css?v=7.4.2">
+    <link rel="stylesheet" href="/assets/css/profile-editor.css?v=7.5.0">
     <link rel="stylesheet" href="/assets/css/profile-markdown-guide.css?v=6.0.0">
     <link rel="stylesheet" href="/assets/css/profile-rings.css?v=1.1.0">
     <link rel="stylesheet" href="/assets/css/profile-effects.css?v=1.1.0">
@@ -258,8 +280,8 @@ $pflag = static fn(string $col, int $default = 1): bool => (int)($profile[$col] 
     <script src="/assets/js/profile-cursor.js?v=1.0.0" defer></script>
     <script src="/assets/js/profile-editor/components.js?v=7.4.0" defer></script>
     <script src="/assets/js/profile-editor/items.js?v=7.4.1" defer></script>
-    <script src="/assets/js/profile-editor/editor.js?v=7.4.0" defer></script>
-<?php if ($cosmEditor): ?>
+    <script src="/assets/js/profile-editor/editor.js?v=7.5.2" defer></script>
+<?php if ($cosmEditor): /* R9: anche lo stato leggero (badge accanto al nome) usa questi file */ ?>
     <link rel="stylesheet" href="<?php echo pe_h(cripsum_asset('/assets/cosmetics/cosmetics.css')); ?>">
     <link rel="stylesheet" href="<?php echo pe_h(cripsum_asset('/assets/cosmetics/cosmetics-profile.css')); ?>">
     <link rel="stylesheet" href="<?php echo pe_h(cripsum_asset('/assets/cosmetics/wardrobe.css')); ?>">
@@ -274,7 +296,7 @@ $pflag = static fn(string $col, int $default = 1): bool => (int)($profile[$col] 
 <body class="pe-body<?php echo $isPremium ? ' is-premium' : ''; ?>" style="--pe-accent: <?php echo pe_h($style['accent']); ?>; --editor-accent: <?php echo pe_h($style['accent']); ?>;">
     <script type="application/json" id="peData"><?php echo json_encode($editorData, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT); ?></script>
 <?php if ($cosmEditor): ?>
-    <script type="application/json" id="peCosmState"><?php echo json_encode(['state' => $cosmEditor, 'lang' => $editorLang, 'shop' => cripsum_main_url($editorLang . '/shop')], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT); ?></script>
+    <script type="application/json" id="peCosmState"><?php echo json_encode(['state' => $cosmEditor, 'lang' => $editorLang, 'shop' => cripsum_main_url($editorLang . '/shop'), 'display' => profile_display_name($profile)], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT); ?></script>
 <?php endif; ?>
 
     <?php if ($discordConnected): ?>
@@ -303,7 +325,7 @@ $pflag = static fn(string $col, int $default = 1): bool => (int)($profile[$col] 
                     <strong><?php echo pe_h($tt('Editor profilo', 'Profile editor')); ?></strong>
                     <span class="pe-status" id="peStatus" data-state="saved" role="status" aria-live="polite">
                         <span class="pe-status-dot" aria-hidden="true"></span>
-                        <span class="pe-status-text"><?php echo pe_h($tt('Tutto pubblicato', 'Everything published')); ?></span>
+                        <span class="pe-status-text"><?php echo pe_h($tt('Tutto salvato', 'Everything saved')); ?></span>
                     </span>
                 </div>
             </div>
@@ -329,8 +351,9 @@ $pflag = static fn(string $col, int $default = 1): bool => (int)($profile[$col] 
                 <?php endif; ?>
                 <a class="pe-btn pe-btn-ghost pe-hide-sm" href="<?php echo pe_h($profileUrl); ?>" target="_blank" rel="noopener"><i class="fa-solid fa-up-right-from-square" aria-hidden="true"></i><span><?php echo pe_h($tt('Vedi profilo', 'View profile')); ?></span></a>
                 <button type="submit" class="pe-btn pe-btn-primary" id="pePublish">
-                    <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
-                    <span class="pe-publish-label"><?php echo pe_h($tt('Pubblica', 'Publish')); ?></span>
+                    <i class="fa-solid fa-floppy-disk pe-publish-icon" aria-hidden="true"></i>
+                    <i class="fa-solid fa-circle-notch pe-publish-spin" aria-hidden="true"></i>
+                    <span class="pe-publish-label"><?php echo pe_h($tt('Salva', 'Save')); ?></span>
                     <span class="pe-publish-progress" aria-hidden="true"></span>
                 </button>
             </div>
