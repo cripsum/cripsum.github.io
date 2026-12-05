@@ -7,6 +7,10 @@ require_once __DIR__ . '/bootstrap.php';
  * gacha, personaggi, news, cosmetici (Shop Godos, con limiti piu' stretti).
  * Senza folder finiscono in img/ come prima.
  *
+ * Anche gli SVG, ma ripuliti prima di salvarli (includes/svg_clean.php): si
+ * scrive il file pulito, non quello arrivato. Non per i personaggi, che
+ * finiscono anche nelle immagini generate dal server.
+ *
  * Il primo livello e' una lista chiusa (ADMIN_MEDIA_FOLDERS, in
  * admin_media_helpers.php): img/ ha gia' cartelle con un significato
  * (badges, rewind, cripsumpedia) in cui il pannello non deve scrivere.
@@ -104,8 +108,8 @@ $targetDir = '';
 $subFolder = '';
 
 if ($type === 'image') {
-    $allowedExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
     $subFolder = admin_upload_folder((string)($_POST['folder'] ?? ''));
+    $allowedExtensions = str_starts_with($subFolder, 'personaggi') ? ['jpg', 'jpeg', 'png', 'gif', 'webp'] : ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'];
     $targetDir = __DIR__ . '/../../img/' . $subFolder;
 } elseif ($type === 'audio') {
     $allowedExtensions = ['mp3', 'wav', 'ogg', 'm4a', 'aac'];
@@ -138,11 +142,27 @@ if (!in_array($ext, $allowedExtensions, true)) {
     admin_fail('Estensione file non consentita.');
 }
 
+// SVG: si legge, si ripulisce e si salva la versione pulita (niente controllo MIME:
+// finfo lo chiama in tanti modi diversi; conta che il contenuto sia un SVG vero).
+$svgClean = null;
+if ($ext === 'svg') {
+    require_once __DIR__ . '/../../includes/svg_clean.php';
+    if ($file['size'] > CRIPSUM_SVG_MAX) {
+        admin_fail('SVG: al massimo 1 MB.');
+    }
+    $svgClean = cripsum_svg_clean((string)@file_get_contents($file['tmp_name']));
+    if ($svgClean === null) {
+        admin_fail('Questo SVG non si legge: salvalo di nuovo come «SVG semplice» e riprova.');
+    }
+}
+
 $finfo = finfo_open(FILEINFO_MIME_TYPE);
 $mimeType = finfo_file($finfo, $file['tmp_name']);
 finfo_close($finfo);
 
-if ($type === 'image') {
+if ($svgClean !== null) {
+    // gia' controllato sopra
+} elseif ($type === 'image') {
     $allowedMimes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
     if (!in_array($mimeType, $allowedMimes, true)) {
         admin_fail('Tipo MIME dell\'immagine non valido.');
@@ -178,7 +198,12 @@ if (!is_dir($targetDir)) {
     }
 }
 
-if (!move_uploaded_file($file['tmp_name'], $targetPath)) {
+if ($svgClean !== null) {
+    if (!is_uploaded_file($file['tmp_name']) || file_put_contents($targetPath, $svgClean, LOCK_EX) === false) {
+        admin_fail('Errore nel salvare il file sul server.', 500);
+    }
+    @unlink($file['tmp_name']);
+} elseif (!move_uploaded_file($file['tmp_name'], $targetPath)) {
     admin_fail('Errore nel salvare il file sul server.', 500);
 }
 

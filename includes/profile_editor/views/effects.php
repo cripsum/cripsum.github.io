@@ -27,7 +27,7 @@ $nameVars = '--name-color: ' . pe_h($nameStyle['color']) . '; --name-grad-1: ' .
     . ($nameStyle['sparkle_color'] ? ' --name-sparkle-color: ' . pe_h($nameStyle['sparkle_color']) . ';' : '');
 ?>
 
-<?php pe_group('grp-name', $tt('Nome', 'Name'), $tt('Il nome in cima al profilo: un effetto gratuito con i tuoi colori oppure uno stile dello Shop.', 'The name at the top of your profile: a free effect in your colors or a Shop style.'), ['keywords' => 'nome colore sfumatura gradient effetto animazione']); ?>
+<?php pe_group('grp-name', $tt('Nome', 'Name'), $tt('Il nome in cima al profilo: un effetto con i tuoi colori oppure uno stile dello Shop.', 'The name at the top of your profile: an effect in your colors or a Shop style.'), ['keywords' => 'nome colore sfumatura gradient effetto animazione']); ?>
 <div class="pe-name-fx" id="peNameFx" style="<?php echo $nameVars; ?>">
     <div class="pe-name-preview" id="peNamePreview" aria-hidden="true">
         <span class="pe-name-sample cn-name" data-name-effect="<?php echo pe_h($nameStyle['effect']); ?>" data-text="<?php echo pe_h(profile_display_name($profile)); ?>"><?php echo pe_h(profile_display_name($profile)); ?></span>
@@ -64,7 +64,7 @@ $nameVars = '--name-color: ' . pe_h($nameStyle['color']) . '; --name-grad-1: ' .
 </div>
 <?php pe_group_end(); ?>
 
-<?php pe_group('grp-ring', $tt('Foto', 'Photo'), $tt('Un anello gratuito o una cornice dello Shop attorno alla foto. La forma della foto è in Aspetto.', 'A free ring or a Shop frame around your photo. The photo shape is in Style.'), ['keywords' => 'anello ring avatar pfp bordo']); ?>
+<?php pe_group('grp-ring', $tt('Foto', 'Photo'), $tt('Un anello o una cornice dello Shop attorno alla foto. La forma della foto è in Aspetto.', 'A ring or a Shop frame around your photo. The photo shape is in Style.'), ['keywords' => 'anello ring avatar pfp bordo']); ?>
 <div class="pe-ring-picker" id="peRingPicker"
     data-avatar-shape="<?php echo pe_h($style['avatar_shape']); ?>"
     data-avatar-border="<?php echo $pflag('profile_avatar_border') ? '1' : '0'; ?>"
@@ -85,7 +85,7 @@ $nameVars = '--name-color: ' . pe_h($nameStyle['color']) . '; --name-grad-1: ' .
 </div>
 <?php pe_group_end(); ?>
 
-<?php pe_group('grp-page-effect', $tt('Effetto della pagina', 'Page effect'), $tt('Dietro la card, su tutta la pagina: un effetto gratuito o uno dello Shop.', 'Behind your card, across the page: a free effect or a Shop one.'), ['keywords' => 'particelle stelle aurora sakura pioggia effetto sfondo']); ?>
+<?php pe_group('grp-page-effect', $tt('Effetto della pagina', 'Page effect'), $tt('Dietro la card, su tutta la pagina: un effetto del profilo o uno dello Shop.', 'Behind your card, across the page: a profile effect or a Shop one.'), ['keywords' => 'particelle stelle aurora sakura pioggia effetto sfondo']); ?>
 <div class="pe-fx-picker" data-fx-picker style="<?php echo $fxColors; ?>">
     <?php pe_choice('profile_effect', $pageEffect, $pageEffectOptions, ['label' => $tt('Effetto', 'Effect'), 'variant' => 'tiles', 'columns' => 3, 'class' => 'pe-fx-choices', 'keywords' => 'particelle stelle aurora onde griglia rumore riflettore sakura pioggia grana scanline']); ?>
     <div class="pe-cosm-grid" data-cosm-grid="profile_fx" hidden></div>

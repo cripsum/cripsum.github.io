@@ -24,6 +24,7 @@ require_once __DIR__ . '/strings.php';
 require_once __DIR__ . '/../edits/strings.php';
 require_once __DIR__ . '/../cripsum_og.php';
 require_once __DIR__ . '/../theme.php';
+require_once __DIR__ . '/../cosmetics/public.php';
 
 @$mysqli->set_charset('utf8mb4');
 if (function_exists('checkBan') && function_exists('isLoggedIn') && isLoggedIn()) {
@@ -110,6 +111,8 @@ $cmData = [
     'strings' => $cmS,
     // I video usano il player degli edit (edits-player.js), con i suoi testi.
     'player' => edits_strings($cmLang)['player'] ?? [],
+    // Shop Godos: i fogli dei cosmetici, caricati solo se un autore ha un look (community.js).
+    'cosmAssets' => cosm_public_assets(['board-cosm.css']),
 ];
 
 $cmTabs = $cmRimasto

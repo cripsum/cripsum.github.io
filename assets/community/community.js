@@ -237,6 +237,63 @@
         }
     };
 
+    // ── Shop Godos: il look degli autori ────────────────────────────────────
+    // Cornice sulla foto, stile leggero del nome e badge accanto, come nelle
+    // classifiche del sito. I fogli arrivano solo se un autore sulla pagina ha
+    // un look; da li' ogni firma che compare (podio, righe, schede, post
+    // aperto) si veste da sola. Le firme di chi non ha niente restano com'erano.
+    const cosmOf = new Map();
+    let cosmStarted = false;
+    const loadCosm = (assets) => {
+        const ok = (url) => typeof url === 'string' && /^\/assets\/cosmetics\/[a-z0-9-]+\.(css|js)(\?v=\d+)?$/i.test(url);
+        const add = (tag, attrs) => new Promise((resolve) => {
+            const node = document.createElement(tag);
+            Object.assign(node, attrs);
+            node.onload = node.onerror = resolve;
+            document.head.appendChild(node);
+        });
+        const waits = ((assets && assets.css) || []).filter(ok).map((href) => add('link', { rel: 'stylesheet', href }));
+        if (!window.CripsumCosm) ((assets && assets.js) || []).filter(ok).forEach((src) => waits.push(add('script', { src })));
+        return Promise.all(waits);
+    };
+    const dressCosm = (root) => {
+        const C = window.CripsumCosm;
+        if (!C || !root.querySelectorAll) return;
+        const list = root.matches && root.matches('[data-cm-author]') ? [root] : [];
+        list.push(...root.querySelectorAll('[data-cm-author]'));
+        list.forEach((link) => {
+            const cosm = cosmOf.get(Number(link.dataset.cmAuthor));
+            if (!cosm || link.dataset.cmDressed) return;
+            link.dataset.cmDressed = '1';
+            const img = link.querySelector('img.cm-avatar');
+            if (img && cosm.f) {
+                const host = document.createElement('span');
+                host.className = 'cm-ava cosm-host';
+                img.replaceWith(host);
+                host.appendChild(img);
+                host.insertAdjacentHTML('beforeend', C.frame(cosm.f, 's'));
+            }
+            const name = link.querySelector('[data-cm-name]');
+            if (name && cosm.n) name.innerHTML = C.name(name.textContent, cosm.n, { lite: true });
+            if (name && cosm.b && cosm.b.length) name.insertAdjacentHTML('afterend', C.badges(cosm.b, lang));
+        });
+    };
+    function noteCosm(posts) {
+        (posts || []).forEach((post) => {
+            if (post && post.author && post.author.cosm) cosmOf.set(Number(post.author.id), post.author.cosm);
+        });
+        if (!cosmOf.size) return;
+        if (cosmStarted) { dressCosm(document.body); return; }
+        cosmStarted = true;
+        loadCosm(D.cosmAssets).then(() => {
+            if (!window.CripsumCosm) return;
+            dressCosm(document.body);
+            new MutationObserver((records) => records.forEach((record) => record.addedNodes.forEach((node) => {
+                if (node.nodeType === 1) dressCosm(node);
+            }))).observe(document.body, { childList: true, subtree: true });
+        }).catch(() => {});
+    }
+
     // ── Pezzi di HTML ───────────────────────────────────────────────────────
     const GEM = '<img class="cr-premium-gem" src="/img/premium.svg" alt="Premium" title="Premium">';
     const NO_IMAGE = '<span class="cm-noimg"><i class="fa-solid fa-image" aria-hidden="true"></i></span>';
@@ -272,9 +329,9 @@
         const tag = withTag && post.tags && post.tags[0];
         return `
             <div class="cm-by">
-                <a class="cm-by__user" href="${esc(profileOf(post.author))}">
+                <a class="cm-by__user" href="${esc(profileOf(post.author))}" data-cm-author="${Number(post.author.id)}">
                     <img class="cm-avatar" src="/includes/get_pfp.php?id=${Number(post.author.id)}" alt="" loading="lazy">
-                    <span>${esc(nameOf(post.author))}</span>${post.author.premium ? GEM : ''}
+                    <span data-cm-name>${esc(nameOf(post.author))}</span>${post.author.premium ? GEM : ''}
                 </a>
                 ${roleBadge(post.author)}
                 <span class="cm-by__time">· ${esc(ago(post.ts))}</span>
@@ -535,6 +592,7 @@
     const setPosts = (posts) => {
         state.posts = posts;
         state.byId = new Map(posts.map((post) => [post.id, post]));
+        noteCosm(posts);
     };
 
     const syncControls = () => {
@@ -621,6 +679,7 @@
                 state.posts.push(post);
                 state.byId.set(post.id, post);
             });
+            noteCosm(fresh);
 
             if (reset || isRanked()) {
                 renderAll();
@@ -1539,10 +1598,10 @@
 
         sideTop.innerHTML = `
             <div class="cm-who">
-                <a class="cm-who__user" href="${esc(profileOf(post.author))}">
+                <a class="cm-who__user" href="${esc(profileOf(post.author))}" data-cm-author="${Number(post.author.id)}">
                     <img class="cm-avatar" src="/includes/get_pfp.php?id=${Number(post.author.id)}" alt="">
                     <span>
-                        <span class="cm-who__name"><b>${esc(nameOf(post.author))}</b>${post.author.premium ? GEM : ''}${roleBadge(post.author)}</span>
+                        <span class="cm-who__name"><b data-cm-name>${esc(nameOf(post.author))}</b>${post.author.premium ? GEM : ''}${roleBadge(post.author)}</span>
                         <small>${esc(meta.join(' · '))}</small>
                     </span>
                 </a>
@@ -1650,6 +1709,7 @@
 
     const openPost = (post, { push = true, focusComments = false } = {}) => {
         if (!viewerEl || !post) return;
+        noteCosm([post]);
         const wasOpen = !!viewer.post;
         viewer.post = post;
         viewer.index = 0;

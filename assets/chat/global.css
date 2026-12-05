@@ -766,17 +766,4 @@ html:root .gc-gate__card {
     border: 0;
     box-shadow: none;
 }
-
-/* ═════ Shop Godos: il look di chi scrive ═════
-   Markup e colori in assets/cosmetics/cosmetics.css; qui solo come sta nella
-   riga del messaggio (kit-chat.js, dressCosm). Chi non ha cosmetici non ha
-   nessuna di queste classi. */
-.ck-msg__avatar.cosm-host { overflow: visible; background: none; position: relative; }
-.ck-msg__avatar.cosm-host > img { position: relative; z-index: 1; }
-.ck-msg__name.cosm-fl-name .cosm-n { font: inherit; }
-.ck-msg__meta .cosm-bs { font-size: 15px; }
-.ck-msg__meta .cosm-t { flex: none; }
-@media (max-width: 479px) {
-    .ck-msg__meta .cosm-t { display: none; }
-}
-/* L'effetto chat veste tutta la bolla, anche la tua (assets/cosmetics/cosmetics.css). */
+/* Shop Godos: il look di chi scrive sta in assets/chat/kit.css (vale per tutte le chat e i ticket). */

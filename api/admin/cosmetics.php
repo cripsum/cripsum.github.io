@@ -99,7 +99,7 @@ try {
             admin_ok(['message' => 'Rimborsati ' . number_format($res['godos'], 0, ',', '.') . ' Godos.', 'refund' => $res]);
         case 'settings_save':
             $res = cosm_admin_settings_save($mysqli, $in);
-            admin_log($mysqli, $actorId, 'cosm_settings', null, array_intersect_key($in, array_flip(['aperto', 'vetrina_set', 'vetrina_pezzi', 'pausa_set', 'pausa_pezzi', 'affare_sconto', 'mitici_set'])));
+            admin_log($mysqli, $actorId, 'cosm_settings', null, array_intersect_key($in, array_flip(['aperto', 'vetrina_set', 'vetrina_pezzi', 'pausa_set', 'pausa_pezzi', 'affare_sconto', 'mitici_set', 'sconto_premium'])));
             admin_ok(['message' => $res['opened'] ? 'Shop Godos aperto a tutti' . ($res['granted'] ? ' · ' . $res['granted'] . ' titoli-impresa assegnati' : '') . '.' : 'Impostazioni salvate.'] + $res);
         case 'rewards_sync':
             $granted = cosm_rewards_sync($mysqli);

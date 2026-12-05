@@ -220,7 +220,8 @@ function cosm_buy_locked(mysqli $mysqli, int $userId, string $kind, int $refId, 
     }
 
     // 2. L'utente, bloccato: saldo, ruolo, ban.
-    $user = cosm_row($mysqli, 'SELECT id, soldi, ruolo, isBannato, banned_until FROM utenti WHERE id = ? FOR UPDATE', 'i', [$userId]);
+    $user = cosm_row($mysqli, 'SELECT id, soldi, ruolo, isBannato, banned_until' . (auth_column_exists($mysqli, 'utenti', 'is_premium') ? ', is_premium' : '')
+        . ' FROM utenti WHERE id = ? FOR UPDATE', 'i', [$userId]);
     if (!$user) {
         throw new CosmError('login', 401);
     }
@@ -235,6 +236,9 @@ function cosm_buy_locked(mysqli $mysqli, int $userId, string $kind, int $refId, 
     $sets = cosm_sets($mysqli);
     $owned = cosm_owned($mysqli, $userId);
     $setForBadge = null;
+    // Premium: lo sconto in piu' sopra quello dello shop, lo stesso che la pagina ha mostrato.
+    $premium = (int)($user['is_premium'] ?? 0) === 1 ? cosm_premium_setting($mysqli) : 0;
+    $premiumNote = $premium > 0 ? ' · Premium −' . $premium . '%' : '';
 
     if ($kind === 'item') {
         $item = cosm_row($mysqli, 'SELECT i.*, si.set_id FROM cosmetic_items i LEFT JOIN cosmetic_set_items si ON si.item_id = i.id WHERE i.id = ? FOR UPDATE', 'i', [$refId]);
@@ -243,7 +247,7 @@ function cosm_buy_locked(mysqli $mysqli, int $userId, string $kind, int $refId, 
         }
         $item['id'] = (int)$item['id'];
         $item['set_id'] = $item['set_id'] !== null ? (int)$item['set_id'] : null;
-        $offer = cosm_item_offer($item, $sets, $owned, $rotation, $now);
+        $offer = cosm_offer_premium(cosm_item_offer($item, $sets, $owned, $rotation, $now), $premium);
         if (!$offer['buyable']) {
             throw cosm_offer_error((string)$offer['reason']);
         }
@@ -254,7 +258,7 @@ function cosm_buy_locked(mysqli $mysqli, int $userId, string $kind, int $refId, 
         $setForBadge = $item['set_id'];
         $source = 'shop_cosmetic';
         $ref = 'cosm#' . $item['id'];
-        $note = 'Shop Godos: ' . $item['name_it'] . ($discount > 0 ? ' (−' . $discount . '%)' : '');
+        $note = 'Shop Godos: ' . $item['name_it'] . ($discount > 0 ? ' (−' . $discount . '%)' : '') . $premiumNote;
     } else {
         $set = $sets[$refId] ?? null;
         if (!$set) {
@@ -267,7 +271,7 @@ function cosm_buy_locked(mysqli $mysqli, int $userId, string $kind, int $refId, 
             $row['set_id'] = $refId;
             $items[$row['id']] = $row;
         }
-        $offer = cosm_set_offer($set, $items, $owned, $rotation, $now);
+        $offer = cosm_offer_premium(cosm_set_offer($set, $items, $owned, $rotation, $now), $premium);
         if (!$offer['buyable']) {
             throw cosm_offer_error((string)$offer['reason']);
         }
@@ -283,7 +287,7 @@ function cosm_buy_locked(mysqli $mysqli, int $userId, string $kind, int $refId, 
         $setForBadge = $refId;
         $source = 'shop_cosmetic_set';
         $ref = 'set#' . $refId;
-        $note = 'Shop Godos: Set ' . $set['name_it'] . ' (' . count($grant) . ' pezzi, −' . $discount . '%)';
+        $note = 'Shop Godos: Set ' . $set['name_it'] . ' (' . count($grant) . ' pezzi, −' . $discount . '%)' . $premiumNote;
     }
 
     // 4. Il prezzo che la persona ha visto.
@@ -313,6 +317,9 @@ function cosm_buy_locked(mysqli $mysqli, int $userId, string $kind, int $refId, 
     foreach ($grant as $it) {
         // Quanto e' costato quel pezzo: nel Set la sua parte dello sconto.
         $paid = $kind === 'set' ? cosm_floor50((int)$it['price_godos'] * (100 - $discount) / 100) : $price;
+        if ($kind === 'set' && $premium > 0) {
+            $paid = cosm_floor50($paid * (100 - $premium) / 100);
+        }
         cosm_exec($mysqli, 'INSERT INTO user_cosmetics (user_id, item_id, source, price_paid, purchase_id) VALUES (?, ?, ?, ?, ?)',
             'iisii', [$userId, (int)$it['id'], $sourceTag, $paid, $purchaseId]);
         if ($it['stock_total'] !== null) {
@@ -339,6 +346,7 @@ function cosm_buy_locked(mysqli $mysqli, int $userId, string $kind, int $refId, 
         'spent' => $price,
         'list' => $listPrice,
         'discount' => $discount,
+        'premium' => $premium,
         'balance' => $after,
         'items' => $grantIds,
         'set_completed' => $completed,

@@ -508,7 +508,7 @@
         const d = H.daily;
         const me = d.me;
         const board = d.board.map((x, i) => '<div class="d2p-lb' + (x.id === CFG.me ? ' d2p-me' : '') + '"><span class="d2p-p">' + (i + 1) + '</span>'
-            + D.pfp(x.id, x.username) + '<b>' + esc(x.username) + '</b><span class="d2p-d d2p-num">' + (x.completed ? ic('check') : '')
+            + D.boardPfp(x, x.username) + '<b>' + D.boardName(x) + '</b><span class="d2p-d d2p-num">' + (x.completed ? ic('check') : '')
             + esc(x.best !== null ? T(x.best + ' turni', x.best + ' turns') : T('non ancora', 'not yet')) + '</span></div>').join('');
         const mine = me && me.pos && !d.board.some((x) => x.id === CFG.me)
             ? '<div class="d2p-lb d2p-me d2p-gap"><span class="d2p-p">' + me.pos + '</span>' + D.pfp(CFG.me, T('Tu', 'You')) + '<b>' + esc(T('Tu', 'You')) + '</b><span class="d2p-d d2p-num">' + (me.completed ? ic('check') : '') + esc(T(me.best + ' turni', me.best + ' turns')) + '</span></div>' : '';

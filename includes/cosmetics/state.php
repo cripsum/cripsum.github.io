@@ -71,6 +71,10 @@ function cosm_state_payload(mysqli $mysqli, array $user, string $lang): array
     $lastItems = cosm_rotation_last_seen($mysqli, 'item', $rotation['week']);
     $lastSets = cosm_rotation_last_seen($mysqli, 'set', $rotation['week']);
     $settings = cosm_settings($mysqli);
+    // Premium: lo sconto in piu' su ogni prezzo (impostazioni, sconto_premium).
+    $isPremium = cosm_user_premium($mysqli, (int)$user['id']);
+    $premiumPct = cosm_premium_setting($mysqli);
+    $myPremium = $isPremium ? $premiumPct : 0;
 
     $publicItems = [];
     foreach ($items as $item) {
@@ -78,14 +82,14 @@ function cosm_state_payload(mysqli $mysqli, array $user, string $lang): array
         if ($item['archived_at'] !== null && empty($owned[$item['id']])) {
             continue;
         }
-        $publicItems[] = cosm_item_public($item, $sets, $owned, $rotation, $lang, $lastItems, $now);
+        $publicItems[] = cosm_item_public($item, $sets, $owned, $rotation, $lang, $lastItems, $now, $myPremium);
     }
     $publicSets = [];
     foreach ($sets as $set) {
         if ($set['archived_at'] !== null) {
             continue;
         }
-        $publicSets[] = cosm_set_public($set, $items, $owned, $rotation, $lang, $lastSets, $now);
+        $publicSets[] = cosm_set_public($set, $items, $owned, $rotation, $lang, $lastSets, $now, $myPremium);
     }
 
     $loadout = cosm_loadout($mysqli, (int)$user['id']);
@@ -107,6 +111,8 @@ function cosm_state_payload(mysqli $mysqli, array $user, string $lang): array
             'items' => array_map(static fn(int $id, array $e): array => ['id' => $id, 'discount' => $e['discount']], array_keys($rotation['items']), $rotation['items']),
         ],
         'deal_pct' => (int)$settings['affare_sconto'],
+        // Premium: on = lo sconto e' gia' nei prezzi; altrimenti pct serve per dire quanto si risparmierebbe.
+        'premium' => ['on' => $isPremium && $premiumPct > 0, 'pct' => $premiumPct],
         'items' => $publicItems,
         'sets' => $publicSets,
         'badge_art' => (object)cosm_badge_art($mysqli, $items),

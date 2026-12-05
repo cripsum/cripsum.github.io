@@ -239,9 +239,12 @@ function duel_lobby_view(mysqli $m, int $userId, string $lang): array
     $hub['board'] = duel_leaderboard($m, $userId);
     duel_board_cosm($m, $hub, $hub['board']['all'], $hub['board']['friends']);
     $hub['collection'] = count(duel_db_collection($m, $userId));
-    // Fase 8: la sfida del giorno (tavola 1).
+    // Fase 8: la sfida del giorno (tavola 1). Il look nelle sue righe lo mette duel_daily_view.
     require_once __DIR__ . '/daily.php';
     $hub['daily'] = duel_daily_view($m, $userId, $lang);
+    if ($hub['daily'] && array_filter($hub['daily']['board'], static fn(array $r): bool => isset($r['cosm']))) {
+        $hub['cosm'] = true;
+    }
     // Torre (fase T2, tavola 21): il riquadro sotto la sfida del giorno.
     try {
         require_once __DIR__ . '/tower.php';

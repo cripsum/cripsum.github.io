@@ -329,8 +329,29 @@ function duel_daily_view(mysqli $m, int $userId, string $lang): ?array
         'reward' => $sc['reward'], 'bot' => $sc['bot'], 'enemy' => duel_daily_enemy($m, $sc),
         'me' => duel_daily_me($m, $sc['id'], $userId),
         'players' => (int)(duel_row($m, 'SELECT COUNT(*) AS n FROM game_daily_results WHERE daily_id = ?', 'i', [$sc['id']])['n'] ?? 0),
-        'board' => duel_daily_board($m, $sc['id'], 10),
+        'board' => duel_daily_board_cosm($m, duel_daily_board($m, $sc['id'], 10)),
     ];
+}
+
+/**
+ * Shop Godos: il look di chi e' nella classifica del giorno (cornice, nome,
+ * badge), come nella classifica di sempre. Vale per la pagina e per l'API
+ * (GET daily); solo le righe di chi ha qualcosa addosso prendono 'cosm'.
+ */
+function duel_daily_board_cosm(mysqli $m, array $board): array
+{
+    if (!$board) {
+        return $board;
+    }
+    require_once __DIR__ . '/../cosmetics/public.php';
+    $cosm = cosm_public_renders($m, array_column($board, 'id'), COSM_KEYS_ROW);
+    foreach ($board as &$row) {
+        if (isset($cosm[$row['id']])) {
+            $row['cosm'] = $cosm[$row['id']];
+        }
+    }
+    unset($row);
+    return $board;
 }
 
 // ─────────────────────────────────────────────────────────────────────────

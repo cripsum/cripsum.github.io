@@ -2303,6 +2303,7 @@
             const response = await fetch('/api/subway/get_leaderboard.php');
             const result = await readApiResponse(response);
             if (result?.status === 'success') {
+                if (result.cosm_assets) await loadCosm(result.cosm_assets).catch(() => {});
                 renderLeaderboard(result.data || [], result.user_record);
             }
         } catch (err) {
@@ -2313,6 +2314,44 @@
     // I nomi arrivano gia' escapati dal server; l'URL dell'avatar no.
     function escapeAttr(value) {
         return String(value ?? '').replace(/[&"'<>]/g, c => ({ '&': '&amp;', '"': '&quot;', "'": '&#39;', '<': '&lt;', '>': '&gt;' }[c]));
+    }
+
+    // Shop Godos: fogli e script dei cosmetici, solo quando in classifica c'e'
+    // qualcuno con un look (una volta). Come la classifica della Lootbox.
+    let cosmLoading = null;
+    function loadCosm(assets) {
+        if (cosmLoading) return cosmLoading;
+        const ok = (url) => typeof url === 'string' && /^\/assets\/cosmetics\/[a-z0-9-]+\.(css|js)(\?v=\d+)?$/i.test(url);
+        const add = (tag, attrs) => new Promise((resolve) => {
+            const node = document.createElement(tag);
+            Object.assign(node, attrs);
+            node.onload = node.onerror = resolve;
+            document.head.appendChild(node);
+        });
+        const waits = ((assets && assets.css) || []).filter(ok).map((href) => add('link', { rel: 'stylesheet', href }));
+        if (!window.CripsumCosm) ((assets && assets.js) || []).filter(ok).forEach((src) => waits.push(add('script', { src })));
+        cosmLoading = Promise.all(waits);
+        return cosmLoading;
+    }
+    // Il nome torna testo semplice per CripsumCosm.name, che lo escapa da se'.
+    const unescapeHtml = (value) => String(value ?? '').replace(/&(amp|quot|#0?39|lt|gt);/g, (m, k) => ({ amp: '&', quot: '"', '#039': "'", '#39': "'", lt: '<', gt: '>' }[k]));
+
+    /** La foto, con la cornice di chi ce l'ha. */
+    function lbAvatar(item) {
+        const C = window.CripsumCosm;
+        const img = `<img class="subway-lb-avatar" src="${escapeAttr(item.avatar_url)}" alt="" loading="lazy">`;
+        if (!C || !item.cosm || !item.cosm.f) return img;
+        return `<span class="subway-lb-ava cosm-host">${img}${C.frame(item.cosm.f, 's')}</span>`;
+    }
+
+    /** Il nome con lo stile, i badge accanto e il titolo di chi li ha. */
+    function lbName(item) {
+        const C = window.CripsumCosm;
+        const cosm = C && item.cosm;
+        if (!cosm) return item.display_name;
+        const lang = (document.documentElement.lang || 'it').slice(0, 2) === 'en' ? 'en' : 'it';
+        return (cosm.n ? C.name(unescapeHtml(item.display_name), cosm.n, { lite: true }) : item.display_name)
+            + C.badges(cosm.b, lang) + (cosm.ti ? C.title(cosm.ti, lang, { small: true }) : '');
     }
 
     function renderLeaderboard(list, userRecord) {
@@ -2387,9 +2426,9 @@
                     <td class="subway-lb-pos">${rankHtml}</td>
                     <td class="subway-lb-user">
                         <a href="${profileUrl}" class="subway-lb-user-link subway-lb-user-wrap" title="${item.display_name} (@${item.username})">
-                            <img class="subway-lb-avatar" src="${escapeAttr(item.avatar_url)}" alt="" loading="lazy">
+                            ${lbAvatar(item)}
                             <div class="subway-lb-names">
-                                <strong>${item.display_name} ${isPremiumBadge}</strong>
+                                <strong>${lbName(item)} ${isPremiumBadge}</strong>
                                 <small>@${item.username}</small>
                             </div>
                         </a>

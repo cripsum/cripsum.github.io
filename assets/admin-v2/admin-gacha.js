@@ -211,7 +211,7 @@
                 <span class="shop-admin-media__preview" data-image-preview>${thumb(value)}</span>
                 <div class="admin-input-group">
                     <input id="gb-${name}" name="${name}" value="${e(value || '')}" placeholder="nome.jpg, /img/... o https://" data-image-input>
-                    <label class="admin-btn shop-admin-upload"><i class="fa-solid fa-upload"></i><input type="file" accept="image/jpeg,image/png,image/gif,image/webp" data-upload-image hidden></label>
+                    <label class="admin-btn shop-admin-upload"><i class="fa-solid fa-upload"></i><input type="file" accept="image/jpeg,image/png,image/gif,image/webp,image/svg+xml,.svg" data-upload-image hidden></label>
                 </div>
             </div>
             ${help ? `<small class="shop-admin-help">${help}</small>` : ''}

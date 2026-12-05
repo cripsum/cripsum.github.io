@@ -205,7 +205,7 @@ function cripsum_news_image(string $value): ?string
         return null;
     }
 
-    if (preg_match('~^/(?!/)[A-Za-z0-9_\-./%]+\.(?:jpe?g|png|gif|webp|avif)$~i', $value) && !str_contains($value, '..')) {
+    if (preg_match('~^/(?!/)[A-Za-z0-9_\-./%]+\.(?:jpe?g|png|gif|webp|avif|svg)$~i', $value) && !str_contains($value, '..')) {
         return $value;
     }
     if (preg_match('~^https?://~i', $value) && filter_var($value, FILTER_VALIDATE_URL) && !preg_match('~["\'<>\s]~', $value)) {

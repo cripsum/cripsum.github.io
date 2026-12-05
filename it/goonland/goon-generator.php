@@ -247,21 +247,9 @@ if (isset($_GET['download_image']) && $_GET['download_image'] === '1' && isset($
     exit;
 }
 
-$topGooners = [];
-
-$stmt = $mysqli->prepare("SELECT username, clickgoon FROM utenti WHERE clickgoon > 0 ORDER BY clickgoon DESC LIMIT 10");
-if ($stmt) {
-    $stmt->execute();
-    $result = $stmt->get_result();
-
-    while ($row = $result->fetch_assoc()) {
-        $topGooners[] = $row;
-    }
-
-    $stmt->close();
-} else {
-    error_log("Error preparing gooners leaderboard: " . $mysqli->error);
-}
+// La Top 10, con il look dello Shop Godos di chi ce l'ha (includes/goonland_board.php).
+require_once __DIR__ . '/../../includes/goonland_board.php';
+$topGooners = goon_top_gooners($mysqli);
 ?>
 <!DOCTYPE html>
 <html lang="it"<?= cripsum_theme_html_attr() ?>>
@@ -271,6 +259,7 @@ if ($stmt) {
     <title>GoonLand™ - Generator</title>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <link rel="stylesheet" href="<?= cripsum_theme_asset('/css/goonland.css') ?>">
+    <?= goon_board_head($topGooners) ?>
     <?php cripsum_theme_head(); ?>
     <script src="/js/goonland.js?v=2.2-api-proxy-fix2" defer></script>
 </head>
@@ -383,7 +372,7 @@ if ($stmt) {
                             ?>
                             <a class="gl-rank <?php echo $rankClass; ?>" href="/user/<?php echo htmlspecialchars($gooner['username'], ENT_QUOTES, 'UTF-8'); ?>">
                                 <span class="gl-rank-pos"><?php echo $rankLabel; ?></span>
-                                <span class="gl-rank-user"><?php echo htmlspecialchars($gooner['username'], ENT_QUOTES, 'UTF-8'); ?></span>
+                                <span class="gl-rank-user"><?= goon_board_user($gooner, 'it') ?></span>
                                 <strong><?php echo number_format((int)$gooner['clickgoon']); ?></strong>
                             </a>
                         <?php endforeach; ?>
@@ -412,6 +401,7 @@ if ($stmt) {
 
     <?php include '../../includes/footer.php'; ?>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+    <?= goon_board_foot($topGooners) ?>
 </body>
 
 </html>

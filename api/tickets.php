@@ -133,6 +133,16 @@ try {
             $messages = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
             $stmt->close();
 
+            // Shop Godos: il look di chi scrive (cornice, nome, titolo, badge, effetto chat), come in chat.
+            require_once __DIR__ . '/../includes/cosmetics/public.php';
+            $cosm = cosm_public_renders($mysqli, array_map(static fn(array $m): int => (int)$m['sender_id'], $messages), COSM_KEYS_CHAT);
+            foreach ($messages as &$message) {
+                if (isset($cosm[(int)$message['sender_id']])) {
+                    $message['cosm'] = $cosm[(int)$message['sender_id']];
+                }
+            }
+            unset($message);
+
             $reply(['ok' => true, 'ticket' => $ticket + ['ticket_id' => $ticketId], 'messages' => $messages]);
         }
 

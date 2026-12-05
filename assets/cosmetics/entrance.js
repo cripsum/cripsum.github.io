@@ -385,12 +385,14 @@
         const cr = `${Math.round(G.acx)}px ${Math.round(G.acy)}px`;
         A(card, [{ clipPath: `circle(0px at ${cr})`, opacity: 1 }, { clipPath: `circle(${Math.round(G.ar * 1.1)}px at ${cr})`, offset: .35 }, { clipPath: `circle(${Math.round(Math.hypot(G.cw, G.ch))}px at ${cr})` }], { duration: 1300, delay: 360, easing: 'cubic-bezier(.55,0,.25,1)', fill: 'both' });
         burst('hanami');
-        return 2100;
+        // La folata finisce dopo la notte: l'ultimo petalo parte a 0,83 s e vive fino a 2,05 s, quindi
+        // l'ingresso dura finche' l'ultimo si e' spento da solo (prima durava 2,1 s e i petali sparivano a meta' volo).
+        return 2900;
     };
 
     // R8: l'ingresso su misura. Il file del pannello compare su un velo scuro tinto del colore scelto,
     // poi il profilo si scopre (dissolvenza, zoom o tendina con un filo del colore). Dura 1-4 s.
-    const SM_MEDIA = /^\/(img|vid)\/cosmetici\/[a-z0-9][a-z0-9._-]{0,150}\.(png|gif|webp|jpe?g|mp4|webm)$/;
+    const SM_MEDIA = /^\/(img|vid)\/cosmetici\/[a-z0-9][a-z0-9._-]{0,150}\.(png|gif|webp|jpe?g|svg|mp4|webm)$/;
     E.su_misura = ({ fx, card, A, G, design }) => {
         const d = design || {};
         const src = typeof d.src === 'string' && SM_MEDIA.test(d.src) ? d.src : '';
@@ -503,6 +505,9 @@
             if (now - prev > 24) { if (++slowRun >= 3) G.thin = 2; } else slowRun = 0;
             prev = now;
             draw(t);
+            // Le ultime particelle si spengono piano prima che il livello sparisca: niente stacco netto alla fine.
+            const left = total + 150 - t * 1000;
+            if (left < 350) canvas.style.opacity = String(Math.max(0, left / 350));
             if (t * 1000 < total + 200) raf = requestAnimationFrame(loop);
         };
         if (bursts.length) raf = requestAnimationFrame(loop);

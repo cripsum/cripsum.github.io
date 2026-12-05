@@ -797,6 +797,10 @@ function cm_shape_posts(mysqli $mysqli, string $type, array $rows, ?array $user)
         }
     }
 
+    // Shop Godos: il look di chi ha scritto (cornice, nome, badge), solo per chi ne ha uno.
+    require_once __DIR__ . '/../cosmetics/public.php';
+    $cosm = cosm_public_renders($mysqli, array_map(static fn(array $r): int => (int)$r['id_utente'], $rows), COSM_KEYS_ROW);
+
     $posts = [];
     foreach ($rows as $row) {
         $id = (int)$row['id'];
@@ -819,7 +823,7 @@ function cm_shape_posts(mysqli $mysqli, string $type, array $rows, ?array $user)
                 'username' => (string)($row['username'] ?? ''),
                 'role' => (string)$row['ruolo'],
                 'premium' => (int)$row['is_premium'] === 1,
-            ],
+            ] + (isset($cosm[$authorId]) ? ['cosm' => $cosm[$authorId]] : []),
             'title' => (string)$row['titolo'],
             'description' => (string)$row['descrizione'],
             'extra' => (string)($row['extra_text'] ?? ''),

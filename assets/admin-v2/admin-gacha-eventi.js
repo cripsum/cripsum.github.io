@@ -259,7 +259,7 @@
                     <span class="shop-admin-media__preview" data-image-preview>${thumb(v.image ? (/^(https?:)?\//.test(v.image) ? v.image : `/img/${v.image}`) : '', 'fa-solid fa-image')}</span>
                     <div class="admin-input-group">
                         <input name="image" value="${e(v.image || '')}" placeholder="Facoltativa: carica un'immagine" data-image-input>
-                        <label class="admin-btn shop-admin-upload" title="Carica"><i class="fa-solid fa-upload"></i><input type="file" accept="image/jpeg,image/png,image/gif,image/webp" data-upload-image hidden></label>
+                        <label class="admin-btn shop-admin-upload" title="Carica"><i class="fa-solid fa-upload"></i><input type="file" accept="image/jpeg,image/png,image/gif,image/webp,image/svg+xml,.svg" data-upload-image hidden></label>
                     </div>
                 </div>
                 <small class="shop-admin-help">Quadrata o quasi: si vede a sinistra nella striscia, nel riquadro sulle altre pagine e nell'embed Discord. Senza immagine resta solo il punto LIVE.</small>

@@ -583,6 +583,7 @@
                         ${n('pausa_pezzi', 'Pausa di un pezzo (settimane)', st.pausa_pezzi, 26, 'prima che torni')}
                         ${n('affare_sconto', 'Sconto dell\'affare (%)', st.affare_sconto, 90, '0 = niente affare')}
                         ${n('mitici_set', 'Set Mitici a settimana', st.mitici_set, 6, 'al massimo')}
+                        ${n('sconto_premium', 'Sconto Premium (%)', st.sconto_premium, 30, 'in più per chi ha Premium, su tutto · 0 = niente')}
                     </div>
                     <div class="cadm-music" data-cadm-music>
                         <div class="cadm-music-head"><b>Musica dello shop</b><p>Un brano in loop sotto lo Shop Godos. Ognuno la accende e la spegne per sé dal pulsante «Musica»; non parte mai da sola e si abbassa quando suona lo sblocco.</p></div>
@@ -618,7 +619,7 @@
             const form = $('[data-cadm-stform]');
             const fd = new FormData(form);
             const body = { aperto: form.elements.aperto.checked ? 1 : 0 };
-            ['vetrina_set', 'vetrina_pezzi', 'pausa_set', 'pausa_pezzi', 'affare_sconto', 'mitici_set', 'musica_volume'].forEach((k) => { body[k] = Number(fd.get(k)); });
+            ['vetrina_set', 'vetrina_pezzi', 'pausa_set', 'pausa_pezzi', 'affare_sconto', 'mitici_set', 'sconto_premium', 'musica_volume'].forEach((k) => { body[k] = Number(fd.get(k)); });
             body.musica_attiva = form.elements.musica_attiva.checked ? 1 : 0;
             body.musica_url = String(fd.get('musica_url') || '');
             body.musica_titolo = String(fd.get('musica_titolo') || '');

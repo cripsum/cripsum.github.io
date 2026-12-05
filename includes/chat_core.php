@@ -730,6 +730,17 @@ if (!function_exists('cc_clean_text')) {
         ';
     }
 
+    /**
+     * Shop Godos: il look di chi scrive (cornice, nome, titolo, badge, effetto
+     * chat), come nella chat globale: [user_id => render], solo chi ne ha uno.
+     * Lo usano le chat private e i gruppi (api/tickets.php fa lo stesso per i ticket). Non lancia mai.
+     */
+    function cc_cosm(mysqli $mysqli, array $userIds): array
+    {
+        require_once __DIR__ . '/cosmetics/public.php';
+        return cosm_public_renders($mysqli, $userIds, COSM_KEYS_CHAT);
+    }
+
     /** Dalle righe del database al formato che riceve il browser. */
     function cc_pm_hydrate(mysqli $mysqli, int $viewerId, array $rows): array
     {
@@ -762,6 +773,7 @@ if (!function_exists('cc_clean_text')) {
         $stmt->close();
 
         $reactions = cc_reactions($mysqli, 'private_message_reactions', $viewerId, $ids);
+        $cosm = cc_cosm($mysqli, array_map(static fn($r) => (int)$r['sender_id'], $rows));
 
         $pinned = [];
         if (rt_has_table($mysqli, 'private_pinned_messages')) {
@@ -836,7 +848,7 @@ if (!function_exists('cc_clean_text')) {
                 'is_favorite' => !$deleted && isset($favorites[$id]),
                 'created_at' => (string)$row['created_at'],
                 'ts' => (int)$row['ts'],
-            ];
+            ] + (isset($cosm[(int)$row['sender_id']]) ? ['cosm' => $cosm[(int)$row['sender_id']]] : []);
         }
         return $out;
     }

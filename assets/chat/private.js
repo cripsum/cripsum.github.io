@@ -477,7 +477,9 @@
                 username: message.sender_username,
                 url: '/u/' + encodeURIComponent(message.sender_username || ''),
                 avatar: K.avatarUrl(message.sender_id),
-                premium: !!message.sender_premium
+                premium: !!message.sender_premium,
+                // Shop Godos: cornice, nome, titolo, badge ed effetto chat (solo chi li ha).
+                cosm: message.cosm || null
             },
             system,
             deleted: !!message.is_deleted,

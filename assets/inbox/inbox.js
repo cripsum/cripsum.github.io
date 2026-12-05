@@ -805,7 +805,9 @@
                 url: senderId > 0 && message.username && !relayed ? '/u/' + encodeURIComponent(message.username) : '',
                 avatar: senderId > 0 && !relayed ? K.avatarUrl(senderId) : '/img/abdul.jpg',
                 role: staff ? 'admin' : null,
-                badge
+                badge,
+                // Shop Godos: il look di chi scrive (non per le risposte arrivate da Discord).
+                cosm: relayed ? null : (message.cosm || null)
             },
             text,
             attachments: message.attachment_url ? [{ file_type: 'image', file_path: message.attachment_url, file_name: T.image_label }] : [],

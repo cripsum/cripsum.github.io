@@ -48,10 +48,13 @@ $me    = animespot_board_me($mysqli, $userId, $period);
 // che il gioco fa mentre il pannello è aperto.
 cripsum_release_session();
 
+// Shop Godos: i fogli dei cosmetici, solo se qualcuno nelle righe ha un look.
+$hasCosm = (bool)array_filter(array_merge($board, $me ? [$me] : []), static fn(array $r): bool => isset($r['cosm']));
+
 echo json_encode([
     'ok'        => true,
     'period'    => $period,
     'rows'      => $board,
     'me'        => $me,
     'persisted' => animespot_state_ready($mysqli),
-], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+] + ($hasCosm ? ['cosm_assets' => cosm_public_assets(['board-cosm.css'])] : []), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);

@@ -149,7 +149,7 @@
                     <span class="shop-admin-media__preview" data-news-thumb>${thumb(n.immagine)}</span>
                     <div class="admin-input-group">
                         <input id="newsImmagine" name="immagine" value="${e(n.immagine || '')}" maxlength="300" placeholder="/img/... oppure https://...">
-                        <label class="admin-btn shop-admin-upload" title="Carica un'immagine"><i class="fa-solid fa-upload"></i><input type="file" accept="image/jpeg,image/png,image/gif,image/webp" data-news-upload hidden></label>
+                        <label class="admin-btn shop-admin-upload" title="Carica un'immagine"><i class="fa-solid fa-upload"></i><input type="file" accept="image/jpeg,image/png,image/gif,image/webp,image/svg+xml,.svg" data-news-upload hidden></label>
                     </div>
                 </div>
                 <small class="shop-admin-help">Sta sopra il testo, larga quanto la finestra e alta al massimo 200 px: meglio una foto orizzontale.</small>

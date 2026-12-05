@@ -52,7 +52,7 @@ function admin_media_relative(?string $value): ?string
     }
 
     $folders = implode('|', ADMIN_MEDIA_FOLDERS);
-    $pattern = '~^(?:' . $folders . ')(?:/[a-z0-9](?:[a-z0-9-]{0,58}[a-z0-9])?)?/[A-Za-z0-9_.-]{1,160}\.(?:jpe?g|png|gif|webp)$~i';
+    $pattern = '~^(?:' . $folders . ')(?:/[a-z0-9](?:[a-z0-9-]{0,58}[a-z0-9])?)?/[A-Za-z0-9_.-]{1,160}\.(?:jpe?g|png|gif|webp|svg)$~i';
 
     return preg_match($pattern, $value) && !str_contains($value, '..') ? $value : null;
 }

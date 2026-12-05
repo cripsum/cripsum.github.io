@@ -50,6 +50,7 @@
         days: 'd', setCount: (n) => `Set · ${n} pieces`,
         alsoSub: 'Other Sets this week', limitedPl: 'Limited editions', limitedSub: 'Few pieces, then never again', endsIn: 'Ends in',
         stLeftB: (l, t) => `<b>${l}</b> of ${t} left`, untilDay: (d) => `until ${d}`, stOn: 'on', stOff: 'off',
+        prem: (p) => `Premium discount −${p}%`, premTease: (n, p) => `With Premium it costs <b>${n}</b> (−${p}%)`, premGo: 'Discover Premium',
     } : {
         rar: { comune: 'Comune', raro: 'Raro', epico: 'Epico', leggendario: 'Leggendario', mitico: 'Mitico' },
         slot: { frame: ['Cornice', 'Cornici'], profile_fx: ['Effetto profilo', 'Effetti'], name_style: ['Stile nome', 'Nomi'], title: ['Titolo', 'Titoli'], card_theme: ['Tema card', 'Card'], chat_flair: ['Effetto chat', 'Chat'], entrance: ['Ingresso', 'Ingressi'], badge: ['Badge', 'Badge'] },
@@ -72,6 +73,7 @@
         days: 'g', setCount: (n) => `Set · ${n} pezzi`,
         alsoSub: 'altri Set questa settimana', limitedPl: 'Edizioni limitate', limitedSub: 'pochi pezzi, poi non tornano', endsIn: 'Finisce tra',
         stLeftB: (l, t) => `<b>${l}</b> su ${t} rimasti`, untilDay: (d) => `fino a ${d}`, stOn: 'sì', stOff: 'no',
+        prem: (p) => `Sconto Premium −${p}%`, premTease: (n, p) => `Con Premium costa <b>${n}</b> (−${p}%)`, premGo: 'Scopri Premium',
     };
     const RANK = { comune: 0, raro: 1, epico: 2, leggendario: 3, mitico: 4 };
     const SLOTS = ['frame', 'profile_fx', 'name_style', 'title', 'card_theme', 'chat_flair', 'entrance', 'badge'];
@@ -86,6 +88,16 @@
     const pad = (n) => String(n).padStart(2, '0');
     const clock = (sec) => { sec = Math.max(0, Math.floor(sec)); const d = Math.floor(sec / 86400); return (d ? d + L.days + ' ' : '') + `${pad(Math.floor(sec / 3600) % 24)}:${pad(Math.floor(sec / 60) % 60)}:${pad(sec % 60)}`; };
     const nonce = () => { const b = new Uint8Array(16); crypto.getRandomValues(b); return Array.from(b, (x) => x.toString(16).padStart(2, '0')).join(''); };
+    // Premium (S.premium): lo sconto in piu' e' gia' dentro offer.price (includes/cosmetics/catalog.php,
+    // cosm_offer_premium); qui solo il segno accanto al prezzo e, a chi non ce l'ha, quanto costerebbe.
+    const floor50 = (v) => Math.max(0, Math.floor(Math.floor(v) / 50) * 50);
+    const premGem = '<img src="/img/premium.svg" alt="" width="12" height="12">';
+    const premChip = (o) => (o && o.premium > 0 ? `<span class="sg-prem" title="${esc(L.prem(o.premium))}">${premGem}−${o.premium}%</span>` : '');
+    function premTease(o) {
+        const P = S.premium || {};
+        if (P.on || !(P.pct > 0) || !o || !o.buyable || !(o.price > 0)) return '';
+        return `<a class="sg-prem-tease" href="/${lang}/checkout-premium" title="${esc(L.premGo)}">${premGem}<span>${L.premTease(num(floor50(o.price * (100 - P.pct) / 100)), P.pct)}</span></a>`;
+    }
     // Il saldo vero sta sul body (data-user-godos): lo aggiornano anche la
     // conversione in Shards (shards-shop.js) e gli acquisti di questa pagina.
     const balance = () => Number(document.body.dataset.userGodos) || 0;
@@ -160,7 +172,7 @@
         if (it.owned) return `${o.buyable || o.reason === 'posseduto' ? `<span class="sg-muted">${coin(o.price)}</span>` : ''}<span class="sg-own"><i class="fa-solid fa-check" aria-hidden="true"></i> ${esc(L.yours)}</span>`;
         if (o.buyable) {
             const disc = discountOverride ?? o.discount;
-            return `${disc > 0 ? `<s class="sg-muted">${num(o.list)}</s>` : ''}${coin(o.price)}${o.price > balance() ? `<small class="sg-short">${esc(L.short(num(o.price - balance())))}</small>` : ''}`;
+            return `${disc > 0 || o.premium > 0 ? `<s class="sg-muted">${num(o.list)}</s>` : ''}${coin(o.price)}${premChip(o)}${o.price > balance() ? `<small class="sg-short">${esc(L.short(num(o.price - balance())))}</small>` : ''}`;
         }
         const reasons = { fuori_vetrina: L.backSoon, esaurito: L.soldOut, presto: L.soon, finito: L.ended, esclusivo: L.earned };
         const why = reasons[o.reason] || L.off;
@@ -228,10 +240,10 @@
         const o = set.offer;
         const have = set.owned_count;
         if (!o.missing.length) return `<div class="sg-buy-price"><strong class="sg-own"><i class="fa-solid fa-check" aria-hidden="true"></i> ${esc(L.setDone)}</strong></div>`;
-        const full = o.full > o.price ? `<s class="sg-muted">${num(o.full)}</s> <span class="sg-off">−${o.discount}%</span>` : '';
+        const full = o.full > o.price ? `<s class="sg-muted">${num(o.full)}</s> ${o.discount > 0 ? `<span class="sg-off">−${o.discount}%</span>` : ''}${premChip(o)}` : '';
         let note = have > 0 ? L.noteHave(have, o.missing.length) + ' ' : '';
         note += L.noteNone;
-        return `<div class="sg-buy-price"><p class="sg-was">${full}</p><strong class="${big ? 'sg-big' : ''}">${coin(o.price)}</strong>${big ? `<p class="sg-note">${esc(note)}</p>` : ''}
+        return `<div class="sg-buy-price"><p class="sg-was">${full}</p><strong class="${big ? 'sg-big' : ''}">${coin(o.price)}</strong>${big ? premTease(o) : ''}${big ? `<p class="sg-note">${esc(note)}</p>` : ''}
             ${o.buyable && o.price > balance() ? `<small class="sg-short">${esc(L.short(num(o.price - balance())))}</small>` : ''}</div>`;
     }
 
@@ -555,7 +567,7 @@
         if (D.kind === 'set') {
             const set = setById[D.id], o = set.offer;
             label = o.missing.length < set.pieces.length && o.missing.length ? L.setYou : L.setPrice(o.discount);
-            price = o.missing.length ? `${o.full > o.price ? `<s class="sg-muted">${num(o.full)}</s> ` : ''}${coin(o.price)}` : `<span class="sg-own"><i class="fa-solid fa-check" aria-hidden="true"></i> ${esc(L.setDone)}</span>`;
+            price = o.missing.length ? `${o.full > o.price ? `<s class="sg-muted">${num(o.full)}</s> ` : ''}${coin(o.price)}${premChip(o)}` : `<span class="sg-own"><i class="fa-solid fa-check" aria-hidden="true"></i> ${esc(L.setDone)}</span>`;
             if (!o.missing.length) action = setAction(set);
             else if (!o.buyable) action = `<button type="button" class="nx-btn nx-btn--primary" disabled>${esc(L.backSoon)}</button>`;
             else if (o.price > balance()) action = `<button type="button" class="nx-btn nx-btn--primary" disabled>${esc(L.need(num(o.price - balance())))}</button>`;
@@ -563,13 +575,14 @@
         } else {
             const it = byId[D.id], o = it.offer;
             label = L.price;
-            price = it.owned ? `<span class="sg-own"><i class="fa-solid fa-check" aria-hidden="true"></i> ${esc(L.yours)}</span>` : (o.buyable ? `${o.discount > 0 ? `<s class="sg-muted">${num(o.list)}</s> ` : ''}${coin(o.price)}` : `<span class="sg-why">${esc(priceWhy(it))}</span>`);
+            price = it.owned ? `<span class="sg-own"><i class="fa-solid fa-check" aria-hidden="true"></i> ${esc(L.yours)}</span>` : (o.buyable ? `${o.discount > 0 || o.premium > 0 ? `<s class="sg-muted">${num(o.list)}</s> ` : ''}${coin(o.price)}${premChip(o)}` : `<span class="sg-why">${esc(priceWhy(it))}</span>`);
             if (it.owned) action = ownedAction(it);
             else if (!o.buyable) action = `<button type="button" class="nx-btn nx-btn--primary" disabled>${esc(priceWhy(it))}</button>`;
             else if (o.price > balance()) action = `<button type="button" class="nx-btn nx-btn--primary" disabled>${esc(L.need(num(o.price - balance())))}</button>`;
             else action = `<button type="button" class="nx-btn nx-btn--primary" data-sg-buynow>${esc(L.buy)}</button>`;
         }
-        return `<div class="sg-dlg-price"><small>${esc(label)}</small><strong>${price}</strong></div>
+        const tease = D.kind === 'set' ? (setById[D.id].offer.missing.length ? premTease(setById[D.id].offer) : '') : (byId[D.id].owned ? '' : premTease(byId[D.id].offer));
+        return `<div class="sg-dlg-price"><small>${esc(label)}</small><strong>${price}</strong>${tease}</div>
             <div class="sg-dlg-btns"><button type="button" class="nx-btn nx-btn--outline sg-dlg-close2" data-sg-close>${esc(L.close)}</button>${action}</div>`;
     }
     function priceWhy(it) {

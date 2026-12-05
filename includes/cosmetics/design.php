@@ -28,7 +28,7 @@ declare(strict_types=1);
  */
 
 const COSM_DESIGN_TEMPLATE = 'su_misura';
-const COSM_DESIGN_IMG = ['png', 'gif', 'webp', 'jpg', 'jpeg'];
+const COSM_DESIGN_IMG = ['png', 'gif', 'webp', 'jpg', 'jpeg', 'svg'];
 const COSM_DESIGN_VID = ['mp4', 'webm'];
 
 final class CosmDesignError extends RuntimeException

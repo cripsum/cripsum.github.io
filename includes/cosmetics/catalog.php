@@ -15,6 +15,8 @@ declare(strict_types=1);
  * - pool limitato: dentro la finestra di date e finche' ci sono pezzi;
  * - pool esclusivo: non si compra, si ottiene.
  * - Set: somma dei pezzi che mancano, scontata, arrotondata per difetto ai 50.
+ * - Premium: sopra tutto il resto, lo sconto Premium delle impostazioni
+ *   (cosm_offer_premium), arrotondato anche lui per difetto ai 50.
  */
 
 require_once __DIR__ . '/schema.php';
@@ -118,6 +120,45 @@ function cosm_owned(mysqli $mysqli, int $userId): array
         $stmt->close();
     }
     return $owned;
+}
+
+/** Chi ha Premium (utenti.is_premium). */
+function cosm_user_premium(mysqli $mysqli, int $userId): bool
+{
+    if ($userId <= 0 || !auth_column_exists($mysqli, 'utenti', 'is_premium')) {
+        return false;
+    }
+    $stmt = $mysqli->prepare('SELECT COALESCE(is_premium, 0) FROM utenti WHERE id = ? LIMIT 1');
+    if (!$stmt) {
+        return false;
+    }
+    $stmt->bind_param('i', $userId);
+    $stmt->execute();
+    $row = $stmt->get_result()->fetch_row();
+    $stmt->close();
+    return (int)($row[0] ?? 0) === 1;
+}
+
+/** Lo sconto Premium delle impostazioni (0-30). */
+function cosm_premium_setting(mysqli $mysqli): int
+{
+    return max(0, min(30, (int)(cosm_settings($mysqli)['sconto_premium'] ?? 0)));
+}
+
+/**
+ * L'offerta con lo sconto Premium sopra quello dello shop (affare, Set):
+ * 'premium' = percentuale applicata (0 per chi non ha Premium), 'before' =
+ * il prezzo senza. Il prezzo che si paga resta 'price'.
+ */
+function cosm_offer_premium(array $offer, int $pct): array
+{
+    $offer['before'] = (int)$offer['price'];
+    $offer['premium'] = 0;
+    if ($pct > 0 && (int)$offer['price'] > 0) {
+        $offer['premium'] = $pct;
+        $offer['price'] = cosm_floor50((int)$offer['price'] * (100 - $pct) / 100);
+    }
+    return $offer;
 }
 
 /** 'presto', 'finito' o null (dentro la finestra). */
@@ -254,10 +295,10 @@ function cosm_palette_list(?string $palette): array
 }
 
 /** Un pezzo come lo vede la pagina (niente colonne interne). */
-function cosm_item_public(array $item, array $sets, array $owned, array $rotation, string $lang, array $lastSeen = [], ?int $now = null): array
+function cosm_item_public(array $item, array $sets, array $owned, array $rotation, string $lang, array $lastSeen = [], ?int $now = null, int $premiumPct = 0): array
 {
     $en = $lang === 'en';
-    $offer = cosm_item_offer($item, $sets, $owned, $rotation, $now);
+    $offer = cosm_offer_premium(cosm_item_offer($item, $sets, $owned, $rotation, $now), $premiumPct);
     $set = $item['set_id'] !== null ? ($sets[$item['set_id']] ?? null) : null;
 
     return [
@@ -282,10 +323,10 @@ function cosm_item_public(array $item, array $sets, array $owned, array $rotatio
 }
 
 /** Un Set come lo vede la pagina. */
-function cosm_set_public(array $set, array $items, array $owned, array $rotation, string $lang, array $lastSeen = [], ?int $now = null): array
+function cosm_set_public(array $set, array $items, array $owned, array $rotation, string $lang, array $lastSeen = [], ?int $now = null, int $premiumPct = 0): array
 {
     $en = $lang === 'en';
-    $offer = cosm_set_offer($set, $items, $owned, $rotation, $now);
+    $offer = cosm_offer_premium(cosm_set_offer($set, $items, $owned, $rotation, $now), $premiumPct);
     return [
         'id' => (int)$set['id'],
         'slug' => (string)$set['slug'],

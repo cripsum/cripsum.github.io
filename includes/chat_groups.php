@@ -190,6 +190,8 @@ if (!function_exists('cg_member')) {
         }
         $ids = array_map(static fn($r) => (int)$r['id'], $rows);
         $reactions = cc_reactions($mysqli, 'group_chat_reactions', $viewerId, $ids);
+        // Shop Godos: il look di chi scrive (i messaggi di sistema non lo prendono).
+        $cosm = cc_cosm($mysqli, array_map(static fn($r) => (string)$r['message_type'] === 'system' ? 0 : (int)$r['sender_id'], $rows));
 
         $out = [];
         foreach ($rows as $row) {
@@ -267,7 +269,7 @@ if (!function_exists('cg_member')) {
                 'system' => $system,
                 'created_at' => (string)$row['created_at'],
                 'ts' => (int)$row['ts'],
-            ];
+            ] + ($type !== 'system' && isset($cosm[(int)$row['sender_id']]) ? ['cosm' => $cosm[(int)$row['sender_id']]] : []);
         }
         return $out;
     }

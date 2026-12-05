@@ -40,8 +40,8 @@
     const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
     const L = lang === 'en' ? {
-        free: 'Free', shop: 'From the Godos Shop', more: 'More in the Shop', none: 'None', moreLink: 'Find more in the Godos Shop',
-        own: { name_style: (n) => `«${n}» has its own colors. Pick a free effect to change color and gradient.`, frame: () => 'With a frame, ring color and border are not needed: they come back when you pick a ring.' },
+        shop: 'From the Godos Shop', more: 'More in the Shop', none: 'None', moreLink: 'Find more in the Godos Shop',
+        own: { name_style: (n) => `«${n}» has its own colors: to change color and gradient, pick one of the profile effects.`, frame: () => 'With a frame, ring color and border are not needed: they come back when you pick a ring.' },
         slot: { frame: 'Photo', profile_fx: 'Page', name_style: 'Name', title: 'Title', card_theme: 'Card', chat_flair: 'Chat', entrance: 'Entrance', badges: 'Badges' },
         empty: { title: 'No titles yet.', card_theme: 'No card themes yet.', chat_flair: 'No chat effects yet.', entrance: 'No entrances yet.' },
         names: (n) => `${n}/${NAMES_MAX} next to your name`, site: (n) => `${n}/${SITE_MAX} across the site`,
@@ -53,8 +53,8 @@
         sets: 'Complete Sets', equipSet: 'Wear the whole Set', wearing: 'Wearing', worn: 'In the preview: press Save to keep it.', skipped: (n) => `${n} pieces you no longer have were skipped.`,
         network: 'No connection: try again.', error: 'Something went wrong',
     } : {
-        free: 'Gratis', shop: 'Dallo Shop Godos', more: 'Altri nello Shop', none: 'Nessuno', moreLink: 'Altri nello Shop Godos',
-        own: { name_style: (n) => `«${n}» ha i suoi colori. Scegli un effetto gratuito per cambiare colore e sfumatura.`, frame: () => 'Con una cornice il colore dell\'anello e il bordo non servono: tornano quando scegli un anello.' },
+        shop: 'Dallo Shop Godos', more: 'Altri nello Shop', none: 'Nessuno', moreLink: 'Altri nello Shop Godos',
+        own: { name_style: (n) => `«${n}» ha i suoi colori: per cambiare colore e sfumatura scegli uno degli effetti del profilo.`, frame: () => 'Con una cornice il colore dell\'anello e il bordo non servono: tornano quando scegli un anello.' },
         slot: { frame: 'Foto', profile_fx: 'Pagina', name_style: 'Nome', title: 'Titolo', card_theme: 'Card', chat_flair: 'Chat', entrance: 'Ingresso', badges: 'Badge' },
         empty: { title: 'Ancora nessun titolo.', card_theme: 'Ancora nessun tema della card.', chat_flair: 'Ancora nessun effetto chat.', entrance: 'Ancora nessun ingresso.' },
         names: (n) => `${n}/${NAMES_MAX} accanto al nome`, site: (n) => `${n}/${SITE_MAX} nel resto del sito`,
@@ -144,11 +144,7 @@
     function drawShared(slot, st) {
         const free = $(FREE[slot]);
         const it = st.slots[slot] ? byId[st.slots[slot]] : null;
-        if (free) {
-            free.classList.toggle('pe-cosm-over', !!it);
-            const title = free.querySelector('.pe-field-title');
-            if (title && !light && owned(slot).length && !title.querySelector('.pe-cosm-free')) title.insertAdjacentHTML('beforeend', ` <span class="pe-cosm-free">${esc(L.free)}</span>`);
-        }
+        if (free) free.classList.toggle('pe-cosm-over', !!it);
         $$(`[data-cosm-free="${slot}"]`).forEach((el) => { el.hidden = !!it; });
         const own = $(`[data-cosm-own="${slot}"]`);
         if (own) {

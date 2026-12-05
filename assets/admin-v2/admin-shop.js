@@ -78,7 +78,7 @@
                         <span class="shop-admin-media__preview" data-image-preview>${thumb(value)}</span>
                         <div class="admin-input-group">
                             <input id="${id}" type="text" name="${f.name}" value="${e(value)}" placeholder="/img/foto.jpg oppure https://..." data-image-input>
-                            <label class="admin-btn shop-admin-upload"><i class="fa-solid fa-upload"></i> Carica<input type="file" accept="image/jpeg,image/png,image/gif,image/webp" data-upload-image hidden></label>
+                            <label class="admin-btn shop-admin-upload"><i class="fa-solid fa-upload"></i> Carica<input type="file" accept="image/jpeg,image/png,image/gif,image/webp,image/svg+xml,.svg" data-upload-image hidden></label>
                         </div>
                     </div>${help}</div>`;
             default:
@@ -583,7 +583,7 @@
             <label>Altre foto <span class="shop-admin-gallery__count" data-gallery-count></span></label>
             <ul class="shop-admin-gallery" data-gallery-list></ul>
             <div class="shop-admin-gallery__tools">
-                <label class="admin-btn shop-admin-upload" data-gallery-upload><i class="fa-solid fa-images"></i> Aggiungi foto<input type="file" accept="image/jpeg,image/png,image/gif,image/webp" multiple data-upload-gallery hidden></label>
+                <label class="admin-btn shop-admin-upload" data-gallery-upload><i class="fa-solid fa-images"></i> Aggiungi foto<input type="file" accept="image/jpeg,image/png,image/gif,image/webp,image/svg+xml,.svg" multiple data-upload-gallery hidden></label>
                 <div class="admin-input-group shop-admin-gallery__link">
                     <input type="text" placeholder="oppure incolla un percorso /img/... o un link https" aria-label="Percorso o link di una foto" data-gallery-link>
                     <button type="button" class="admin-btn" data-gallery-add><i class="fa-solid fa-plus"></i> Aggiungi</button>

@@ -1320,6 +1320,26 @@ function animespot_board(mysqli $mysqli, string $period = 'settimana', int $limi
     }
     $stmt->close();
 
+    return animespot_board_cosm($mysqli, $rows);
+}
+
+/**
+ * Shop Godos: il look di chi ce l'ha (cornice, nome, titolo, badge) nelle
+ * righe della classifica. Le righe degli altri restano come prima.
+ */
+function animespot_board_cosm(mysqli $mysqli, array $rows): array
+{
+    if (!$rows) {
+        return $rows;
+    }
+    require_once __DIR__ . '/cosmetics/public.php';
+    $cosm = cosm_public_renders($mysqli, array_column($rows, 'user_id'), COSM_KEYS_ROW);
+    foreach ($rows as &$row) {
+        if (isset($cosm[$row['user_id']])) {
+            $row['cosm'] = $cosm[$row['user_id']];
+        }
+    }
+    unset($row);
     return $rows;
 }
 
@@ -1407,7 +1427,7 @@ function animespot_board_me(mysqli $mysqli, int $userId, string $period = 'setti
     $rank = $stmt->get_result()->fetch_assoc();
     $stmt->close();
 
-    return animespot_board_row($mine, (int)($rank['posizione'] ?? 1));
+    return animespot_board_cosm($mysqli, [animespot_board_row($mine, (int)($rank['posizione'] ?? 1))])[0];
 }
 
 /* ── Che cosa vede il client ────────────────────────────────────────────── */

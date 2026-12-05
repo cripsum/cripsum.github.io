@@ -122,11 +122,22 @@ try {
         }
     }
 
+    // Shop Godos: il look di chi ce l'ha (cornice, nome, titolo, badge), con i
+    // fogli da caricare. Le righe degli altri restano come prima.
+    require_once __DIR__ . '/../../includes/cosmetics/public.php';
+    $cosm = cosm_public_renders($mysqli, array_column($leaderboard, 'utente_id'), COSM_KEYS_ROW);
+    foreach ($leaderboard as &$entry) {
+        if (isset($cosm[$entry['utente_id']])) {
+            $entry['cosm'] = $cosm[$entry['utente_id']];
+        }
+    }
+    unset($entry);
+
     echo json_encode([
         'status' => 'success',
         'data' => $leaderboard,
         'user_record' => $userRecord
-    ]);
+    ] + ($cosm ? ['cosm_assets' => cosm_public_assets(['board-cosm.css'])] : []), JSON_UNESCAPED_SLASHES);
 
 } catch (Exception $e) {
     http_response_code(500);

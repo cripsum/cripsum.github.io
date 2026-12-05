@@ -65,6 +65,7 @@ function cosm_admin_meta(mysqli $mysqli, array $actor): array
             'pausa_pezzi' => (int)$settings['pausa_pezzi'],
             'affare_sconto' => (int)$settings['affare_sconto'],
             'mitici_set' => (int)$settings['mitici_set'],
+            'sconto_premium' => (int)($settings['sconto_premium'] ?? 0),
             'musica_attiva' => (int)($settings['musica_attiva'] ?? 0) === 1,
             'musica_url' => (string)($settings['musica_url'] ?? ''),
             'musica_titolo' => (string)($settings['musica_titolo'] ?? ''),
@@ -506,7 +507,7 @@ function cosm_admin_badge_save(mysqli $mysqli, array $in, array $actor): int
             // Un'immagine nuova arriva solo dai caricamenti dei cosmetici.
             $ok = cosm_design_url($src, 'img');
             if ($ok === null) {
-                throw new CosmAdminError('Immagine del badge: caricala dal pannello (PNG, GIF, WebP o JPG).');
+                throw new CosmAdminError('Immagine del badge: caricala dal pannello (PNG, GIF, WebP, SVG o JPG).');
             }
             $image = substr($ok, 5); // come gli altri badge: il percorso dentro img/
         } elseif ($src === '' && !$image) {
@@ -544,6 +545,7 @@ function cosm_admin_badge_save(mysqli $mysqli, array $in, array $actor): int
         if ((string)($cur['image_url'] ?? '') !== (string)$image) {
             cosm_admin_media_cleanup($mysqli, [(string)($cur['image_url'] ?? '')], (int)$actor['id']);
         }
+        cosm_admin_badge_sync_names($mysqli, $cur, $name, $nameEn, $desc, $descEn);
         cosm_render_rebuild_badge($mysqli, $id);
         return $id;
     }
@@ -566,6 +568,76 @@ function cosm_admin_badge_save(mysqli $mysqli, array $in, array $actor): int
 }
 
 /** Chi ha il badge accanto al nome lo vede subito nuovo (chat, classifiche, profilo). */
+/**
+ * Il badge e' stato modificato: i nomi nuovi arrivano dove ce n'e' una copia.
+ * - i pezzi dello Shop Godos che lo vendono (slot badge): il pezzo E' il badge,
+ *   quindi stesso nome sempre; la descrizione solo se era quella del badge
+ *   (o vuota), cosi' un testo scritto apposta per lo shop resta;
+ * - gli oggetti del vecchio negozio Godos (godos_shop_items) che avevano
+ *   proprio il nome del badge: chi li aveva chiamati in un altro modo li tiene.
+ */
+function cosm_admin_badge_sync_names(mysqli $mysqli, array $cur, string $name, string $nameEn, string $desc, string $descEn): void
+{
+    $id = (int)$cur['id'];
+    $oldName = (string)($cur['name'] ?? '');
+    $oldEn = (string)($cur['name_en'] ?? '');
+    $oldDesc = (string)($cur['descrizione'] ?? '');
+    $oldDescEn = (string)($cur['descrizione_en'] ?? '');
+    $cut = static fn(string $s): string => mb_substr($s, 0, 240, 'UTF-8');
+    $items = cosm_rows($mysqli, "SELECT id, name_it, name_en, desc_it, desc_en FROM cosmetic_items WHERE slot = 'badge' AND badge_id = ?", 'i', [$id]);
+    foreach ($items as $it) {
+        $descIt = (string)$it['desc_it'];
+        $descEnItem = (string)$it['desc_en'];
+        $newDesc = ($descIt === '' || $descIt === $cut($oldDesc)) ? $cut($desc) : $descIt;
+        $newDescEn = ($descEnItem === '' || $descEnItem === $cut($oldDescEn)) ? $cut($descEn) : $descEnItem;
+        if ((string)$it['name_it'] !== $name || (string)$it['name_en'] !== $nameEn || $newDesc !== $descIt || $newDescEn !== $descEnItem) {
+            cosm_exec($mysqli, 'UPDATE cosmetic_items SET name_it = ?, name_en = ?, desc_it = ?, desc_en = ? WHERE id = ?', 'ssssi',
+                [$name, $nameEn, $newDesc, $newDescEn, (int)$it['id']]);
+        }
+    }
+    if ($items) {
+        cosm_catalog_refresh($mysqli);
+    }
+    if (($oldName !== $name || $oldEn !== $nameEn) && auth_table_exists($mysqli, 'godos_shop_items')) {
+        $legacy = cosm_rows($mysqli, "SELECT id, name_it, name_en FROM godos_shop_items WHERE item_type = 'badge' AND item_value = ?", 's', [(string)$id]);
+        foreach ($legacy as $g) {
+            $it = (string)$g['name_it'] === $oldName ? $name : (string)$g['name_it'];
+            $en = (string)($g['name_en'] ?? '') === $oldEn || ((string)($g['name_en'] ?? '') === $oldName && $oldEn === '') ? ($nameEn !== '' ? $nameEn : $name) : (string)($g['name_en'] ?? '');
+            if ($it !== (string)$g['name_it'] || $en !== (string)($g['name_en'] ?? '')) {
+                cosm_exec($mysqli, 'UPDATE godos_shop_items SET name_it = ?, name_en = ? WHERE id = ?', 'ssi', [$it, $en, (int)$g['id']]);
+            }
+        }
+    }
+}
+
+/**
+ * Un Set cambiato (emblema, pezzi, attivo): chi ne indossa un pezzo o lo porta
+ * completo ha il look ricalcolato (Risonanza ed emblema nel render).
+ */
+function cosm_render_rebuild_set(mysqli $mysqli, int $setId, array $pieceIds): int
+{
+    cosm_catalog_refresh($mysqli);
+    $where = ['set_id = ?'];
+    $types = 'i';
+    $params = [$setId];
+    $ids = array_values(array_unique(array_filter(array_map('intval', $pieceIds))));
+    if ($ids) {
+        $marks = implode(',', array_fill(0, count($ids), '?'));
+        foreach (COSM_SLOTS as $column) {
+            if ($column !== null) {
+                $where[] = "`$column` IN ($marks)";
+                $types .= str_repeat('i', count($ids));
+                array_push($params, ...$ids);
+            }
+        }
+    }
+    $users = cosm_rows($mysqli, 'SELECT user_id FROM user_cosmetic_loadout WHERE ' . implode(' OR ', $where), $types, $params);
+    foreach ($users as $u) {
+        cosm_loadout_save($mysqli, (int)$u['user_id'], cosm_loadout($mysqli, (int)$u['user_id'])['slots']);
+    }
+    return count($users);
+}
+
 function cosm_render_rebuild_badge(mysqli $mysqli, int $badgeId): int
 {
     $like = '%"c:' . $badgeId . '"%';
@@ -663,6 +735,7 @@ function cosm_admin_set_save(mysqli $mysqli, array $in, array $actor): int
         throw new CosmAdminError('La fine deve venire dopo l\'inizio.');
     }
 
+    $oldPieces = $cur ? array_map('intval', array_column(cosm_rows($mysqli, 'SELECT item_id FROM cosmetic_set_items WHERE set_id = ?', 'i', [$id]), 'item_id')) : [];
     $mysqli->begin_transaction();
     try {
         if ($cur) {
@@ -692,6 +765,10 @@ function cosm_admin_set_save(mysqli $mysqli, array $in, array $actor): int
         throw $e;
     }
     cosm_catalog_refresh($mysqli);
+    // Chi indossa il Set (o un suo pezzo) vede subito emblema e Risonanza giusti.
+    if ($cur && ((string)($cur['emblem'] ?? '') !== $emblem || ($pieces !== null && $pieces !== $oldPieces) || (int)$cur['active'] !== (int)$active)) {
+        cosm_render_rebuild_set($mysqli, $id, array_merge($oldPieces, $pieces ?? []));
+    }
     return $id;
 }
 
@@ -989,9 +1066,9 @@ function cosm_admin_refund(mysqli $mysqli, int $purchaseId, int $actorId): array
  */
 function cosm_admin_settings_save(mysqli $mysqli, array $in): array
 {
-    $limits = ['vetrina_set' => [0, 6], 'vetrina_pezzi' => [0, 24], 'pausa_set' => [0, 26], 'pausa_pezzi' => [0, 26], 'affare_sconto' => [0, 90], 'mitici_set' => [0, 6]];
+    $limits = ['vetrina_set' => [0, 6], 'vetrina_pezzi' => [0, 24], 'pausa_set' => [0, 26], 'pausa_pezzi' => [0, 26], 'affare_sconto' => [0, 90], 'mitici_set' => [0, 6], 'sconto_premium' => [0, 30]];
     $labels = ['vetrina_set' => 'Set in vetrina', 'vetrina_pezzi' => 'Pezzi in vetrina', 'pausa_set' => 'Pausa dei Set', 'pausa_pezzi' => 'Pausa dei pezzi',
-        'affare_sconto' => 'Sconto dell\'affare', 'mitici_set' => 'Set Mitici a settimana'];
+        'affare_sconto' => 'Sconto dell\'affare', 'mitici_set' => 'Set Mitici a settimana', 'sconto_premium' => 'Sconto Premium'];
     $was = (int)cosm_settings($mysqli, true)['aperto'] === 1;
     foreach ($limits as $key => [$min, $max]) {
         if (!array_key_exists($key, $in)) {

@@ -59,7 +59,7 @@
         ['premio', 'fa-solid fa-trophy', 'Premio', 'Non si compra: si guadagna con una regola.'],
         ['nascosto', 'fa-solid fa-eye-slash', 'Nascosto', 'Resta una bozza: non lo vede nessuno.'],
     ];
-    const LIMITS = 'Immagini fino a 2 MB (GIF 4 MB), video fino a 8 MB (MP4 o WebM).';
+    const LIMITS = 'Immagini fino a 2 MB (GIF 4 MB, SVG 1 MB), video fino a 8 MB (MP4 o WebM).';
 
     const designFor = (slot, palette) => {
         const d = clone(DEF[slot]) || {};
@@ -124,7 +124,7 @@
     const toggle = (k, label, val) => `<label class="cadm-check"><input type="checkbox" data-kt="${k}"${val ? ' checked' : ''}> ${e(label)}</label>`;
     const isVid = (u) => /\.(mp4|webm)$/i.test(u || '');
     const media = (u) => (!u ? '<i class="fa-regular fa-image"></i>' : isVid(u) ? `<video src="${e(u)}" muted loop autoplay playsinline preload="metadata"></video>` : `<img src="${e(u)}" alt="">`);
-    const accept = (kind) => (kind === 'vid' ? 'video/mp4,video/webm,.mp4,.webm' : kind === 'any' ? 'image/png,image/gif,image/webp,image/jpeg,video/mp4,video/webm' : 'image/png,image/gif,image/webp,image/jpeg');
+    const accept = (kind) => (kind === 'vid' ? 'video/mp4,video/webm,.mp4,.webm' : kind === 'any' ? 'image/png,image/gif,image/webp,image/jpeg,image/svg+xml,.svg,video/mp4,video/webm' : 'image/png,image/gif,image/webp,image/jpeg,image/svg+xml,.svg');
     const file = (k, kind, val, hint = '') => `<div class="cst-file" data-file="${k}">
             <span class="cst-thumb">${media(val)}</span>
             <div><b>${val ? e(val.split('/').pop()) : 'Nessun file'}</b><small>${e(hint || LIMITS)}</small></div>
@@ -208,7 +208,7 @@
         }
         const sp = (d.sp || []).slice(0, 3);
         out += sec('Le immagini (fino a 3)', `<div class="cst-sprites">${sp.map((u, i) => `<span class="cst-sprite"><img src="${e(u)}" alt=""><button type="button" class="cst-x" data-sprm="${i}" aria-label="Togli"><i class="fa-solid fa-xmark"></i></button></span>`).join('')}
-            ${sp.length < 3 ? `<label class="admin-btn"><i class="fa-solid fa-plus"></i> Aggiungi<input type="file" hidden accept="${accept('img')}" data-up="sp" data-kind="img"></label>` : ''}</div><small class="cst-help">PNG, GIF o WebP piccoli (anche 128 × 128) · fino a 2 MB</small>`);
+            ${sp.length < 3 ? `<label class="admin-btn"><i class="fa-solid fa-plus"></i> Aggiungi<input type="file" hidden accept="${accept('img')}" data-up="sp" data-kind="img"></label>` : ''}</div><small class="cst-help">PNG, GIF, WebP o SVG piccoli (anche 128 × 128) · fino a 2 MB</small>`);
         return out + sec('Come si muovono', chips('mv', [['fall', 'Cadono'], ['rise', 'Salgono'], ['side', 'Volano di lato'], ['float', 'Galleggiano']], d.mv || 'fall'))
             + grid(sec('Quante', range('n', 5, 80, d.n ?? 40)), sec('Grandezza', range('sz', 8, 64, d.sz ?? 28, (v) => `${v} px`)),
                 sec('Velocità', range('ve', 1, 10, d.ve ?? 5)), sec('Rotazione', range('ro', 0, 10, d.ro ?? 3, (v) => (v ? v : 'nessuna'))));
@@ -237,7 +237,7 @@
         ${sec('Aspetto', chips('look', [['img', 'Immagine o GIF'], ['icon', 'Icona']], b.look, { f: true }))}
         ${b.look === 'img' ? sec('Il file', `<div class="cst-file" data-file="badge">
                 <span class="cst-thumb">${b.img || b.image_url ? badgeArt(Object.assign({}, b, { animation: 'none', glow: false }), 44) : '<i class="fa-regular fa-image"></i>'}</span>
-                <div><b>${b.image_url ? e(b.image_url.split('/').pop()) : 'Nessun file'}</b><small>PNG, GIF o WebP quadrato · fino a 2 MB (GIF 4 MB)</small></div>
+                <div><b>${b.image_url ? e(b.image_url.split('/').pop()) : 'Nessun file'}</b><small>PNG, GIF, WebP o SVG quadrato · fino a 2 MB (GIF 4 MB, SVG 1 MB)</small></div>
                 <label class="admin-btn admin-btn--small"><i class="fa-solid fa-arrow-up-from-bracket"></i> ${b.image_url ? 'Sostituisci' : 'Carica'}<input type="file" hidden accept="${accept('img')}" data-bup></label></div>`)
             : `<div class="cst-icons">${ICONS.map((i) => `<button type="button" class="cst-icon${i === b.icon ? ' is-on' : ''}" data-bicn="${e(i)}" title="${e(i)}"><i class="${e(i)}"></i></button>`).join('')}
                 <input data-bf="icon" value="${e(b.icon || '')}" placeholder="fa-solid fa-crown" maxlength="60" aria-label="Nome dell'icona"></div>`}
@@ -469,11 +469,12 @@
 
     const uploadFile = async (f, kind) => {
         const video = /^video\//.test(f.type) || /\.(mp4|webm)$/i.test(f.name);
-        if (kind === 'img' && video) throw new Error('Qui serve un\'immagine (PNG, GIF, WebP o JPG).');
+        if (kind === 'img' && video) throw new Error('Qui serve un\'immagine (PNG, GIF, WebP, SVG o JPG).');
         if (kind === 'vid' && !video) throw new Error('Qui serve un video (MP4 o WebM).');
         const gif = /gif$/i.test(f.type) || /\.gif$/i.test(f.name);
-        const max = video ? 8 : gif ? 4 : 2;
-        if (f.size > max * 1024 * 1024) throw new Error(video ? 'Il video supera 8 MB.' : gif ? 'La GIF supera 4 MB.' : 'L\'immagine supera 2 MB.');
+        const svg = /svg/i.test(f.type) || /\.svg$/i.test(f.name);
+        const max = video ? 8 : gif ? 4 : svg ? 1 : 2;
+        if (f.size > max * 1024 * 1024) throw new Error(video ? 'Il video supera 8 MB.' : gif ? 'La GIF supera 4 MB.' : svg ? 'L\'SVG supera 1 MB.' : 'L\'immagine supera 2 MB.');
         if (video) {
             A.showToast('Caricamento del video…');
             return A.uploadVideo(f, 'cosmetici');
@@ -907,6 +908,7 @@
                 A.showToast(res.message || 'Badge salvato.');
                 BW = null;
                 S.resetBadges();
+                await S.loadItems(true).catch(() => {});
                 await loadBadgeTab();
             } catch (error) {
                 A.showToast(error.message, true);

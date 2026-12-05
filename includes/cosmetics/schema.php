@@ -174,8 +174,8 @@ function cosm_schema_sql(): array
     ];
 }
 
-/** Versione delle colonne (cosm_schema_upgrade): 2 = site_badges (R9). */
-const COSM_SCHEMA_VERSION = 2;
+/** Versione delle colonne (cosm_schema_upgrade): 2 = site_badges (R9), 3 = le righe delle impostazioni nuove (sconto_premium). */
+const COSM_SCHEMA_VERSION = 3;
 
 /** Le impostazioni dello shop e i valori di partenza. */
 const COSM_SETTINGS_DEFAULTS = [
@@ -186,6 +186,7 @@ const COSM_SETTINGS_DEFAULTS = [
     'pausa_pezzi' => '3',     // settimane prima che un pezzo possa tornare
     'affare_sconto' => '25',  // sconto dell'affare della settimana (0 = niente affare)
     'mitici_set' => '1',      // al massimo quanti Set Mitici a settimana
+    'sconto_premium' => '10', // sconto in piu' per chi ha Premium, sopra quelli dello shop (0 = niente)
     // Musica dello shop (pannello › Impostazioni, solo owner): un brano in /audio/shop/ che
     // ognuno accende e spegne per se'; non parte mai da sola.
     'musica_attiva' => '0',
@@ -279,6 +280,8 @@ function cosm_after_ready(mysqli $mysqli): void
  * Le colonne aggiunte dopo B1 su un database che aveva gia' le tabelle (la
  * migrazione 2026_12_08_badge_accanto_al_nome.sql fa la stessa cosa).
  * 2 = user_cosmetic_loadout.site_badges (R9).
+ * 3 = le impostazioni arrivate dopo (sconto_premium): la riga c'e' sempre, cosi'
+ *     si cambia anche a mano; quelle che ci sono gia' non si toccano.
  */
 function cosm_schema_upgrade(mysqli $mysqli): void
 {
@@ -286,6 +289,14 @@ function cosm_schema_upgrade(mysqli $mysqli): void
         && !$mysqli->query('ALTER TABLE user_cosmetic_loadout ADD COLUMN site_badges VARCHAR(64) NULL DEFAULT NULL AFTER name_badges')) {
         error_log('[cosm] site_badges: ' . $mysqli->error);
         return;
+    }
+    $fill = $mysqli->prepare('INSERT IGNORE INTO cosmetic_settings (chiave, valore) VALUES (?, ?)');
+    if ($fill) {
+        foreach (COSM_SETTINGS_DEFAULTS as $key => $value) {
+            $fill->bind_param('ss', $key, $value);
+            $fill->execute();
+        }
+        $fill->close();
     }
     $v = (string)COSM_SCHEMA_VERSION;
     $stmt = $mysqli->prepare("INSERT INTO cosmetic_settings (chiave, valore) VALUES ('schema_v', ?) ON DUPLICATE KEY UPDATE valore = VALUES(valore)");

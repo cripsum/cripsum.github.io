@@ -6,12 +6,7 @@
    Aspetto. L'editor non usa il tema del sito: tutto prende le sue variabili.
    ═══════════════════════════════════════════════════════════════════════ */
 
-/* ── Griglie: gratis e Shop ───────────────────────────────────────────── */
-.pe-cosm-free {
-    display: inline-block; margin-left: .35rem; padding: .05rem .45rem; border-radius: 999px; vertical-align: .1em;
-    font-size: .66rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
-    color: #30d158; background: rgb(48 209 88 / .12);
-}
+/* ── Griglie: effetti del profilo e Shop ─────────────────────────────── */
 .pe-cosm-sub { margin: 1rem 0 .55rem; font-size: .72rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--pe-muted); }
 .pe-cosm-grid[hidden] { display: none; }
 .pe-cosm-grid > .pe-help { margin-top: .5rem; }

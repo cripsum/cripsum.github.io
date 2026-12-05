@@ -437,9 +437,31 @@ body.goonland-page {
 .gl-rank-user {
     min-width: 0;
     overflow: hidden;
-    text-overflow: ellipsis;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
     white-space: nowrap;
     font-weight: 900;
+}
+/* La foto (con la cornice dello Shop Godos di chi ce l'ha) e il nome, che si taglia. */
+.gl-rank-ava {
+    position: relative;
+    flex: none;
+    width: 1.75rem;
+    height: 1.75rem;
+}
+.gl-rank-ava > img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    background: rgba(255, 255, 255, 0.06);
+}
+.gl-rank-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 .gl-rank strong {
     color: var(--gl-soft);

@@ -37,7 +37,7 @@
     /* ── Su misura (R8): le stesse regole di design.php ─────────────────── */
     const SM = 'su_misura';
     const HEX = /^#[0-9a-f]{6}$/;
-    const MEDIA = /^\/(img|vid)\/cosmetici\/[a-z0-9][a-z0-9._-]{0,150}\.(png|gif|webp|jpe?g|mp4|webm)$/;
+    const MEDIA = /^\/(img|vid)\/cosmetici\/[a-z0-9][a-z0-9._-]{0,150}\.(png|gif|webp|jpe?g|svg|mp4|webm)$/;
     const url = (u) => (typeof u === 'string' && MEDIA.test(u) && !u.includes('..') ? u : '');
     const hex = (c, def) => (typeof c === 'string' && HEX.test(c) ? c : def);
     const int = (v, def) => (Number.isFinite(+v) ? Math.round(+v) : def);

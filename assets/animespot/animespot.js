@@ -1981,8 +1981,28 @@
     let boardPeriod = 'settimana';
     let boardRows = null;
 
-    function loadBoard(period) {
-        return request('/api/animespot/board.php?lang=' + LANG + '&period=' + encodeURIComponent(period));
+    async function loadBoard(period) {
+        const data = await request('/api/animespot/board.php?lang=' + LANG + '&period=' + encodeURIComponent(period));
+        if (data && data.cosm_assets) await loadCosm(data.cosm_assets).catch(() => {});
+        return data;
+    }
+
+    // Shop Godos: fogli e script dei cosmetici, solo quando in classifica c'è
+    // qualcuno con un look (una volta). Come la classifica della Lootbox.
+    let cosmLoading = null;
+    function loadCosm(assets) {
+        if (cosmLoading) return cosmLoading;
+        const ok = (url) => typeof url === 'string' && /^\/assets\/cosmetics\/[a-z0-9-]+\.(css|js)(\?v=\d+)?$/i.test(url);
+        const add = (tag, attrs) => new Promise((resolve) => {
+            const node = document.createElement(tag);
+            Object.assign(node, attrs);
+            node.onload = node.onerror = resolve;
+            document.head.appendChild(node);
+        });
+        const waits = ((assets && assets.css) || []).filter(ok).map((href) => add('link', { rel: 'stylesheet', href }));
+        if (!window.CripsumCosm) ((assets && assets.js) || []).filter(ok).forEach((src) => waits.push(add('script', { src })));
+        cosmLoading = Promise.all(waits);
+        return cosmLoading;
     }
 
     /** Il numero di una colonna, con le cifre incolonnate. */
@@ -2014,15 +2034,29 @@
         face.src = row.avatar;
         face.alt = '';
         face.loading = 'lazy';
-        line.appendChild(face);
+
+        // Shop Godos: cornice, stile del nome e badge di chi li ha (il titolo nella finestra stretta non ci sta).
+        const C = window.CripsumCosm;
+        const cosm = C && row.cosm ? row.cosm : null;
+        if (cosm && cosm.f) {
+            const host = document.createElement('span');
+            host.className = 'as-rank__ava cosm-host';
+            host.appendChild(face);
+            host.insertAdjacentHTML('beforeend', C.frame(cosm.f, 's'));
+            line.appendChild(host);
+        } else {
+            line.appendChild(face);
+        }
 
         const who = document.createElement('span');
         who.className = 'as-rank__who';
 
         const name = document.createElement('span');
         name.className = 'as-rank__name';
-        text(name, row.name);
+        if (cosm && cosm.n) name.innerHTML = C.name(row.name, cosm.n, { lite: true });
+        else text(name, row.name);
         who.appendChild(name);
+        if (cosm) who.insertAdjacentHTML('beforeend', C.badges(cosm.b, LANG === 'en' ? 'en' : 'it'));
 
         // Il rombo del premium è lo stesso che porta in giro tutto il sito.
         if (row.premium) {
