@@ -22,9 +22,11 @@ require_once __DIR__ . '/templates.php';
  * 1 = B1 (146 pezzi), 2 = B5 (10 badge in piu'), 3 = effetti chat come veste della bolla
  * (nomi e descrizioni nuove: i database gia' riempiti le prendono da revisions.php), 4 = Set completi:
  * 7 pezzi per Set (13 nuovi, 5 ingressi singoli dentro il loro Set), Sakura Notturna rifatto, 5 = rifinitura:
- * niente nomi doppi, descrizioni dei pezzi ridisegnati, i titoli-impresa con il loro emblema.
+ * niente nomi doppi, descrizioni dei pezzi ridisegnati, i titoli-impresa con il loro emblema, 6 = R10:
+ * il Set Prisma con l'effetto profilo nuovo e l'ingresso che diventa «Proiezione Olografica», 7 = R10: l'Eclissi
+ * con l'effetto profilo e l'ingresso nuovi (cambiano solo le descrizioni).
  */
-const COSM_CATALOG_VERSION = 5;
+const COSM_CATALOG_VERSION = 7;
 
 /**
  * Un pezzo del catalogo.
@@ -67,7 +69,7 @@ function cosm_seed_sets(): array
                 $i('eclissi-cornice', 'frame', 'eclissi', 'mitico', 'Corona d\'Eclissi', 'Eclipse Corona',
                     'Disco nero, raggi di corona che girano piano e un lampo che percorre il bordo.', 'A black disc, slowly turning corona rays and a flash running along the edge.', '#0b0b0c,#ffd98a,#fff6e0'),
                 $i('eclissi-effetto', 'profile_fx', 'eclissi', 'leggendario', 'Aura dell\'Eclissi', 'Eclipse Aura',
-                    'Una luce calda che respira dietro la card e pulviscolo che scorre lungo i raggi.', 'A warm light breathing behind the card and dust drifting along the rays.', '#0b0b0c,#ffd98a,#fff6e0'),
+                    'L\'eclissi totale in alto, con la corona a filamenti e le stelle; ogni tanto le perle di Baily e il primo raggio.', 'A total eclipse high in the sky with a filament corona and stars; now and then Baily\'s beads and the first ray of light.', '#0b0b0c,#ffd98a,#fff6e0'),
                 $i('eclissi-nome', 'name_style', 'luce', 'leggendario', 'Luce Radente', 'Grazing Light',
                     'Lettere avorio con un filo di luce calda che le attraversa.', 'Ivory letters crossed by a thread of warm light.', '#fff6e0,#ffd98a'),
                 $i('eclissi-titolo', 'title', 'corona', 'epico', 'Ombra del Sole', 'Shadow of the Sun', '', '', '#0b0b0c,#ffd98a'),
@@ -75,7 +77,7 @@ function cosm_seed_sets(): array
                     'Card nera a grana fine: la corona dell\'eclissi sorge dal bordo in alto e un arco d\'oro le resta vicino.', 'A fine-grain black card: the eclipse corona rises from the top edge, with a gold arc beside it.', '#0b0b0c,#ffd98a,#fff6e0'),
                 $i('eclissi-chat', 'chat_flair', 'corona', 'leggendario', 'Corona', 'Corona',
                     'Nero assoluto e un\'eclissi nell\'angolo della bolla: la corona gira piano.', 'Absolute black and an eclipse in the corner of your bubble: the corona slowly turns.', '#0b0b0c,#ffd98a,#fff6e0'),
-                $i('ingresso-eclissi', 'entrance', 'eclissi', 'leggendario', 'Eclissi Totale', 'Total Eclipse', 'Un disco nero passa sulla card, poi il lampo della corona.', 'A black disc crosses your card, then the corona flash.', '#0b0b0c,#ffd98a'),
+                $i('ingresso-eclissi', 'entrance', 'eclissi', 'leggendario', 'Eclissi Totale', 'Total Eclipse', 'La Luna copre il Sole al posto della tua foto, si apre la corona, poi il primo raggio riporta la luce e ti scopre.', 'The Moon covers the Sun where your photo is, the corona opens, then the first ray brings back the light and reveals you.', '#0b0b0c,#ffd98a'),
             ]),
         $s('prisma', 'mitico', '#f4f1ea,#1a1a1c', 25, 'Prisma', 'Prism',
             'Vetro tagliato, luce che si piega e colori che compaiono solo sui bordi. Il Set più elegante dello shop.',
@@ -83,7 +85,7 @@ function cosm_seed_sets(): array
                 $i('prisma-cornice', 'frame', 'prisma', 'mitico', 'Rifrazione', 'Refraction',
                     'Anello di vetro a dodici facce: la luce si scompone e segue il puntatore.', 'A twelve-faceted glass ring: light splits and follows your pointer.', '#f4f1ea,#1a1a1c'),
                 $i('prisma-effetto', 'profile_fx', 'caustiche', 'leggendario', 'Caustiche', 'Caustics',
-                    'Linee di luce come sul fondo di una piscina, con rare scaglie d\'arcobaleno.', 'Light lines like the bottom of a pool, with rare rainbow flakes.', '#f4f1ea'),
+                    'Un prisma di vetro che ruota piano, lo spettro che si apre sulla pagina e la luce che danza come sul fondo di una piscina.', 'A slowly turning glass prism, a spectrum opening across the page and light dancing like the bottom of a pool.', '#f4f1ea'),
                 $i('prisma-nome', 'name_style', 'holo', 'leggendario', 'Olografico', 'Holographic',
                     'Foil iridescente che cambia colore con il movimento.', 'Iridescent foil that shifts colour as you move.', '#f4f1ea'),
                 $i('prisma-titolo', 'title', 'foil', 'epico', 'Mito Vivente', 'Living Myth', '', '', '#f4f1ea'),
@@ -91,8 +93,8 @@ function cosm_seed_sets(): array
                     'La card diventa una carta collezionabile olografica.', 'Your card becomes a holographic collectible card.', '#f4f1ea,#1a1a1c'),
                 $i('prisma-chat', 'chat_flair', 'prisma', 'leggendario', 'Prisma', 'Prism',
                     'Perla con il bordo iridescente; una banda di luce scomposta passa sulla bolla.', 'Pearl with an iridescent edge; a band of split light sweeps across your bubble.', '#f4f1ea,#1a1a1c'),
-                $i('prisma-ingresso', 'entrance', 'rifrazione', 'leggendario', 'Raggio Prismatico', 'Prismatic Beam',
-                    'Un raggio bianco colpisce la foto e si apre in un ventaglio di colori.', 'A white beam hits your photo and opens into a fan of colours.', '#f4f1ea,#1a1a1c'),
+                $i('prisma-ingresso', 'entrance', 'rifrazione', 'leggendario', 'Proiezione Olografica', 'Holographic Projection',
+                    'Nel buio un fascio costruisce il tuo profilo riga per riga, poi i colori si riallineano e la proiezione si stabilizza.', 'In the dark a beam builds your profile line by line, then the colours realign and the projection settles.', '#f4f1ea,#1a1a1c'),
             ]),
         $s('oro-imperiale', 'mitico', '#d6a84f,#f5ead0,#4a0f14', 25, 'Oro Imperiale', 'Imperial Gold',
             'Alloro, oro lucido e un sigillo di ceralacca. Per chi i Godos li conta a pile.',

@@ -591,4 +591,72 @@ return array (
       ),
     ),
   ),
+  6 => 
+  array (
+    'prisma-effetto' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Linee di luce come sul fondo di una piscina, con rare scaglie d\'arcobaleno.',
+        1 => 'Un prisma di vetro che ruota piano, lo spettro che si apre sulla pagina e la luce che danza come sul fondo di una piscina.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'Light lines like the bottom of a pool, with rare rainbow flakes.',
+        1 => 'A slowly turning glass prism, a spectrum opening across the page and light dancing like the bottom of a pool.',
+      ),
+    ),
+    'prisma-ingresso' => 
+    array (
+      'name_it' => 
+      array (
+        0 => 'Raggio Prismatico',
+        1 => 'Proiezione Olografica',
+      ),
+      'name_en' => 
+      array (
+        0 => 'Prismatic Beam',
+        1 => 'Holographic Projection',
+      ),
+      'desc_it' => 
+      array (
+        0 => 'Un raggio bianco colpisce la foto e si apre in un ventaglio di colori.',
+        1 => 'Nel buio un fascio costruisce il tuo profilo riga per riga, poi i colori si riallineano e la proiezione si stabilizza.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'A white beam hits your photo and opens into a fan of colours.',
+        1 => 'In the dark a beam builds your profile line by line, then the colours realign and the projection settles.',
+      ),
+    ),
+  ),
+  7 => 
+  array (
+    'eclissi-effetto' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Una luce calda che respira dietro la card e pulviscolo che scorre lungo i raggi.',
+        1 => 'L\'eclissi totale in alto, con la corona a filamenti e le stelle; ogni tanto le perle di Baily e il primo raggio.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'A warm light breathing behind the card and dust drifting along the rays.',
+        1 => 'A total eclipse high in the sky with a filament corona and stars; now and then Baily\'s beads and the first ray of light.',
+      ),
+    ),
+    'ingresso-eclissi' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Un disco nero passa sulla card, poi il lampo della corona.',
+        1 => 'La Luna copre il Sole al posto della tua foto, si apre la corona, poi il primo raggio riporta la luce e ti scopre.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'A black disc crosses your card, then the corona flash.',
+        1 => 'The Moon covers the Sun where your photo is, the corona opens, then the first ray brings back the light and reveals you.',
+      ),
+    ),
+  ),
 );

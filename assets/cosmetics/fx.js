@@ -85,13 +85,8 @@
             g.fillStyle = disc; g.beginPath(); g.arc(80, 80, 22, 0, TAU); g.fill();
             g.fillStyle = 'rgba(200,175,155,.12)'; g.beginPath(); g.arc(73, 77, 5, 0, TAU); g.fill(); g.beginPath(); g.arc(88, 86, 3.4, 0, TAU); g.fill();
         });
-        // R6: corona dell'eclissi, cielo al tramonto dello stormo, lucciole, stelle colorate e a croce.
+        // R6: il bagliore dell'eclissi (in R10 e' il primo raggio), cielo al tramonto dello stormo, lucciole, stelle colorate e a croce.
         S.coronaGlow = glow(128, 'rgba(255,236,190,.55)', 'rgba(255,200,120,.16)');
-        S.coronaRay = sprite(512, 48, (g) => {
-            const gr = g.createLinearGradient(0, 0, 512, 0);
-            gr.addColorStop(0, 'rgba(255,246,224,.9)'); gr.addColorStop(.18, 'rgba(255,217,138,.45)'); gr.addColorStop(.55, 'rgba(255,190,110,.12)'); gr.addColorStop(1, 'rgba(255,190,110,0)');
-            g.fillStyle = gr; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(200, 20, 512, 23.5); g.lineTo(512, 24.5); g.quadraticCurveTo(200, 28, 0, 48); g.closePath(); g.fill();
-        });
         S.dusk = glow(128, 'rgba(255,176,132,.30)', 'rgba(255,128,118,.10)');
         S.fireCore = glow(8, 'rgba(255,252,220,1)', 'rgba(255,214,120,.55)');
         S.fireHalo = glow(48, 'rgba(255,220,140,.32)', 'rgba(255,190,110,.08)');
@@ -225,59 +220,495 @@
         },
     };
 
-    /* Aura dell'Eclissi (R6): prima qualche puntino. Ora la corona: una luce calda che respira dietro la
-       card, raggi lunghi di lunghezza diversa che girano piano e si allungano, il pulviscolo che scorre
-       lungo i raggi, e ogni 9 s il «diamante» che si accende sul bordo. */
+    /* Aura dell'Eclissi (Eclissi, R10): la scena del Set. L'eclissi totale in alto, lontana dalla card: il disco
+       nero della Luna con il bordo appena irregolare (le sue montagne), la corona fatta di filamenti sottili
+       (i pennacchi lunghi sull'equatore che si allargano e poi si stringono in un gambo, quelli corti e dritti
+       sui poli, la peluria fine tutto attorno), le protuberanze rosa sul bordo. Due corone con filamenti
+       diversi si danno il cambio piano: i filamenti sembrano muoversi. Il cielo e' quello della totalita':
+       stelle su tre piani che scorrono appena (vicino all'orizzonte tremolano di piu'), Venere ferma che non
+       tremola, e in basso il tramonto a 360 gradi dietro due file di colline.
+       Ogni 12 s la Luna scivola di un soffio: sul bordo si accendono le perle di Baily fra le sue montagne,
+       si fondono nel lampo del primo raggio, la corona e le stelle si attenuano, l'orizzonte si scalda; poi
+       la Luna torna a coprire tutto. Colori del Set: nero, oro, bianco caldo; il rosa solo nelle protuberanze. */
+    // La corona alla misura vera (R = raggio del Sole in px CSS); axis = l'equatore.
+    function eclCorona(R, seed, axis) {
+        const E = Math.ceil(R * 4.6), wk = Math.max(.7, R / 40);
+        return sprite(E * 2, E * 2, (g) => {
+            const r = rngOf(seed);
+            g.translate(E, E); g.globalCompositeOperation = 'lighter';
+            // 1. la luce di base: forte sul bordo, cade in fretta; un po' allungata sull'equatore
+            const k = g.createRadialGradient(0, 0, R * .96, 0, 0, R * 3.2);
+            k.addColorStop(0, 'rgba(255,250,236,.8)'); k.addColorStop(.06, 'rgba(255,240,206,.42)'); k.addColorStop(.2, 'rgba(255,224,170,.14)');
+            k.addColorStop(.5, 'rgba(255,214,150,.04)'); k.addColorStop(1, 'rgba(255,214,150,0)');
+            g.fillStyle = k; g.beginPath(); g.arc(0, 0, R * 3.2, 0, TAU); g.fill();
+            g.save(); g.rotate(axis); g.scale(1.9, .62);
+            const k2 = g.createRadialGradient(0, 0, R * .9, 0, 0, R * 2.3);
+            k2.addColorStop(0, 'rgba(255,236,196,.2)'); k2.addColorStop(.4, 'rgba(255,220,160,.06)'); k2.addColorStop(1, 'rgba(255,220,160,0)');
+            g.fillStyle = k2; g.beginPath(); g.arc(0, 0, R * 2.3, 0, TAU); g.fill(); g.restore();
+            // 2. i filamenti: piu' luminosi vicino al bordo (un solo gradiente per tutti)
+            const fade = g.createRadialGradient(0, 0, R, 0, 0, E);
+            fade.addColorStop(0, 'rgba(255,248,230,.6)'); fade.addColorStop(.12, 'rgba(255,236,200,.32)'); fade.addColorStop(.4, 'rgba(255,214,150,.1)'); fade.addColorStop(1, 'rgba(255,200,130,0)');
+            g.strokeStyle = fade; g.lineCap = 'round';
+            // i pennacchi a elmo: [centro, larghezza, lunghezza in raggi]
+            const streamers = [[0, .5, 4.3], [Math.PI, .46, 3.9], [.72, .22, 2.6], [Math.PI + .92, .25, 3], [-.56, .18, 2.2], [Math.PI - .62, .2, 2.5]];
+            for (const [c0, w, len] of streamers) {
+                const nF = Math.round(70 * w / .5) + 16, c = c0 + axis;
+                for (let i = 0; i < nF; i++) {
+                    const u = r() * 2 - 1, uu = Math.sign(u) * Math.pow(Math.abs(u), .8);
+                    const L = R * (1 + (len - 1) * (1 - Math.abs(uu) * .55) * (.55 + r() * .45)), wob = r() * TAU;
+                    g.lineWidth = (.35 + r() * .7) * wk;
+                    g.beginPath();
+                    for (let s = 0; s <= 24; s++) {
+                        const rr = R + (L - R) * s / 24, q = (rr - R) / R;
+                        const bul = 1 + .35 * Math.sin(Math.min(1, q / 1.3) * Math.PI); // si allarga…
+                        const stalk = q > 1.1 ? Math.max(.18, 1 - (q - 1.1) * .55) : 1; // …e si stringe nel gambo
+                        const a = c + uu * w * bul * stalk + Math.sin(q * 1.7 + wob) * .006;
+                        if (s) g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); else g.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+                    }
+                    g.globalAlpha = .25 + r() * .5; g.stroke();
+                }
+            }
+            // i pennacchi dei poli: corti, dritti, aperti come le linee di una calamita
+            for (const pole of [axis + Math.PI / 2, axis - Math.PI / 2]) {
+                for (let i = 0; i < 46; i++) {
+                    const u = r() * 2 - 1, a0 = pole + u * .75, a1 = a0 + u * .22, L = R * (1.25 + r() * .75 * (1 - Math.abs(u) * .6)), m = (R + L) / 2 * 1.02;
+                    g.lineWidth = (.3 + r() * .5) * wk; g.globalAlpha = .2 + r() * .4;
+                    g.beginPath(); g.moveTo(Math.cos(a0) * R, Math.sin(a0) * R);
+                    g.quadraticCurveTo(Math.cos((a0 + a1) / 2) * m, Math.sin((a0 + a1) / 2) * m, Math.cos(a1) * L, Math.sin(a1) * L); g.stroke();
+                }
+            }
+            // la peluria fine tutto attorno
+            for (let i = 0; i < 220; i++) {
+                const a = r() * TAU, b = a + (r() - .5) * .04, L = R * (1.08 + r() * .5);
+                g.lineWidth = .4 * wk; g.globalAlpha = .15 + r() * .3;
+                g.beginPath(); g.moveTo(Math.cos(a) * R, Math.sin(a) * R); g.lineTo(Math.cos(b) * L, Math.sin(b) * L); g.stroke();
+            }
+            // 3. l'anello interno, il bordo che brucia
+            g.globalAlpha = 1;
+            const ring = g.createRadialGradient(0, 0, R * .98, 0, 0, R * 1.22);
+            ring.addColorStop(0, 'rgba(255,252,240,.9)'); ring.addColorStop(.25, 'rgba(255,244,214,.42)'); ring.addColorStop(1, 'rgba(255,230,180,0)');
+            g.fillStyle = ring; g.beginPath(); g.arc(0, 0, R * 1.22, 0, TAU); g.fill();
+        });
+    }
+    // Le protuberanze: archi e lingue rosa appoggiati al bordo, ciascuna con il suo nucleo piu' chiaro.
+    function eclProms(R, seed) {
+        const E = Math.ceil(R * 1.4);
+        return sprite(E * 2, E * 2, (g) => {
+            const r = rngOf(seed);
+            g.translate(E, E); g.lineCap = 'round';
+            [[-2.3, 1], [-.35, 0], [1.2, 1], [2.55, 2]].forEach(([a, kind]) => {
+                const h = R * (.11 + r() * .09);
+                if (kind === 1) { // un arco con i due piedi sul bordo
+                    const d = .07 + r() * .05, f1 = a - d, f2 = a + d, m = R + h * 1.6;
+                    for (const [lw, col] of [[R * .05, 'rgba(255,92,118,.55)'], [R * .022, 'rgba(255,178,186,.85)']]) {
+                        g.lineWidth = lw; g.strokeStyle = col; g.beginPath(); g.moveTo(Math.cos(f1) * R * .99, Math.sin(f1) * R * .99);
+                        g.quadraticCurveTo(Math.cos(a) * m, Math.sin(a) * m, Math.cos(f2) * R * .99, Math.sin(f2) * R * .99); g.stroke();
+                    }
+                } else { // una lingua (o un ciuffo di tre) che sale e piega
+                    for (let j = 0; j < (kind === 2 ? 3 : 1); j++) {
+                        const aj = a + (j - 1) * .035, hj = h * (kind === 2 ? .55 + r() * .4 : 1.3), bend = (r() - .5) * .08;
+                        for (const [lw, col] of [[R * .045, 'rgba(255,92,118,.5)'], [R * .018, 'rgba(255,186,192,.85)']]) {
+                            g.lineWidth = lw; g.strokeStyle = col; g.beginPath(); g.moveTo(Math.cos(aj) * R * .99, Math.sin(aj) * R * .99);
+                            g.quadraticCurveTo(Math.cos(aj + bend) * (R + hj * .6), Math.sin(aj + bend) * (R + hj * .6), Math.cos(aj + bend * 2.2) * (R + hj), Math.sin(aj + bend * 2.2) * (R + hj)); g.stroke();
+                        }
+                    }
+                }
+            });
+        });
+    }
+    // Una fila di colline (la cresta con il bordo appena toccato dal tramonto) e l'altezza della cresta ogni 4 px.
+    function eclRidge(W, H, h, seed, fill, rim) {
+        const r = rngOf(seed), N = 65, pts = new Array(N).fill(0);
+        let amp = 1;
+        for (let step = 64; step >= 1; step >>= 1) { // spostamento del punto medio
+            for (let i = step; i < N; i += step * 2) pts[i] = (pts[i - step] + pts[Math.min(N - 1, i + step)]) / 2 + (r() - .5) * amp;
+            amp *= .56;
+        }
+        const min = Math.min(...pts), max = Math.max(...pts) || 1;
+        const y = (i) => H - h * (.25 + .75 * (pts[i] - min) / (max - min || 1));
+        const tops = new Float32Array(Math.ceil(W / 4) + 1);
+        const cv = sprite(W, H, (g) => {
+            g.beginPath(); g.moveTo(0, H);
+            for (let i = 0; i < N; i++) g.lineTo(W * i / (N - 1), y(i));
+            g.lineTo(W, H); g.closePath(); g.fillStyle = fill; g.fill();
+            g.beginPath(); for (let i = 0; i < N; i++) { const x = W * i / (N - 1); if (i) g.lineTo(x, y(i)); else g.moveTo(x, y(i)); }
+            g.strokeStyle = rim; g.lineWidth = 1; g.stroke();
+        });
+        for (let k = 0; k < tops.length; k++) { const f = Math.min(N - 1, k * 4 / W * (N - 1)), i = Math.floor(f), j = Math.min(N - 1, i + 1); tops[k] = y(i) + (y(j) - y(i)) * (f - i); }
+        return { cv, tops };
+    }
+    const EC_N = (a, p) => .5 * Math.sin(9 * a + p[0]) + .3 * Math.sin(17 * a + p[1]) + .2 * Math.sin(31 * a + p[2]); // le montagne della Luna
     R.eclissi = {
-        n: 90, poster: 3,
-        geo(W, H) { return { cx: W * (this.cx ?? .5), cy: H * (this.cy ?? .4), R0: Math.min(W, H) * .2, R1: Math.hypot(W, H) * .55 }; },
-        rays() {
-            if (!this._rays) { const r = rngOf(41); this._rays = Array.from({ length: 44 }, (_, i) => ({ a: i / 44 * TAU + (r() - .5) * .16, l: .3 + Math.pow(r(), .7) * .7, h: 7 + r() * 26, al: .1 + r() * .22, ph: r() * TAU })); }
-            return this._rays;
+        n: 200, poster: 3,
+        geo(W, H) {
+            // in alto a sinistra sul computer; sui telefoni in alto a destra; nelle tessere dello shop al centro
+            const tile = H < 420, phone = !tile && W < 760; // le tessere dello shop sono basse, i telefoni alti
+            const R = tile ? Math.min(W, H) * .1 : Math.max(18, Math.min(54, Math.min(W, H) * (phone ? .05 : .055)));
+            return { R, cx: tile ? W * .5 : phone ? W * .8 : W * .2, cy: tile ? H * .34 : phone ? H * .1 : H * .22, axis: -.38 };
         },
-        init(p, r, W, H, first) { p.ray = Math.floor(r() * 44); p.j = (r() - .5) * .05; p.d = first ? r() : 0; p.v = .025 + r() * .045; p.s = .5 + r() * 1.1; },
-        step(p, dt, W, H, t, r) { p.d += p.v * dt; if (p.d > 1) this.init(p, r, W, H, false); },
+        init(p, r, W, H) {
+            const L = r(); p.l = L < .55 ? 0 : L < .88 ? 1 : 2; // stelle lontane, medie, vicine
+            p.x = r() * W; p.y = r() * H * .92; p.ph = r() * TAU; p.w = 1.4 + r() * 2.6;
+            p.s = [1.7, 2.6, 3.8][p.l] * (.75 + r() * .5); p.a = [.5, .72, .95][p.l] * (.7 + r() * .3);
+            p.c = r() < .2 ? 1 : r() < .25 ? 2 : 0; // bianca, calda, azzurrina (poche)
+        },
+        step(p, dt, W) { p.x -= [1.1, 2.2, 3.6][p.l] * dt; if (p.x < -4) p.x += W + 8; },
         frame(g, W, H, t) {
-            const { cx, cy, R0, R1 } = this.geo(W, H), breath = .5 + .5 * Math.sin(t * .55), spin = t * .012;
+            t = Math.max(0, t);
+            const Gm = this.geo(W, H), { R, cx, cy, axis } = Gm;
+            const key = Math.round(W) + 'x' + Math.round(H) + ':' + Math.round(R * 4);
+            if (this._key !== key) {
+                this._key = key;
+                this._corA = eclCorona(R, 41, axis); this._corB = eclCorona(R, 77, axis); this._prom = eclProms(R, 9);
+                const hk = H < 420 ? 1.3 : 1;
+                this._far = eclRidge(W, H, H * .17 * hk, 21, 'rgb(30,24,24)', 'rgba(255,170,104,.34)'); // la piu' lontana, nella foschia del tramonto
+                this._mid = eclRidge(W, H, H * .115 * hk, 34, 'rgb(15,13,14)', 'rgba(255,186,120,.2)');
+                this._near = eclRidge(W, H, H * .065 * hk, 58, 'rgb(6,6,7)', 'rgba(255,206,150,.1)');
+                this._np = [1.3, 4.1, 2.2]; // le fasi delle montagne della Luna
+            }
+            // l'evento ogni 12 s: la Luna scivola, le perle, il primo raggio, poi torna a coprire
+            const e = t % 12, ease = (k) => k * k * (3 - 2 * k);
+            const d = e < 6 ? 0 : e < 7.4 ? ease((e - 6) / 1.4) * .052 : e < 8 ? .052 + (e - 7.4) / .6 * .004 : e < 9.4 ? (1 - ease((e - 8) / 1.4)) * .056 : 0;
+            const phi = axis + 2.5 + Math.floor(t / 12) % 3 * .35; // il punto del bordo che si scopre, a turno
+            const mx = cx - Math.cos(phi) * d * R, my = cy - Math.sin(phi) * d * R;
+            // quanta luce esce: campioni sul bordo del Sole fuori dal profilo della Luna
+            let best = 0, bx = cx, by = cy; const beads = [];
+            if (d > 0) {
+                for (let a = phi - 1.1; a <= phi + 1.1; a += .018) {
+                    const px = cx + Math.cos(a) * R, py = cy + Math.sin(a) * R, b = Math.atan2(py - my, px - mx);
+                    const ex = Math.hypot(px - mx, py - my) - R * (1.026 + .008 * EC_N(b, this._np));
+                    if (ex > 0) { beads.push([px, py, ex / R]); if (ex > best) { best = ex; bx = px; by = py; } }
+                }
+            }
+            const f = Math.min(1, best / (R * .022)); // 0 = totalita', 1 = il primo raggio pieno
+            this._f = f; this._g = Gm;
+            // 1. l'orizzonte: il tramonto tutto attorno, piu' caldo quando la luce torna
+            const hz = g.createLinearGradient(0, H, 0, H * .6);
+            hz.addColorStop(0, `rgba(255,150,86,${.24 + f * .1})`); hz.addColorStop(.4, `rgba(255,192,122,${.08 + f * .05})`); hz.addColorStop(1, 'rgba(255,214,150,0)');
+            g.fillStyle = hz; g.fillRect(0, H * .6, W, H * .4);
+            // 2. la corona: due disegni diversi che si danno il cambio, con un respiro lentissimo
             g.globalCompositeOperation = 'lighter';
-            g.globalAlpha = .3 + .16 * breath; const gs = R0 * (4.6 + .6 * breath); g.drawImage(S.coronaGlow, cx - gs / 2, cy - gs / 2, gs, gs);
-            g.translate(cx, cy);
-            for (const ry of this.rays()) {
-                const len = R1 * ry.l * (.9 + .14 * Math.sin(t * .4 + ry.ph));
-                g.save(); g.rotate(ry.a + spin); g.globalAlpha = ry.al * (.7 + .3 * breath);
-                g.drawImage(S.coronaRay, R0 * .55, -ry.h / 2, len, ry.h); g.restore();
+            const E = this._corA.width / DPR, cz = 1 - f * .6, br = 1 + .012 * Math.sin(t * .2);
+            [[this._corA, .62 + .2 * Math.sin(t * .31), .006 * Math.sin(t * .11)], [this._corB, .42 + .2 * Math.sin(t * .27 + 2), -.008 * Math.sin(t * .09 + 1)]].forEach(([cv, a, rot]) => {
+                g.save(); g.translate(cx, cy); g.rotate(rot); g.scale(br, br); g.globalAlpha = a * cz; g.drawImage(cv, -E / 2, -E / 2, E, E); g.restore();
+            });
+            // 3. il Sole, solo quando la Luna si sposta
+            if (d > 0) {
+                const sd = g.createRadialGradient(cx, cy, 0, cx, cy, R);
+                sd.addColorStop(0, '#fffaf0'); sd.addColorStop(.8, '#ffeccc'); sd.addColorStop(1, '#ffd79e');
+                g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.fillStyle = sd; g.beginPath(); g.arc(cx, cy, R, 0, TAU); g.fill();
             }
-            const k = (t % 9) / 9;
-            if (k < .14) {
-                const q = Math.sin(k / .14 * Math.PI), a = -.9 + (Math.floor(t / 9) % 3) * .5, x = Math.cos(a) * R0 * 1.15, y = Math.sin(a) * R0 * .75, z = 40 + q * 60;
-                g.globalAlpha = q; g.drawImage(S.coronaGlow, x - z / 2, y - z / 2, z, z);
-                g.globalAlpha = q * .9; g.drawImage(S.spark, x - 14, y - 14, 28, 28);
+            // 4. il primo raggio dietro la Luna: il bagliore, i raggi (nove, diversi: niente stella a quattro punte) e il
+            // cielo che schiarisce. La Luna sta davanti: li copre dove passa.
+            if (f > 0) {
+                g.globalCompositeOperation = 'lighter';
+                const z = R * (1.4 + f * 2.6);
+                g.globalAlpha = f * .85; g.drawImage(S.coronaGlow, bx - z, by - z, z * 2, z * 2);
+                const rr = rngOf(5);
+                g.translate(bx, by); g.rotate(t * .05);
+                for (let i = 0; i < 9; i++) {
+                    const a = i / 9 * TAU + (rr() - .5) * .5, L = R * (1.2 + rr() * 2.6) * (.4 + .6 * f), w = 1 + rr() * 1.6;
+                    const lg = g.createLinearGradient(0, 0, Math.cos(a) * L, Math.sin(a) * L);
+                    lg.addColorStop(0, 'rgba(255,250,236,.9)'); lg.addColorStop(1, 'rgba(255,230,180,0)');
+                    g.globalAlpha = f * (.35 + rr() * .4); g.strokeStyle = lg; g.lineWidth = w;
+                    g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * L, Math.sin(a) * L); g.stroke();
+                }
+                g.setTransform(DPR, 0, 0, DPR, 0, 0);
+                g.globalAlpha = f * .05; g.fillStyle = '#fff1d6'; g.fillRect(0, 0, W, H);
             }
+            // 5. la Luna con il bordo di montagne e la luce cenerina
+            g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.fillStyle = '#040405';
+            g.beginPath();
+            for (let i = 0; i <= 240; i++) { const b = i / 240 * TAU, rm = R * (1.026 + .008 * EC_N(b, this._np)); if (i) g.lineTo(mx + Math.cos(b) * rm, my + Math.sin(b) * rm); else g.moveTo(mx + Math.cos(b) * rm, my + Math.sin(b) * rm); }
+            g.closePath(); g.fill();
+            const es = g.createRadialGradient(mx - R * .3, my - R * .25, 0, mx, my, R);
+            es.addColorStop(0, 'rgba(150,146,140,.06)'); es.addColorStop(1, 'rgba(150,146,140,0)');
+            g.fillStyle = es; g.beginPath(); g.arc(mx, my, R, 0, TAU); g.fill();
+            // 6. le protuberanze (si spengono quando torna la luce) e la cromosfera rosa ai contatti
+            g.globalCompositeOperation = 'lighter';
+            const P = this._prom.width / DPR;
+            g.globalAlpha = (.75 + .25 * Math.sin(t * .8)) * (1 - f * .8); g.drawImage(this._prom, cx - P / 2, cy - P / 2, P, P);
+            if (d > .012) {
+                const q = Math.min(1, (d - .012) / .014) * (1 - f * .7);
+                g.globalAlpha = q * .7; g.strokeStyle = 'rgba(255,110,132,1)'; g.lineWidth = Math.max(1, R * .03);
+                g.beginPath(); g.arc(cx, cy, R * 1.005, phi - .9, phi + .9); g.stroke();
+            }
+            // 7. le perle di Baily fra le montagne della Luna e il cuore del primo raggio, sopra il bordo
+            g.globalCompositeOperation = 'lighter';
+            for (const [px, py, ex] of beads) { const z = 4 + ex * R * 14; g.globalAlpha = Math.min(1, ex * 120) * (1 - f * .4); g.drawImage(S.white, px - z / 2, py - z / 2, z, z); }
+            if (f > 0) { const z = R * .35 * (1 + f); g.globalAlpha = f; g.drawImage(S.white, bx - z, by - z, z * 2, z * 2); }
+            // 8. Venere: ferma, non tremola (i pianeti non tremolano)
+            const vx = cx + R * (cx < W / 2 ? 5.6 : -5.6), vy = cy + R * 2.6;
+            if (vx > 0 && vx < W && vy < H * .8) { g.globalAlpha = .95 - f * .3; g.drawImage(S.starWarm, vx - 4, vy - 4, 8, 8); g.globalAlpha = .25; g.drawImage(S.white, vx - 7, vy - 7, 14, 14); }
+            // 9. le colline davanti all'orizzonte
+            g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+            g.drawImage(this._far.cv, 0, 0, W, H); g.drawImage(this._mid.cv, 0, 0, W, H); g.drawImage(this._near.cv, 0, 0, W, H);
         },
         draw(g, p, t, W, H) {
-            const { cx, cy, R0, R1 } = this.geo(W, H), ry = this.rays()[p.ray], a = ry.a + t * .012 + p.j;
-            const rr = R0 * .9 + (R1 * ry.l - R0 * .9) * p.d;
-            g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.sin(p.d * Math.PI) * .75; const z = 7 * p.s;
-            g.drawImage(S.mote, cx + Math.cos(a) * rr - z / 2, cy + Math.sin(a) * rr - z / 2, z, z);
+            const Gm = this._g; if (!Gm) return;
+            const top = this._far.tops[Math.max(0, Math.min(this._far.tops.length - 1, Math.round(p.x / 4)))];
+            if (p.y > top - 3) return; // dietro le colline
+            const dist = Math.hypot(p.x - Gm.cx, p.y - Gm.cy), near = Math.min(1, Math.max(0, (dist - Gm.R * 2.4) / (Gm.R * 2.4)));
+            if (near <= 0) return; // nella corona non si vedono
+            const low = Math.min(1, p.y / H), tw = 1 - (.25 + .5 * low * low) * (.5 + .5 * Math.sin(t * p.w * (1 + low) + p.ph)); // vicino all'orizzonte tremolano di piu'
+            g.globalCompositeOperation = 'lighter';
+            g.globalAlpha = p.a * tw * near * (1 - (this._f || 0) * .55) * (1 - low * .5);
+            const z = p.s * 2;
+            g.drawImage(p.c === 1 ? S.starWarm : p.c === 2 ? S.starBlue : S.white, p.x - z / 2, p.y - z / 2, z, z);
+            if (p.l === 2 && tw > .8) { g.globalAlpha *= .5; g.drawImage(S.spark, p.x - 6, p.y - 6, 12, 12); }
         },
     };
 
-    R.caustiche = {
-        n: 22,
-        init(p, r, W, H) { p.x = r() * W; p.y = r() * H; p.ph = r() * TAU; p.h = Math.floor(r() * 360); },
-        step() {},
-        draw(g, p, t) { const a = Math.max(0, Math.sin(t * 1.3 + p.ph)); if (a < .6) return; g.globalCompositeOperation = 'lighter'; g.globalAlpha = (a - .6) * 2; g.fillStyle = `hsl(${(p.h + t * 40) % 360} 90% 80%)`; g.beginPath(); g.arc(p.x, p.y, 1.6, 0, TAU); g.fill(); },
-        frame(g, W, H, t) {
-            g.globalCompositeOperation = 'lighter'; g.lineWidth = 1.2;
-            for (let k = 0; k < 9; k++) {
-                g.strokeStyle = `rgba(255,255,255,${.05 + (k % 3) * .02})`;
-                g.beginPath();
-                for (let x = -20; x <= W + 20; x += 16) {
-                    const y = H * (k / 8) + Math.sin(x * .012 + t * .5 + k) * 26 + Math.sin(x * .031 - t * .8 + k * 2) * 9;
-                    if (x < 0) g.moveTo(x, y); else g.lineTo(x, y);
-                }
-                g.stroke();
+    /* Caustiche (Prisma, R10): la scena del Set. Un prisma di vetro in piedi, sospeso in alto a sinistra, che
+       ruota piano su se stesso: facce in luce e in ombra, gli spigoli dietro visti attraverso il vetro, il
+       riflesso che scivola sulla faccia piu' esposta. Il raggio bianco entra, lo spettro esce e si apre sulla
+       pagina come un ventaglio continuo che segue la rotazione; in basso la luce danza come sul fondo di
+       una piscina (in prospettiva, colorata solo dove lo spettro la tocca) e il pulviscolo si accende quando
+       attraversa la luce. I colori solo dove la luce si scompone: il resto e' vetro, perla e nero.
+       Ogni 12 s il prisma gira un po' di piu': lo spettro spazza la pagina e si fa piu' intenso. */
+    const PR_BANDS = [[255, 86, 112], [255, 150, 84], [255, 222, 112], [126, 226, 160], [92, 204, 255], [112, 138, 255], [176, 132, 255]];
+    const PR_SPREAD = .2; // apertura del ventaglio disegnato (rad); quella vera respira fra .11 e .16
+    function prismFan(L) {
+        // Il ventaglio dello spettro, disegnato una volta per misura: bande che si fondono l'una nell'altra,
+        // piu' vive vicino al prisma e larghe e tenui lontano, con qualche striatura di luce nell'aria.
+        const h = Math.ceil(Math.tan(PR_SPREAD / 2) * L * 2) + 4;
+        return sprite(L, h, (g) => {
+            const cg = g.createConicGradient(-PR_SPREAD / 2, 0, h / 2), f = PR_SPREAD / TAU, n = PR_BANDS.length;
+            cg.addColorStop(0, 'rgba(0,0,0,0)');
+            PR_BANDS.forEach(([r, gg, b], i) => cg.addColorStop(f * (.08 + .84 * i / (n - 1)), `rgba(${r},${gg},${b},${i === 0 || i === n - 1 ? .26 : .36})`));
+            cg.addColorStop(f, 'rgba(0,0,0,0)'); cg.addColorStop(1, 'rgba(0,0,0,0)');
+            g.fillStyle = cg; g.fillRect(0, 0, L, h);
+            const rr = rngOf(97);
+            g.globalCompositeOperation = 'lighter';
+            for (let i = 0; i < 30; i++) { // striature: luce nel pulviscolo
+                const a = (rr() - .5) * PR_SPREAD * .8, len = L * (.25 + rr() * .7);
+                const sg = g.createLinearGradient(0, h / 2, Math.cos(a) * len, h / 2 + Math.sin(a) * len);
+                sg.addColorStop(0, 'rgba(255,255,255,0)'); sg.addColorStop(.3, `rgba(255,255,255,${.02 + rr() * .035})`); sg.addColorStop(1, 'rgba(255,255,255,0)');
+                g.strokeStyle = sg; g.lineWidth = .6 + rr() * 1.6;
+                g.beginPath(); g.moveTo(0, h / 2); g.lineTo(Math.cos(a) * len, h / 2 + Math.sin(a) * len); g.stroke();
             }
+            g.globalCompositeOperation = 'destination-in';
+            const fade = g.createRadialGradient(0, h / 2, 0, 0, h / 2, L);
+            fade.addColorStop(0, 'rgba(0,0,0,.5)'); fade.addColorStop(.05, 'rgba(0,0,0,1)'); fade.addColorStop(.3, 'rgba(0,0,0,.72)'); fade.addColorStop(.7, 'rgba(0,0,0,.22)'); fade.addColorStop(1, 'rgba(0,0,0,0)');
+            g.fillStyle = fade; g.fillRect(0, 0, L, h);
+        });
+    }
+    let CAUSTIC = null;
+    function causticTiles() {
+        // Due mattonelle che si ripetono senza cuciture: la luce sul fondo di una piscina (i bordi delle celle di
+        // Voronoi, deformati e morbidi, piu' o meno luminosi). Sovrapposte e mosse in direzioni diverse sembrano acqua.
+        if (CAUSTIC) return CAUSTIC;
+        const make = (seed, cells, warp) => {
+            const T = 256, r = rngOf(seed), pts = [];
+            for (let j = 0; j < cells; j++) for (let i = 0; i < cells; i++) pts.push([(i + .12 + r() * .76) / cells, (j + .12 + r() * .76) / cells]);
+            const raw = document.createElement('canvas'); raw.width = raw.height = T;
+            const rg = raw.getContext('2d'), img = rg.createImageData(T, T), d = img.data;
+            for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
+                let u = x / T, v = y / T;
+                u += warp * Math.sin(TAU * (2 * v + .13)) + warp * .6 * Math.sin(TAU * (3 * u + 5 * v)); // deformazione che si ripete
+                v += warp * Math.sin(TAU * (2 * u + .71)) + warp * .6 * Math.sin(TAU * (4 * u - 3 * v));
+                u -= Math.floor(u); v -= Math.floor(v);
+                const ci = Math.floor(u * cells), cj = Math.floor(v * cells);
+                let f1 = 9, f2 = 9;
+                for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+                    let ii = ci + di, jj = cj + dj, ox = 0, oy = 0; // le celle oltre il bordo sono quelle dell'altro lato
+                    if (ii < 0) { ii += cells; ox = -1; } else if (ii >= cells) { ii -= cells; ox = 1; }
+                    if (jj < 0) { jj += cells; oy = -1; } else if (jj >= cells) { jj -= cells; oy = 1; }
+                    const p = pts[jj * cells + ii], dd = Math.hypot(u - p[0] - ox, v - p[1] - oy);
+                    if (dd < f1) { f2 = f1; f1 = dd; } else if (dd < f2) f2 = dd;
+                }
+                const e = (f2 - f1) * cells, light = .55 + .45 * Math.sin(TAU * (x / T + 2 * y / T) + 1.3) * Math.sin(TAU * (3 * x / T - y / T));
+                const b = (Math.pow(Math.max(0, 1 - e / .1), 2.2) + Math.pow(Math.max(0, 1 - e / .42), 3) * .14) * light;
+                const k = (y * T + x) * 4;
+                d[k] = 255; d[k + 1] = 251; d[k + 2] = 242; d[k + 3] = Math.max(0, Math.min(255, b * 255));
+            }
+            rg.putImageData(img, 0, 0);
+            const c = document.createElement('canvas'); c.width = c.height = T;
+            const g = c.getContext('2d'); g.filter = 'blur(.9px)'; // morbide come luce, non righe disegnate
+            for (const ox of [-T, 0, T]) for (const oy of [-T, 0, T]) g.drawImage(raw, ox, oy); // la sfocatura passa i bordi senza cuciture
+            return c;
+        };
+        CAUSTIC = [make(311, 5, .045), make(733, 7, .035)];
+        return CAUSTIC;
+    }
+    function prismBody(g, P) {
+        // Il prisma in 3D: tre facce verticali e due triangoli, visti un po' dall'alto. Prima quello che sta dietro
+        // (attraverso il vetro), poi le facce davanti con la loro luce, poi il triangolo in alto e gli spigoli.
+        const { px, rho, hgt, phi, L } = P, tilt = .34, yT = P.py - hgt / 2, yB = P.py + hgt / 2;
+        const V = [0, 1, 2].map((i) => { const a = phi + Math.PI / 2 + i * TAU / 3; return { a, x: px + Math.cos(a) * rho, d: Math.sin(a) * rho * tilt }; });
+        const top = (v) => [v.x, yT + v.d], bot = (v) => [v.x, yB + v.d];
+        const faces = [0, 1, 2].map((i) => {
+            const j = (i + 1) % 3, n = V[i].a + Math.PI / 3, b = Math.max(0, -(Math.cos(n) * L[0] + Math.sin(n) * L[1]));
+            return { i, j, n, vis: Math.sin(n) > .02, b };
+        });
+        const poly = (pts) => { g.beginPath(); pts.forEach(([x, y], k) => (k ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); };
+        const line = (a, b, w, c) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); };
+        g.lineCap = 'round'; g.lineJoin = 'round';
+        // dietro: gli spigoli delle facce nascoste e il triangolo in basso, visti attraverso il vetro
+        faces.filter((f) => !f.vis).forEach((f) => { line(top(V[f.i]), bot(V[f.i]), .8, 'rgba(244,241,234,.14)'); line(bot(V[f.i]), bot(V[f.j]), .8, 'rgba(244,241,234,.14)'); });
+        // le facce davanti
+        faces.filter((f) => f.vis).forEach((f) => {
+            const a = V[f.i], b = V[f.j], pts = [top(a), top(b), bot(b), bot(a)];
+            const gr = g.createLinearGradient(0, yT, 0, yB);
+            gr.addColorStop(0, `rgba(244,241,234,${.09 + f.b * .22})`); gr.addColorStop(.45, `rgba(78,78,88,${.24 + f.b * .12})`); gr.addColorStop(1, `rgba(8,8,10,${.62 - f.b * .2})`);
+            g.fillStyle = gr; poly(pts); g.fill();
+            // il vetro ha spessore: verso gli spigoli la faccia scurisce un poco
+            const eg = g.createLinearGradient(a.x, 0, b.x, 0);
+            eg.addColorStop(0, 'rgba(0,0,0,.22)'); eg.addColorStop(.18, 'rgba(0,0,0,0)'); eg.addColorStop(.82, 'rgba(0,0,0,0)'); eg.addColorStop(1, 'rgba(0,0,0,.22)');
+            g.fillStyle = eg; poly(pts); g.fill();
+            if (f.b > .25) { // il riflesso che scivola sulla faccia piu' esposta
+                const k0 = .18 + .5 * ((Math.sin(phi * 3) + 1) / 2), k1 = k0 + .16, lerp = (p, q, k) => [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k];
+                const sh = g.createLinearGradient(0, yT, 0, yB); sh.addColorStop(0, `rgba(255,255,255,${.3 * f.b})`); sh.addColorStop(.55, `rgba(255,255,255,${.1 * f.b})`); sh.addColorStop(1, 'rgba(255,255,255,0)');
+                g.fillStyle = sh; poly([lerp(top(a), top(b), k0), lerp(top(a), top(b), k1), lerp(bot(a), bot(b), k1), lerp(bot(a), bot(b), k0)]); g.fill();
+            }
+        });
+        // in alto: il triangolo, il piu' chiaro
+        const tg = g.createLinearGradient(px - rho, yT - rho * tilt, px + rho, yT + rho * tilt);
+        tg.addColorStop(0, 'rgba(244,241,234,.26)'); tg.addColorStop(1, 'rgba(244,241,234,.07)');
+        g.fillStyle = tg; poly(V.map(top)); g.fill();
+        // gli spigoli davanti: verticali, in basso e in alto (in alto il filo piu' nitido)
+        const vis = faces.filter((f) => f.vis);
+        const front = new Set(vis.flatMap((f) => [f.i, f.j]));
+        front.forEach((k) => line(top(V[k]), bot(V[k]), 1.1, 'rgba(244,241,234,.62)'));
+        vis.forEach((f) => line(bot(V[f.i]), bot(V[f.j]), 1, 'rgba(244,241,234,.38)'));
+        g.strokeStyle = 'rgba(255,255,255,.92)'; g.lineWidth = 1.2; poly(V.map(top)); g.stroke();
+        // lo spettro sullo spigolo da cui esce la luce: tre fili sottili, rosso fuori
+        const out = [...front].sort((p, q) => V[q].x - V[p].x)[0];
+        [[255, 86, 112, 2.4], [126, 226, 160, 1.4], [112, 138, 255, .5]].forEach(([r, gg, b, dx]) => {
+            const lg = g.createLinearGradient(0, yT, 0, yB);
+            lg.addColorStop(0, `rgba(${r},${gg},${b},0)`); lg.addColorStop(.3, `rgba(${r},${gg},${b},.55)`); lg.addColorStop(.75, `rgba(${r},${gg},${b},.45)`); lg.addColorStop(1, `rgba(${r},${gg},${b},0)`);
+            g.strokeStyle = lg; g.lineWidth = .8; g.beginPath(); g.moveTo(V[out].x + dx, yT + V[out].d + 2); g.lineTo(V[out].x + dx, yB + V[out].d - 2); g.stroke();
+        });
+        return V.map(top).concat(V.map(bot)).filter((_, k) => k < 3 || front.has(k - 3));
+    }
+    R.caustiche = {
+        n: 90, extra: 15, poster: 1.3,
+        geo(W, H, t) {
+            const s = Math.max(48, Math.min(124, Math.min(W, H) * .11)), rho = s * .5, hgt = s * 1.55;
+            const cyc = t % 12, turn = cyc < 3 ? Math.sin(cyc / 3 * Math.PI) : 0;
+            const phi = -.42 + Math.sin(t * .15) * .3 + turn * .28;
+            const px = Math.max(s * 1.1, W * .14), py = Math.max(hgt * .8, H * .24) + Math.sin(t * .7) * 3;
+            const aIn = .3, aOut = .38 + (phi + .42) * .28 + Math.sin(t * .23) * .02;
+            const spread = .13 + Math.sin(t * .41) * .015 + turn * .03;
+            return { s, rho, hgt, phi, px, py, turn, aIn, aOut, spread, L: [Math.cos(aIn), Math.sin(aIn)],
+                entry: [px - rho * .62, py - hgt * .06], exit: [px + rho * .6, py + hgt * .03] };
+        },
+        init(p, r, W, H, first) {
+            p.z = .3 + r() * .7; p.x = r() * W; p.y = first ? r() * H : H + 10; p.ph = r() * TAU;
+            p.vy = -(3 + r() * 7) * p.z; p.vx = (r() - .5) * 4; p.s = .7 + r() * .9;
+        },
+        step(p, dt, W, H, t, r) {
+            p.x += (p.vx + Math.sin(t * .4 + p.ph) * 4) * dt; p.y += (p.vy + Math.cos(t * .33 + p.ph) * 2) * dt;
+            if (p.y < -10) { this.init(p, r, W, H, false); p.x = r() * W; }
+            if (p.x < -10) p.x = W + 10; else if (p.x > W + 10) p.x = -10;
+        },
+        extraInit(p, r, W, H, first) {
+            p.z = .45 + r() * .55; p.x = r() * W; p.y = first ? H * (.06 + r() * .62) : H * .7 + 12; p.ph = r() * TAU;
+            p.vx = (r() - .5) * 5; p.vy = -(2 + r() * 4) * p.z; p.rot = r() * TAU; p.vr = (r() - .5) * .5; p.spin = r() * TAU; p.vs = .5 + r() * .9;
+            p.s = (5 + r() * 7) * p.z; p.k = Math.floor(r() * 3); p.gl = 6 + r() * 9; p.go = r() * 20;
+        },
+        extraStep(p, dt, W, H, t, r) {
+            p.x += (p.vx + Math.sin(t * .3 + p.ph) * 3) * dt; p.y += p.vy * dt; p.rot += p.vr * dt; p.spin += p.vs * dt;
+            if (p.y < -16) { this.extraInit(p, r, W, H, false); p.x = r() * W; }
+            if (p.x < -16) p.x = W + 16; else if (p.x > W + 16) p.x = -16;
+        },
+        extraDraw(g, p, t) {
+            const Gm = this._g; if (!Gm) return;
+            const SH = [[[0, -1], [.62, .35], [-.48, .55]], [[-.2, -1], [.7, -.25], [.3, .9], [-.75, .3]], [[0, -1], [.4, .1], [0, 1], [-.4, .1]]][p.k];
+            const flat = Math.cos(p.spin), w = Math.max(.12, Math.abs(flat)); // di piatto e di taglio
+            const dx = p.x - Gm.exit[0], dy = p.y - Gm.exit[1];
+            let rel = Math.atan2(dy, dx) - Gm.aOut; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
+            const inFan = Math.hypot(dx, dy) > 8 && Math.abs(rel) < Gm.spread * .46;
+            const col = inFan ? PR_BANDS[Math.min(PR_BANDS.length - 1, Math.max(0, Math.floor((rel / (Gm.spread * .92) + .5) * PR_BANDS.length)))] : [244, 241, 234];
+            g.translate(p.x, p.y); g.rotate(p.rot); g.scale(p.s * w, p.s);
+            g.beginPath(); SH.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath();
+            const lit = .5 + .5 * flat;
+            g.globalAlpha = (inFan ? .42 : .12 + .14 * lit) * (.5 + p.z * .5);
+            g.fillStyle = `rgb(${col[0]},${col[1]},${col[2]})`; g.fill();
+            g.globalAlpha = (inFan ? .9 : .35 + .4 * lit) * (.45 + p.z * .55);
+            g.lineWidth = 1.1 / (p.s * Math.max(w, .3)); g.strokeStyle = inFan ? `rgb(${col[0]},${col[1]},${col[2]})` : '#f4f1ea'; g.stroke();
+            const k = ((t + p.go) % p.gl) / p.gl; // il lampo quando la faccia gira verso la luce
+            if (k < .06) {
+                const q = Math.sin(k / .06 * Math.PI);
+                g.setTransform(DPR, 0, 0, DPR, 0, 0); g.globalCompositeOperation = 'lighter'; g.globalAlpha = q * (.6 + p.z * .4);
+                const z = 8 + p.s * 1.6; g.drawImage(S.spark, p.x - z / 2, p.y - z / 2, z, z);
+            }
+        },
+        frame(g, W, H, t) {
+            t = Math.max(0, t);
+            const Gm = this._g = this.geo(W, H, t);
+            const key = Math.round(W) + 'x' + Math.round(H);
+            if (this._key !== key) {
+                this._key = key; this._L = Math.ceil(Math.hypot(W, H) * 1.05); this._fan = prismFan(this._L);
+                this._cv = document.createElement('canvas'); this._cv.width = Math.max(1, Math.round(W * .5)); this._cv.height = Math.max(1, Math.round(H * .23)); // mezza risoluzione: le caustiche sono morbide
+                S.prBand = PR_BANDS.map(([r, gg, b]) => glow(4, `rgba(${r},${gg},${b},1)`, `rgba(${r},${gg},${b},.35)`));
+            }
+            const flare = Gm.turn, fanH = this._fan.height / DPR;
+            // 1. la luce sul fondo, in basso: due strati di caustiche, lo spettro che le tinge, poi in prospettiva
+            const cv = this._cv, cg = cv.getContext('2d'), cw = cv.width, ch = cv.height, [ta, tb] = causticTiles();
+            cg.setTransform(1, 0, 0, 1, 0, 0); cg.globalCompositeOperation = 'source-over'; cg.globalAlpha = 1; cg.clearRect(0, 0, cw, ch);
+            cg.globalCompositeOperation = 'lighter';
+            const layer = (tile, sc, vx, vy, a) => {
+                const T = tile.width * sc, ox = ((t * vx) % T + T) % T, oy = ((t * vy) % T + T) % T;
+                cg.globalAlpha = a;
+                for (let y = -oy; y < ch; y += T) for (let x = -ox; x < cw; x += T) cg.drawImage(tile, x, y, T, T);
+            };
+            layer(ta, .95 + Math.sin(t * .2) * .05, 6, 2.4, .8); layer(tb, 1.3, -4.2, 3.6, .65);
+            cg.globalCompositeOperation = 'source-atop';
+            cg.save(); cg.scale(cw / W, ch / (H * .46)); cg.translate(0, -H * .54);
+            cg.translate(Gm.exit[0], Gm.exit[1]); cg.rotate(Gm.aOut); cg.scale(1, Gm.spread / PR_SPREAD);
+            cg.globalAlpha = 1; cg.drawImage(this._fan, 0, -fanH / 2, this._L, fanH); cg.drawImage(this._fan, 0, -fanH / 2, this._L, fanH);
+            cg.restore();
+            cg.globalCompositeOperation = 'destination-in';
+            const mk = cg.createLinearGradient(0, 0, 0, ch); mk.addColorStop(0, 'rgba(0,0,0,0)'); mk.addColorStop(.5, 'rgba(0,0,0,.75)'); mk.addColorStop(1, 'rgba(0,0,0,1)');
+            cg.globalAlpha = 1; cg.fillStyle = mk; cg.fillRect(0, 0, cw, ch);
+            g.globalCompositeOperation = 'lighter'; g.globalAlpha = .13 + flare * .05;
+            const N = 14, y0 = H * .54, hh = H * .46, f = (k) => Math.pow(k, 1.7); // piu' fitte in alto, verso l'orizzonte
+            const Y = (i) => Math.round(y0 + hh * f(i / N)); // bordi interi: le fasce si toccano senza sovrapporsi (niente righe)
+            for (let i = 0; i < N; i++) { const a = Y(i), b = Y(i + 1); if (b > a) g.drawImage(cv, 0, ch * i / N, cw, ch / N, 0, a, W, b - a); }
+            // 2. il raggio che entra: un filo bianco con un alone appena accennato
+            const bx0 = -40, by0 = Gm.entry[1] - (Gm.entry[0] - bx0) * Math.tan(Gm.aIn);
+            const beam = g.createLinearGradient(bx0, by0, Gm.entry[0], Gm.entry[1]);
+            beam.addColorStop(0, 'rgba(255,255,255,0)'); beam.addColorStop(.45, 'rgba(255,255,255,.35)'); beam.addColorStop(1, 'rgba(255,255,255,.9)');
+            g.strokeStyle = beam; g.lineCap = 'round';
+            g.lineWidth = 7; g.globalAlpha = .07; g.beginPath(); g.moveTo(bx0, by0); g.lineTo(Gm.entry[0], Gm.entry[1]); g.stroke();
+            g.lineWidth = 1.3; g.globalAlpha = .85; g.stroke();
+            // 3. lo spettro che si apre sulla pagina
+            g.save(); g.translate(Gm.exit[0], Gm.exit[1]); g.rotate(Gm.aOut); g.scale(1, Gm.spread / PR_SPREAD);
+            g.globalAlpha = .6 + flare * .4; g.drawImage(this._fan, 0, -fanH / 2, this._L, fanH);
+            g.restore();
+            // 4. il prisma; dentro, il raggio piegato
+            g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+            const tops = prismBody(g, Gm);
+            g.globalCompositeOperation = 'lighter'; g.globalAlpha = .3; g.strokeStyle = '#fff'; g.lineWidth = 1;
+            g.beginPath(); g.moveTo(Gm.entry[0], Gm.entry[1]); g.lineTo(Gm.exit[0], Gm.exit[1]); g.stroke();
+            g.globalAlpha = .32 + flare * .45; const bz = 14 + flare * 20;
+            g.drawImage(S.white, Gm.exit[0] - bz / 2, Gm.exit[1] - bz / 2, bz, bz);
+            g.globalAlpha = .5; g.drawImage(S.white, Gm.entry[0] - 5, Gm.entry[1] - 5, 10, 10);
+            // 5. una scintilla su un vertice ogni 4,5 s, a turno
+            const k = (t % 4.5) / 4.5;
+            if (k < .22 && tops.length) {
+                const q = Math.sin(k / .22 * Math.PI), v = tops[Math.floor(t / 4.5) % tops.length], z = 10 + q * 18;
+                g.globalAlpha = q; g.drawImage(S.spark, v[0] - z / 2, v[1] - z / 2, z, z);
+                g.globalAlpha = q * .6; g.drawImage(S.white, v[0] - 4, v[1] - 4, 8, 8);
+            }
+        },
+        draw(g, p, t) {
+            // il pulviscolo: perla tenue nell'ombra, colorato dentro lo spettro, bianco dentro il raggio
+            const Gm = this._g; if (!Gm) return;
+            const dx = p.x - Gm.exit[0], dy = p.y - Gm.exit[1], d = Math.hypot(dx, dy);
+            let rel = Math.atan2(dy, dx) - Gm.aOut; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
+            const z = p.z, tw = .6 + .4 * Math.sin(t * 1.7 + p.ph);
+            let spr = S.white, a = .08 + z * .12, sz = (2.2 + z * 2.4) * p.s;
+            if (d > 6 && Math.abs(rel) < Gm.spread * .46) {
+                const bi = Math.min(PR_BANDS.length - 1, Math.max(0, Math.floor((rel / (Gm.spread * .92) + .5) * PR_BANDS.length)));
+                spr = S.prBand[bi]; a = (.5 + z * .5) * tw * Math.max(.3, 1 - d / (this._L * .8)); sz *= 1.5;
+            } else if (p.x < Gm.entry[0]) {
+                const ly = Gm.entry[1] - (Gm.entry[0] - p.x) * Math.tan(Gm.aIn);
+                if (Math.abs(p.y - ly) < 7) { a = .6 + z * .4; sz *= 1.4; }
+            }
+            g.globalCompositeOperation = 'lighter'; g.globalAlpha = a;
+            g.drawImage(spr, p.x - sz / 2, p.y - sz / 2, sz, sz);
         },
     };
 
@@ -636,7 +1067,7 @@
     }
     function loop(now) {
         const ms = now - last; last = now;
-        const dt = Math.min(.05, ms / 1000 || .016);
+        const dt = Math.min(.05, Math.max(0, ms / 1000) || .016); // il primo fotogramma puo' arrivare con un orario di poco prima
         if (!document.hidden) {
             // Qualita' che si adatta: sopra i 22 ms per mezzo secondo si dimezza.
             // Gia' al minimo e ancora lenti: si muove sempre, si ridisegna un

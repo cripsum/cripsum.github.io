@@ -241,6 +241,25 @@
 .cosm-ent-crack .h { stroke: #ffc08a; stroke-width: 1.4; }
 /* Hanami (Sakura Notturna) */
 .cosm-ent-night { inset: 0; background: radial-gradient(120% 80% at 50% 0%, #171a26, #08090e 70%); }
+/* Prisma (R10): la proiezione olografica (entrance.js, E.rifrazione). */
+@property --cosm-scan { syntax: '<length>'; inherits: false; initial-value: 0px; }
+.cosm-ent-holo-veil { inset: 0; background: radial-gradient(120% 90% at 50% 100%, #0c0c0f, #040405 62%); }
+.cosm-ent-holo-lens { border-radius: 50%; background: radial-gradient(50% 50% at 50% 50%, rgb(255 255 255 / .95), rgb(244 241 234 / .5) 34%, rgb(244 241 234 / .1) 62%, transparent 72%); }
+.cosm-ent-holo-lens::before { content: ""; position: absolute; left: 6%; right: 6%; top: 50%; height: 1.5px; translate: 0 -50%; background: linear-gradient(90deg, transparent, #fff 16%, #fff 84%, transparent); }
+.cosm-ent-holo-lens::after { content: ""; position: absolute; left: 2%; right: 2%; top: 50%; height: 6px; translate: 0 -50%; border-radius: 50%; background: linear-gradient(90deg, rgb(255 86 112 / .75), transparent 16%, transparent 84%, rgb(92 204 255 / .75)); filter: blur(1px); }
+.cosm-ent-holo-cone { background: linear-gradient(to top, rgb(244 241 234 / .2), rgb(244 241 234 / .07) 45%, rgb(244 241 234 / .025)), repeating-linear-gradient(90deg, rgb(255 255 255 / .045) 0 1px, transparent 1px 9px); mix-blend-mode: screen; }
+.cosm-ent-holo-scan { height: 2px; border-radius: 1px; background: #fff; box-shadow: 0 -2px 0 rgb(255 70 110 / .75), 0 2px 0 rgb(70 205 255 / .75), 0 0 14px 3px rgb(244 241 234 / .38); }
+.cosm-ent-holo-lines { background: repeating-linear-gradient(to bottom, rgb(244 241 234 / .1) 0 1px, transparent 1px 3px); mix-blend-mode: screen; }
+.cosm-ent-holo-foil { overflow: hidden; mix-blend-mode: screen; }
+.cosm-ent-holo-band { position: absolute; top: -10%; bottom: -10%; left: 0; width: 70%;
+    background: linear-gradient(90deg, transparent 0, transparent 30%, rgb(255 86 112 / .16) 38%, rgb(255 214 110 / .1) 42%, rgb(255 255 255 / .34) 47%, rgb(255 255 255 / .42) 50%, rgb(255 255 255 / .34) 53%, rgb(126 226 160 / .1) 58%, rgb(92 204 255 / .16) 62%, transparent 70%, transparent 100%); }
+.cosm-ent-holo-edge, .cosm-ent-holo-orb { border: 1.5px solid; mix-blend-mode: screen; }
+.cosm-ent-holo-orb { border-radius: 50%; }
+.cosm-ent-holo-edge.is-r, .cosm-ent-holo-orb.is-r { border-color: rgb(255 70 110 / .85); }
+.cosm-ent-holo-edge.is-c, .cosm-ent-holo-orb.is-c { border-color: rgb(70 205 255 / .85); }
+.cosm-ent-holo-pulse { border-radius: 50%; border: 1px solid rgb(244 241 234 / .8); box-shadow: 0 0 0 1px rgb(255 86 112 / .22), inset 0 0 0 1px rgb(92 204 255 / .22); }
+
+
 /* Il velo della notte con il buco di luce che si apre dalla foto (--hole cresce, --hx/--hy: centro della foto). */
 @property --hole { syntax: '<length>'; inherits: false; initial-value: 0px; }
 .cosm-ent-night.is-hole { mask: radial-gradient(circle at var(--hx) var(--hy), transparent var(--hole), #000 calc(var(--hole) + 90px)); }
@@ -254,8 +273,12 @@
 .cosm-ent-bolt polyline { fill: none; stroke: #ffffff; stroke-width: 2.6; stroke-linejoin: bevel; stroke-dasharray: 2000; }
 .cosm-ent-bolt polyline.glow { stroke: #9ed0ff; stroke-width: 10; opacity: .45; filter: blur(3px); }
 .cosm-ent-flash { inset: 0; background: radial-gradient(circle at 50% 32%, #ffffff, rgb(205 232 255 / .75) 55%, rgb(205 232 255 / .25)); }
-.cosm-ent-moon { border-radius: 50%; z-index: 3; background: radial-gradient(circle at 40% 38%, #121214, #030304 70%); box-shadow: 0 0 0 1px rgb(255 246 224 / .12); }
-.cosm-ent-corona { border-radius: 50%; z-index: 2; background: radial-gradient(closest-side, transparent 44%, #fff6e0 47%, rgb(255 217 138 / .75) 50%, rgb(255 217 138 / .18) 64%, transparent 78%), repeating-conic-gradient(rgb(255 228 170 / .55) 0 .7deg, transparent .7deg 6deg); mask: radial-gradient(closest-side, transparent 42%, #000 46%, rgb(0 0 0 / .4) 75%, transparent 100%); }
+/* Eclissi (R10): il cielo della totalita' (scuro, appena piu' chiaro attorno alla foto, il tramonto a 360 gradi in
+   basso) con il buco di luce che si apre dal primo raggio; l'ombra della Luna che attraversa la pagina. */
+.cosm-ent-umbra { inset: 0; background: linear-gradient(to top, rgb(255 150 86 / .26), rgb(255 192 122 / .08) 11%, transparent 26%), radial-gradient(120% 90% at var(--hx) var(--hy), #121216, #050507 62%); }
+.cosm-ent-umbra.is-hole { mask: radial-gradient(circle at var(--hx) var(--hy), transparent var(--hole), #000 calc(var(--hole) + 140px)); }
+.cosm-ent-umbra-front { left: -50%; top: -50%; width: 200%; height: 200%; background: linear-gradient(115deg, rgb(4 4 6 / .9) 30%, rgb(4 4 6 / .4) 45%, transparent 60%); }
+
 .cosm-ent-sheen { position: absolute; inset: 0; z-index: 30; pointer-events: none; border-radius: inherit; background: linear-gradient(105deg, transparent 32%, rgb(255 236 170 / .55) 50%, transparent 68%); }
 .cosm-ent-ring { border-radius: 50%; z-index: 3; background: conic-gradient(from 0deg, #ffffff, rgb(255 255 255 / .25), #ffffff, rgb(255 255 255 / .25), #ffffff); mask: radial-gradient(closest-side, transparent 84%, #000 88%, #000 94%, transparent 98%); }
 
