@@ -131,28 +131,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             $stmt->close();
         }
-    } elseif ($action === 'update_profile') {
-        $newUsername = strtolower(trim($_POST['username'] ?? ''));
+    } elseif ($action === 'update_nsfw') {
+        // Username e foto si cambiano nell'editor del profilo: qui resta solo
+        // la dichiarazione dei 18 anni. Rich presence resta com'era.
         $newNsfw = isset($_POST['nsfw']) ? 1 : 0;
-        $newRichpresence = isset($_POST['richpresence']) ? 1 : 0;
+        $result = updateUserSettings($mysqli, $userId, $username, $email, '', $newNsfw, $richpresence);
 
-        if ($newUsername === '') {
-            $error = 'Lo username è obbligatorio.';
-        } elseif (!auth_is_valid_username($newUsername)) {
-            $error = 'Username non valido.';
-        } elseif ($newUsername !== strtolower($username) && cripsum_is_reserved_name($newUsername)) {
-            $error = 'Questo username è una parola del sito, scegline un altro.';
+        if ($result === true) {
+            $success = $newNsfw ? 'Contenuti per adulti attivati.' : 'Contenuti per adulti disattivati.';
+            $nsfw = $newNsfw;
         } else {
-            $result = updateUserSettings($mysqli, $userId, $newUsername, $email, '', $newNsfw, $newRichpresence);
-
-            if ($result === true) {
-                $success = 'Profilo aggiornato con successo.';
-                $username = $newUsername;
-                $nsfw = $newNsfw;
-                $richpresence = $newRichpresence;
-            } else {
-                $error = is_string($result) ? $result : 'Errore durante il salvataggio.';
-            }
+            $error = is_string($result) ? $result : 'Errore durante il salvataggio.';
         }
     } elseif ($action === 'update_email') {
         $newEmail = trim($_POST['email'] ?? '');
@@ -437,7 +426,7 @@ unset($_SESSION['account_deletion_cancelled']);
         <!-- QR della 2FA disegnato nel browser: il segreto non esce dal sito. -->
         <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k" crossorigin="anonymous" defer></script>
     <?php endif; ?>
-    <script src="/assets/auth/auth.js?v=1.8" defer></script>
+    <script src="/assets/auth/auth.js?v=1.9" defer></script>
     <script src="<?= cripsum_theme_asset('/assets/developers/developers.js') ?>" defer></script>
     <script src="<?= cripsum_theme_asset('/assets/wallet/wallet.js') ?>" defer></script>
 </head>
@@ -487,7 +476,7 @@ unset($_SESSION['account_deletion_cancelled']);
             <div class="auth-alert auth-reveal" style="background: rgba(255, 193, 7, 0.15); border: 1px solid #ffc107; color: #ffc107; padding: 1rem; border-radius: 20px; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 15px;">
                 <i class="fa-solid fa-key"></i>
                 <span style="flex-grow: 1;">Imposta una password per accedere anche senza Google.</span>
-                <a href="#password" class="auth-btn" style="background: #ffc107; color: #000; width: auto; padding: 5px 15px;" onclick="document.querySelector('.settings-tab-btn[data-tab=\'password\']').click();">Configura</a>
+                <a href="#password" class="auth-btn" style="background: #ffc107; color: #000; width: auto; padding: 5px 15px;">Configura</a>
             </div>
         <?php endif; ?>
 
@@ -497,17 +486,9 @@ unset($_SESSION['account_deletion_cancelled']);
                     <i class="fa-solid fa-user-circle"></i>
                     <span>Profilo</span>
                 </button>
-                <button class="settings-tab-btn" data-tab="email">
-                    <i class="fa-solid fa-envelope"></i>
-                    <span>Email</span>
-                </button>
-                <button class="settings-tab-btn" data-tab="password">
-                    <i class="fa-solid fa-key"></i>
-                    <span>Password</span>
-                </button>
-                <button class="settings-tab-btn" data-tab="twofa">
-                    <i class="fa-solid fa-shield-halved"></i>
-                    <span>Sicurezza 2FA</span>
+                <button class="settings-tab-btn" data-tab="account">
+                    <i class="fa-solid fa-user-shield"></i>
+                    <span>Account e sicurezza</span>
                 </button>
                 <button class="settings-tab-btn" data-tab="standing">
                     <i class="fa-solid fa-heart-pulse"></i>
@@ -551,40 +532,34 @@ unset($_SESSION['account_deletion_cancelled']);
             </aside>
 
             <div class="settings-main">
-                <!-- Tab: Profilo -->
+                <!-- Tab: Profilo. Foto, nome e username si cambiano nell'editor del profilo. -->
                 <div class="settings-tab-content active" id="tab-profile">
                     <article class="settings-panel auth-reveal">
                         <div class="settings-panel__head">
-                            <h2>Informazioni Profilo</h2>
-                            <p>Gestisci i dati pubblici e le preferenze di visualizzazione.</p>
+                            <h2>Profilo</h2>
+                            <p>Foto profilo, nome, username e bio si cambiano nell’editor del profilo, con l’anteprima dal vivo.</p>
                         </div>
 
-                        <form method="POST" action="#profile" class="auth-form" data-auth-form>
-                            <?php echo csrf_field(); ?>
-                            <input type="hidden" name="action" value="update_profile">
-
-                            <label class="auth-field">
-                                <span>Username</span>
-                                <input type="text" name="username" value="<?php echo auth_h($username); ?>" required maxlength="20">
-                            </label>
-
-                            <div class="settings-checks">
-                                <label class="auth-check auth-check--legal">
-                                    <input type="checkbox" name="nsfw" <?php echo $nsfw ? 'checked' : ''; ?> data-confirm-on-check="Confermi di avere almeno 18 anni? GoonLand e le modalità NSFW contengono materiale per adulti.">
-                                    <span>Ho almeno 18 anni e voglio vedere i contenuti per adulti (GoonLand e modalità NSFW)</span>
-                                </label>
+                        <div class="settings-profile-card">
+                            <img src="<?php echo auth_h($profilePic); ?>" alt="">
+                            <div>
+                                <strong>@<?php echo auth_h($username); ?></strong>
+                                <?php if (function_exists('cripsum_profile_url_prefix')): ?>
+                                    <span><?php echo auth_h(cripsum_profile_url_prefix() . $username); ?></span>
+                                <?php endif; ?>
                             </div>
+                        </div>
 
-                            <button class="auth-btn auth-btn--primary" type="submit" data-submit-text="Salva">
-                                <span>Salva Modifiche</span>
-                            </button>
-                        </form>
+                        <a class="auth-btn auth-btn--primary settings-profile-link" href="edit-profile#profile">
+                            <i class="fa-solid fa-pen"></i>
+                            <span>Cambia foto e username</span>
+                        </a>
                     </article>
                 </div>
 
-                <!-- Tab: Email -->
-                <div class="settings-tab-content" id="tab-email">
-                    <article class="settings-panel auth-reveal">
+                <!-- Tab: Account e sicurezza (email, password, 2FA, contenuti per adulti) -->
+                <div class="settings-tab-content" id="tab-account">
+                    <article class="settings-panel auth-reveal" id="settings-email">
                         <div class="settings-panel__head">
                             <h2>Indirizzo Email</h2>
                             <p>Modifica l'indirizzo email associato al tuo account.</p>
@@ -622,11 +597,8 @@ unset($_SESSION['account_deletion_cancelled']);
                             </button>
                         </form>
                     </article>
-                </div>
 
-                <!-- Tab: Password -->
-                <div class="settings-tab-content" id="tab-password">
-                    <article class="settings-panel auth-reveal">
+                    <article class="settings-panel auth-reveal" id="settings-password">
                         <div class="settings-panel__head">
                             <h2>Password</h2>
                             <p><?php echo empty($currentUser['password']) ? 'Imposta una password per il tuo account.' : 'Aggiorna la tua password di accesso.'; ?></p>
@@ -674,11 +646,8 @@ unset($_SESSION['account_deletion_cancelled']);
                             </button>
                         </form>
                     </article>
-                </div>
 
-                <!-- Tab: 2FA -->
-                <div class="settings-tab-content" id="tab-twofa">
-                    <article class="settings-panel auth-reveal">
+                    <article class="settings-panel auth-reveal" id="settings-twofa">
                         <div class="settings-panel__head">
                             <h2>Autenticazione a Due Fattori</h2>
                             <p>Proteggi il tuo account richiedendo un codice di sicurezza aggiuntivo.</p>
@@ -792,6 +761,27 @@ unset($_SESSION['account_deletion_cancelled']);
                                 </details>
                             <?php endif; ?>
                         <?php endif; ?>
+                    </article>
+
+                    <article class="settings-panel auth-reveal" id="settings-adult">
+                        <div class="settings-panel__head">
+                            <h2>Contenuti per adulti</h2>
+                            <p>GoonLand e le modalità NSFW si vedono solo se dichiari di avere almeno 18 anni.</p>
+                        </div>
+
+                        <form method="POST" action="#adult" class="auth-form" data-auth-form>
+                            <?php echo csrf_field(); ?>
+                            <input type="hidden" name="action" value="update_nsfw">
+
+                            <label class="auth-check auth-check--legal">
+                                <input type="checkbox" name="nsfw" <?php echo $nsfw ? 'checked' : ''; ?> data-confirm-on-check="Confermi di avere almeno 18 anni? GoonLand e le modalità NSFW contengono materiale per adulti.">
+                                <span>Ho almeno 18 anni e voglio vedere i contenuti per adulti (GoonLand e modalità NSFW)</span>
+                            </label>
+
+                            <button class="auth-btn auth-btn--primary" type="submit" data-submit-text="Salva">
+                                <span>Salva</span>
+                            </button>
+                        </form>
                     </article>
                 </div>
 

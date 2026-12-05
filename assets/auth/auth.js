@@ -114,11 +114,21 @@
             });
         });
 
+        // Email, password, 2FA e contenuti per adulti stanno tutti in
+        // «Account e sicurezza»: i vecchi link aprono quella scheda.
+        const accountPanels = { email: 'email', password: 'password', twofa: 'twofa', security: 'twofa', adult: 'adult', nsfw: 'adult' };
+
         const mapSettingsHash = (rawHash) => {
-            if (rawHash === 'security' || rawHash === 'twofa') return 'twofa';
+            if (accountPanels[rawHash]) return 'account';
             if (rawHash === 'stato-account' || rawHash === 'account-standing' || rawHash === 'standing') return 'standing';
             if (rawHash === 'portafoglio' || rawHash === 'movimenti') return 'wallet';
             return rawHash;
+        };
+
+        // Dentro «Account e sicurezza» porta al riquadro chiesto dal link.
+        const scrollToPanel = (rawHash) => {
+            const panel = accountPanels[rawHash] && $(`#settings-${accountPanels[rawHash]}`);
+            if (panel) requestAnimationFrame(() => panel.scrollIntoView({ behavior: 'smooth', block: 'start' }));
         };
 
         let initialTab = 'profile';
@@ -132,12 +142,14 @@
         }
 
         switchTab(initialTab);
+        if (hash) scrollToPanel(hash);
 
         window.addEventListener('hashchange', () => {
             const hash = window.location.hash.replace('#', '');
             if (hash) {
                 const mappedHash = mapSettingsHash(hash);
                 switchTab(mappedHash);
+                scrollToPanel(hash);
             }
         });
     };

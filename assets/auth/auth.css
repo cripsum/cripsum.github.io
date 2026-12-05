@@ -190,6 +190,7 @@ body.auth-page {
 
 .settings-main {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 1.5rem;
 }
 
@@ -517,8 +518,15 @@ body.auth-page .dropdown-menu button:hover {
         padding-top: 6rem;
     }
 
+    /* minmax(0, …): la fila delle schede scorre dentro la colonna invece
+       di allargarla oltre lo schermo. */
     .settings-container {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .settings-sidebar,
+    .settings-main {
+        min-width: 0;
     }
 
     .settings-sidebar {
@@ -1165,6 +1173,65 @@ html:root .settings-panel__head h2 {
 
 html:root .account-danger-panel {
     border: 0;
+}
+
+/* «Account e sicurezza»: email, password, 2FA e 18+ uno sotto l'altro. */
+#tab-account .settings-panel + .settings-panel {
+    margin-top: 1.125rem;
+}
+
+#tab-account .settings-panel {
+    scroll-margin-top: 6rem;
+}
+
+/* «Profilo»: foto e username attuali, poi il link all'editor. */
+.settings-profile-card {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+    padding: 1rem;
+    border-radius: 16px;
+    background: var(--nx-surface-2);
+}
+
+.settings-profile-card img {
+    width: 3.5rem;
+    height: 3.5rem;
+    flex-shrink: 0;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.settings-profile-card div {
+    min-width: 0;
+}
+
+.settings-profile-card strong,
+.settings-profile-card span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.settings-profile-card strong {
+    color: var(--nx-text);
+    font-weight: 600;
+}
+
+.settings-profile-card span {
+    color: var(--nx-text-3);
+    font-size: 0.875rem;
+}
+
+.settings-profile-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: auto;
+    padding: 10px 22px;
+    text-decoration: none;
 }
 
 /* ── Impostazioni: riquadri interni ──────────────────────── */
