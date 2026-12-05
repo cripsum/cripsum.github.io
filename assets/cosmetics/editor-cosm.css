@@ -33,6 +33,7 @@
 .pe-cosm-more .pe-choice-art i { font-size: 1.1rem; }
 .pe-cosm-tile .pe-choice-art { display: grid; place-items: center; min-height: 44px; }
 .pe-cosm-art-frame { display: grid; place-items: center; width: 58px; height: 58px; }
+[data-cosm-grid="frame"] .pe-choice-art { min-height: 70px; } /* la cornice sborda: spazio perche' non copra il nome */
 .pe-cosm-fxart { display: grid; place-items: center; width: 100%; height: 44px; border-radius: 10px; font-size: 1.05rem; color: #fff; background: var(--pe-surface-2); }
 .pe-cosm-titles .pe-choice-art { min-height: 34px; max-width: 100%; overflow: hidden; }
 .pe-cosm-titles .cosm-t { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

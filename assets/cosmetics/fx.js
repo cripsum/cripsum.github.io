@@ -2,6 +2,9 @@
  *
  *   CripsumFx.mount(canvas, 'petali', { seed, density, still })  → handle { destroy() }
  *   CripsumFx.auto(root)  monta tutti i canvas[data-cosm-fx="nome"] dentro root
+ *   CripsumFx.mount(canvas, 'su_misura', { design })  R8: particelle con le
+ *     immagini caricate dal pannello, o un video dietro la card (design.k);
+ *     senza opts.design legge canvas.dataset.fxd (JSON).
  *
  * Un solo requestAnimationFrame per tutti i canvas; particelle in un pool
  * (nessuna allocazione mentre gira); sprite disegnati una volta e poi solo
@@ -540,6 +543,61 @@
         },
     };
 
+    /* ── Su misura (R8): le immagini del pannello come particelle ───────── */
+    const SM_IMG = /^\/img\/cosmetici\/[a-z0-9][a-z0-9._-]{0,150}\.(png|gif|webp|jpe?g)$/;
+    const SM_VID = /^\/vid\/cosmetici\/[a-z0-9][a-z0-9._-]{0,150}\.(mp4|webm)$/;
+    const num = (v, lo, hi, def) => (Number.isFinite(+v) ? Math.max(lo, Math.min(hi, Math.round(+v))) : def);
+    R.su_misura = {
+        n: 40, cfg: { mv: 'fall', sz: 28, ve: 5, ro: 3 }, imgs: [],
+        init(p, r, W, H, first) {
+            const c = this.cfg, sp = 10 + c.ve * 12;
+            p.z = .55 + r() * .45; p.s = c.sz * (.7 + r() * .6) * p.z; p.k = Math.floor(r() * Math.max(1, this.imgs.length));
+            p.rot = r() * TAU; p.vr = (r() - .5) * c.ro * .5; p.ph = r() * TAU;
+            if (c.mv === 'rise') { p.x = r() * W; p.y = first ? r() * H : H + p.s; p.vx = 0; p.vy = -sp * p.z; }
+            else if (c.mv === 'side') { p.x = first ? r() * W : -p.s; p.y = r() * H; p.vx = sp * p.z; p.vy = 0; }
+            else if (c.mv === 'float') { const a = r() * TAU; p.x = r() * W; p.y = r() * H; p.vx = Math.cos(a) * sp * .35; p.vy = Math.sin(a) * sp * .35; }
+            else { p.x = r() * W; p.y = first ? r() * H : -p.s; p.vx = 0; p.vy = sp * p.z; }
+        },
+        step(p, dt, W, H, t, r) {
+            const c = this.cfg, m = p.s, sway = c.mv === 'float' ? 0 : Math.sin(t * .8 + p.ph) * 10;
+            p.x += (p.vx + (c.mv === 'side' ? 0 : sway)) * dt; p.y += (p.vy + (c.mv === 'side' ? sway : 0)) * dt; p.rot += p.vr * dt;
+            if (c.mv === 'float') {
+                if (p.x < -m) p.x = W + m; else if (p.x > W + m) p.x = -m;
+                if (p.y < -m) p.y = H + m; else if (p.y > H + m) p.y = -m;
+                return;
+            }
+            const out = c.mv === 'rise' ? p.y < -m : c.mv === 'side' ? p.x > W + m : p.y > H + m;
+            if (out) this.init(p, r, W, H, false);
+        },
+        draw(g, p) {
+            const img = this.imgs[p.k];
+            if (!img || !img.complete || !img.naturalWidth) return;
+            const h = p.s * img.naturalHeight / img.naturalWidth;
+            g.globalAlpha = .55 + p.z * .45; g.translate(p.x, p.y); g.rotate(p.rot); g.drawImage(img, -p.s / 2, -h / 2, p.s, h);
+        },
+    };
+    function designOf(canvas, opts) {
+        if (opts.design && typeof opts.design === 'object') return opts.design;
+        try { return canvas.dataset.fxd ? JSON.parse(canvas.dataset.fxd) : null; } catch (e) { return null; }
+    }
+    /** Il video dietro la card: un <video> sopra il canvas, nello stesso posto. */
+    function mountVideo(canvas, d, still) {
+        const src = typeof d.src === 'string' && SM_VID.test(d.src) ? d.src : '';
+        if (!src) return null;
+        if (canvas._cosmVid) canvas._cosmVid.remove();
+        const cs = getComputedStyle(canvas);
+        const v = document.createElement('video');
+        v.className = 'cosm-fx-vid';
+        v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'metadata';
+        v.setAttribute('aria-hidden', 'true'); v.setAttribute('disablepictureinpicture', '');
+        v.style.cssText = `position:${cs.position === 'fixed' ? 'fixed' : 'absolute'};inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;z-index:${cs.zIndex === 'auto' ? 0 : cs.zIndex};opacity:${num(d.op, 10, 100, 60) / 100}`;
+        v.src = src;
+        canvas.after(v);
+        canvas._cosmVid = v;
+        if (!still && !REDUCED) { v.autoplay = true; v.play().catch(() => {}); }
+        return { state: null, destroy() { v.remove(); if (canvas._cosmVid === v) canvas._cosmVid = null; } };
+    }
+
     /* ── Motore ───────────────────────────────────────────────────────── */
     const live = new Set();
     let raf = 0, last = 0, slow = 0, fast = 0, half = false, tick = 0;
@@ -605,6 +663,18 @@
     function mount(canvas, name, opts = {}) {
         if (!canvas || !R[name]) return null;
         if (canvas._cosmFx) canvas._cosmFx.destroy();
+        if (canvas._cosmVid) { canvas._cosmVid.remove(); canvas._cosmVid = null; }
+        let wait = null;
+        if (name === 'su_misura') {
+            const d = designOf(canvas, opts);
+            if (!d) return null;
+            if (d.k === 'video') return mountVideo(canvas, d, opts.still != null);
+            const imgs = (Array.isArray(d.sp) ? d.sp : []).filter((u) => typeof u === 'string' && SM_IMG.test(u)).slice(0, 3).map((u) => { const i = new Image(); i.decoding = 'async'; i.src = u; return i; });
+            if (!imgs.length) return null;
+            opts = Object.assign({}, opts, { recipe: { n: num(d.n, 5, 80, 40), imgs,
+                cfg: { mv: ['fall', 'rise', 'side', 'float'].includes(d.mv) ? d.mv : 'fall', sz: num(d.sz, 8, 64, 28), ve: num(d.ve, 1, 10, 5), ro: num(d.ro, 0, 10, 3) } } });
+            wait = imgs;
+        }
         sprites();
         const s = makeState(canvas, name, opts);
         const handle = {
@@ -625,12 +695,13 @@
         const ro = 'ResizeObserver' in window ? new ResizeObserver(() => { s.resize(); if (still != null) drawState(s); }) : null;
         if (ro) ro.observe(canvas);
         if (name === 'jackpot' && !S.coin.complete) { S.coin.addEventListener('load', start, { once: true }); S.coin.addEventListener('error', start, { once: true }); }
+        else if (wait && still != null) Promise.all(wait.map((i) => (i.complete ? null : new Promise((ok) => { i.onload = ok; i.onerror = ok; })))).then(() => { if (canvas._cosmFx === s) start(); });
         else start();
         return handle;
     }
 
     function auto(root = document) {
-        return [...root.querySelectorAll('canvas[data-cosm-fx]')].map((c) => mount(c, c.dataset.cosmFx, { seed: +(c.dataset.seed || 7) }));
+        return [...root.querySelectorAll('canvas[data-cosm-fx]')].map((c) => mount(c, c.dataset.cosmFx, { seed: +(c.dataset.seed || 7) })); // su misura: data-fxd
     }
 
     window.CripsumFx = { mount, auto, names: Object.keys(R) };

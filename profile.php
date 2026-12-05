@@ -843,7 +843,7 @@ if ($cosm) {
         // Il tema della card mette trama, bordo e riflessi sopra il colore scelto nel profilo.
         $cosmHtml['heroClass'] = ' cosm-k';
         $cosmHtml['heroAttrs'] = cosm_html_card_attrs($cosm['k']);
-        $cosmHtml['heroLayer'] = '                    <i class="cosm-k-l" aria-hidden="true"></i>' . "\n";
+        $cosmHtml['heroLayer'] = '                    ' . cosm_html_card_layer($cosm['k'], true) . "\n"; // R8: con il video della trama su misura
     }
     if (!empty($cosm['s'])) {
         $cosmHtml['heroAttrs'] .= ' data-cosm-set="' . profile_h($cosm['s']) . '"';

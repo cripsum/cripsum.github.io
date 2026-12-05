@@ -8,6 +8,9 @@
  * viste Profilo e Chat), sulla foto di chi usa il pannello.
  * Prezzi, sconti, pezzi dei Set, attivo, archivio, rimborsi e impostazioni:
  * solo owner (il server lo controlla comunque).
+ *
+ * R8: «Crea cosmetico» (Tipo → Aspetto → Vendita), l'aspetto su misura e la
+ * scheda Badge stanno in admin-cosmetics-studio.js, che usa A.cosmShop.
  */
 (() => {
     'use strict';
@@ -77,6 +80,7 @@
     const piece = (it) => {
         const p = { i: it.id, t: it.template, r: it.rarity };
         if (it.palette && it.palette.length) p.p = it.palette.join(',');
+        if (it.template === 'su_misura' && it.design) p.d = it.design; // R8
         if (it.slot === 'title') { p.it = it.name_it || 'Titolo'; p.en = it.name_en || p.it; }
         return p;
     };
@@ -91,8 +95,8 @@
             case 'frame': return `<span class="cadm-th">${Cs.avatar(me.avatar_s, 30, p, { lod: 's' })}</span>`;
             case 'name_style': return `<span class="cadm-th cadm-th--txt">${Cs.name('Aa', p, { lite: true })}</span>`;
             case 'title': return `<span class="cadm-th cadm-th--wide">${Cs.title(p, 'it', { small: true })}</span>`;
-            case 'card_theme': return `<span class="cadm-th"><span class="cw-swatch cosm-k cadm-swatch" data-ck="${e(it.template)}" data-ck-base style="${Cs.vars(p.p)}"><i class="cosm-k-l"></i></span></span>`;
-            case 'chat_flair': return `<span class="cadm-th"><span class="cadm-flair" data-cfl="${e(it.template)}" style="${Cs.vars(p.p)}"><span class="cosm-fl-bubble">Aa</span></span></span>`;
+            case 'card_theme': return `<span class="cadm-th"><span class="cw-swatch cosm-k cadm-swatch"${Cs.cardAttrs(p, true)}>${Cs.cardLayer(p, false)}</span></span>`;
+            case 'chat_flair': return `<span class="cadm-th"><span class="cadm-flair"${Cs.flairAttrs(p)}><span class="cosm-fl-bubble">Aa</span></span></span>`;
             case 'profile_fx': return '<span class="cadm-th cadm-th--ico"><i class="fa-solid fa-wand-magic-sparkles"></i></span>';
             case 'entrance': return '<span class="cadm-th cadm-th--ico"><i class="fa-solid fa-door-open"></i></span>';
             case 'badge': return it.badge_img ? `<span class="cadm-th"><img src="${e(it.badge_img)}" alt="" width="26" height="26"></span>` : '<span class="cadm-th cadm-th--ico"><i class="fa-solid fa-certificate"></i></span>';
@@ -102,7 +106,7 @@
 
     const stopTry = () => { if (tryView) { tryView.destroy(); tryView = null; } };
     // La finestra condivisa del pannello: alla chiusura si ferma l'effetto dell'anteprima.
-    document.getElementById('adminModal')?.addEventListener('hidden.bs.modal', stopTry);
+    document.getElementById('adminModal')?.addEventListener('hidden.bs.modal', (ev) => { if (!ev.target.classList.contains('show')) stopTry(); });
 
     /** L'anteprima grande nella finestra: la «Prova» dello shop con quel look addosso. */
     const drawTry = (target, look, view = 'profile', extra = '') => {
@@ -115,22 +119,36 @@
 
     /* ── Catalogo ─────────────────────────────────────────────────────── */
 
-    const F = { slot: 'all', status: 'all', q: '' };
+    const F = { slot: 'all', status: 'all', made: 'all', q: '' };
 
-    const statusBadge = (it) => it.archived ? '<span class="admin-badge">Archiviato</span>'
-        : it.active ? '<span class="admin-badge admin-badge--success">Attivo</span>' : '<span class="admin-badge admin-badge--warning">Bozza</span>';
+    /** Lo stato di un pezzo per chi apre il catalogo: [chiave, etichetta]. */
+    const when = (v) => (v ? new Date(String(v).replace(' ', 'T')).getTime() : null);
+    const itemStatus = (it) => {
+        if (it.archived) return ['arch', 'Archiviato'];
+        if (!it.active) return ['draft', 'Bozza'];
+        if (it.stock_total !== null && it.stock_left !== null && it.stock_left <= 0) return ['out', 'Esaurito'];
+        const from = when(it.available_from), until = when(it.available_until), now = Date.now();
+        if (from && from > now) return ['plan', 'Programmato'];
+        if (until && until <= now) return ['end', 'Finito'];
+        if (it.pool === 'esclusivo') return ['sale', 'Premio attivo'];
+        return ['sale', it.pool === 'rotazione' ? 'In rotazione' : 'In vendita'];
+    };
+    const statusBadge = (it) => { const [k, label] = itemStatus(it); return `<span class="cadm-st cadm-st--${k}">${label}</span>`; };
 
     const renderCatalog = () => {
         const target = box('catalogo');
         if (!target) return;
         const q = F.q.trim().toLowerCase();
+        const made = (it) => (it.template === 'su_misura' ? 'su' : 'code');
         const list = items.filter((it) => (F.slot === 'all' || it.slot === F.slot)
-            && (F.status === 'all' || (F.status === 'active' && it.active && !it.archived) || (F.status === 'draft' && !it.active && !it.archived) || (F.status === 'archived' && it.archived))
+            && (F.made === 'all' || made(it) === F.made)
+            && (F.status === 'all' || itemStatus(it)[0] === F.status)
             && (!q || `${it.name_it} ${it.name_en} ${it.slug} ${it.set ? it.set.name : ''}`.toLowerCase().includes(q)));
         const chips = ['all', ...Object.keys(meta.slots)].map((s) => `<button type="button" class="cadm-chip${F.slot === s ? ' is-on' : ''}" data-cadm-slot="${s}">${e(s === 'all' ? 'Tutti' : meta.slots[s])}</button>`).join('');
+        const madeChips = [['all', 'Tutti'], ['su', 'Su misura'], ['code', 'Dal codice']].map(([k, label]) => `<button type="button" class="cadm-chip${F.made === k ? ' is-on' : ''}" data-cadm-made="${k}">${label}</button>`).join('');
         const rows = list.map((it) => `<tr data-cadm-item="${it.id}">
                 <td>${thumb(it)}</td>
-                <td><b class="cadm-name">${e(it.name_it)}</b><small class="admin-row-sub">${e(it.slug)}${it.set ? ` · Set ${e(it.set.name)}` : ''}</small></td>
+                <td><b class="cadm-name">${e(it.name_it)}${it.template === 'su_misura' ? '<span class="cadm-made">su misura</span>' : ''}</b><small class="admin-row-sub">${e(it.slug)}${it.set ? ` · Set ${e(it.set.name)}` : ''}</small></td>
                 <td>${e(meta.slots[it.slot] || it.slot)}</td>
                 <td>${rarityChip(it.rarity)}</td>
                 <td class="admin-nowrap">${it.pool === 'esclusivo' ? '<span class="admin-muted">—</span>' : coin(it.price)}</td>
@@ -143,7 +161,8 @@
         target.innerHTML = `<div class="cadm-bar">
                 <div class="cadm-chips" role="group" aria-label="Tipo">${chips}</div>
                 <div class="cadm-bar-end">
-                    <select data-cadm-status aria-label="Stato"><option value="all">Tutti gli stati</option><option value="active">Attivi</option><option value="draft">Bozze</option><option value="archived">Archiviati</option></select>
+                    <div class="cadm-chips" role="group" aria-label="Come è fatto">${madeChips}</div>
+                    <select data-cadm-status aria-label="Stato"><option value="all">Tutti gli stati</option><option value="sale">In vendita</option><option value="draft">Bozze</option><option value="plan">Programmati</option><option value="out">Esauriti</option><option value="end">Finiti</option><option value="arch">Archiviati</option></select>
                     <input type="search" data-cadm-q placeholder="Cerca un pezzo…" value="${e(F.q)}" aria-label="Cerca">
                 </div>
             </div>
@@ -170,6 +189,8 @@
     document.addEventListener('click', (ev) => {
         const chip = ev.target.closest('[data-cadm-slot]');
         if (chip) { F.slot = chip.dataset.cadmSlot; renderCatalog(); return; }
+        const madeChip = ev.target.closest('[data-cadm-made]');
+        if (madeChip) { F.made = madeChip.dataset.cadmMade; renderCatalog(); return; }
         const edit = ev.target.closest('[data-cadm-edit]');
         if (edit) { openItem(itemById(edit.dataset.cadmEdit)); return; }
         const row = ev.target.closest('tr[data-cadm-item]');
@@ -221,143 +242,8 @@
         $('[data-cadm-pal-clear]', form)?.addEventListener('click', () => { text.value = ''; sync(); onChange(); });
     };
 
-    const openItem = async (it, opts = {}) => {
-        if (!(await ensureMeta())) return;
-        const owner = meta.owner;
-        const isNew = !it;
-        const slot0 = it ? it.slot : 'frame';
-        const cur = it || { slot: slot0, template: meta.templates[slot0][0], palette: [], rarity: 'comune', name_it: '', name_en: '', desc_it: '', desc_en: '',
-            price: (meta.prices[slot0] || {}).comune || 0, pool: 'permanente', unlock_rule: null, stock_total: null, available_from: null, available_until: null, active: false, badge_id: null };
-        if (cur.slot === 'badge') await loadBadges();
-        const ownerOnly = owner ? '' : ' disabled';
-        const opt = (list, value, label = (v) => v) => list.map((v) => `<option value="${e(v)}"${v === value ? ' selected' : ''}>${e(label(v))}</option>`).join('');
-        const badgeSelect = () => `<select id="cadm-badge" name="badge_id"${isNew || owner ? '' : ' disabled'}><option value="">— scegli —</option>${(badges || []).map((b) => `<option value="${b.id}"${b.id === cur.badge_id ? ' selected' : ''}>${e(b.name)}</option>`).join('')}</select>`;
-        const html = `<form class="cadm-edit" data-cadm-form novalidate>
-            <div class="cadm-edit-main admin-form-grid">
-                ${isNew ? field('slot', 'Tipo', `<select id="cadm-slot" name="slot">${opt(Object.keys(meta.slots), cur.slot, (s) => meta.slots[s])}</select>`) : ''}
-                ${field('name_it', 'Nome IT *', `<input id="cadm-name_it" name="name_it" maxlength="80" value="${e(cur.name_it)}" required>`)}
-                ${field('name_en', 'Nome EN', `<input id="cadm-name_en" name="name_en" maxlength="80" value="${e(cur.name_en)}">`)}
-                ${field('template', 'Modello', `<select id="cadm-template" name="template">${opt(meta.templates[cur.slot] || [], cur.template)}</select>`)}
-                ${field('palette', 'Tavolozza', paletteControl(cur.palette))}
-                ${field('rarity', 'Rarità', `<select id="cadm-rarity" name="rarity">${opt(meta.rarities, cur.rarity, (r) => RARITY[r][0])}</select>`)}
-                ${field('price', 'Prezzo (Godos)', `<input id="cadm-price" name="price" type="number" min="0" max="1000000" step="50" value="${Number(cur.price) || 0}"${ownerOnly}>`, { hint: '' })}
-                ${field('pool', 'Gruppo', `<select id="cadm-pool" name="pool"${ownerOnly}>${opt(meta.pools, cur.pool, (p) => POOL[p] || p)}</select>`)}
-                ${field('unlock_rule', 'Come si guadagna', `<select id="cadm-unlock_rule" name="unlock_rule"${ownerOnly}><option value="">— scegli —</option>${meta.rules.map((r) => `<option value="${e(r.key)}"${r.key === cur.unlock_rule ? ' selected' : ''}>${e(r.how)}</option>`).join('')}</select>`, { hidden: cur.pool !== 'esclusivo', attr: ' data-cadm-rule' })}
-                ${field('stock_total', 'Pezzi contati', `<input id="cadm-stock_total" name="stock_total" type="number" min="1" placeholder="nessun limite" value="${cur.stock_total ?? ''}"${ownerOnly}>`, { hint: cur.stock_total !== null && !isNew ? `${num(cur.stock_left)} rimasti` : '' })}
-                ${field('available_from', 'In vendita dal', `<input id="cadm-available_from" name="available_from" type="datetime-local" value="${e(toLocal(cur.available_from))}"${ownerOnly}>`)}
-                ${field('available_until', 'Fino al', `<input id="cadm-available_until" name="available_until" type="datetime-local" value="${e(toLocal(cur.available_until))}"${ownerOnly}>`)}
-                ${cur.slot === 'badge' || isNew ? field('badge_id', 'Badge collegato', badgeSelect(), { hidden: cur.slot !== 'badge', attr: ' data-cadm-badge' }) : ''}
-                ${field('active', 'Attivo', `<label class="cadm-check"><input id="cadm-active" name="active" type="checkbox"${cur.active ? ' checked' : ''}${ownerOnly}> Si vede nello shop</label>`)}
-                ${field('desc_it', 'Descrizione IT', `<textarea id="cadm-desc_it" name="desc_it" maxlength="240" rows="2">${e(cur.desc_it)}</textarea>`, { full: true })}
-                ${field('desc_en', 'Descrizione EN', `<textarea id="cadm-desc_en" name="desc_en" maxlength="240" rows="2">${e(cur.desc_en)}</textarea>`, { full: true })}
-            </div>
-            <div class="cadm-preview" data-cadm-preview aria-label="Anteprima"></div>
-        </form>`;
-        const footer = `${owner ? '' : '<span class="cadm-foot-note"><i class="fa-solid fa-shield-halved"></i> Prezzo, attivazione e rimborsi: solo owner</span>'}
-            ${!isNew ? '<button type="button" class="admin-btn" data-cadm-dup><i class="fa-regular fa-copy"></i> Duplica come variante</button>' : ''}
-            ${!isNew && owner ? `<button type="button" class="admin-btn${cur.archived ? '' : ' admin-btn--danger'}" data-cadm-arch>${cur.archived ? '<i class="fa-solid fa-box-open"></i> Ripristina' : '<i class="fa-solid fa-box-archive"></i> Archivia'}</button>` : ''}
-            <button type="button" class="admin-btn" data-admin-close="1">Annulla</button>
-            <button type="button" class="admin-btn admin-btn--primary" data-cadm-save><i class="fa-solid fa-floppy-disk"></i> Salva</button>`;
-        openModal(isNew ? 'Nuovo pezzo' : `Modifica · ${cur.name_it}`, isNew ? (owner ? 'Lo crei spento: accendilo quando è pronto.' : 'Si crea come bozza: l\'owner lo accende.')
-            : `slug ${cur.slug}${cur.set ? ` · nel Set ${cur.set.name}` : ''}`, html, footer);
-
-        const form = $('#adminModalBody [data-cadm-form]');
-        const read = () => {
-            const fd = new FormData(form);
-            const slot = isNew ? fd.get('slot') : cur.slot;
-            const palette = String(fd.get('palette') || '').split(',').map((c) => c.trim().toLowerCase()).filter((c) => /^#[0-9a-f]{6}$/.test(c)).slice(0, 3);
-            const badge = (badges || []).find((b) => b.id === Number(fd.get('badge_id')));
-            return { id: cur.id, slot, template: String(fd.get('template') || ''), palette, rarity: String(fd.get('rarity') || 'comune'),
-                name_it: String(fd.get('name_it') || '').trim() || 'Senza nome', name_en: String(fd.get('name_en') || '').trim(), badge_img: badge ? badge.img : cur.badge_img };
-        };
-        const hint = () => {
-            const it2 = read();
-            const s = meta.prices[it2.slot] || {};
-            const h = $('[data-cadm-hint="price"]', form);
-            if (h) h.textContent = s[it2.rarity] ? `· consigliato ${num(s[it2.rarity])}` : '· rarità insolita per questo tipo';
-        };
-        const preview = () => {
-            const it2 = read();
-            const target = $('[data-cadm-preview]', form);
-            if (it2.slot === 'badge') {
-                stopTry();
-                target.innerHTML = it2.badge_img ? `<div class="cadm-badge-prev"><img src="${e(it2.badge_img)}" alt="" width="96" height="96"><span><img src="${e(it2.badge_img)}" alt="" width="32" height="32"><img src="${e(it2.badge_img)}" alt="" width="18" height="18"></span><small>Accanto al nome in chat e nelle classifiche</small></div>`
-                    : emptyState('fa-solid fa-certificate', 'Scegli il badge', 'Il pezzo mostra l\'immagine del badge collegato.');
-                return;
-            }
-            const p = piece(it2);
-            const sizes = it2.slot === 'frame' ? `<div class="cadm-sizes">${C().avatar(meta.me.avatar, 64, p, { lod: 'm' })}${C().avatar(meta.me.avatar_s, 40, p, { lod: 's' })}${C().avatar(meta.me.avatar_s, 28, p, { lod: 's' })}<small>L · M · S sulla tua foto</small></div>` : '';
-            drawTry(target, { [KEYS[it2.slot]]: p }, it2.slot === 'chat_flair' ? 'chat' : 'profile', sizes);
-        };
-        const refreshAll = () => { hint(); preview(); };
-
-        wirePalette(form, preview);
-        form.addEventListener('input', (ev) => { if (ev.target.name !== 'palette') refreshAll(); });
-        form.addEventListener('change', async (ev) => {
-            if (ev.target.name === 'pool') $('[data-cadm-rule]', form).hidden = ev.target.value !== 'esclusivo';
-            if (ev.target.name === 'slot') {
-                const slot = ev.target.value;
-                form.elements.template.innerHTML = opt(meta.templates[slot] || [], (meta.templates[slot] || [])[0]);
-                const b = $('[data-cadm-badge]', form);
-                if (slot === 'badge') {
-                    await loadBadges();
-                    if (b) { b.hidden = false; $('select', b).innerHTML = `<option value="">— scegli —</option>${badges.map((x) => `<option value="${x.id}">${e(x.name)}</option>`).join('')}`; }
-                } else if (b) b.hidden = true;
-                const s = meta.prices[slot] || {};
-                if (s[form.elements.rarity.value]) form.elements.price.value = s[form.elements.rarity.value];
-            }
-            refreshAll();
-        });
-        refreshAll();
-        if (opts.focus) form.elements[opts.focus]?.focus();
-
-        $('[data-cadm-save]')?.addEventListener('click', async (ev) => {
-            const btn = ev.currentTarget;
-            const fd = new FormData(form);
-            const body = { id: cur.id || 0, template: fd.get('template'), palette: fd.get('palette'), rarity: fd.get('rarity'),
-                name_it: fd.get('name_it'), name_en: fd.get('name_en'), desc_it: fd.get('desc_it'), desc_en: fd.get('desc_en') };
-            if (isNew) { body.slot = fd.get('slot'); body.badge_id = fd.get('badge_id') || ''; }
-            if (owner) Object.assign(body, { price: fd.get('price'), pool: fd.get('pool'), unlock_rule: fd.get('unlock_rule') || '', stock_total: fd.get('stock_total'),
-                available_from: fd.get('available_from'), available_until: fd.get('available_until'), active: form.elements.active.checked ? 1 : 0,
-                ...(cur.slot === 'badge' || body.slot === 'badge' ? { badge_id: fd.get('badge_id') || '' } : {}) });
-            btn.disabled = true;
-            try {
-                const res = await post('item_save', body);
-                closeModal();
-                showToast(res.message || 'Salvato.');
-                await loadItems(true);
-                renderCatalog();
-            } catch (error) {
-                showToast(error.message, true);
-            } finally {
-                btn.disabled = false;
-            }
-        });
-        $('[data-cadm-dup]')?.addEventListener('click', async () => {
-            try {
-                const res = await post('item_duplicate', { id: cur.id });
-                showToast(res.message);
-                await loadItems(true);
-                renderCatalog();
-                openItem(itemById(res.id), { focus: 'name_it' });
-            } catch (error) {
-                showToast(error.message, true);
-            }
-        });
-        $('[data-cadm-arch]')?.addEventListener('click', () => {
-            const archiving = !cur.archived;
-            confirmBox(archiving ? 'Archiviare il pezzo?' : 'Ripristinare il pezzo?',
-                archiving ? `<p class="admin-muted">«${e(cur.name_it)}» non si vende più e sparisce dal catalogo. Chi ce l'ha lo tiene e lo usa (${num(cur.owners)} persone).</p>`
-                    : `<p class="admin-muted">«${e(cur.name_it)}» torna nel catalogo come prima.</p>`,
-                async () => {
-                    const res = await post('item_archive', { id: cur.id, archived: archiving ? 1 : 0 });
-                    closeModal();
-                    showToast(res.message);
-                    await loadItems(true);
-                    renderCatalog();
-                });
-        });
-    };
+    /** Un pezzo si apre nei passi Aspetto e Vendita (R8, admin-cosmetics-studio.js). */
+    const openItem = (it, opts = {}) => (A.cosmStudio ? A.cosmStudio.open(it, opts) : null);
 
     /* ── Set ──────────────────────────────────────────────────────────── */
 
@@ -805,10 +691,19 @@
         }
     });
 
+    /* ── Per lo studio (R8) ───────────────────────────────────────────── */
+
+    A.cosmShop = {
+        get, post, num, coin, rarityChip, RARITY, POOL, KEYS, field, paletteControl, wirePalette, toLocal, box,
+        ensureMeta, meta: () => meta, loadItems, items: () => items || [], itemById, loadBadges, resetBadges: () => { badges = null; },
+        piece, thumb, drawTry, stopTry, tryView: () => tryView,
+        refreshCatalog: async () => { await loadItems(true); renderCatalog(); },
+    };
+
     /* ── Avvio ────────────────────────────────────────────────────────── */
 
     document.addEventListener('DOMContentLoaded', () => {
-        $('#cosmNewItemBtn')?.addEventListener('click', () => openItem(null, { focus: 'name_it' }));
+        $('#cosmNewItemBtn')?.addEventListener('click', () => A.cosmStudio?.create());
         $('#cosmNewSetBtn')?.addEventListener('click', () => openSet(null));
     });
     A.registerSection('cosm-catalogo', loadCatalog);

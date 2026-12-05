@@ -94,6 +94,7 @@ if (admin_table_exists($mysqli, 'cripsumpedia_revisions') && ($pendingResult = $
                 <span class="admin-nav-label">Shop Godos</span>
                 <button type="button" data-section="cosm-catalogo"><i class="fa-solid fa-gem"></i><span>Catalogo</span></button>
                 <button type="button" data-section="cosm-set"><i class="fa-solid fa-layer-group"></i><span>Set</span></button>
+                <button type="button" data-section="cosm-badge"><i class="fa-solid fa-certificate"></i><span>Badge</span></button>
                 <button type="button" data-section="cosm-vetrina"><i class="fa-solid fa-calendar-week"></i><span>Vetrina</span></button>
                 <button type="button" data-section="cosm-vendite"><i class="fa-solid fa-coins"></i><span>Vendite</span></button>
                 <button type="button" data-section="cosm-impostazioni"><i class="fa-solid fa-sliders"></i><span>Impostazioni</span></button>
@@ -396,9 +397,9 @@ if (admin_table_exists($mysqli, 'cripsumpedia_revisions') && ($pendingResult = $
                 <div class="admin-toolbar">
                     <div>
                         <strong>Shop Godos › Catalogo</strong>
-                        <small>Tutti i cosmetici: modifica con l'anteprima sulla tua foto. Prezzi, attivazione e archivio solo owner; gli admin creano bozze. Pagina: <a href="/it/shop" target="_blank" rel="noopener">/it/shop</a>.</small>
+                        <small>Tutti i cosmetici: quelli su misura (foto, GIF, video, colori e forme) e quelli dal codice. Aspetto e vendita in passi separati, con l'anteprima sulla tua foto. Mettere in vendita e i prezzi: solo owner; gli admin creano bozze. Pagina: <a href="/it/shop" target="_blank" rel="noopener">/it/shop</a>.</small>
                     </div>
-                    <button type="button" class="admin-btn admin-btn--primary" id="cosmNewItemBtn"><i class="fa-solid fa-plus"></i> Nuovo pezzo</button>
+                    <button type="button" class="admin-btn admin-btn--primary" id="cosmNewItemBtn"><i class="fa-solid fa-plus"></i> Crea cosmetico</button>
                 </div>
                 <div class="admin-table-card cadm" data-cosm-admin="catalogo"></div>
             </section>
@@ -412,6 +413,17 @@ if (admin_table_exists($mysqli, 'cripsumpedia_revisions') && ($pendingResult = $
                     <button type="button" class="admin-btn admin-btn--primary" id="cosmNewSetBtn" hidden><i class="fa-solid fa-plus"></i> Nuovo Set</button>
                 </div>
                 <div class="admin-table-card cadm" data-cosm-admin="set"></div>
+            </section>
+
+            <section class="admin-section" id="section-cosm-badge" data-section-panel="cosm-badge">
+                <div class="admin-toolbar">
+                    <div>
+                        <strong>Shop Godos › Badge</strong>
+                        <small>Tutti i badge del sito, anche quelli che ci sono già: nome, tooltip, descrizioni, immagine o icona, colore, bagliore e animazione. «Metti in vendita» porta al passo Vendita.</small>
+                    </div>
+                    <button type="button" class="admin-btn admin-btn--primary" id="cosmNewBadgeBtn"><i class="fa-solid fa-plus"></i> Nuovo badge</button>
+                </div>
+                <div class="admin-table-card cadm" data-cosm-admin="badge"></div>
             </section>
 
             <section class="admin-section" id="section-cosm-vetrina" data-section-panel="cosm-vetrina">
@@ -674,6 +686,7 @@ if (admin_table_exists($mysqli, 'cripsumpedia_revisions') && ($pendingResult = $
     <script src="<?php echo admin_h(cripsum_asset('/assets/cosmetics/entrance.js')); ?>"></script>
     <script src="<?php echo admin_h(cripsum_asset('/assets/cosmetics/tryon.js')); ?>"></script>
     <script src="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin-cosmetics.js')); ?>"></script>
+    <script src="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin-cosmetics-studio.js')); ?>"></script>
 </body>
 
 </html>

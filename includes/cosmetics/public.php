@@ -24,13 +24,20 @@ const COSM_KEYS_CHAT = ['f', 'n', 'ti', 'b', 'c'];
 const COSM_KEYS_CARD = ['f', 'n', 'ti', 'b', 'k'];
 const COSM_KEYS_ROW = ['f', 'n', 'ti', 'b'];
 
-/** Un pezzo del render ripulito: modello, tavolozza, rarita' (e i nomi per il titolo). */
-function cosm_public_piece($piece, bool $title = false): ?array
+/** Un pezzo del render ripulito: modello, tavolozza, rarita' (e i nomi per il titolo). $slot: per i pezzi su misura (R8). */
+function cosm_public_piece($piece, bool $title = false, string $slot = ''): ?array
 {
     if (!is_array($piece) || cosm_token($piece['t'] ?? '') === '') {
         return null;
     }
     $out = ['t' => cosm_token((string)$piece['t'])];
+    if ($out['t'] === COSM_DESIGN_TEMPLATE) {
+        $d = $slot !== '' ? cosm_design_clean($slot, $piece['d'] ?? null) : null;
+        if ($d === null) {
+            return null;
+        }
+        $out['d'] = $d;
+    }
     if (!empty($piece['p']) && is_string($piece['p'])) {
         $palette = cosm_palette_list_clean($piece['p']);
         if ($palette !== '') {
@@ -70,12 +77,13 @@ function cosm_public_clean($render, array $keys = COSM_KEYS_PROFILE): ?array
         return null;
     }
     $out = [];
-    foreach (['f', 'x', 'n', 'k', 'c', 'e'] as $key) {
-        if (in_array($key, $keys, true) && ($piece = cosm_public_piece($render[$key] ?? null)) !== null) {
+    $slotOf = ['f' => 'frame', 'x' => 'profile_fx', 'n' => 'name_style', 'k' => 'card_theme', 'c' => 'chat_flair', 'e' => 'entrance'];
+    foreach ($slotOf as $key => $slot) {
+        if (in_array($key, $keys, true) && ($piece = cosm_public_piece($render[$key] ?? null, false, $slot)) !== null) {
             $out[$key] = $piece;
         }
     }
-    if (in_array('ti', $keys, true) && ($title = cosm_public_piece($render['ti'] ?? null, true)) !== null) {
+    if (in_array('ti', $keys, true) && ($title = cosm_public_piece($render['ti'] ?? null, true, 'title')) !== null) {
         $out['ti'] = $title;
     }
     foreach (['b' => 3, 'pb' => 8] as $bKey => $bMax) {

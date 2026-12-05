@@ -47,7 +47,7 @@
 
     /* ── Effetto profilo ──────────────────────────────────────────────── */
     const canvas = document.querySelector('.cosm-fx-page');
-    if (canvas && cfg.x && window.CripsumFx) window.CripsumFx.mount(canvas, cfg.x.t, { seed: cfg.id });
+    if (canvas && cfg.x && window.CripsumFx) window.CripsumFx.mount(canvas, cfg.x.t, { seed: cfg.id, design: cfg.x.d });
     if (cfg.x && typeof window.initProfileEffects === 'function') {
         const init = window.initProfileEffects;
         window.initProfileEffects = function () {
@@ -63,7 +63,7 @@
     function play(force) {
         if (!cfg.e || !hero || !window.CripsumEntrance) return null;
         if (entrance && entrance.cleanup) entrance.cleanup();
-        const opts = { card: hero, avatar: wrap, lang: cfg.lang };
+        const opts = { card: hero, avatar: wrap, lang: cfg.lang, design: cfg.e.d }; // R8: d = l'ingresso su misura
         entrance = force ? window.CripsumEntrance.play(cfg.e.t, opts) : window.CripsumEntrance.once(cfg.e.t, 'profilo-' + cfg.id, opts);
         return entrance;
     }

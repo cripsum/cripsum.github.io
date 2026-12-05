@@ -265,6 +265,8 @@ function cosm_item_public(array $item, array $sets, array $owned, array $rotatio
         'slug' => (string)$item['slug'],
         'slot' => (string)$item['slot'],
         'template' => (string)$item['template'],
+        // R8: la descrizione dei pezzi su misura (ripulita); null per quelli del codice.
+        'design' => (string)$item['template'] === COSM_DESIGN_TEMPLATE ? cosm_design_clean((string)$item['slot'], $item['params'] ?? null) : null,
         'palette' => cosm_palette_list($item['palette']),
         'rarity' => (string)$item['rarity'],
         'name' => $en && trim((string)$item['name_en']) !== '' ? (string)$item['name_en'] : (string)$item['name_it'],

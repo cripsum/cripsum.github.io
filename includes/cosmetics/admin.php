@@ -97,6 +97,7 @@ function cosm_admin_items(mysqli $mysqli): array
         $set = $it['set_id'] !== null ? ($sets[$it['set_id']] ?? null) : null;
         $out[] = [
             'id' => (int)$it['id'], 'slug' => (string)$it['slug'], 'slot' => (string)$it['slot'], 'template' => (string)$it['template'],
+            'design' => (string)$it['template'] === COSM_DESIGN_TEMPLATE ? cosm_design_clean((string)$it['slot'], $it['params'] ?? null) : null,
             'palette' => cosm_palette_list($it['palette']), 'rarity' => (string)$it['rarity'], 'price' => (int)$it['price_godos'],
             'pool' => (string)$it['pool'], 'unlock_rule' => $it['unlock_rule'], 'name_it' => (string)$it['name_it'], 'name_en' => (string)$it['name_en'],
             'desc_it' => (string)$it['desc_it'], 'desc_en' => (string)$it['desc_en'],
@@ -234,6 +235,25 @@ function cosm_admin_item_save(mysqli $mysqli, array $in, array $actor): int
     $descEn = cosm_admin_text($in['desc_en'] ?? ($cur['desc_en'] ?? ''), 'Descrizione EN', 240);
     $palette = array_key_exists('palette', $in) ? cosm_admin_palette($in['palette']) : ($cur['palette'] ?? null);
 
+    // R8: l'aspetto su misura, controllato qui e salvato in params (JSON con le
+    // barre non scappate: la pulizia dei file cerca /img/cosmetici/… come testo).
+    $params = $cur['params'] ?? null;
+    $wasDesign = $cur && (string)$cur['template'] === COSM_DESIGN_TEMPLATE;
+    if ($template === COSM_DESIGN_TEMPLATE) {
+        if (array_key_exists('design', $in) || !$wasDesign) {
+            try {
+                $design = cosm_design_clean($slot, $in['design'] ?? null, true);
+            } catch (CosmDesignError $e) {
+                throw new CosmAdminError($e->getMessage());
+            }
+            $params = json_encode($design, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        }
+        // La tavolozza dei pezzi su misura sono i loro colori principali (tessere, versioni leggere).
+        $palette = cosm_palette_clean(cosm_design_palette(cosm_design_clean($slot, $params) ?? []));
+    } elseif ($wasDesign) {
+        $params = null;
+    }
+
     // Solo owner: prezzo, gruppo, regola, attivo, date, pezzi contati, badge collegato.
     $price = $cur ? (int)$cur['price_godos'] : cosm_suggested_price($slot, $rarity);
     $pool = $cur ? (string)$cur['pool'] : (in_array($rarity, ['comune', 'raro'], true) ? 'permanente' : 'rotazione');
@@ -297,6 +317,11 @@ function cosm_admin_item_save(mysqli $mysqli, array $in, array $actor): int
     if ($from !== null && $until !== null && strtotime($until) <= strtotime($from)) {
         throw new CosmAdminError('La fine deve venire dopo l\'inizio.');
     }
+    // R8: un badge fatto (o ritoccato) insieme al pezzo: prima il badge, poi il pezzo che lo vende.
+    if ($slot === 'badge' && is_array($in['badge'] ?? null)) {
+        // Il badge prende il nome del pezzo se non ne ha uno suo.
+        $badgeId = cosm_admin_badge_save($mysqli, ['id' => $badgeId ?? 0] + $in['badge'] + ['name' => $nameIt, 'name_en' => $nameEn], $actor);
+    }
     if ($slot === 'badge') {
         if ($badgeId === null || !cosm_row($mysqli, 'SELECT id FROM custom_badges WHERE id = ? LIMIT 1', 'i', [$badgeId])) {
             throw new CosmAdminError('Un pezzo di tipo badge va collegato a un badge esistente.');
@@ -304,26 +329,29 @@ function cosm_admin_item_save(mysqli $mysqli, array $in, array $actor): int
     }
 
     if ($cur) {
-        cosm_exec($mysqli, 'UPDATE cosmetic_items SET template = ?, palette = ?, rarity = ?, name_it = ?, name_en = ?, desc_it = ?, desc_en = ?,
+        cosm_exec($mysqli, 'UPDATE cosmetic_items SET template = ?, palette = ?, params = ?, rarity = ?, name_it = ?, name_en = ?, desc_it = ?, desc_en = ?,
             price_godos = ?, pool = ?, unlock_rule = ?, active = ?, available_from = ?, available_until = ?, stock_total = ?, stock_left = ?, badge_id = ?
-            WHERE id = ?', 'sssssssississiiii',
-            [$template, $palette, $rarity, $nameIt, $nameEn, $descIt, $descEn, $price, $pool, $rule, $active, $from, $until, $stockTotal, $stockLeft, $badgeId, $id]);
+            WHERE id = ?', 'ssssssssississiiii',
+            [$template, $palette, $params, $rarity, $nameIt, $nameEn, $descIt, $descEn, $price, $pool, $rule, $active, $from, $until, $stockTotal, $stockLeft, $badgeId, $id]);
         cosm_catalog_refresh($mysqli);
         $changed = (string)$cur['template'] !== $template || (string)$cur['palette'] !== (string)$palette || (string)$cur['rarity'] !== $rarity
-            || (string)$cur['name_it'] !== $nameIt || (string)$cur['name_en'] !== $nameEn;
+            || (string)$cur['name_it'] !== $nameIt || (string)$cur['name_en'] !== $nameEn || (string)($cur['params'] ?? '') !== (string)$params;
         if ($changed) {
             // Chi lo indossa vede subito il pezzo nuovo (chat, classifiche, profilo).
             cosm_render_rebuild_item($mysqli, $id);
+        }
+        if ($wasDesign && (string)($cur['params'] ?? '') !== (string)$params) {
+            cosm_admin_media_cleanup($mysqli, cosm_design_media(cosm_design_clean($slot, $cur['params']) ?? []), (int)$actor['id']);
         }
         return $id;
     }
 
     $slug = cosm_admin_slug($mysqli, 'cosmetic_items', ($slot === 'frame' ? 'cornice-' : ($slot === 'title' ? 'titolo-' : $slot . '-')) . $nameIt);
     $position = (int)(cosm_row($mysqli, 'SELECT COALESCE(MAX(position), 0) + 10 AS p FROM cosmetic_items')['p'] ?? 10);
-    cosm_exec($mysqli, 'INSERT INTO cosmetic_items (slug, slot, template, palette, name_it, name_en, desc_it, desc_en, rarity, price_godos, pool, unlock_rule,
-        active, available_from, available_until, stock_total, stock_left, badge_id, position) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-        'sssssssssississiiii',
-        [$slug, $slot, $template, $palette, $nameIt, $nameEn, $descIt, $descEn, $rarity, $price, $pool, $rule, $owner ? $active : 0, $from, $until, $stockTotal, $stockTotal, $badgeId, $position]);
+    cosm_exec($mysqli, 'INSERT INTO cosmetic_items (slug, slot, template, palette, params, name_it, name_en, desc_it, desc_en, rarity, price_godos, pool, unlock_rule,
+        active, available_from, available_until, stock_total, stock_left, badge_id, position) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'ssssssssssississiiii',
+        [$slug, $slot, $template, $palette, $params, $nameIt, $nameEn, $descIt, $descEn, $rarity, $price, $pool, $rule, $owner ? $active : 0, $from, $until, $stockTotal, $stockTotal, $badgeId, $position]);
     $newId = (int)$mysqli->insert_id;
     cosm_catalog_refresh($mysqli);
     return $newId;
@@ -341,9 +369,9 @@ function cosm_admin_item_duplicate(mysqli $mysqli, int $id): int
     $nameEn = trim((string)$cur['name_en']) !== '' ? mb_substr((string)$cur['name_en'] . ' (variant)', 0, 80, 'UTF-8') : '';
     $position = (int)(cosm_row($mysqli, 'SELECT COALESCE(MAX(position), 0) + 10 AS p FROM cosmetic_items')['p'] ?? 10);
     $pool = (string)$cur['pool'] === 'esclusivo' ? 'rotazione' : (string)$cur['pool'];
-    cosm_exec($mysqli, 'INSERT INTO cosmetic_items (slug, slot, template, palette, name_it, name_en, desc_it, desc_en, rarity, price_godos, pool,
-        active, stock_total, stock_left, badge_id, position) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)', 'sssssssssisiiii',
-        [$slug, $cur['slot'], $cur['template'], $cur['palette'], $name, $nameEn, $cur['desc_it'], $cur['desc_en'], $cur['rarity'], (int)$cur['price_godos'], $pool,
+    cosm_exec($mysqli, 'INSERT INTO cosmetic_items (slug, slot, template, palette, params, name_it, name_en, desc_it, desc_en, rarity, price_godos, pool,
+        active, stock_total, stock_left, badge_id, position) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)', 'ssssssssssisiiii',
+        [$slug, $cur['slot'], $cur['template'], $cur['palette'], $cur['params'] ?? null, $name, $nameEn, $cur['desc_it'], $cur['desc_en'], $cur['rarity'], (int)$cur['price_godos'], $pool,
             $cur['stock_total'] !== null ? (int)$cur['stock_total'] : null, $cur['stock_total'] !== null ? (int)$cur['stock_total'] : null,
             $cur['badge_id'] !== null ? (int)$cur['badge_id'] : null, $position]);
     $newId = (int)$mysqli->insert_id;
@@ -359,6 +387,193 @@ function cosm_admin_item_archive(mysqli $mysqli, int $id, bool $archived): void
     }
     cosm_exec($mysqli, 'UPDATE cosmetic_items SET archived_at = ' . ($archived ? 'COALESCE(archived_at, NOW())' : 'NULL') . ' WHERE id = ?', 'i', [$id]);
     cosm_catalog_refresh($mysqli);
+}
+
+/** Cancella i file del pannello che un pezzo non usa piu' (se nessun altro li usa). */
+function cosm_admin_media_cleanup(mysqli $mysqli, array $files, int $actorId): void
+{
+    if ($files && function_exists('admin_media_cleanup')) {
+        admin_media_cleanup($mysqli, $files, $actorId);
+    }
+}
+
+/* ── Badge (R8) ───────────────────────────────────────────────────────── */
+
+const COSM_ADMIN_BADGE_ANIMS = ['none', 'pulse', 'shine', 'float', 'glitch'];
+
+/**
+ * Che badge e'. Gli speciali (premium, duelli, staff) si modificano con un
+ * avviso; premium, duelli e Set non si mettono in vendita (si ottengono altrove).
+ */
+function cosm_admin_badge_kind(array $b, array $setBadges, array $itemBadges): string
+{
+    $slug = strtolower((string)$b['slug']);
+    if (str_contains($slug . ' ' . strtolower((string)$b['name']), 'premium')) {
+        return 'premium';
+    }
+    if (isset($setBadges[(int)$b['id']])) {
+        return 'set';
+    }
+    if (in_array((string)($b['badge_type'] ?? ''), ['duelli', 'rare'], true) || str_starts_with($slug, 'duelli-')) {
+        return 'duelli';
+    }
+    if (isset($itemBadges[(int)$b['id']]) || str_starts_with($slug, 'shopgodos-') || str_starts_with($slug, 'badge-')) {
+        return 'shop';
+    }
+    return 'staff';
+}
+
+/** Tutti i badge del sito per la scheda Badge: aspetto, chi li ha, se sono in vendita. */
+function cosm_admin_badges_full(mysqli $mysqli): array
+{
+    if (!auth_table_exists($mysqli, 'custom_badges')) {
+        return [];
+    }
+    $holders = [];
+    if (auth_table_exists($mysqli, 'user_custom_badges')) {
+        foreach (cosm_rows($mysqli, 'SELECT badge_id, COUNT(*) AS n FROM user_custom_badges GROUP BY badge_id') as $r) {
+            $holders[(int)$r['badge_id']] = (int)$r['n'];
+        }
+    }
+    // Il pezzo che vende il badge: quello attivo prima, poi le bozze, gli archiviati per ultimi.
+    $itemBadges = [];
+    foreach (cosm_items($mysqli, true) as $it) {
+        if ((string)$it['slot'] !== 'badge' || $it['badge_id'] === null) {
+            continue;
+        }
+        $rank = $it['archived_at'] !== null ? 0 : ((int)$it['active'] === 1 ? 2 : 1);
+        $prev = $itemBadges[(int)$it['badge_id']] ?? null;
+        if ($prev === null || $rank > $prev['rank']) {
+            $itemBadges[(int)$it['badge_id']] = ['rank' => $rank, 'id' => (int)$it['id'], 'name' => (string)$it['name_it'], 'price' => (int)$it['price_godos'],
+                'pool' => (string)$it['pool'], 'active' => (int)$it['active'] === 1, 'archived' => $it['archived_at'] !== null];
+        }
+    }
+    $setBadges = [];
+    foreach (cosm_sets($mysqli, true) as $set) {
+        if ($set['badge_id'] !== null) {
+            $setBadges[(int)$set['badge_id']] = (string)$set['name_it'];
+        }
+    }
+    $icon = auth_column_exists($mysqli, 'custom_badges', 'icon') ? 'icon' : 'NULL AS icon';
+    $out = [];
+    foreach (cosm_rows($mysqli, "SELECT id, slug, name, name_en, tooltip, tooltip_en, descrizione, descrizione_en, $icon, image_url, color, glow, animation, badge_type
+        FROM custom_badges ORDER BY id ASC LIMIT 2000") as $b) {
+        $id = (int)$b['id'];
+        $item = $itemBadges[$id] ?? null;
+        unset($item['rank']);
+        $out[] = [
+            'id' => $id, 'slug' => (string)$b['slug'], 'name' => (string)$b['name'], 'name_en' => (string)($b['name_en'] ?? ''),
+            'tooltip' => (string)($b['tooltip'] ?? ''), 'tooltip_en' => (string)($b['tooltip_en'] ?? ''),
+            'desc' => (string)($b['descrizione'] ?? ''), 'desc_en' => (string)($b['descrizione_en'] ?? ''),
+            'image_url' => (string)($b['image_url'] ?? ''), 'img' => cosm_badge_image($b['image_url'] ?? null), 'icon' => (string)($b['icon'] ?? ''),
+            'color' => (string)($b['color'] ?? ''), 'glow' => (int)($b['glow'] ?? 0) === 1, 'animation' => (string)($b['animation'] ?? 'none'),
+            'kind' => cosm_admin_badge_kind($b, $setBadges, $itemBadges), 'set' => $setBadges[$id] ?? null,
+            'holders' => $holders[$id] ?? 0, 'item' => $item,
+        ];
+    }
+    return $out;
+}
+
+/**
+ * Crea ($in['id'] vuoto) o modifica un badge del sito: nomi, tooltip e
+ * descrizioni IT/EN, immagine (caricata nei cosmetici) o icona, colore,
+ * bagliore, animazione. Chi lo ha accanto al nome lo vede subito cambiato.
+ */
+function cosm_admin_badge_save(mysqli $mysqli, array $in, array $actor): int
+{
+    if (!auth_table_exists($mysqli, 'custom_badges')) {
+        throw new CosmAdminError('I badge non ci sono su questo database.');
+    }
+    $id = (int)($in['id'] ?? 0);
+    $cur = $id > 0 ? cosm_row($mysqli, 'SELECT * FROM custom_badges WHERE id = ? LIMIT 1', 'i', [$id]) : null;
+    if ($id > 0 && !$cur) {
+        throw new CosmAdminError('Badge non trovato.');
+    }
+    $hasIcon = auth_column_exists($mysqli, 'custom_badges', 'icon');
+    $name = cosm_admin_text($in['name'] ?? ($cur['name'] ?? ''), 'Nome IT', 80, true);
+    $nameEn = cosm_admin_text($in['name_en'] ?? ($cur['name_en'] ?? ''), 'Nome EN', 80);
+    $tip = cosm_admin_text($in['tooltip'] ?? ($cur['tooltip'] ?? ''), 'Tooltip IT', 160);
+    $tipEn = cosm_admin_text($in['tooltip_en'] ?? ($cur['tooltip_en'] ?? ''), 'Tooltip EN', 160);
+    $desc = cosm_admin_text($in['desc'] ?? ($cur['descrizione'] ?? ''), 'Descrizione IT', 500);
+    $descEn = cosm_admin_text($in['desc_en'] ?? ($cur['descrizione_en'] ?? ''), 'Descrizione EN', 500);
+
+    $image = $cur['image_url'] ?? null;
+    $icon = $cur['icon'] ?? null;
+    $look = (string)($in['look'] ?? ($image ? 'img' : 'icon'));
+    if ($look === 'img') {
+        $src = trim((string)($in['image_url'] ?? ''));
+        if ($src !== '' && $src !== (string)$image) {
+            // Un'immagine nuova arriva solo dai caricamenti dei cosmetici.
+            $ok = cosm_design_url($src, 'img');
+            if ($ok === null) {
+                throw new CosmAdminError('Immagine del badge: caricala dal pannello (PNG, GIF, WebP o JPG).');
+            }
+            $image = substr($ok, 5); // come gli altri badge: il percorso dentro img/
+        } elseif ($src === '' && !$image) {
+            throw new CosmAdminError('Carica un\'immagine o scegli un\'icona.');
+        }
+        $icon = null;
+    } elseif ($look === 'icon') {
+        if (!$hasIcon) {
+            throw new CosmAdminError('Questo database non ha le icone dei badge: usa un\'immagine.');
+        }
+        $icon = trim((string)($in['icon'] ?? ''));
+        if (!preg_match('/^fa-(solid|regular|brands) fa-[a-z0-9-]{1,40}$/', $icon)) {
+            throw new CosmAdminError('Icona: scrivi un nome come «fa-solid fa-crown».');
+        }
+        $image = null;
+    } else {
+        throw new CosmAdminError('Aspetto del badge non valido.');
+    }
+    $color = cosm_design_hex($in['color'] ?? ($cur['color'] ?? '')) ?? '#f5f5f7';
+    $glow = array_key_exists('glow', $in) ? (!empty($in['glow']) ? 1 : 0) : (int)($cur['glow'] ?? 0);
+    $anim = (string)($in['animation'] ?? ($cur['animation'] ?? 'none'));
+    if (!in_array($anim, COSM_ADMIN_BADGE_ANIMS, true)) {
+        throw new CosmAdminError('Animazione non valida.');
+    }
+
+    $iconSql = $hasIcon ? ', icon = ?' : '';
+    if ($cur) {
+        $values = [$name, $nameEn ?: null, $tip ?: null, $tipEn ?: null, $desc ?: null, $descEn ?: null, $image, $color, $glow, $anim];
+        if ($hasIcon) {
+            $values[] = $icon;
+        }
+        $values[] = $id;
+        cosm_exec($mysqli, "UPDATE custom_badges SET name = ?, name_en = ?, tooltip = ?, tooltip_en = ?, descrizione = ?, descrizione_en = ?, image_url = ?, color = ?,
+            glow = ?, animation = ?$iconSql WHERE id = ?", 'ssssssssis' . ($hasIcon ? 's' : '') . 'i', $values);
+        if ((string)($cur['image_url'] ?? '') !== (string)$image) {
+            cosm_admin_media_cleanup($mysqli, [(string)($cur['image_url'] ?? '')], (int)$actor['id']);
+        }
+        cosm_render_rebuild_badge($mysqli, $id);
+        return $id;
+    }
+
+    $slug = cosm_admin_slug($mysqli, 'custom_badges', 'badge-' . $name);
+    $cols = 'slug, name, name_en, tooltip, tooltip_en, descrizione, descrizione_en, image_url, color, glow, animation, badge_type' . ($hasIcon ? ', icon' : '');
+    $values = [$slug, $name, $nameEn ?: null, $tip ?: null, $tipEn ?: null, $desc ?: null, $descEn ?: null, $image, $color, $glow, $anim, 'custom'];
+    $types = 'sssssssssiss';
+    if ($hasIcon) {
+        $values[] = $icon;
+        $types .= 's';
+    }
+    if (auth_column_exists($mysqli, 'custom_badges', 'created_by')) {
+        $cols .= ', created_by';
+        $values[] = (int)$actor['id'];
+        $types .= 'i';
+    }
+    cosm_exec($mysqli, "INSERT INTO custom_badges ($cols) VALUES (" . implode(', ', array_fill(0, count($values), '?')) . ')', $types, $values);
+    return (int)$mysqli->insert_id;
+}
+
+/** Chi ha il badge accanto al nome lo vede subito nuovo (chat, classifiche, profilo). */
+function cosm_render_rebuild_badge(mysqli $mysqli, int $badgeId): int
+{
+    $like = '%"c:' . $badgeId . '"%';
+    $users = cosm_rows($mysqli, 'SELECT user_id FROM user_cosmetic_loadout WHERE name_badges LIKE ?', 's', [$like]);
+    foreach ($users as $u) {
+        cosm_loadout_save($mysqli, (int)$u['user_id'], cosm_loadout($mysqli, (int)$u['user_id'])['slots']);
+    }
+    return count($users);
 }
 
 /* ── Set ──────────────────────────────────────────────────────────────── */

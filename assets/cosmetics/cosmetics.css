@@ -1054,3 +1054,96 @@ html:root [data-cfl="brina"] .cosm-fl-bubble.cosm-fl-bubble { background: var(--
 @keyframes cosmComet { 0%, 20% { background-position: -100% 0; } 80%, 100% { background-position: 200% 0; } }
 @keyframes cosmWave { to { mask-position: 0 8px; } }
 @keyframes cosmTwinkleSoft { 0%, 100% { opacity: .55; scale: .8; } 50% { opacity: 1; scale: 1.1; } }
+
+/* ═════════ Su misura (R8): i pezzi fatti dal pannello ═════════
+   Il markup lo scrivono includes/cosmetics/design.php e cosmetics.js (data-cf/cn/ct/cfl="su_misura").
+   Tutto passa da variabili: colori #rrggbb, numeri e file di img|vid/cosmetici, ripuliti dal server. */
+
+/* Cornice. La foto e' il 71,4% della cornice (inset -20%). */
+.cosm-f[data-cf="su_misura"] { --r0: calc(71.4% + var(--fgp, 2) * .6%); --r1: calc(var(--r0) + var(--fth, 4) * .8%); }
+/* immagine o GIF: grande quanto la foto per --fsc, sopra o sotto la foto */
+.cosm-f[data-cf="su_misura"][data-fm="img"] > i > img { position: absolute; left: 50%; top: 50%; width: calc(71.43% * var(--fsc, 1.3)); height: calc(71.43% * var(--fsc, 1.3));
+    translate: -50% -50%; object-fit: contain; pointer-events: none; }
+.cosm-f[data-cf="su_misura"][data-fm="img"][data-mo="slow"] > i > img { animation: cosmSpin 40s linear infinite; }
+.cosm-f[data-cf="su_misura"][data-fm="img"][data-mo="spin"] > i > img { animation: cosmSpin 12s linear infinite; }
+.cosm-f[data-cf="su_misura"][data-fm="img"][data-mo="pulse"] > i > img { animation: cosmSmPulse 2.4s ease-in-out infinite alternate; }
+/* video nell'anello: la fascia attorno alla foto; dove il video non c'e' (chat, righe) la fascia e' del colore di riserva */
+.cosm-f[data-cf="su_misura"][data-fm="vid"] { --vb0: 71.6%; --vb1: calc(71.6% + var(--fbd, .16) * 90%); }
+.cosm-f[data-cf="su_misura"][data-fm="vid"] > i:nth-child(1) { border-radius: 50%; overflow: hidden;
+    background: radial-gradient(closest-side, transparent calc(var(--vb0) - .6%), var(--ffb) var(--vb0), color-mix(in srgb, var(--ffb) 70%, #000) var(--vb1), transparent calc(var(--vb1) + .6%));
+    mask: radial-gradient(closest-side, transparent calc(var(--vb0) - .6%), #000 var(--vb0), #000 var(--vb1), transparent calc(var(--vb1) + .6%)); }
+.cosm-f[data-cf="su_misura"][data-fm="vid"] > i:nth-child(1) > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cosm-f[data-cf="su_misura"][data-fm="vid"]:not([data-ed="none"]) > i:nth-child(3) {
+    --ln: rgb(255 255 255 / .75);
+    background: radial-gradient(closest-side, transparent calc(var(--vb0) - .5%), var(--ln) var(--vb0), transparent calc(var(--vb0) + .8%), transparent calc(var(--vb1) - .8%), var(--ln) var(--vb1), transparent calc(var(--vb1) + .5%)); }
+.cosm-f[data-cf="su_misura"][data-fm="vid"][data-ed="color"] > i:nth-child(3) { --ln: var(--ffb); }
+/* forme e colori */
+.cosm-f[data-cf="su_misura"][data-fm="shape"] > i:nth-child(3) {
+    background: conic-gradient(from var(--cosm-a), var(--fc1, #f5f5f7), var(--fc2, var(--fc1, #f5f5f7)), var(--fc3, var(--fc2, var(--fc1, #f5f5f7))), var(--fc1, #f5f5f7));
+    mask: radial-gradient(closest-side, transparent calc(var(--r0) - .4%), #000 var(--r0), #000 var(--r1), transparent calc(var(--r1) + .4%)); }
+.cosm-f[data-cf="su_misura"][data-fs="filo"] > i:nth-child(3) { background: linear-gradient(150deg, rgb(255 255 255 / .45), transparent 45%), conic-gradient(from 30deg, var(--fc1, #d9dbe0), var(--fc2, var(--fc1, #d9dbe0)), var(--fc1, #d9dbe0)); }
+.cosm-f[data-cf="su_misura"][data-fs="doppio"] > i:nth-child(3) {
+    mask: radial-gradient(closest-side, transparent calc(var(--r0) - .4%), #000 var(--r0), #000 calc(var(--r0) + var(--fth, 4) * .28%), transparent calc(var(--r0) + var(--fth, 4) * .28% + .4%),
+        transparent calc(var(--r1) - var(--fth, 4) * .28% - .4%), #000 calc(var(--r1) - var(--fth, 4) * .28%), #000 var(--r1), transparent calc(var(--r1) + .4%)); }
+.cosm-f[data-cf="su_misura"][data-fs="tratteggio"] > i:nth-child(3) {
+    mask: radial-gradient(closest-side, transparent calc(var(--r0) - .4%), #000 var(--r0), #000 var(--r1), transparent calc(var(--r1) + .4%)), repeating-conic-gradient(#000 0 9deg, transparent 9deg 15deg);
+    mask-composite: intersect; }
+.cosm-f[data-cf="su_misura"][data-fs="puntini"] > i:nth-child(3) {
+    mask: radial-gradient(closest-side, transparent calc(var(--r0) - .4%), #000 var(--r0), #000 var(--r1), transparent calc(var(--r1) + .4%)), repeating-conic-gradient(#000 0 2.4deg, transparent 2.4deg 10deg);
+    mask-composite: intersect; }
+.cosm-f[data-cf="su_misura"][data-fs="bagliore"] > i:nth-child(1) {
+    background: radial-gradient(closest-side, transparent 68%, color-mix(in srgb, var(--fc1, #ff78b4) 55%, transparent) var(--r1), transparent 98%); }
+.cosm-f[data-cf="su_misura"][data-fs="sfumatura"] > i:nth-child(3) { animation: cosmAngA 6s linear infinite; }
+.cosm-f[data-cf="su_misura"][data-fm="shape"][data-mo="spin"] > i:nth-child(3) { animation: cosmAngA 6s linear infinite; }
+.cosm-f[data-cf="su_misura"][data-fm="shape"][data-mo="pulse"] > i:nth-child(3), .cosm-f[data-cf="su_misura"][data-fs="bagliore"][data-mo="pulse"] > i:nth-child(1) { animation: cosmBreath 2.6s ease-in-out infinite; }
+.cosm-f[data-cf="su_misura"][data-mo="spark"] > i:nth-child(4)::before, .cosm-f[data-cf="su_misura"][data-mo="spark"] > i:nth-child(4)::after {
+    width: 8%; height: 8%; translate: -50% -50%; background: #fff; clip-path: polygon(50% 0, 57% 43%, 100% 50%, 57% 57%, 50% 100%, 43% 57%, 0 50%, 43% 43%);
+    left: 80%; top: 17%; animation: cosmTwinkle 3.2s var(--cosm-ease) infinite; }
+.cosm-f[data-cf="su_misura"][data-mo="spark"] > i:nth-child(4)::after { left: 16%; top: 78%; width: 6%; height: 6%; animation-delay: 1.6s; }
+@keyframes cosmSmPulse { from { scale: 1; } to { scale: 1.05; } }
+
+/* Nome: riempimento (tinta, sfumatura o immagine) + bagliore + contorno + ombra + movimento + lettere, tutto insieme. */
+.cosm-n[data-cn="su_misura"] { position: relative; background-image: var(--nf, var(--ng)); background-size: cover; background-position: center;
+    -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
+    font-weight: var(--nwt, 800); letter-spacing: var(--nls, 0); -webkit-text-stroke: var(--nol, 0) var(--nolc, transparent);
+    filter: drop-shadow(0 0 var(--ngl, 0) var(--nglc, transparent)) drop-shadow(var(--nsd, 0) var(--nsd, 0) 0 var(--nsdc, transparent)); }
+.cosm-n[data-cn="su_misura"][data-it] { font-style: italic; }
+.cosm-n[data-cn="su_misura"][data-up] { text-transform: uppercase; }
+.cosm-n[data-cn="su_misura"][data-mo="flow"] { background-size: 220% 100%; animation: cosmSmFlow 6s linear infinite alternate; }
+.cosm-n[data-cn="su_misura"][data-mo="shine"] { background-image: linear-gradient(105deg, transparent 42%, rgb(255 255 255 / .9) 50%, transparent 58%), var(--nf, var(--ng));
+    background-size: 260% 100%, cover; background-position: 120% 0, center; animation: cosmSmShine 4.5s var(--cosm-ease) infinite; }
+.cosm-n[data-cn="su_misura"][data-mo="pulse"] { animation: cosmSmGlow 2.4s ease-in-out infinite alternate; }
+.cosm-n[data-cn="su_misura"][data-mo="flicker"] { animation: cosmNeFlick 6s steps(1) infinite; }
+.cosm-n[data-cn="su_misura"][data-mo="glitch"]::before, .cosm-n[data-cn="su_misura"][data-mo="glitch"]::after {
+    content: attr(data-text); position: absolute; inset: 0; background: none; -webkit-text-stroke: 0; filter: none; pointer-events: none;
+    -webkit-text-fill-color: #ff2d55; color: #ff2d55; opacity: .7; clip-path: inset(0 0 55% 0); translate: -2px 0; animation: cosmSmGlitch 3.2s steps(1) infinite; }
+.cosm-n[data-cn="su_misura"][data-mo="glitch"]::after { -webkit-text-fill-color: #00e5ff; color: #00e5ff; clip-path: inset(55% 0 0 0); translate: 2px 0; animation-delay: -1.6s; }
+/* Versione leggera (chat, righe): i colori e le lettere, niente bagliore, ombra o movimento. */
+.cosm-n[data-cn="su_misura"][data-lite] { background-image: var(--ng); background-size: cover; filter: none; animation: none; }
+@keyframes cosmSmFlow { to { background-position: 100% 0; } }
+@keyframes cosmSmShine { 0%, 30% { background-position: 120% 0, center; } 100% { background-position: -20% 0, center; } }
+@keyframes cosmSmGlow { to { filter: drop-shadow(0 0 calc(var(--ngl, 0px) * 1.8 + 3px) var(--nglc, #fff)) drop-shadow(var(--nsd, 0) var(--nsd, 0) 0 var(--nsdc, transparent)); } }
+@keyframes cosmSmGlitch { 0%, 86%, 100% { opacity: 0; } 88% { opacity: .75; translate: -3px 0; } 92% { opacity: .5; translate: 2px 0; } 96% { opacity: .75; translate: -1px 0; } }
+
+/* Titolo: forma, sfondo, testo, bordo, icona, movimento. */
+.cosm-t[data-ct="su_misura"] { position: relative; overflow: hidden; gap: .4em; color: var(--tink, #fff); -webkit-text-fill-color: var(--tink, #fff);
+    background: var(--tbg, #222); box-shadow: inset 0 0 0 1px var(--ted, transparent); font-weight: 700; }
+.cosm-t[data-ct="su_misura"][data-ts="pill"] { border-radius: 999px; }
+.cosm-t[data-ct="su_misura"][data-ts="plate"] { border-radius: .45em; }
+.cosm-t[data-ct="su_misura"][data-ts="ribbon"] { border-radius: 0; padding-inline: 1.35em; box-shadow: none; clip-path: polygon(0 0, 100% 0, 94% 50%, 100% 100%, 0 100%, 6% 50%); }
+.cosm-t[data-ct="su_misura"][data-ts="outline"] { background: transparent; color: var(--ted, #fff); -webkit-text-fill-color: var(--ted, #fff); box-shadow: inset 0 0 0 1.5px var(--ted, #fff); }
+.cosm-t[data-ct="su_misura"] > i, .cosm-t[data-ct="su_misura"] > .cosm-t-ic { flex: none; }
+.cosm-t[data-ct="su_misura"] > .cosm-t-ic { width: 1.1em; height: 1.1em; object-fit: contain; }
+.cosm-t[data-ct="su_misura"][data-mo="sheen"]::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / .45) 50%, transparent 65%); transform: translateX(-110%); animation: cosmTSheen 5s ease-in-out 1s infinite; }
+.cosm-t[data-ct="su_misura"][data-mo="glow"] { animation: cosmSmTGlow 2.6s ease-in-out infinite alternate; }
+@keyframes cosmSmTGlow { from { box-shadow: inset 0 0 0 1px var(--ted, transparent), 0 0 0 transparent; } to { box-shadow: inset 0 0 0 1px var(--ted, transparent), 0 0 14px color-mix(in srgb, var(--ted, #fff) 55%, transparent); } }
+
+/* Effetto chat: la bolla (sfondo, testo, bordo, angoli) e l'arrivo. */
+[data-cfl="su_misura"] { --sk-soft: color-mix(in srgb, var(--sk-ink, #fff) 62%, transparent); --sk-quote: color-mix(in srgb, var(--sk-ink, #fff) 14%, transparent);
+    --sk-mark: color-mix(in srgb, var(--sk-edge, #fff) 30%, transparent); --sk-me-bg: var(--sk-edge, #fff); --sk-me-ink: #0a0a0b; }
+html:root [data-cfl="su_misura"] .cosm-fl-bubble.cosm-fl-bubble { border-radius: var(--sk-rad, 16px); box-shadow: inset 0 0 0 var(--sk-bw, 1px) var(--sk-edge, transparent); }
+.cosm-fl-in[data-cfl="su_misura"][data-ar="sweep"] .cosm-fl-bubble::after { content: ""; inset: 0; background: linear-gradient(105deg, transparent 30%, rgb(255 255 255 / .4) 50%, transparent 70%);
+    transform: translateX(-100%); animation: cvSweep .9s var(--cosm-ease, ease) .1s both; }
+.cosm-fl-in[data-cfl="su_misura"][data-ar="flash"] .cosm-fl-bubble { animation: cosmSmFlash .8s ease-out both; }
+@keyframes cosmSmFlash { from { box-shadow: inset 0 0 0 var(--sk-bw, 1px) var(--sk-edge, #fff), 0 0 0 3px var(--sk-edge, #fff), 0 0 22px var(--sk-edge, #fff); } }

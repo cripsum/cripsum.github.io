@@ -102,7 +102,7 @@
             case 'frame': return `<span class="pe-cosm-art-frame">${C.avatar(avatar(), 44, p, { lod: 'm' })}</span>`;
             case 'name_style': return `<span class="pe-name-art">${C.name('Aa', p)}</span>`;
             case 'title': return C.title(p, lang, { small: true });
-            case 'card_theme': return `<span class="cw-swatch cosm-k" data-ck="${esc(p.t)}" data-ck-base style="${C.vars(p.p)}"><i class="cosm-k-l"></i></span>`;
+            case 'card_theme': return `<span class="cw-swatch cosm-k"${C.cardAttrs(p, true)}>${C.cardLayer(p, false)}</span>`;
             case 'chat_flair': return `<span class="cw-flair"${C.flairAttrs(p)}><span class="cosm-fl-bubble">Aa</span></span>`;
             case 'profile_fx': {
                 const pal = Array.isArray(it.palette) && it.palette.length ? it.palette : ['#f5a623', '#151517'];

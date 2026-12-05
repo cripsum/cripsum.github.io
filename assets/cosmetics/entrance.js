@@ -4,6 +4,8 @@
  *   CripsumEntrance.play('petali', { card, avatar, host })      dentro host (anteprime)
  *   CripsumEntrance.play('petali', { …, seek: .6 })             ferma a 0,6 s (foto)
  *   CripsumEntrance.once('petali', 'profilo-12', { card, avatar })  una volta per sessione
+ *   CripsumEntrance.play('su_misura', { card, avatar, design })  R8: il file del pannello
+ *     (immagine, GIF o video, fino a 4 s) e poi dissolvenza, zoom o tendina
  *
  * Durano 1-1,5 s; il contenuto vero e' gia' li' sotto e resta cliccabile: un
  * clic qualunque porta subito alla fine. Web Animations su transform,
@@ -386,6 +388,42 @@
         return 2100;
     };
 
+    // R8: l'ingresso su misura. Il file del pannello compare su un velo scuro tinto del colore scelto,
+    // poi il profilo si scopre (dissolvenza, zoom o tendina con un filo del colore). Dura 1-4 s.
+    const SM_MEDIA = /^\/(img|vid)\/cosmetici\/[a-z0-9][a-z0-9._-]{0,150}\.(png|gif|webp|jpe?g|mp4|webm)$/;
+    E.su_misura = ({ fx, card, A, G, design }) => {
+        const d = design || {};
+        const src = typeof d.src === 'string' && SM_MEDIA.test(d.src) ? d.src : '';
+        const col = Array.isArray(d.c) && /^#[0-9a-f]{6}$/.test(d.c[0]) ? d.c[0] : '#f5f5f7';
+        const total = Math.max(1, Math.min(4, Math.round(+d.du || 3))) * 1000;
+        const out = Math.min(700, total * .35);
+        const at = (total - out) / total;
+        const stage = el(fx, 'cosm-ent-sm', `--smc:${col}`);
+        if (src) {
+            const video = /\.(mp4|webm)$/.test(src);
+            const media = document.createElement(video ? 'video' : 'img');
+            if (video) { media.muted = true; media.playsInline = true; media.preload = 'auto'; media.setAttribute('disablepictureinpicture', ''); }
+            else { media.alt = ''; media.decoding = 'async'; }
+            media.src = src;
+            stage.appendChild(media);
+            if (video) media.play().catch(() => {});
+            A(media, [{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 380, easing: EASE });
+        }
+        if (d.rv === 'wipe') {
+            A(stage, [{ clipPath: 'inset(0 0 0 0)' }, { clipPath: 'inset(0 0 0 0)', offset: at }, { clipPath: 'inset(0 0 0 100%)' }], { duration: total, easing: 'cubic-bezier(.7,0,.2,1)' });
+            const line = el(fx, 'cosm-ent-sm-line', `background:${col};color:${col}`);
+            A(line, [{ opacity: 0, transform: 'translateX(0)' }, { opacity: 0, transform: 'translateX(0)', offset: at - .001 }, { opacity: 1, transform: 'translateX(0)', offset: at }, { opacity: 1, transform: `translateX(${Math.round(G.W)}px)` }], { duration: total, easing: 'cubic-bezier(.7,0,.2,1)' });
+            A(card, [{ transform: 'scale(.985)' }, { transform: 'scale(.985)', offset: at }, { transform: 'scale(1)' }], { duration: total, easing: EASE });
+        } else if (d.rv === 'zoom') {
+            A(stage, [{ opacity: 1, transform: 'scale(1)' }, { opacity: 1, transform: 'scale(1)', offset: at }, { opacity: 0, transform: 'scale(1.12)' }], { duration: total, easing: 'cubic-bezier(.55,0,.25,1)' });
+            A(card, [{ opacity: 0, transform: 'scale(.9)' }, { opacity: 0, transform: 'scale(.9)', offset: at }, { opacity: 1, transform: 'scale(1)' }], { duration: total + 150, easing: EASE });
+        } else {
+            A(stage, [{ opacity: 1 }, { opacity: 1, offset: at }, { opacity: 0 }], { duration: total, easing: 'ease-in-out' });
+            A(card, [{ opacity: 0, filter: 'blur(8px)' }, { opacity: 0, filter: 'blur(8px)', offset: at }, { opacity: 1, filter: 'blur(0px)' }], { duration: total + 150, easing: EASE });
+        }
+        return total + 150;
+    };
+
     /* ── Motore ───────────────────────────────────────────────────────── */
     function play(name, opts = {}) {
         const card = opts.card;
@@ -432,7 +470,7 @@
         const bursts = [];
         const total = REDUCED
             ? (A(card, [{ opacity: 0 }, { opacity: 1 }], { duration: 200 }), 200)
-            : E[name]({ fx, card, avatar, A, G, lang, extras, burst: (k) => bursts.push(k) });
+            : E[name]({ fx, card, avatar, A, G, lang, extras, burst: (k) => bursts.push(k), design: opts.design });
 
         const dpr = Math.min(1.5, window.devicePixelRatio || 1);
         canvas.width = Math.max(1, Math.round(G.W * dpr)); canvas.height = Math.max(1, Math.round(G.H * dpr));

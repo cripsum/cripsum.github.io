@@ -132,17 +132,20 @@
     function trackFx(container, handle) { if (!handle) return; if (!fxHandles.has(container)) fxHandles.set(container, []); fxHandles.get(container).push(handle); }
     function clearFx(container) { (fxHandles.get(container) || []).forEach((h) => h.destroy()); fxHandles.delete(container); }
 
+    // R8: i pezzi su misura portano la loro descrizione al canvas (data-fxd) e al pulsante dell'ingresso.
+    const fxd = (p) => (p && p.t === 'su_misura' && p.d ? ` data-fxd="${esc(JSON.stringify(p.d))}"` : '');
+
     function preview(it) {
         const p = Try.piece(it);
         const look = S.loadout.render || {};
         switch (it.slot) {
             case 'frame': return `<span class="sg-pv sg-pv-frame">${C.avatar(ME.avatar, 92, p, { lod: 'm' })}</span>`;
-            case 'profile_fx': return `<canvas class="sg-pv-fx" data-fx="${esc(p.t)}" data-seed="${it.id % 97}" aria-hidden="true"></canvas><span class="sg-pv sg-pv-fxav">${C.avatar(ME.avatar_s, 54, look.f, { lod: 'm' })}</span>`;
+            case 'profile_fx': return `<canvas class="sg-pv-fx" data-fx="${esc(p.t)}"${fxd(p)} data-seed="${it.id % 97}" aria-hidden="true"></canvas><span class="sg-pv sg-pv-fxav">${C.avatar(ME.avatar_s, 54, look.f, { lod: 'm' })}</span>`;
             case 'name_style': return `<span class="sg-pv sg-pv-name">${C.name(ME.name, p)}</span>`;
             case 'title': return `<span class="sg-pv sg-pv-title"><span class="sg-pv-plain">${esc(ME.name)}</span>${C.title(p, lang)}</span>`;
-            case 'card_theme': return `<span class="sg-pv sg-mini cosm-k" data-ck="${esc(p.t)}" data-ck-base style="${C.vars(p.p)}"><i class="cosm-k-l"></i>${C.avatar(ME.avatar_s, 40, look.f, { lod: 's' })}<b>${esc(ME.name)}</b><small>@${esc(ME.username)}</small></span>`;
+            case 'card_theme': return `<span class="sg-pv sg-mini cosm-k"${C.cardAttrs(p, true)}>${C.cardLayer(p, false)}${C.avatar(ME.avatar_s, 40, look.f, { lod: 's' })}<b>${esc(ME.name)}</b><small>@${esc(ME.username)}</small></span>`;
             case 'chat_flair': return `<span class="sg-pv sg-pv-chat"${C.flairAttrs(p)}><span class="cosm-fl-avatar">${C.avatar(ME.avatar_s, 30, look.f, { lod: 's' })}</span><span class="sg-pv-chat-body"><span class="sg-pv-chat-who"><span class="cosm-fl-name">${esc(ME.name)}</span><span class="cosm-fl-time">${en ? 'now' : 'ora'}</span></span><span class="cosm-fl-bubble">${esc(en ? 'anyone up for a duel?' : 'qualcuno per un duello?')}</span></span></span>`;
-            case 'entrance': return `<span class="sg-pv sg-mini sg-pv-ent" data-ent="${esc(p.t)}">${C.avatar(ME.avatar_s, 44, look.f, { lod: 's' })}<b>${esc(ME.name)}</b><small>@${esc(ME.username)}</small></span><button type="button" class="sg-watch" data-sg-watch="${esc(p.t)}"><i class="fa-solid fa-play" aria-hidden="true"></i> ${esc(L.watch)}</button>`;
+            case 'entrance': return `<span class="sg-pv sg-mini sg-pv-ent" data-ent="${esc(p.t)}">${C.avatar(ME.avatar_s, 44, look.f, { lod: 's' })}<b>${esc(ME.name)}</b><small>@${esc(ME.username)}</small></span><button type="button" class="sg-watch" data-sg-watch="${esc(p.t)}"${p.t === 'su_misura' && p.d ? ` data-sg-watchd="${esc(JSON.stringify(p.d))}"` : ''}><i class="fa-solid fa-play" aria-hidden="true"></i> ${esc(L.watch)}</button>`;
             case 'badge': {
                 const art = it.badge_id && S.badge_art[it.badge_id] ? S.badge_art[it.badge_id] : null;
                 return `<span class="sg-pv sg-pv-badge"${art && art.color ? ` style="--bc:${esc(art.color)}"` : ''}>${art && art.img ? `<img src="${esc(art.img)}" alt="" loading="lazy">` : `<i class="${ICON.badge}" aria-hidden="true"></i>`}</span>`;
@@ -253,10 +256,10 @@
         const look = S.loadout.render || {};
         switch (it.slot) {
             case 'frame': return C.avatar(ME.avatar_s || ME.avatar, 58, p, { lod: 's' });
-            case 'profile_fx': return `<canvas class="sg-pv-fx" data-fx="${esc(p.t)}" data-seed="${it.id % 97}" aria-hidden="true"></canvas>`;
+            case 'profile_fx': return `<canvas class="sg-pv-fx" data-fx="${esc(p.t)}"${fxd(p)} data-seed="${it.id % 97}" aria-hidden="true"></canvas>`;
             case 'name_style': return C.name(ME.name, p);
             case 'title': return C.title(p, lang, { small: true });
-            case 'card_theme': return `<span class="sg-pc-card cosm-k" data-ck="${esc(p.t)}" data-ck-base style="${C.vars(p.p)}"><i class="cosm-k-l"></i>${C.avatar(ME.avatar_s || ME.avatar, 26, look.f, { lod: 's' })}</span>`;
+            case 'card_theme': return `<span class="sg-pc-card cosm-k"${C.cardAttrs(p, true)}>${C.cardLayer(p, false)}${C.avatar(ME.avatar_s || ME.avatar, 26, look.f, { lod: 's' })}</span>`;
             case 'chat_flair': return `<span class="sg-pc-chat"${C.flairAttrs(p)}><span class="cosm-fl-bubble">${esc(en ? 'hi all' : 'ciao a tutti')}</span></span>`;
             case 'entrance': return '<span class="sg-pc-ent"><i class="fa-solid fa-play" aria-hidden="true"></i></span>';
             default: return `<i class="${ICON[it.slot]}" aria-hidden="true"></i>`;
@@ -411,11 +414,10 @@
             if (!o.missing.length) status = `<span class="sg-own"><i class="fa-solid fa-check" aria-hidden="true"></i> ${esc(L.setDone)}</span>`;
             else if (o.buyable) status = `${o.full > o.price ? `<s class="sg-muted">${num(o.full)}</s> ` : ''}${coin(o.price)}`;
             else status = `<span class="sg-why">${esc(L.backSoon)}${set.last_seen ? ' · ' + esc(L.lastTime(dateShort(set.last_seen))) : ''}</span>`;
-            const card = look.k ? ` cosm-k" data-ck="${esc(look.k.t)}" data-ck-base style="${C.vars(look.k.p)}` : '';
             return `<article class="sg-settile" data-r="${esc(set.rarity)}">
                 <button type="button" class="sg-hit" data-sg-open="set:${set.id}" aria-label="${esc(`${set.name} · ${L.rar[set.rarity]}`)}"></button>
-                <div class="sg-settile-stage">${look.x ? `<canvas class="sg-pv-fx" data-fx="${esc(look.x.t)}" data-seed="${set.id * 13}" aria-hidden="true"></canvas>` : ''}
-                    <span class="sg-setcard${card}"${look.s ? ` data-cosm-set="${esc(look.s)}"` : ''}>${look.k ? '<i class="cosm-k-l"></i>' : ''}${C.avatar(ME.avatar, 84, look.f, { lod: 'm' })}${C.name(ME.name, look.n)}${look.ti ? `<span class="sg-settitle">${look.m ? C.emblem(look.m) : ''}${C.title(look.ti, lang, { small: true })}</span>` : ''}</span>
+                <div class="sg-settile-stage">${look.x ? `<canvas class="sg-pv-fx" data-fx="${esc(look.x.t)}"${fxd(look.x)} data-seed="${set.id * 13}" aria-hidden="true"></canvas>` : ''}
+                    <span class="sg-setcard${look.k ? ' cosm-k' : ''}"${look.k ? C.cardAttrs(look.k, true) : ''}${look.s ? ` data-cosm-set="${esc(look.s)}"` : ''}>${look.k ? C.cardLayer(look.k, false) : ''}${C.avatar(ME.avatar, 84, look.f, { lod: 'm' })}${C.name(ME.name, look.n)}${look.ti ? `<span class="sg-settitle">${look.m ? C.emblem(look.m) : ''}${C.title(look.ti, lang, { small: true })}</span>` : ''}</span>
                     ${o.in_vetrina ? `<span class="sg-now">${esc(L.nowIn)}</span>` : ''}</div>
                 <div class="sg-settile-info"><h3>${C.emblem(set.emblem)}${esc(set.name)}<span class="sg-rchip" data-r="${esc(set.rarity)}">${esc(L.rar[set.rarity])}</span></h3>
                     <ul class="sg-chips">${items.map((it) => `<li${it.owned ? ' class="is-own"' : ''}><i class="${ICON[it.slot]}" aria-hidden="true"></i>${esc(it.name)}</li>`).join('')}</ul>
@@ -498,7 +500,9 @@
         if (!w || !window.CripsumEntrance) return;
         const stage = w.closest('.sg-tile-stage');
         const card = stage.querySelector('.sg-mini');
-        window.CripsumEntrance.play(w.dataset.sgWatch, { host: stage, card, avatar: card.querySelector('.cosm-av'), lang });
+        let design = null;
+        try { design = w.dataset.sgWatchd ? JSON.parse(w.dataset.sgWatchd) : null; } catch (err) { design = null; }
+        window.CripsumEntrance.play(w.dataset.sgWatch, { host: stage, card, avatar: card.querySelector('.cosm-av'), lang, design });
     });
 
     /* ── Finestra del pezzo / del Set ──────────────────────────────────── */

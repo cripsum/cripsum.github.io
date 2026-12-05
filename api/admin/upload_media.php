@@ -4,7 +4,8 @@ require_once __DIR__ . '/bootstrap.php';
 /**
  * Le immagini del pannello vanno in una sottocartella di img/ secondo da
  * dove si caricano (POST folder): negozio, merch/{collezione}, download,
- * gacha, personaggi, news. Senza folder finiscono in img/ come prima.
+ * gacha, personaggi, news, cosmetici (Shop Godos, con limiti piu' stretti).
+ * Senza folder finiscono in img/ come prima.
  *
  * Il primo livello e' una lista chiusa (ADMIN_MEDIA_FOLDERS, in
  * admin_media_helpers.php): img/ ha gia' cartelle con un significato
@@ -120,6 +121,19 @@ if ($type === 'image') {
 $origName = basename($file['name']);
 $ext = strtolower(pathinfo($origName, PATHINFO_EXTENSION));
 
+// I cosmetici su misura dello Shop Godos (R8) girano su profili, chat e
+// classifiche: file piccoli e solo formati che ogni browser legge.
+$cosmetic = $subFolder === 'cosmetici/';
+if ($cosmetic) {
+    if ($type === 'video') {
+        $allowedExtensions = ['mp4', 'webm'];
+    }
+    $cosmeticMax = $type === 'video' ? 8 : ($ext === 'gif' ? 4 : 2);
+    if ($type === 'audio' || $file['size'] > $cosmeticMax * 1024 * 1024) {
+        admin_fail($type === 'video' ? 'Video dei cosmetici: al massimo 8 MB.' : ($ext === 'gif' ? 'GIF dei cosmetici: al massimo 4 MB.' : 'Immagini dei cosmetici: al massimo 2 MB.'));
+    }
+}
+
 if (!in_array($ext, $allowedExtensions, true)) {
     admin_fail('Estensione file non consentita.');
 }
@@ -149,6 +163,10 @@ $sanitizedName = preg_replace('/[^a-zA-Z0-9_\-\.]/', '', pathinfo($origName, PAT
 $sanitizedName = substr($sanitizedName, 0, 100);
 if ($sanitizedName === '') {
     $sanitizedName = 'media_' . time();
+}
+if ($cosmetic) {
+    // I cosmetici accettano solo nomi minuscoli (includes/cosmetics/design.php).
+    $sanitizedName = strtolower($sanitizedName);
 }
 
 $finalFilename = time() . '_' . $sanitizedName . '.' . $ext;

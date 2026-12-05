@@ -120,7 +120,7 @@ $sections = [
     <div class="lab-grid lab-cards">
         <?php foreach ($bySlot['card_theme'] ?? [] as $item): $p = cosm_piece_from_item($item); ?>
             <figure class="lab-cell">
-                <div class="lab-card cosm-k"<?php echo cosm_html_card_attrs($p, true); ?>><i class="cosm-k-l"></i>
+                <div class="lab-card cosm-k"<?php echo cosm_html_card_attrs($p, true); ?>><?php echo cosm_html_card_layer($p, false); ?>
                     <?php echo cosm_html_avatar($avatarSmall, 64, null); ?><b><?php echo cosm_h($userName); ?></b><span>@<?php echo cosm_h($userName); ?></span>
                 </div>
                 <?php echo $caption($item); ?>
@@ -206,7 +206,7 @@ $sections = [
             }
         ?>
             <figure class="lab-cell lab-set" data-cosm-set="<?php echo cosm_h($set['slug']); ?>">
-                <div class="lab-card cosm-k"<?php echo cosm_html_card_attrs($pieces['card_theme'] ?? null, true); ?>><i class="cosm-k-l"></i>
+                <div class="lab-card cosm-k"<?php echo cosm_html_card_attrs($pieces['card_theme'] ?? null, true); ?>><?php echo cosm_html_card_layer($pieces['card_theme'] ?? null, true); ?>
                     <?php echo cosm_html_avatar($avatar, 110, $pieces['frame'] ?? null); ?>
                     <span class="lab-set-name"><?php echo cosm_html_name($userName, $pieces['name_style'] ?? null); ?></span>
                     <span class="lab-set-title"><?php echo cosm_html_emblem($set['slug']); ?><?php echo cosm_html_title($pieces['title'] ?? null, $en ? 'en' : 'it'); ?></span>

@@ -6,7 +6,8 @@ declare(strict_types=1);
  * Shop Godos — i tipi di cosmetico, le rarita', i gruppi e i modelli grafici.
  *
  * Un cosmetico e' un modello disegnato nel codice (CSS/SVG/canvas, vedi
- * assets/cosmetics/) piu' una tavolozza di 2-3 colori. Qui sta l'elenco chiuso
+ * assets/cosmetics/) piu' una tavolozza di 2-3 colori, oppure (R8) il modello
+ * «su_misura» fatto dal pannello con la sua descrizione (design.php). Qui sta l'elenco chiuso
  * dei modelli: il catalogo, il pannello e il salvataggio accettano solo questi,
  * cosi' nessuno puo' scrivere CSS o nomi inventati.
  */
@@ -60,20 +61,20 @@ function cosm_templates(): array
         'frame' => [
             'eclissi', 'prisma', 'alloro', 'sakura', 'hud', 'lente', 'caos', 'cristalli', 'godos',
             'filo', 'doppio', 'orbita', 'radar', 'vinile', 'pixel', 'neon',
-            'giroscopio', 'catene', 'fiamma', 'aurora', 'tempesta', 'fenice', 'buconero', 'supernova',
+            'giroscopio', 'catene', 'fiamma', 'aurora', 'tempesta', 'fenice', 'buconero', 'supernova', 'su_misura',
         ],
         'profile_fx' => [
             'eclissi', 'caustiche', 'foglia', 'petali', 'segnale', 'nebbia', 'braci', 'neve', 'jackpot',
-            'lucciole', 'neveleggera', 'stellecadenti', 'pioggianeon', 'foglie', 'coriandoli', 'fulmini', 'pixelrain', 'aurora', 'stormo', 'hanami',
+            'lucciole', 'neveleggera', 'stellecadenti', 'pioggianeon', 'foglie', 'coriandoli', 'fulmini', 'pixelrain', 'aurora', 'stormo', 'hanami', 'su_misura',
         ],
         'name_style' => [
             'luce', 'holo', 'oro', 'sakura', 'glitch', 'stelle', 'rovente', 'brina', 'conio',
-            'argento', 'rame', 'ossidiana', 'tramonto', 'mare', 'marmo', 'neonrosso', 'lava', 'inchiostro', 'glitchlieve', 'brace', 'orosa', 'aurora',
+            'argento', 'rame', 'ossidiana', 'tramonto', 'mare', 'marmo', 'neonrosso', 'lava', 'inchiostro', 'glitchlieve', 'brace', 'orosa', 'aurora', 'su_misura',
         ],
-        'title' => ['semplice', 'corona', 'foil', 'oro', 'inchiostro', 'glitch', 'abisso', 'brace', 'gelo', 'conio', 'hanami', 'torre', 'theone', 'stagione', 'collezione'],
-        'card_theme' => ['totalita', 'holo', 'hud', 'brina', 'carbonio', 'cartariso', 'lineasottile', 'marmo', 'circuito', 'iride', 'velluto', 'filigrana', 'lacca', 'hanami', 'abisso', 'cremisi', 'forziere'],
-        'chat_flair' => ['accento', 'sigillo', 'petalo', 'orbita', 'squarcio', 'godo', 'scintilla', 'stella', 'cuorepixel', 'fulmine', 'firma', 'onda', 'cometa', 'corona', 'prisma', 'terminale', 'brina'],
-        'entrance' => ['dissolvenza', 'sipario', 'avvio', 'petali', 'cristallo', 'fulmine', 'eclissi', 'oro', 'portale', 'rifrazione', 'proclama', 'lacerazione', 'hanami'],
+        'title' => ['semplice', 'corona', 'foil', 'oro', 'inchiostro', 'glitch', 'abisso', 'brace', 'gelo', 'conio', 'hanami', 'torre', 'theone', 'stagione', 'collezione', 'su_misura'],
+        'card_theme' => ['totalita', 'holo', 'hud', 'brina', 'carbonio', 'cartariso', 'lineasottile', 'marmo', 'circuito', 'iride', 'velluto', 'filigrana', 'lacca', 'hanami', 'abisso', 'cremisi', 'forziere', 'su_misura'],
+        'chat_flair' => ['accento', 'sigillo', 'petalo', 'orbita', 'squarcio', 'godo', 'scintilla', 'stella', 'cuorepixel', 'fulmine', 'firma', 'onda', 'cometa', 'corona', 'prisma', 'terminale', 'brina', 'su_misura'],
+        'entrance' => ['dissolvenza', 'sipario', 'avvio', 'petali', 'cristallo', 'fulmine', 'eclissi', 'oro', 'portale', 'rifrazione', 'proclama', 'lacerazione', 'hanami', 'su_misura'],
         'badge' => ['badge'],
     ];
 }
@@ -127,3 +128,6 @@ function cosm_floor50(int|float $value): int
     $value = (int)floor($value);
     return max(0, intdiv($value, 50) * 50);
 }
+
+// R8: i pezzi su misura (descrizione controllata e markup).
+require_once __DIR__ . '/design.php';

@@ -8,9 +8,11 @@ require_once __DIR__ . '/../../includes/cosmetics/admin.php';
  *
  *   GET  ?action=meta                    tipi, modelli, rarita', gruppi, prezzi, regole, impostazioni, ruolo
  *   GET  ?action=items | sets | badges   catalogo, Set, badge personalizzati (per i pezzi di tipo badge)
+ *   GET  ?action=badges_full             la scheda Badge: tutti i badge, chi li ha, se sono in vendita (R8)
  *   GET  ?action=calendar                vetrine da 8 settimane fa a 8 avanti (le future in anteprima)
  *   GET  ?action=sales[&q=nome]          incassi, settimane, i piu' venduti, ultimi acquisti
- *   POST {action: item_save, ...}        crea o modifica un pezzo
+ *   POST {action: item_save, ...}        crea o modifica un pezzo (R8: design per i pezzi su misura, badge per un badge nuovo)
+ *   POST {action: badge_save, ...}       crea o modifica un badge del sito (R8)
  *   POST {action: item_duplicate, id}    «Duplica come variante» (spenta)
  *   POST {action: item_archive, id, archived}            solo owner
  *   POST {action: set_save, ...}         crea (owner) o modifica un Set
@@ -50,6 +52,8 @@ try {
                 admin_ok(['sets' => cosm_admin_sets($mysqli)]);
             case 'badges':
                 admin_ok(['badges' => cosm_admin_badges($mysqli)]);
+            case 'badges_full':
+                admin_ok(['badges' => cosm_admin_badges_full($mysqli)]);
             case 'calendar':
                 admin_ok(['weeks' => cosm_admin_calendar($mysqli), 'current' => cosm_week_start()]);
             case 'sales':
@@ -64,6 +68,10 @@ try {
             $id = cosm_admin_item_save($mysqli, $in, $actor);
             admin_log($mysqli, $actorId, (int)($in['id'] ?? 0) > 0 ? 'cosm_item_update' : 'cosm_item_create', null, ['item_id' => $id, 'name' => (string)($in['name_it'] ?? '')]);
             admin_ok(['id' => $id, 'message' => 'Pezzo salvato.']);
+        case 'badge_save':
+            $id = cosm_admin_badge_save($mysqli, $in, $actor);
+            admin_log($mysqli, $actorId, (int)($in['id'] ?? 0) > 0 ? 'cosm_badge_update' : 'cosm_badge_create', null, ['badge_id' => $id, 'name' => (string)($in['name'] ?? '')]);
+            admin_ok(['id' => $id, 'message' => 'Badge salvato.']);
         case 'item_duplicate':
             $id = cosm_admin_item_duplicate($mysqli, (int)($in['id'] ?? 0));
             admin_log($mysqli, $actorId, 'cosm_item_duplicate', null, ['from' => (int)($in['id'] ?? 0), 'item_id' => $id]);

@@ -54,6 +54,9 @@ function cosm_piece_from_item(array $item): array
     if (!empty($item['palette'])) {
         $piece['p'] = (string)$item['palette'];
     }
+    if ((string)$item['template'] === COSM_DESIGN_TEMPLATE && ($d = cosm_design_clean((string)($item['slot'] ?? ''), $item['params'] ?? null)) !== null) {
+        $piece['d'] = $d;
+    }
     if (($item['slot'] ?? '') === 'title') {
         $piece['it'] = (string)$item['name_it'];
         $piece['en'] = trim((string)($item['name_en'] ?? '')) !== '' ? (string)$item['name_en'] : (string)$item['name_it'];
@@ -71,6 +74,14 @@ function cosm_html_frame(?array $piece, string $lod = 'l'): string
 {
     if (empty($piece['t'])) {
         return '';
+    }
+    if ($piece['t'] === COSM_DESIGN_TEMPLATE) {
+        if (empty($piece['d'])) {
+            return '';
+        }
+        [$attrs, $style, $inner] = cosm_design_frame_parts($piece['d'], $lod);
+        return '<span class="cosm-f" data-cf="su_misura" data-lod="' . cosm_token($lod) . '"' . $attrs . cosm_rarity_attr($piece['r'] ?? null)
+            . ' style="' . cosm_h($style) . '" aria-hidden="true">' . $inner . '</span>';
     }
     return '<span class="cosm-f" data-cf="' . cosm_token($piece['t']) . '" data-lod="' . cosm_token($lod) . '"'
         . cosm_rarity_attr($piece['r'] ?? null) . ' style="' . cosm_h(cosm_palette_vars($piece['p'] ?? '')) . '" aria-hidden="true">'
@@ -92,6 +103,14 @@ function cosm_html_name(string $text, ?array $piece, bool $lite = false, string 
     if (empty($piece['t'])) {
         return '<span class="' . cosm_h($class) . '">' . cosm_h($text) . '</span>';
     }
+    if ($piece['t'] === COSM_DESIGN_TEMPLATE) {
+        if (empty($piece['d'])) {
+            return '<span class="' . cosm_h($class) . '">' . cosm_h($text) . '</span>';
+        }
+        [$attrs, $style] = cosm_design_name_parts($piece['d'], $lite);
+        return '<span class="' . cosm_h($class) . '" data-cn="su_misura" data-text="' . cosm_h($text) . '"' . $attrs . ($lite ? ' data-lite' : '')
+            . ' style="' . cosm_h($style) . '">' . cosm_h($text) . '</span>';
+    }
     return '<span class="' . cosm_h($class) . '" data-cn="' . cosm_token($piece['t']) . '" data-text="' . cosm_h($text) . '"'
         . ($lite ? ' data-lite' : '') . ' style="' . cosm_h(cosm_palette_vars($piece['p'] ?? '')) . '">' . cosm_h($text) . '</span>';
 }
@@ -107,6 +126,11 @@ function cosm_html_title(?array $title, string $lang = 'it', bool $small = false
         return '';
     }
     $tpl = cosm_token($title['t'] ?? 'semplice') ?: 'semplice';
+    if ($tpl === COSM_DESIGN_TEMPLATE && !empty($title['d'])) {
+        [$attrs, $style, $icon] = cosm_design_title_parts($title['d']);
+        return '<span class="cosm-t' . ($small ? ' is-sm' : '') . '" data-ct="su_misura"' . $attrs . cosm_rarity_attr($title['r'] ?? null)
+            . ' style="' . cosm_h($style) . '">' . $icon . cosm_h($text) . '</span>';
+    }
     return '<span class="cosm-t' . ($small ? ' is-sm' : '') . '"' . ($tpl !== 'semplice' ? ' data-ct="' . $tpl . '"' : '')
         . cosm_rarity_attr($title['r'] ?? null) . '>' . cosm_h($text) . '</span>';
 }
@@ -144,6 +168,13 @@ function cosm_html_flair_attrs(?array $piece): string
     if (empty($piece['t'])) {
         return '';
     }
+    if ($piece['t'] === COSM_DESIGN_TEMPLATE) {
+        if (empty($piece['d'])) {
+            return '';
+        }
+        [$attrs, $style] = cosm_design_flair_parts($piece['d']);
+        return ' data-cfl="su_misura"' . $attrs . ' style="' . cosm_h($style) . '"';
+    }
     return ' data-cfl="' . cosm_token($piece['t']) . '" style="' . cosm_h(cosm_palette_vars($piece['p'] ?? '')) . '"';
 }
 
@@ -153,5 +184,22 @@ function cosm_html_card_attrs(?array $piece, bool $base = false): string
     if (empty($piece['t'])) {
         return '';
     }
+    if ($piece['t'] === COSM_DESIGN_TEMPLATE) {
+        if (empty($piece['d'])) {
+            return '';
+        }
+        [$attrs, $style] = cosm_design_card_parts($piece['d']);
+        return ' data-ck="su_misura"' . $attrs . ($base ? ' data-ck-base' : '') . ' style="' . cosm_h($style) . '"';
+    }
     return ' data-ck="' . cosm_token($piece['t']) . '"' . ($base ? ' data-ck-base' : '') . ' style="' . cosm_h(cosm_palette_vars($piece['p'] ?? '')) . '"';
+}
+
+/** Il livello del tema della card (R8: il video della trama su misura, solo dove si muove). */
+function cosm_html_card_layer(?array $piece, bool $motion = true): string
+{
+    $inner = '';
+    if (!empty($piece['t']) && $piece['t'] === COSM_DESIGN_TEMPLATE && !empty($piece['d'])) {
+        $inner = cosm_design_card_parts($piece['d'], $motion)[2];
+    }
+    return '<i class="cosm-k-l" aria-hidden="true">' . $inner . '</i>';
 }

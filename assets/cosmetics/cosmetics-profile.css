@@ -219,6 +219,10 @@
 .cosm-ent-cracks { inset: 0; width: 100%; height: 100%; }
 .cosm-ent-cracks path { fill: none; stroke: #2f7fa6; stroke-width: 1.8; stroke-dasharray: 300; vector-effect: non-scaling-stroke; filter: drop-shadow(1px 1px 0 rgb(255 255 255 / .9)); }
 .cosm-ent-dark { inset: 0; background: #020203; }
+/* R8: ingresso su misura. Il file al centro su un velo tinto del colore scelto; il filo della tendina. */
+.cosm-ent-sm { inset: 0; z-index: 2; background: radial-gradient(120% 90% at 50% 45%, color-mix(in srgb, var(--smc, #f5f5f7) 16%, #060607), #020203 72%); }
+.cosm-ent-sm > img, .cosm-ent-sm > video { position: absolute; left: 50%; top: 50%; translate: -50% -50%; max-width: min(78%, 620px); max-height: 72%; object-fit: contain; }
+.cosm-ent-sm-line { top: 0; bottom: 0; left: 0; z-index: 2; width: 2px; box-shadow: 0 0 14px currentColor; }
 /* Rifrazione (Prisma) */
 .cosm-ent-beam { height: 3px; border-radius: 2px; background: linear-gradient(90deg, transparent, rgb(255 255 255 / .6) 40%, #fff); }
 .cosm-ent-fan { border-radius: 50%; background: conic-gradient(from -14deg, transparent 0deg, rgb(255 143 168 / .55) 3deg, rgb(255 207 90 / .55) 9deg, rgb(80 214 160 / .55) 15deg, rgb(106 168 255 / .55) 21deg, rgb(210 150 255 / .5) 27deg, transparent 31deg);
@@ -275,3 +279,18 @@
 .cosm-rv-btn:focus-visible { outline: 2px solid #f5f5f7; outline-offset: 3px; }
 .cosm-rv-skip { position: absolute; right: 18px; bottom: 18px; z-index: 3; color: #6e6e73; font-size: 12.5px; }
 .cosm-rv-sil img { filter: grayscale(1) brightness(.16) contrast(1.2); }
+
+/* ═════════ Su misura (R8): il tema della card fatto dal pannello ═════════
+   Trama da immagine, GIF o video (--kimg o <video class="cosm-k-v">), intensita' (--kop), sfocatura (--kbl),
+   bordo tinta o sfumatura (--kc1/--kc2). Colore e trasparenza della card restano quelli scelti nel profilo. */
+.cosm-k[data-ck="su_misura"][data-ck-base] { background: #111114; }
+.cosm-k[data-ck="su_misura"] > .cosm-k-l { overflow: hidden; }
+.cosm-k[data-ck="su_misura"] > .cosm-k-l::before { background-image: var(--kimg, linear-gradient(135deg, var(--kc1, #2a2a30), var(--kc2, var(--kc1, #101012))));
+    background-size: cover; background-position: center; opacity: var(--kop, .35); filter: blur(var(--kbl, 0)); }
+.cosm-k[data-ck="su_misura"][data-kf="tile"] > .cosm-k-l::before { background-size: auto; background-repeat: repeat; }
+.cosm-k[data-ck="su_misura"] .cosm-k-v { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit;
+    opacity: var(--kop, .35); filter: blur(var(--kbl, 0)); pointer-events: none; }
+.cosm-k[data-ck="su_misura"] > .cosm-k-l:has(.cosm-k-v)::before { display: none; }
+.cosm-k[data-ck="su_misura"]:not([data-kb="none"]) > .cosm-k-l::after { padding: 1.5px; mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude;
+    background: var(--kc1, #f5f5f7); }
+.cosm-k[data-ck="su_misura"][data-kb="grad"] > .cosm-k-l::after { background: linear-gradient(135deg, var(--kc1, #f5f5f7), var(--kc2, var(--kc1, #f5f5f7))); }

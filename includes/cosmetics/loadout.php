@@ -218,6 +218,14 @@ function cosm_render_build(array $slots, array $items, array $sets, ?int $setId,
         }
         $it = $items[$id];
         $piece = ['i' => (int)$id, 't' => (string)$it['template'], 'r' => (string)$it['rarity']];
+        if ($piece['t'] === COSM_DESIGN_TEMPLATE) {
+            // R8: la descrizione del pezzo su misura; se non e' valida il pezzo non si disegna.
+            $d = cosm_design_clean($slot, $it['params'] ?? null);
+            if ($d === null) {
+                continue;
+            }
+            $piece['d'] = $d;
+        }
         $palette = cosm_palette_clean($it['palette']);
         if ($palette !== null) {
             $piece['p'] = $palette;

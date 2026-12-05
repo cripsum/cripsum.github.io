@@ -37,6 +37,7 @@
         if (!item) return null;
         const p = { i: item.id, t: item.template, r: item.rarity };
         if (item.palette && item.palette.length) p.p = item.palette.join(',');
+        if (item.template === 'su_misura' && item.design) p.d = item.design; // R8
         if (item.slot === 'title') { p.it = item.name; p.en = item.name; }
         return p;
     }
@@ -74,10 +75,9 @@
 
     function profileView(me, r, lang, t) {
         const C = window.CripsumCosm;
-        const card = r.k ? ` cosm-k" data-ck="${safe(r.k.t)}" data-ck-base style="${C.vars(r.k.p)}` : '';
         return `<div class="ct-stage" data-view="profile">
             ${r.x ? '<canvas class="ct-fx" aria-hidden="true"></canvas>' : ''}
-            <div class="ct-card${card}"${r.s ? ` data-cosm-set="${safe(r.s)}"` : ''}>${r.k ? '<i class="cosm-k-l"></i>' : ''}
+            <div class="ct-card${r.k ? ' cosm-k' : ''}"${r.k ? C.cardAttrs(r.k, true) : ''}${r.s ? ` data-cosm-set="${safe(r.s)}"` : ''}>${r.k ? C.cardLayer(r.k, true) : ''}
                 <div class="ct-av">${C.avatar(me.avatar, 104, r.f, { alt: '' })}</div>
                 <div class="ct-name">${C.name(me.name, r.n)}${C.badges(r.b, lang)}</div>
                 <div class="ct-user">@${esc(me.username)}</div>
@@ -129,14 +129,14 @@
 
         let fx = null;
         const canvas = el.querySelector('.ct-fx');
-        if (canvas && window.CripsumFx) fx = window.CripsumFx.mount(canvas, r.x.t, { seed: 11 });
+        if (canvas && window.CripsumFx) fx = window.CripsumFx.mount(canvas, r.x.t, { seed: 11, design: r.x.d });
 
         const stage = el.querySelector('.ct-stage');
         let ent = null;
         const replay = () => {
             if (!stage || !r.e || !window.CripsumEntrance) return;
             if (ent) ent.cleanup();
-            ent = window.CripsumEntrance.play(r.e.t, { host: stage, card: stage.querySelector('.ct-card'), avatar: stage.querySelector('.ct-av .cosm-av'), lang });
+            ent = window.CripsumEntrance.play(r.e.t, { host: stage, card: stage.querySelector('.ct-card'), avatar: stage.querySelector('.ct-av .cosm-av'), lang, design: r.e.d });
         };
         const btn = el.querySelector('.ct-replay');
         if (btn) btn.addEventListener('click', replay);

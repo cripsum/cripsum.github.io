@@ -184,11 +184,11 @@
         const lang = (document.documentElement.lang || 'it').slice(0, 2) === 'en' ? 'en' : 'it';
         if (cosm.k && cosm.k.t) {
             card.classList.add('cosm-k');
-            card.dataset.ck = cosm.k.t;
-            card.dataset.ckBase = '';
-            const vars = C.vars(cosm.k.p);
-            if (vars) card.setAttribute('style', vars);
-            card.insertAdjacentHTML('afterbegin', '<i class="cosm-k-l" aria-hidden="true"></i>');
+            // Gli attributi del tema (anche su misura, R8) da CripsumCosm; nella scheda la trama video resta ferma.
+            const probe = document.createElement('div');
+            probe.innerHTML = `<i${C.cardAttrs(cosm.k, true)}></i>`;
+            [...probe.firstChild.attributes].forEach((a) => card.setAttribute(a.name, a.value));
+            card.insertAdjacentHTML('afterbegin', C.cardLayer(cosm.k, false));
         }
         const avatar = card.querySelector('.ck-ucard__avatar');
         if (avatar && cosm.f) {
