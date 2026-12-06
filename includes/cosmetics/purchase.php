@@ -101,6 +101,7 @@ function cosm_set_badge_id(mysqli $mysqli, array $set): ?int
     if (!empty($set['badge_id'])) {
         return (int)$set['badge_id'];
     }
+    require_once __DIR__ . '/seed.php';
     $def = null;
     foreach (cosm_seed_sets() as $seed) {
         if ($seed['slug'] === $set['slug']) {

@@ -42,16 +42,20 @@ const COSM_SET_PIECES_MAX = 24;
 const COSM_POOLS = ['permanente', 'rotazione', 'limitato', 'esclusivo'];
 const COSM_SET_POOLS = ['permanente', 'rotazione', 'limitato'];
 
-/** Prezzi di riferimento per tipo e rarita' (piano § 3.2): il pannello li suggerisce. */
+/**
+ * Prezzi di riferimento per tipo e rarita': li suggerisce il pannello e li usa il catalogo di partenza.
+ * Bilanciati su una multi della lootbox a 1000 Godos e ~300-500 Godos/giorno per un utente attivo
+ * (migrazione SQL: migrations/2026_12_10_bilancia_prezzi_cosmetici.sql).
+ */
 const COSM_PRICES = [
-    'frame' => ['comune' => 2500, 'raro' => 4500, 'epico' => 8000, 'leggendario' => 14000, 'mitico' => 24000],
-    'profile_fx' => ['raro' => 4500, 'epico' => 8000, 'leggendario' => 15000, 'mitico' => 26000],
-    'name_style' => ['comune' => 2000, 'raro' => 3500, 'epico' => 7000, 'leggendario' => 12000, 'mitico' => 20000],
-    'title' => ['comune' => 1500, 'raro' => 2500, 'epico' => 6000, 'leggendario' => 10000],
-    'card_theme' => ['raro' => 4000, 'epico' => 7500, 'leggendario' => 13000, 'mitico' => 22000],
-    'chat_flair' => ['comune' => 1500, 'raro' => 3000, 'epico' => 6000, 'leggendario' => 10000],
-    'entrance' => ['raro' => 3500, 'epico' => 7000, 'leggendario' => 12000, 'mitico' => 20000],
-    'badge' => ['comune' => 1500, 'raro' => 3000, 'epico' => 6000, 'leggendario' => 10000],
+    'frame' => ['comune' => 500, 'raro' => 900, 'epico' => 1600, 'leggendario' => 2800, 'mitico' => 4500],
+    'profile_fx' => ['raro' => 900, 'epico' => 1600, 'leggendario' => 3000, 'mitico' => 5000],
+    'name_style' => ['comune' => 400, 'raro' => 700, 'epico' => 1400, 'leggendario' => 2400, 'mitico' => 4000],
+    'title' => ['comune' => 300, 'raro' => 500, 'epico' => 1000, 'leggendario' => 1800],
+    'card_theme' => ['raro' => 800, 'epico' => 1500, 'leggendario' => 2600, 'mitico' => 4200],
+    'chat_flair' => ['comune' => 300, 'raro' => 600, 'epico' => 1200, 'leggendario' => 2000],
+    'entrance' => ['raro' => 700, 'epico' => 1400, 'leggendario' => 2400, 'mitico' => 4000],
+    'badge' => ['comune' => 300, 'raro' => 600, 'epico' => 1200, 'leggendario' => 2000],
 ];
 
 /**

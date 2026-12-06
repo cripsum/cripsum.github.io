@@ -45,7 +45,9 @@
 .cosm-av > img { position: absolute; inset: 0; z-index: 1; display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
 /* Varianti di colore (pannello › Colori): la tinta (--tint, hue-rotate e saturate) sullo strato del cosmetico; mai su
    testo e foto della card. Il nome ha un contenitore suo (.cosm-tint): molti stili del nome hanno gia' un filter. */
-.cosm-f[data-tint], .cosm-t[data-tint], .cosm-k[data-tint] > .cosm-k-l, [data-cfl][data-tint] .cosm-fl-bubble, .cosm-tint { filter: var(--tint); }
+/* La cornice prende la tinta strato per strato: un filtro sulla cornice intera la farebbe diventare un livello a se' e
+   i suoi strati davanti (e le immagini attorno alla foto) finirebbero sotto la foto. */
+.cosm-f[data-tint] > i, .cosm-f[data-tint] > .cosm-fd, .cosm-t[data-tint], .cosm-k[data-tint] > .cosm-k-l, [data-cfl][data-tint] .cosm-fl-bubble, .cosm-tint { filter: var(--tint); }
 /* Un contenitore del sito che riceve una cornice (profilo, scheda utente). */
 .cosm-host { position: relative; isolation: isolate; }
 .cosm-host > img, .cosm-host > .cosm-photo { position: relative; z-index: 1; border-radius: 50% !important; }

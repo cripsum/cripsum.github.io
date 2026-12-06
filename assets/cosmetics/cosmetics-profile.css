@@ -205,11 +205,13 @@
     --ck-felt: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .3 0 0 0 0 .18 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23f)'/%3E%3C/svg%3E");
 }
 
-/* ═════════ Risonanza del Set: cornice e nome respirano insieme ═════════ */
-[data-cosm-set] .cosm-f, [data-cosm-set] .cosm-n[data-cn] { animation: cosmReso 6s ease-in-out infinite; }
+/* ═════════ Risonanza del Set: il nome respira ═════════
+   (6 dicembre: non piu' la cornice. Un filtro sulla cornice la fa diventare un livello a se' e tutto quello che ha
+   davanti, anelli e immagini attorno alla foto, finiva sotto la foto.) */
+[data-cosm-set] .cosm-n[data-cn] { animation: cosmReso 6s ease-in-out infinite; }
 @keyframes cosmReso { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.16); } }
 @media (prefers-reduced-motion: reduce) {
-    [data-cosm-set] .cosm-f, [data-cosm-set] .cosm-n[data-cn],
+    [data-cosm-set] .cosm-n[data-cn],
     .cosm-k-l, .cosm-k-l::before, .cosm-k-l::after, .cosm-k-l * { animation: none !important; }
 }
 

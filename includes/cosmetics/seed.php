@@ -30,9 +30,10 @@ require_once __DIR__ . '/templates.php';
  * «Abisso Profondo», descrizioni del Set e dei pezzi), 11 = R10: Cyber 2099 rifatto (descrizioni dei pezzi), 12 = R10:
  * Gelo Artico rifatto (descrizioni dei pezzi), 13 = R10: Tesoro del Godo rifatto (descrizioni dei pezzi),
  * 14 = R10: i 10 effetti profilo e i 4 ingressi singoli rifatti (descrizioni), 15 = card Caos senza strappo, Neve
- * Profonda con il ghiaccio ai bordi, Jackpot senza mucchi (descrizioni) e sei tinte nuove per i messaggi.
+ * Profonda con il ghiaccio ai bordi, Jackpot senza mucchi (descrizioni) e sei tinte nuove per i messaggi, 16 = prezzi
+ * piu' normali, circa un quinto (COSM_PRICES; cambiano solo i pezzi ancora al prezzo di partenza).
  */
-const COSM_CATALOG_VERSION = 15;
+const COSM_CATALOG_VERSION = 16;
 
 /**
  * Un pezzo del catalogo.
