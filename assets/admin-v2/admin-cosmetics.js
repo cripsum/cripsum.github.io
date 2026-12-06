@@ -35,7 +35,7 @@
         comune: ['Comune', '#9ca3af'], raro: ['Raro', '#38bdf8'], epico: ['Epico', '#c084fc'],
         leggendario: ['Leggendario', '#fbbf24'], mitico: ['Mitico', '#f4f1ea'],
     };
-    const POOL = { permanente: 'Sempre in vendita', rotazione: 'Solo in vetrina', limitato: 'Limitato', esclusivo: 'Si guadagna' };
+    const POOL = { permanente: 'Sempre in vendita', rotazione: 'Solo in vetrina', limitato: 'Limitato', esclusivo: 'Esclusivo' };
     const KEYS = { frame: 'f', profile_fx: 'x', name_style: 'n', title: 'ti', card_theme: 'k', chat_flair: 'c', entrance: 'e' };
     const rarityChip = (r) => `<span class="cadm-rar${r === 'mitico' ? ' is-mitico' : ''}" style="--rc:${(RARITY[r] || RARITY.comune)[1]}">${e((RARITY[r] || [r])[0])}</span>`;
 
@@ -126,12 +126,12 @@
     const when = (v) => (v ? new Date(String(v).replace(' ', 'T')).getTime() : null);
     const itemStatus = (it) => {
         if (it.archived) return ['arch', 'Archiviato'];
-        if (!it.active) return ['draft', 'Bozza'];
+        if (!it.active) return ['draft', 'Nascosto'];
         if (it.stock_total !== null && it.stock_left !== null && it.stock_left <= 0) return ['out', 'Esaurito'];
         const from = when(it.available_from), until = when(it.available_until), now = Date.now();
         if (from && from > now) return ['plan', 'Programmato'];
         if (until && until <= now) return ['end', 'Finito'];
-        if (it.pool === 'esclusivo') return ['sale', 'Premio attivo'];
+        if (it.pool === 'esclusivo') return ['excl', it.unlock_rule ? 'Premio attivo' : 'Esclusivo'];
         return ['sale', it.pool === 'rotazione' ? 'In rotazione' : 'In vendita'];
     };
     const statusBadge = (it) => { const [k, label] = itemStatus(it); return `<span class="cadm-st cadm-st--${k}">${label}</span>`; };
@@ -160,7 +160,7 @@
                 <td>${e(meta.slots[it.slot] || it.slot)}</td>
                 <td>${rarityChip(it.rarity)}</td>
                 <td class="admin-nowrap">${it.pool === 'esclusivo' ? '<span class="admin-muted">—</span>' : coin(it.price)}</td>
-                <td class="admin-nowrap">${e(POOL[it.pool] || it.pool)}${it.stock_total !== null ? `<small class="admin-row-sub">${num(it.stock_left)}/${num(it.stock_total)} rimasti</small>` : ''}</td>
+                <td class="admin-nowrap">${e(it.pool === 'esclusivo' ? (it.unlock_rule ? 'Premio (regola)' : 'Esclusivo') : (POOL[it.pool] || it.pool))}${it.stock_total !== null ? `<small class="admin-row-sub">${num(it.stock_left)}/${num(it.stock_total)} rimasti</small>` : ''}</td>
                 <td class="admin-nowrap">${num(it.owners)}</td>
                 <td class="admin-nowrap">${it.sold.n ? `${num(it.sold.n)} · ${coin(it.sold.godos)}` : '<span class="admin-muted">—</span>'}</td>
                 <td>${statusBadge(it)}</td>
@@ -170,7 +170,7 @@
                 <div class="cadm-chips" role="group" aria-label="Tipo">${chips}</div>
                 <div class="cadm-bar-end">
                     <div class="cadm-chips" role="group" aria-label="Come è fatto">${madeChips}</div>
-                    <select data-cadm-status aria-label="Stato"><option value="all">Tutti gli stati</option><option value="sale">In vendita</option><option value="draft">Bozze</option><option value="plan">Programmati</option><option value="out">Esauriti</option><option value="end">Finiti</option><option value="arch">Archiviati</option></select>
+                    <select data-cadm-status aria-label="Stato"><option value="all">Tutti gli stati</option><option value="sale">In vendita</option><option value="excl">Esclusivi</option><option value="draft">Nascosti / Bozze</option><option value="plan">Programmati</option><option value="out">Esauriti</option><option value="end">Finiti</option><option value="arch">Archiviati</option></select>
                     <input type="search" data-cadm-q placeholder="Cerca un pezzo…" value="${e(F.q)}" aria-label="Cerca">
                 </div>
             </div>

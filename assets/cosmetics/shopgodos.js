@@ -31,7 +31,7 @@
     const L = en ? {
         rar: { comune: 'Common', raro: 'Rare', epico: 'Epic', leggendario: 'Legendary', mitico: 'Mythic' },
         slot: { frame: ['Frame', 'Frames'], profile_fx: ['Profile effect', 'Effects'], name_style: ['Name style', 'Names'], title: ['Title', 'Titles'], card_theme: ['Card theme', 'Cards'], chat_flair: ['Chat effect', 'Chat'], entrance: ['Entrance', 'Entrances'], badge: ['Badge', 'Badges'] },
-        yours: 'Yours', short: (n) => `${n} short`, deal: (p) => `Deal −${p}%`, backSoon: 'Back soon', lastTime: (d) => `last seen ${d}`, soldOut: 'Sold out', soon: 'Coming soon', ended: 'Ended', earned: 'Earned, not sold', off: 'Not for sale',
+        yours: 'Yours', short: (n) => `${n} short`, deal: (p) => `Deal −${p}%`, backSoon: 'Back soon', lastTime: (d) => `last seen ${d}`, soldOut: 'Sold out', soon: 'Coming soon', ended: 'Ended', earned: 'Earned, not sold', exclusive: 'Exclusive', off: 'Not for sale',
         setOfWeek: 'Set of the week', alsoShowcase: 'Also in the showcase', limited: 'Limited edition', inShowcase: 'In the showcase this week', showcaseCount: (n) => `${n} items · back in a few weeks`,
         tryOn: 'Try on', buySet: 'Buy the Set', openSet: 'Open the Set', equipSet: 'Equip the whole Set', wearingSet: 'You are wearing it', youHave: 'You have it',
         noteHave: (h, m) => `You already have ${h} ${h === 1 ? 'piece' : 'pieces'}: you pay for the ${m} missing.`, noteBadge: (b) => `Includes the «${b}» badge and the Resonance.`, noteNone: 'Includes the Set badge and the Resonance.',
@@ -42,7 +42,7 @@
         close: 'Close', buy: 'Buy', equip: 'Equip', unequip: 'Take off', equipped: 'Equipped', removed: 'Taken off', confirm: 'Confirm', cancel: 'Cancel',
         spend: (n, what) => `Spend <b>${n}</b> Godos on <b>${what}</b>?`, need: (n) => `You need ${n} more Godos`, price: 'Price', setPrice: (p) => `The whole Set, −${p}%`, setYou: 'Price for you',
         stShowcase: (d) => `In the showcase until ${d}`, stAlways: 'Always on sale', stBack: 'Back soon', stLast: (d) => `last time in the showcase ${d}`, stUntil: (d) => `Only until ${d}`, stLeft: (l, t) => `${l} of ${t} left`,
-        stEarned: 'Not for sale: it has to be earned', stOwned: 'It is yours: change your look from the profile editor', partOf: (s) => `Part of the ${s} Set`, openIt: 'Open the Set',
+        stEarned: 'Not for sale: it has to be earned', stExclusive: 'Exclusive · not for sale', stOwned: 'It is yours: change your look from the profile editor', partOf: (s) => `Part of the ${s} Set`, openIt: 'Open the Set',
         all: 'All', allRar: 'All rarities', sortRar: 'Rarest first', sortLow: 'Price: low to high', sortHigh: 'Price: high to low', sortName: 'Name', onlyShow: 'Only in the showcase', notMine: 'Not owned', count: (n) => n === 1 ? '1 item' : `${n} items`, noMatch: 'Nothing with these filters.', filters: 'Filters', type: 'Type', rarity: 'Rarity', sort: 'Sort',
         watch: 'Watch', added: 'is now yours', setSub: (n) => `${n} pieces · Set badge included`, setDoneLabel: 'Set complete', equipNow: 'Equip now', keepLooking: 'Keep browsing', skip: 'Click to skip',
         badgeShow: 'Show next to my name', badgeHide: 'Remove from my name', badgeFull: (n) => `You already show ${n} badges next to your name: change them in the profile editor.`,
@@ -55,7 +55,7 @@
     } : {
         rar: { comune: 'Comune', raro: 'Raro', epico: 'Epico', leggendario: 'Leggendario', mitico: 'Mitico' },
         slot: { frame: ['Cornice', 'Cornici'], profile_fx: ['Effetto profilo', 'Effetti'], name_style: ['Stile nome', 'Nomi'], title: ['Titolo', 'Titoli'], card_theme: ['Tema card', 'Card'], chat_flair: ['Effetto chat', 'Chat'], entrance: ['Ingresso', 'Ingressi'], badge: ['Badge', 'Badge'] },
-        yours: 'Tuo', short: (n) => `ti mancano ${n}`, deal: (p) => `Affare −${p}%`, backSoon: 'Torna presto', lastTime: (d) => `ultima volta il ${d}`, soldOut: 'Esaurito', soon: 'In arrivo', ended: 'Finito', earned: 'Si guadagna', off: 'Non in vendita',
+        yours: 'Tuo', short: (n) => `ti mancano ${n}`, deal: (p) => `Affare −${p}%`, backSoon: 'Torna presto', lastTime: (d) => `ultima volta il ${d}`, soldOut: 'Esaurito', soon: 'In arrivo', ended: 'Finito', earned: 'Si guadagna', exclusive: 'Esclusivo', off: 'Non in vendita',
         setOfWeek: 'Set della settimana', alsoShowcase: 'Anche in vetrina', limited: 'Edizione limitata', inShowcase: 'In vetrina questa settimana', showcaseCount: (n) => `${n} pezzi · tornano fra qualche settimana`,
         tryOn: 'Prova', buySet: 'Compra il Set', openSet: 'Apri il Set', equipSet: 'Equipaggia intero Set', wearingSet: 'Lo stai indossando', youHave: "Ce l'hai",
         noteHave: (h, m) => `Hai già ${h} ${h === 1 ? 'pezzo' : 'pezzi'}: paghi i ${m} che mancano.`, noteBadge: (b) => `Inclusi il badge «${b}» e la Risonanza.`, noteNone: 'Inclusi il badge del Set e la Risonanza.',
@@ -66,7 +66,7 @@
         close: 'Chiudi', buy: 'Compra', equip: 'Equipaggia', unequip: 'Togli', equipped: 'Equipaggiato', removed: 'Tolto', confirm: 'Conferma', cancel: 'Annulla',
         spend: (n, what) => `Spendi <b>${n}</b> Godos per <b>${what}</b>?`, need: (n) => `Ti mancano ${n} Godos`, price: 'Prezzo', setPrice: (p) => `Il Set completo, −${p}%`, setYou: 'Prezzo per te',
         stShowcase: (d) => `In vetrina fino a ${d}`, stAlways: 'Sempre in vendita', stBack: 'Torna presto', stLast: (d) => `ultima volta in vetrina il ${d}`, stUntil: (d) => `Solo fino al ${d}`, stLeft: (l, t) => `${l} su ${t} rimasti`,
-        stEarned: 'Non si compra: si guadagna', stOwned: 'È tuo: il look lo cambi dall\'editor del profilo', partOf: (s) => `Fa parte del Set ${s}`, openIt: 'Apri il Set',
+        stEarned: 'Non si compra: si guadagna', stExclusive: 'Esclusivo · non in vendita', stOwned: 'È tuo: il look lo cambi dall\'editor del profilo', partOf: (s) => `Fa parte del Set ${s}`, openIt: 'Apri il Set',
         all: 'Tutti', allRar: 'Tutte le rarità', sortRar: 'Prima i più rari', sortLow: 'Prezzo: dal più basso', sortHigh: 'Prezzo: dal più alto', sortName: 'Nome', onlyShow: 'Solo in vetrina', notMine: 'Non li ho', count: (n) => n === 1 ? '1 pezzo' : `${n} pezzi`, noMatch: 'Niente con questi filtri.', filters: 'Filtri', type: 'Tipo', rarity: 'Rarità', sort: 'Ordina',
         watch: 'Guarda', added: 'ora è tuo', setSub: (n) => `${n} pezzi · badge del Set incluso`, setDoneLabel: 'Set completo', equipNow: 'Equipaggia subito', keepLooking: 'Continua a guardare', skip: 'Clic per saltare',
         badgeShow: 'Mostralo accanto al nome', badgeHide: 'Toglilo dal nome', badgeFull: (n) => `Hai già ${n} badge accanto al nome: cambiali nell\'editor del profilo.`,
@@ -173,8 +173,8 @@
     }
 
     /* ── Varianti di colore ───────────────────────────────────────────── */
-    const colorsOf = (it) => (groupItems[it.group || it.id] || [it]).filter((m) => m.offer.reason !== 'inattivo' || m.owned);
-    const setColorsOf = (set) => (groupSets[set.group || set.id] || [set]).filter((m) => m.offer.reason !== 'inattivo' || m.owned_count > 0);
+    const colorsOf = (it) => (groupItems[it.group || it.id] || [it]).filter((m) => m.offer.reason !== 'inattivo');
+    const setColorsOf = (set) => (groupSets[set.group || set.id] || [set]).filter((m) => m.offer.reason !== 'inattivo');
 /** Il colore del pallino: il piu' vivo della tavolozza (il primo colore e' spesso lo sfondo scuro). */
     const vivid = (list) => { let out = null, top = -1; (list || []).forEach((c) => { if (!/^#[0-9a-f]{6}$/i.test(c)) return; const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255); const mx = Math.max(r, g, b), sc = (mx - Math.min(r, g, b)) * (0.35 + mx) + mx * 0.05; if (sc > top) { top = sc; out = c; } }); return out; };
     const swatch = (x) => vivid(x.palette) || '#8e8e93';
@@ -201,9 +201,10 @@
             const disc = discountOverride ?? o.discount;
             return `${disc > 0 || o.premium > 0 ? `<s class="sg-muted">${num(o.list)}</s>` : ''}${coin(o.price)}${premChip(o)}${o.price > balance() ? `<small class="sg-short">${esc(L.short(num(o.price - balance())))}</small>` : ''}`;
         }
-        const reasons = { fuori_vetrina: L.backSoon, esaurito: L.soldOut, presto: L.soon, finito: L.ended, esclusivo: L.earned };
+        const earn = earnOf(it);
+        const reasons = { fuori_vetrina: L.backSoon, esaurito: L.soldOut, presto: L.soon, finito: L.ended, esclusivo: earn ? L.earned : L.exclusive };
         const why = reasons[o.reason] || L.off;
-        const last = o.reason === 'fuori_vetrina' && it.last_seen ? ` · ${L.lastTime(dateShort(it.last_seen))}` : o.reason === 'esclusivo' && earnOf(it) ? ` · ${earnOf(it).short}` : '';
+        const last = o.reason === 'fuori_vetrina' && it.last_seen ? ` · ${L.lastTime(dateShort(it.last_seen))}` : earn ? ` · ${earn.short}` : '';
         return `<span class="sg-why">${o.reason === 'esclusivo' ? '<i class="fa-solid fa-lock" aria-hidden="true"></i> ' : ''}${esc(why + last)}</span>`;
     }
 
@@ -382,7 +383,7 @@
         if (others.length) {
             html += `<div class="sg-sec-head sg-sec-gap"><h2>${esc(L.alsoShowcase)}</h2><p>${esc(L.alsoSub)}</p></div>${others.map(setCard).join('')}`;
         }
-        const limited = S.items.filter((it) => it.pool === 'limitato' && (it.offer.buyable || it.owned || it.offer.reason === 'presto' || it.offer.reason === 'esaurito'));
+        const limited = S.items.filter((it) => it.pool === 'limitato' && it.offer.reason !== 'inattivo' && (it.offer.buyable || it.owned || it.offer.reason === 'presto' || it.offer.reason === 'esaurito'));
         if (limited.length) {
             html += `<div class="sg-sec-head sg-sec-gap"><h2>${esc(L.limitedPl)}</h2><p>${esc(L.limitedSub)}</p></div><div class="sg-limgrid">${limited.map(limCard).join('')}</div>`;
         }
@@ -420,7 +421,7 @@
         stopLive();
         clearFx(panel);
         panel.querySelectorAll('[data-sg-fslot]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.sgFslot === F.slot)));
-        let list = S.items.filter((it) => it.offer.reason !== 'inattivo' || it.owned)
+        let list = S.items.filter((it) => it.offer.reason !== 'inattivo')
             .filter((it) => F.slot === 'all' || it.slot === F.slot)
             .filter((it) => F.rarity === 'all' || it.rarity === F.rarity)
             .filter((it) => !F.show || inShowcase(it))
@@ -447,7 +448,7 @@
         const panel = document.getElementById('sg-set');
         stopLive();
         clearFx(panel);
-        const sets = S.sets.filter((s) => (s.group || s.id) === s.id || !setById[s.group]).sort((a, b) => (Number(b.offer.in_vetrina) - Number(a.offer.in_vetrina)) || (RANK[b.rarity] - RANK[a.rarity]));
+        const sets = S.sets.filter((s) => s.offer.reason !== 'inattivo' && ((s.group || s.id) === s.id || !setById[s.group])).sort((a, b) => (Number(b.offer.in_vetrina) - Number(a.offer.in_vetrina)) || (RANK[b.rarity] - RANK[a.rarity]));
         panel.innerHTML = `<div class="sg-setgrid">${sets.map((set) => {
             const items = setPieces(set);
             const look = lookWith(items);
@@ -559,7 +560,7 @@
         const it = byId[D.id], o = it.offer;
         const parts = [];
         if (it.owned) parts.push(L.stOwned);
-        if (o.reason === 'esclusivo') parts.push(L.stEarned);
+        if (o.reason === 'esclusivo') parts.push(earnOf(it) ? L.stEarned : L.stExclusive);
         else if (o.via === 'vetrina' || o.via === 'set') parts.push(L.stShowcase(dateLong(o.ends_at - 1)));
         else if (o.via === 'permanente') parts.push(L.stAlways);
         else if (o.via === 'limitato' && o.ends_at) parts.push(L.stUntil(dateLong(o.ends_at)));
@@ -601,7 +602,7 @@
             <div class="sg-dlg-btns"><button type="button" class="nx-btn nx-btn--outline sg-dlg-close2" data-sg-close>${esc(L.close)}</button>${action}</div>`;
     }
     function priceWhy(it) {
-        return { fuori_vetrina: L.backSoon, esaurito: L.soldOut, presto: L.soon, finito: L.ended, esclusivo: L.earned }[it.offer.reason] || L.off;
+        return { fuori_vetrina: L.backSoon, esaurito: L.soldOut, presto: L.soon, finito: L.ended, esclusivo: earnOf(it) ? L.earned : L.exclusive }[it.offer.reason] || L.off;
     }
     function ownedAction(it) {
         if (it.slot === 'badge') {
@@ -668,7 +669,8 @@
 
     function openDialog(kind, id, trigger, buyNow) {
         const isSet = kind === 'set';
-        if (isSet ? !setById[id] : !byId[id]) return;
+        const target = isSet ? setById[id] : byId[id];
+        if (!target || target.offer?.reason === 'inattivo') return;
         stopLive();
         if (D && D.tryView) D.tryView.destroy();
         D = { kind, id, view: lastView, on: new Set(isSet ? setById[id].pieces : []), confirm: null, busy: false, trigger: trigger || D?.trigger || null, tryView: null };

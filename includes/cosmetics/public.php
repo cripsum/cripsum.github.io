@@ -197,9 +197,21 @@ function cosm_profile_try(mysqli $mysqli, int $userId, ?string $role, string $ra
         $sets = cosm_sets($mysqli);
         $loadout = cosm_loadout($mysqli, $userId);
         $slots = $loadout['slots'];
+        $staff = cosm_is_staff($role);
+        $owned = null;
         $tried = 0;
         foreach ($ids as $id) {
-            $slot = $items[$id]['slot'] ?? null;
+            $item = $items[$id] ?? null;
+            if (!$item) {
+                continue;
+            }
+            if (((int)$item['active'] !== 1 || $item['archived_at'] !== null) && !$staff) {
+                $owned ??= cosm_owned($mysqli, $userId);
+                if (empty($owned[$id])) {
+                    continue;
+                }
+            }
+            $slot = $item['slot'] ?? null;
             if ($slot !== null && cosm_slot_equippable($slot)) {
                 $slots[$slot] = $id;
                 $tried++;

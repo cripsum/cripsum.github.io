@@ -76,17 +76,19 @@ function cosm_state_payload(mysqli $mysqli, array $user, string $lang): array
     $premiumPct = cosm_premium_setting($mysqli);
     $myPremium = $isPremium ? $premiumPct : 0;
 
+    $visibleItems = [];
     $publicItems = [];
     foreach ($items as $item) {
-        // Gli archiviati si vedono solo se sono tuoi (guardaroba).
-        if ($item['archived_at'] !== null && empty($owned[$item['id']])) {
+        // I nascosti (active = 0) e gli archiviati arrivano solo se sono tuoi (guardaroba/editor).
+        if (((int)$item['active'] !== 1 || $item['archived_at'] !== null) && empty($owned[$item['id']])) {
             continue;
         }
+        $visibleItems[$item['id']] = $item;
         $publicItems[] = cosm_item_public($item, $sets, $owned, $rotation, $lang, $lastItems, $now, $myPremium);
     }
     $publicSets = [];
     foreach ($sets as $set) {
-        if ($set['archived_at'] !== null) {
+        if ((int)$set['active'] !== 1 || $set['archived_at'] !== null) {
             continue;
         }
         $publicSets[] = cosm_set_public($set, $items, $owned, $rotation, $lang, $lastSets, $now, $myPremium);
@@ -115,9 +117,9 @@ function cosm_state_payload(mysqli $mysqli, array $user, string $lang): array
         'premium' => ['on' => $isPremium && $premiumPct > 0, 'pct' => $premiumPct],
         'items' => $publicItems,
         'sets' => $publicSets,
-        'badge_art' => (object)cosm_badge_art($mysqli, $items),
+        'badge_art' => (object)cosm_badge_art($mysqli, $visibleItems),
         // Titoli-impresa: come si ottengono e quanto ti manca (includes/cosmetics/rewards.php).
-        'earn' => (object)cosm_reward_cards($mysqli, $items, (int)$user['id'], $lang),
+        'earn' => (object)cosm_reward_cards($mysqli, $visibleItems, (int)$user['id'], $lang),
         // Musica dello shop (pannello › Impostazioni): null se spenta o senza brano.
         'music' => cosm_music_public($settings),
         'loadout' => cosm_api_loadout_view($loadout),

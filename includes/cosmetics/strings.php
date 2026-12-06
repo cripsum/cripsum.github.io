@@ -22,7 +22,7 @@ function cosm_strings(): array
         'occupato' => ['Un altro acquisto è in corso. Riprova tra un attimo.', 'Another purchase is in progress. Try again in a moment.'],
         'posseduto' => ['Ce l\'hai già.', 'You already own it.'],
         'set_completo' => ['Hai già tutti i pezzi di questo Set.', 'You already own every piece of this Set.'],
-        'esclusivo' => ['Questo non si compra: si ottiene.', 'This cannot be bought: it has to be earned.'],
+        'esclusivo' => ['Questo pezzo è esclusivo e non è in vendita.', 'This item is exclusive and not for sale.'],
         'inattivo' => ['Questo pezzo non è in vendita.', 'This item is not for sale.'],
         'presto' => ['Non è ancora in vendita.', 'It is not on sale yet.'],
         'finito' => ['Non è più in vendita.', 'It is no longer on sale.'],

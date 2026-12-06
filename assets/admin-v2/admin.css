@@ -3341,6 +3341,7 @@ html:root .admin-table td {
 .cadm-st { display: inline-flex; align-items: center; gap: .35rem; padding: .18rem .6rem; border-radius: 999px; font-size: .72rem; font-weight: 800; white-space: nowrap; }
 .cadm-st::before { content: ""; width: .45rem; height: .45rem; border-radius: 50%; background: currentColor; }
 .cadm-st--sale { color: #30d158; background: rgb(48 209 88 / .12); }
+.cadm-st--excl { color: #d9a8ff; background: rgb(191 90 242 / .14); }
 .cadm-st--draft { color: #a1a1a6; background: rgb(255 255 255 / .06); }
 .cadm-st--plan { color: #64d2ff; background: rgb(100 210 255 / .12); }
 .cadm-st--out { color: #ff9f0a; background: rgb(255 159 10 / .12); }
@@ -3421,7 +3422,7 @@ html:root .admin-table td {
 .cst-mini > div { display: grid; }
 .cst-mini-name { font-size: 1.05rem; }
 
-.cst-ways { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .55rem; }
+.cst-ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .55rem; }
 .cst-way { display: grid; gap: .35rem; align-content: start; padding: .75rem; border: 1px solid var(--admin-border); border-radius: var(--admin-radius-md); background: var(--admin-card); color: var(--admin-text); font: inherit; text-align: left; cursor: pointer; }
 .cst-way:disabled { cursor: default; opacity: .6; }
 .cst-way i { font-size: 1.1rem; color: var(--admin-muted); }

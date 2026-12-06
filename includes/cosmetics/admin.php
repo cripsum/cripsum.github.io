@@ -315,9 +315,10 @@ function cosm_admin_item_save(mysqli $mysqli, array $in, array $actor): int
         $badgeId = $slot === 'badge' ? ((int)($in['badge_id'] ?? 0) ?: null) : null;
     }
     if ($pool === 'esclusivo') {
-        if ($rule === null || !in_array($rule, COSM_REWARD_RULES, true)) {
-            throw new CosmAdminError('Un pezzo «esclusivo» ha bisogno della regola che lo fa guadagnare.');
+        if ($rule !== null && !in_array($rule, COSM_REWARD_RULES, true)) {
+            throw new CosmAdminError('Regola non valida per il pezzo esclusivo.');
         }
+        $price = 0;
     } else {
         $rule = null;
     }
@@ -379,7 +380,7 @@ function cosm_admin_item_duplicate(mysqli $mysqli, int $id): int
     $name = mb_substr((string)$cur['name_it'] . ' (variante)', 0, 80, 'UTF-8');
     $nameEn = trim((string)$cur['name_en']) !== '' ? mb_substr((string)$cur['name_en'] . ' (variant)', 0, 80, 'UTF-8') : '';
     $position = (int)(cosm_row($mysqli, 'SELECT COALESCE(MAX(position), 0) + 10 AS p FROM cosmetic_items')['p'] ?? 10);
-    $pool = (string)$cur['pool'] === 'esclusivo' ? 'rotazione' : (string)$cur['pool'];
+    $pool = (string)$cur['pool'] === 'esclusivo' && !empty($cur['unlock_rule']) ? 'rotazione' : (string)$cur['pool'];
     cosm_exec($mysqli, 'INSERT INTO cosmetic_items (slug, slot, template, palette, params, name_it, name_en, desc_it, desc_en, rarity, price_godos, pool,
         active, stock_total, stock_left, badge_id, position) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)', 'ssssssssssisiiii',
         [$slug, $cur['slot'], $cur['template'], $cur['palette'], $cur['params'] ?? null, $name, $nameEn, $cur['desc_it'], $cur['desc_en'], $cur['rarity'], (int)$cur['price_godos'], $pool,
@@ -438,7 +439,10 @@ function cosm_admin_variant_add(mysqli $mysqli, array $in, array $actor): int
     $active = $owner && !empty($in['active']) ? 1 : 0;
     $slug = cosm_admin_slug($mysqli, 'cosmetic_items', (string)$src['slug'] . '-' . $nameIt);
     $position = (int)$src['position'] + 1;
-    $pool = (string)$src['pool'] === 'esclusivo' ? 'rotazione' : (string)$src['pool'];
+    $pool = (string)$src['pool'] === 'esclusivo' && !empty($src['unlock_rule']) ? 'rotazione' : (string)$src['pool'];
+    if ($pool === 'esclusivo') {
+        $price = 0;
+    }
     cosm_exec($mysqli, 'INSERT INTO cosmetic_items (slug, slot, template, palette, params, name_it, name_en, desc_it, desc_en, rarity, price_godos, pool,
         active, available_from, available_until, stock_total, stock_left, position, variant_of, tint) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
         'ssssssssssisissiiiis',
@@ -1067,7 +1071,7 @@ function cosm_admin_week_fix(mysqli $mysqli, string $week, array $in, int $actor
             throw new CosmAdminError('«' . $it['name_it'] . '» sta in un Set: si mette in vetrina con il suo Set.');
         }
         if ((string)$it['pool'] === 'esclusivo') {
-            throw new CosmAdminError('«' . $it['name_it'] . '» non si vende: si guadagna.');
+            throw new CosmAdminError('«' . $it['name_it'] . '» è esclusivo e non si mette in vetrina.');
         }
         if ($disc < 0 || $disc > 90) {
             throw new CosmAdminError('Sconto: da 0 a 90%.');

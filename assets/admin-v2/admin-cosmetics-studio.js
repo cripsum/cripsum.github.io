@@ -56,8 +56,9 @@
         ['permanente', 'fa-solid fa-store', 'Sempre in vendita', 'Nel catalogo dello shop, tutto l\'anno.'],
         ['rotazione', 'fa-solid fa-arrows-rotate', 'Solo in vetrina', 'Esce a rotazione nella vetrina del lunedì.'],
         ['limitato', 'fa-solid fa-hourglass-half', 'Edizione limitata', 'Da una data a un\'altra, e/o pezzi contati.'],
-        ['premio', 'fa-solid fa-trophy', 'Premio', 'Non si compra: si guadagna con una regola.'],
-        ['nascosto', 'fa-solid fa-eye-slash', 'Nascosto', 'Resta una bozza: non lo vede nessuno.'],
+        ['esclusivo', 'fa-solid fa-gem', 'Esclusivo', 'Visibile nello shop, non acquistabile: lo assegni tu a mano.'],
+        ['premio', 'fa-solid fa-trophy', 'Premio (regola)', 'Non si compra: si sblocca in automatico con una regola.'],
+        ['nascosto', 'fa-solid fa-eye-slash', 'Nascosto', 'Invisibile nello shop e non acquistabile: solo assegnazione manuale o bozza.'],
     ];
     const LIMITS = 'Immagini fino a 2 MB (GIF 4 MB, SVG 1 MB), video fino a 8 MB (MP4 o WebM).';
 
@@ -85,7 +86,11 @@
         color: b && HEX.test(b.color) ? b.color : '#fbbf24', glow: b ? b.glow : true, animation: b ? b.animation : 'none',
     });
 
-    const wayOf = (it) => (it.pool === 'esclusivo' ? 'premio' : it.pool);
+    const wayOf = (it) => {
+        if (!it.active) return 'nascosto';
+        if (it.pool === 'esclusivo') return it.unlock_rule ? 'premio' : 'esclusivo';
+        return it.pool;
+    };
     const draftOf = (it) => {
         const st = {
             id: it ? it.id : 0, slot: it ? it.slot : null, template: it ? it.template : SM, codeTemplate: it && it.template !== SM ? it.template : null,
@@ -385,7 +390,8 @@
     const summary = () => {
         const st = W.st;
         const name = `«${e(st.name_it || 'Senza nome')}», ${e(kindRar(st.slot, st.rarity))}`;
-        if (st.way === 'nascosto') return `<span><i class="fa-solid fa-eye-slash"></i> <b>Nascosto:</b> ${name} resta una bozza. Non lo vede nessuno fuori dal pannello.</span>`;
+        if (st.way === 'nascosto') return `<span><i class="fa-solid fa-eye-slash"></i> <b>Nascosto:</b> ${name} non appare nello shop e non è acquistabile. Lo vede solo chi lo riceve a mano (nell'editor del profilo).</span>`;
+        if (st.way === 'esclusivo') return `<span><i class="fa-solid fa-gem"></i> <b>Esclusivo:</b> ${name} è visibile nello shop ma non si può comprare: si assegna manualmente.</span>`;
         if (st.way === 'premio') {
             const rule = (S.meta().rules || []).find((r) => r.key === st.unlock_rule);
             return `<span><i class="fa-solid fa-trophy"></i> <b>Premio:</b> ${name} non si compra: ${rule ? e(rule.how.charAt(0).toLowerCase() + rule.how.slice(1)) : '<b>scegli la regola</b>'}.</span>`;
@@ -406,7 +412,7 @@
         const sug = suggested(st);
         const round = (n) => Math.max(0, Math.round(n / 500) * 500);
         const showLimit = st.way === 'limitato' || !!st.available_until || !!st.stock_total;
-        const sale = !['premio', 'nascosto'].includes(st.way);
+        const sale = !['esclusivo', 'premio', 'nascosto'].includes(st.way);
         const ways = `<div class="cst-ways">${WAYS.map(([k, icon, t, d]) => `<button type="button" class="cst-way${st.way === k ? ' is-on' : ''}" data-way="${k}"${dis}><i class="${icon}"></i><b>${t}</b><small>${d}</small></button>`).join('')}</div>`;
         const body = `${stepsBar()}
             ${sec('Come si ottiene', ways)}
@@ -422,7 +428,7 @@
             <div class="cst-sum" data-cst-sum>${summary()}</div>
             ${owner ? '' : note('fa-solid fa-shield-halved', 'Mettere in vendita e decidere il prezzo è dell\'owner: tu salvi la bozza con l\'aspetto e la rarità.')}`;
         const foot = ['<button type="button" class="admin-btn" data-cst-go="aspetto"><i class="fa-solid fa-arrow-left"></i> Indietro: Aspetto</button>'];
-        if (W.isNew || !st.active || !owner) foot.push(`<button type="button" class="admin-btn${owner ? '' : ' admin-btn--primary'}" data-cst-save="draft">${W.isNew || !st.active ? 'Salva bozza' : '<i class="fa-solid fa-floppy-disk"></i> Salva'}</button>`);
+        if ((W.isNew || !st.active || !owner) && !(owner && st.way === 'nascosto')) foot.push(`<button type="button" class="admin-btn${owner ? '' : ' admin-btn--primary'}" data-cst-save="draft">${W.isNew || !st.active ? 'Salva bozza' : '<i class="fa-solid fa-floppy-disk"></i> Salva'}</button>`);
         if (owner) foot.push(`<button type="button" class="admin-btn admin-btn--primary" data-cst-save="publish">${primaryLabel()}</button>`);
         const label = TYPES[st.slot] ? TYPES[st.slot][0] : st.slot;
         A.openModal(W.isNew ? `Crea cosmetico · ${st.name_it || label}` : `Modifica · ${st.name_it}`, W.isNew ? 'Passo 3 di 3 · vendita' : `${label} · vendita`,
@@ -432,6 +438,7 @@
     const primaryLabel = () => {
         const st = W.st;
         if (st.way === 'nascosto') return '<i class="fa-solid fa-eye-slash"></i> Salva nascosto';
+        if (st.way === 'esclusivo') return st.active && !W.isNew ? '<i class="fa-solid fa-floppy-disk"></i> Salva' : '<i class="fa-solid fa-gem"></i> Mostra come esclusivo';
         if (st.way === 'premio') return st.active && !W.isNew ? '<i class="fa-solid fa-floppy-disk"></i> Salva' : '<i class="fa-solid fa-trophy"></i> Attiva il premio';
         if (future(st.available_from)) return `<i class="fa-solid fa-calendar-check"></i> Programma per il ${e(new Date(st.available_from).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }))}`;
         return st.active && !W.isNew ? '<i class="fa-solid fa-floppy-disk"></i> Salva' : '<i class="fa-solid fa-store"></i> Metti in vendita';
@@ -595,8 +602,12 @@
         const way = t.closest('[data-way]');
         if (way && !way.disabled) {
             st.way = way.dataset.way;
-            if (st.way === 'premio') st.pool = 'esclusivo';
-            else if (st.way !== 'nascosto') st.pool = st.way;
+            if (st.way === 'esclusivo') { st.pool = 'esclusivo'; st.unlock_rule = ''; }
+            else if (st.way === 'premio') st.pool = 'esclusivo';
+            else if (st.way !== 'nascosto') {
+                st.pool = st.way;
+                if (!Number(st.price)) st.price = suggested(st);
+            }
             renderVendita();
             return;
         }
@@ -731,15 +742,28 @@
             else b.badge = badgePayload();
         }
         if (withSale && S.meta().owner) {
-            const pool = st.way === 'premio' ? 'esclusivo' : st.way === 'nascosto' ? (st.pool === 'esclusivo' && !st.unlock_rule ? 'rotazione' : st.pool) : st.way;
-            Object.assign(b, { price: Number(st.price) || 0, pool, unlock_rule: pool === 'esclusivo' ? st.unlock_rule || '' : '', stock_total: st.stock_total ?? '',
-                available_from: st.available_from || '', available_until: st.available_until || '', active: active ? 1 : 0 });
+            const isExcl = st.way === 'esclusivo' || st.way === 'premio';
+            const pool = isExcl
+                ? 'esclusivo'
+                : st.way === 'nascosto'
+                    ? (W.isNew ? 'esclusivo' : st.pool)
+                    : st.way;
+            const unlockRule = st.way === 'premio' ? (st.unlock_rule || '') : (st.way === 'nascosto' && pool === 'esclusivo' ? (st.unlock_rule || '') : '');
+            const price = pool === 'esclusivo' ? 0 : (Number(st.price) || 0);
+            Object.assign(b, {
+                price, pool, unlock_rule: unlockRule,
+                stock_total: isExcl ? '' : (st.stock_total ?? ''),
+                available_from: isExcl ? '' : (st.available_from || ''),
+                available_until: isExcl ? '' : (st.available_until || ''),
+                active: active ? 1 : 0,
+            });
         }
         return b;
     };
     const doSave = async (kind, btn) => {
         const st = W.st;
         if (!String(st.name_it || '').trim()) { A.showToast('Scrivi il nome.', true); if (W.step !== 'aspetto') { W.step = 'aspetto'; render(); } $('#cadm-name_it')?.focus(); return; }
+        if (kind === 'publish' && S.meta().owner && st.way === 'premio' && !st.unlock_rule) { A.showToast('Scegli la regola che fa guadagnare il premio (oppure usa «Esclusivo» per assegnarlo a mano).', true); return; }
         // look: solo l'aspetto (pezzo che c'e' gia'); draft: tutto, spento; publish: tutto, acceso se non e' «Nascosto».
         const body = kind === 'look' ? bodyOf(false) : bodyOf(true, kind === 'publish' && st.way !== 'nascosto');
         if (kind === 'draft' && !S.meta().owner && !W.isNew) delete body.active;
@@ -750,7 +774,7 @@
             const res = await S.post('item_save', body);
             A.markModalClean?.();
             A.closeModal();
-            const msg = kind === 'publish' ? (st.way === 'nascosto' ? 'Salvato come nascosto.' : st.way === 'premio' ? 'Premio attivo.' : future(st.available_from) ? 'Programmato.' : 'In vendita.') : (res.message || 'Salvato.');
+            const msg = kind === 'publish' ? (st.way === 'nascosto' ? 'Salvato come nascosto.' : st.way === 'esclusivo' ? 'Visibile nello shop come esclusivo.' : st.way === 'premio' ? 'Premio attivo.' : future(st.available_from) ? 'Programmato.' : 'In vendita.') : (res.message || 'Salvato.');
             A.showToast(msg);
             if (st.slot === 'badge') { S.resetBadges(); badgeList = null; }
             await S.refreshCatalog();
@@ -834,7 +858,9 @@
     const badgeStatus = (b) => {
         if (!b.item) return '<span class="admin-muted">non in vendita</span>';
         if (b.item.archived) return '<span class="cadm-st cadm-st--arch">archiviato</span>';
-        return b.item.active ? '<span class="cadm-st cadm-st--sale">nello shop</span>' : '<span class="cadm-st cadm-st--draft">bozza nello shop</span>';
+        if (!b.item.active) return '<span class="cadm-st cadm-st--draft">nascosto</span>';
+        if (b.item.pool === 'esclusivo') return '<span class="cadm-st cadm-st--excl">esclusivo</span>';
+        return '<span class="cadm-st cadm-st--sale">nello shop</span>';
     };
     const renderBadgeTab = () => {
         const target = S.box('badge');
