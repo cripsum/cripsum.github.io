@@ -133,18 +133,44 @@ if ($method === 'GET') {
                 INSERT INTO site_message_rewards (message_id, reward_type, reward_value, quantity)
                 VALUES (?, ?, ?, ?)
             ");
+            $stmtCosmCheck = null;
             
             foreach ($rewards as $rew) {
-                $rewType = trim($rew['type'] ?? '');
-                $rewVal = trim($rew['value'] ?? '');
-                $rewQty = (int)($rew['quantity'] ?? 1);
+                $rewType = trim((string)($rew['type'] ?? ''));
+                $rewVal = trim((string)($rew['value'] ?? ''));
+                $rewQty = max(1, (int)($rew['quantity'] ?? 1));
                 
-                if (!in_array($rewType, ['points', 'godoshards', 'character', 'badge', 'premium'], true) || $rewVal === '') {
+                if (!in_array($rewType, ['points', 'godoshards', 'character', 'badge', 'premium', 'cosmetic'], true) || $rewVal === '') {
                     throw new Exception("Tipo o valore premio non valido.");
                 }
                 
+                if ($rewType === 'cosmetic') {
+                    if (!ctype_digit($rewVal) || (int)$rewVal <= 0) {
+                        throw new Exception("ID cosmetico non valido.");
+                    }
+                    $cosmId = (int)$rewVal;
+                    $rewQty = 1;
+                    if ($stmtCosmCheck === null) {
+                        $stmtCosmCheck = $mysqli->prepare("SELECT id FROM cosmetic_items WHERE id = ? LIMIT 1");
+                        if (!$stmtCosmCheck) {
+                            throw new Exception("Tabella cosmetic_items non disponibile.");
+                        }
+                    }
+                    $stmtCosmCheck->bind_param("i", $cosmId);
+                    $stmtCosmCheck->execute();
+                    $cosmExists = $stmtCosmCheck->get_result()->fetch_assoc();
+                    if (!$cosmExists) {
+                        throw new Exception("Il cosmetico #$cosmId non esiste.");
+                    }
+                }
+                
                 $stmtRew->bind_param("issi", $messageId, $rewType, $rewVal, $rewQty);
-                $stmtRew->execute();
+                if (!$stmtRew->execute()) {
+                    throw new Exception("Impossibile salvare il premio ($rewType): assicurati di aver eseguito la migrazione 2026_12_10_posta_premi_cosmetici.sql.");
+                }
+            }
+            if ($stmtCosmCheck) {
+                $stmtCosmCheck->close();
             }
             $stmtRew->close();
         }

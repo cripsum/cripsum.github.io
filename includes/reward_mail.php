@@ -15,7 +15,7 @@ require_once __DIR__ . '/security_helpers.php';
 /** Tipi di premio accettati, gli stessi di site_message_rewards. */
 function cripsum_reward_types(): array
 {
-    return ['points', 'godoshards', 'character', 'badge', 'premium'];
+    return ['points', 'godoshards', 'character', 'badge', 'premium', 'cosmetic'];
 }
 
 /**
@@ -51,10 +51,14 @@ function cripsum_normalize_rewards(array $rewards): array
         }
 
         // Per i premi numerici il valore deve essere un numero positivo.
-        if (in_array($type, ['points', 'godoshards'], true)) {
+        if (in_array($type, ['points', 'godoshards', 'cosmetic'], true)) {
             if (!ctype_digit($value) || (int)$value <= 0) {
                 return ['ok' => false, 'rewards' => [], 'error' => "Il premio $type vuole un numero positivo."];
             }
+        }
+
+        if ($type === 'cosmetic') {
+            $quantity = 1;
         }
 
         $clean[] = [
@@ -229,6 +233,8 @@ function cripsum_reward_label(array $reward): string
             return 'Personaggio ' . $value . $suffix;
         case 'badge':
             return 'Badge #' . $value . $suffix;
+        case 'cosmetic':
+            return 'Cosmetico #' . $value;
         case 'premium':
             return 'Cripsum Premium';
         default:

@@ -106,6 +106,21 @@ if (!function_exists('ib_available')) {
         return [implode(' AND ', $where), $types, $params];
     }
 
+    function ib_has_cosmetics(mysqli $mysqli): bool
+    {
+        static $has = null;
+        if ($has === null) {
+            $has = false;
+            try {
+                $result = $mysqli->query("SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cosmetic_items' LIMIT 1");
+                $has = $result instanceof mysqli_result && $result->num_rows > 0;
+            } catch (Throwable $e) {
+                error_log('[inbox] tabella cosmetici: ' . $e->getMessage());
+            }
+        }
+        return $has;
+    }
+
     /** Premi di un gruppo di messaggi, in una query sola. */
     function ib_rewards(mysqli $mysqli, array $messageIds): array
     {
@@ -117,15 +132,48 @@ if (!function_exists('ib_available')) {
         $stmt = $mysqli->prepare("SELECT message_id, reward_type, reward_value, quantity FROM site_message_rewards WHERE message_id IN ($marks)");
         $stmt->bind_param(str_repeat('i', count($messageIds)), ...$messageIds);
         $stmt->execute();
+        $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+        $stmt->close();
+
+        $cosmeticIds = [];
+        foreach ($rows as $row) {
+            if ((string)$row['reward_type'] === 'cosmetic' && (int)$row['reward_value'] > 0) {
+                $cosmeticIds[(int)$row['reward_value']] = true;
+            }
+        }
+        $cosmetics = [];
+        if ($cosmeticIds && ib_has_cosmetics($mysqli)) {
+            $ids = array_keys($cosmeticIds);
+            $cMarks = implode(',', array_fill(0, count($ids), '?'));
+            $cStmt = $mysqli->prepare("SELECT id, slot, rarity, name_it, name_en FROM cosmetic_items WHERE id IN ($cMarks)");
+            if ($cStmt) {
+                $cStmt->bind_param(str_repeat('i', count($ids)), ...$ids);
+                $cStmt->execute();
+                foreach ($cStmt->get_result()->fetch_all(MYSQLI_ASSOC) as $cRow) {
+                    $cosmetics[(int)$cRow['id']] = $cRow;
+                }
+                $cStmt->close();
+            }
+        }
+
         $out = [];
-        foreach ($stmt->get_result()->fetch_all(MYSQLI_ASSOC) as $row) {
-            $out[(int)$row['message_id']][] = [
+        foreach ($rows as $row) {
+            $entry = [
                 'reward_type' => (string)$row['reward_type'],
                 'reward_value' => (string)$row['reward_value'],
                 'quantity' => (int)$row['quantity'],
             ];
+            if ($entry['reward_type'] === 'cosmetic') {
+                $meta = $cosmetics[(int)$entry['reward_value']] ?? null;
+                if ($meta) {
+                    $entry['slot'] = (string)$meta['slot'];
+                    $entry['rarity'] = (string)$meta['rarity'];
+                    $entry['name_it'] = (string)$meta['name_it'];
+                    $entry['name_en'] = trim((string)($meta['name_en'] ?? '')) !== '' ? (string)$meta['name_en'] : (string)$meta['name_it'];
+                }
+            }
+            $out[(int)$row['message_id']][] = $entry;
         }
-        $stmt->close();
         return $out;
     }
 

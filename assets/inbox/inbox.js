@@ -497,6 +497,17 @@
         if (!fromHistory && isMobile() && history.state && history.state.ibReading) history.back();
     }
 
+    const COSM_ICONS = {
+        frame: 'fa-regular fa-circle',
+        profile_fx: 'fa-solid fa-wand-magic-sparkles',
+        name_style: 'fa-solid fa-font',
+        title: 'fa-solid fa-tag',
+        card_theme: 'fa-regular fa-id-card',
+        chat_flair: 'fa-regular fa-message',
+        entrance: 'fa-solid fa-door-open',
+        badge: 'fa-solid fa-certificate',
+    };
+
     function rewardRow(reward) {
         const amount = (Number(reward.reward_value) || 0) * (Number(reward.quantity) || 1);
         let media;
@@ -523,6 +534,15 @@
                 label = T.reward_badge + ' #' + reward.reward_value;
                 sub = T.reward_badge_sub;
                 break;
+            case 'cosmetic': {
+                const slot = reward.slot || '';
+                const slotLabel = slot ? (T['reward_cosm_' + slot] || '') : '';
+                const cosmName = lang === 'en' ? (reward.name_en || reward.name_it) : reward.name_it;
+                media = icon(COSM_ICONS[slot] || 'fa-solid fa-wand-magic-sparkles');
+                label = cosmName || (T.reward_cosmetic + ' #' + reward.reward_value);
+                sub = (slotLabel ? slotLabel + ' · ' : '') + T.reward_cosmetic_sub;
+                break;
+            }
             case 'premium':
                 media = K.premiumGem();
                 label = T.reward_premium;
@@ -539,11 +559,19 @@
     /** Finestra dopo il riscatto: cosa è arrivato sull'account. */
     function showClaimed(rewards) {
         if (!rewards || !rewards.length) return;
+        const iconFor = (reward) => {
+            if (reward.type === 'points') return h('img', { src: '/img/godos.png', alt: '' });
+            if (reward.type === 'godoshards') return h('img', { src: '/img/godoshards.png', alt: '' });
+            if (reward.type === 'character') return icon('fa-solid fa-user-astronaut');
+            if (reward.type === 'badge') return icon('fa-solid fa-medal');
+            if (reward.type === 'cosmetic') return icon(COSM_ICONS[reward.slot] || 'fa-solid fa-wand-magic-sparkles');
+            if (reward.type === 'premium') return K.premiumGem();
+            return icon('fa-solid fa-gift');
+        };
         const body = h('div', { class: 'ib-claimed' },
             h('p', { class: 'ck-dialog__text' }, T.claimed_sub),
             rewards.map((reward) => h('div', { class: 'ib-reward' },
-                h('span', { class: 'ib-reward__icon' }, reward.type === 'points' ? h('img', { src: '/img/godos.png', alt: '' })
-                    : reward.type === 'godoshards' ? h('img', { src: '/img/godoshards.png', alt: '' }) : icon('fa-solid fa-gift')),
+                h('span', { class: 'ib-reward__icon' }, iconFor(reward)),
                 h('span', { class: 'ib-reward__text' }, h('strong', null, String(reward.label || ''))))));
         K.dialog({ title: T.claimed_title, icon: 'fa-solid fa-gift', body, actions: [{ label: T.claimed_close, kind: 'primary', value: true }] });
     }

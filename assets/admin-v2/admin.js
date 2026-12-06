@@ -1465,6 +1465,57 @@
         }
     };
 
+    const COSM_SLOT_LABELS = {
+        frame: 'Cornice',
+        profile_fx: 'Effetto profilo',
+        name_style: 'Stile nome',
+        title: 'Titolo',
+        card_theme: 'Tema card',
+        chat_flair: 'Effetto chat',
+        entrance: 'Ingresso',
+        badge: 'Badge (Shop)',
+    };
+    const COSM_SLOT_ORDER = Object.keys(COSM_SLOT_LABELS);
+
+    const loadCosmeticItems = async () => {
+        try {
+            const data = await api('cosmetics.php?action=items');
+            state.cache.cosmeticItems = Array.isArray(data.items) ? data.items : [];
+            return state.cache.cosmeticItems;
+        } catch (error) {
+            console.error(error);
+            return state.cache.cosmeticItems || [];
+        }
+    };
+
+    const buildCosmeticOptionsHtml = (cosmeticsList, slotFilter = 'all') => {
+        const tagOf = (it) => {
+            if (it.archived) return ' [Archiviato]';
+            if (!it.active) return ' [Nascosto]';
+            if (it.pool === 'esclusivo') return it.unlock_rule ? ' [Premio]' : ' [Esclusivo]';
+            return '';
+        };
+        const optionOf = (it) => `<option value="${Number(it.id)}">${escapeHtml(it.name_it)}${escapeHtml(tagOf(it))} · #${Number(it.id)}</option>`;
+        if (slotFilter !== 'all') {
+            const filtered = cosmeticsList.filter((it) => it.slot === slotFilter);
+            return filtered.length
+                ? filtered.map(optionOf).join('')
+                : '<option value="" disabled selected>Nessun cosmetico in questa categoria</option>';
+        }
+        const bySlot = new Map();
+        COSM_SLOT_ORDER.forEach((s) => bySlot.set(s, []));
+        cosmeticsList.forEach((it) => {
+            if (!bySlot.has(it.slot)) bySlot.set(it.slot, []);
+            bySlot.get(it.slot).push(it);
+        });
+        let html = '';
+        bySlot.forEach((list, slot) => {
+            if (!list.length) return;
+            html += `<optgroup label="${escapeHtml(COSM_SLOT_LABELS[slot] || slot)}">${list.map(optionOf).join('')}</optgroup>`;
+        });
+        return html;
+    };
+
     // Tutti i personaggi per i premi: get_characters.php ne dava al massimo 80.
     let characterOptions = [];
     const openMessageForm = async ({ targetUser = '' } = {}) => {
@@ -1473,7 +1524,7 @@
                 characterOptions = (await api('characters.php?action=options')).characters || [];
             } catch (e) { console.error(e); }
         }
-        const badgesList = await loadCustomBadges();
+        const [badgesList, cosmeticsList] = await Promise.all([loadCustomBadges(), loadCosmeticItems()]);
         
         const html = `
             <form id="messageForm" class="admin-form-grid" style="gap: 15px;">
@@ -1568,6 +1619,7 @@
                         <option value="godoshards">Godo Shards</option>
                         <option value="character">Personaggio</option>
                         <option value="badge">Badge</option>
+                        <option value="cosmetic">Cosmetico</option>
                         <option value="premium">Premium</option>
                     </select>
                 </div>
@@ -1589,6 +1641,11 @@
             row.querySelector('.rew-type').addEventListener('change', (e) => {
                 const type = e.target.value;
                 const valContainer = $(`#rew-val-container-${index}`);
+                const qtyInput = row.querySelector('.rew-qty');
+                if (qtyInput) {
+                    qtyInput.disabled = type === 'cosmetic';
+                    if (type === 'cosmetic') qtyInput.value = '1';
+                }
                 if (type === 'points') {
                     valContainer.innerHTML = `<input type="number" class="admin-input rew-val" placeholder="Quantità punti..." required min="1">`;
                 } else if (type === 'godoshards') {
@@ -1597,6 +1654,21 @@
                     valContainer.innerHTML = charOptions ? `<select class="admin-input rew-val" required>${charOptions}</select>` : `<input type="number" class="admin-input rew-val" placeholder="ID personaggio..." required min="1">`;
                 } else if (type === 'badge') {
                     valContainer.innerHTML = badgeOptions ? `<select class="admin-input rew-val" required>${badgeOptions}</select>` : `<input type="number" class="admin-input rew-val" placeholder="ID badge..." required min="1">`;
+                } else if (type === 'cosmetic') {
+                    if (cosmeticsList.length) {
+                        const slotOpts = `<option value="all">Tutti i tipi</option>` + COSM_SLOT_ORDER.map((s) => `<option value="${s}">${escapeHtml(COSM_SLOT_LABELS[s])}</option>`).join('');
+                        valContainer.innerHTML = `<div style="display:grid; grid-template-columns: 140px minmax(0, 1fr); gap: 8px;">
+                            <select class="admin-input rew-cosm-slot" aria-label="Tipo cosmetico">${slotOpts}</select>
+                            <select class="admin-input rew-val" required>${buildCosmeticOptionsHtml(cosmeticsList, 'all')}</select>
+                        </div>`;
+                        const slotSel = valContainer.querySelector('.rew-cosm-slot');
+                        const itemSel = valContainer.querySelector('.rew-val');
+                        slotSel.addEventListener('change', () => {
+                            itemSel.innerHTML = buildCosmeticOptionsHtml(cosmeticsList, slotSel.value);
+                        });
+                    } else {
+                        valContainer.innerHTML = `<input type="number" class="admin-input rew-val" placeholder="ID cosmetico..." required min="1">`;
+                    }
                 } else if (type === 'premium') {
                     valContainer.innerHTML = `<input type="number" class="admin-input rew-val" value="30" placeholder="Giorni..." required min="1">`;
                 }

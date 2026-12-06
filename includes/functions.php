@@ -865,6 +865,70 @@ function claimMessageRewards($mysqli, $userId, $messageId)
                     'id' => $badgeId,
                     'label' => $badgeName
                 ];
+            } elseif ($type === 'cosmetic') {
+                $itemId = (int)$val;
+                $cosmRow = null;
+                $stmtCosm = $mysqli->prepare("
+                    SELECT i.id, i.slot, i.name_it, i.name_en, i.badge_id, si.set_id
+                    FROM cosmetic_items i
+                    LEFT JOIN cosmetic_set_items si ON si.item_id = i.id
+                    WHERE i.id = ?
+                    LIMIT 1
+                ");
+                if ($stmtCosm) {
+                    $stmtCosm->bind_param("i", $itemId);
+                    $stmtCosm->execute();
+                    $cosmRow = $stmtCosm->get_result()->fetch_assoc() ?: null;
+                    $stmtCosm->close();
+                }
+
+                if ($cosmRow) {
+                    $stmtGrant = $mysqli->prepare("
+                        INSERT IGNORE INTO user_cosmetics (user_id, item_id, source, price_paid)
+                        VALUES (?, ?, 'premio', 0)
+                    ");
+                    if ($stmtGrant) {
+                        $stmtGrant->bind_param("ii", $userId, $itemId);
+                        $stmtGrant->execute();
+                        $stmtGrant->close();
+                    }
+
+                    if ((string)$cosmRow['slot'] === 'badge' && !empty($cosmRow['badge_id'])) {
+                        $cosmBadgeId = (int)$cosmRow['badge_id'];
+                        $stmtCosmBadge = $mysqli->prepare("
+                            INSERT INTO user_custom_badges (utente_id, badge_id, is_visible)
+                            SELECT ?, ?, 1
+                            FROM DUAL
+                            WHERE NOT EXISTS (
+                                SELECT 1 FROM user_custom_badges WHERE utente_id = ? AND badge_id = ?
+                            )
+                        ");
+                        if ($stmtCosmBadge) {
+                            $stmtCosmBadge->bind_param("iiii", $userId, $cosmBadgeId, $userId, $cosmBadgeId);
+                            $stmtCosmBadge->execute();
+                            $stmtCosmBadge->close();
+                        }
+                    }
+
+                    if (!empty($cosmRow['set_id']) && is_file(__DIR__ . '/cosmetics/purchase.php')) {
+                        require_once __DIR__ . '/cosmetics/purchase.php';
+                        if (function_exists('cosm_set_completion')) {
+                            cosm_set_completion($mysqli, $userId, (int)$cosmRow['set_id']);
+                        }
+                    }
+                }
+
+                $isEn = function_exists('rt_lang') && rt_lang() === 'en';
+                $cosmLabel = $cosmRow
+                    ? ($isEn && trim((string)($cosmRow['name_en'] ?? '')) !== '' ? (string)$cosmRow['name_en'] : (string)$cosmRow['name_it'])
+                    : ($isEn ? "Cosmetic #$itemId" : "Cosmetico #$itemId");
+
+                $claimedList[] = [
+                    'type' => 'cosmetic',
+                    'id' => $itemId,
+                    'slot' => (string)($cosmRow['slot'] ?? ''),
+                    'label' => $cosmLabel
+                ];
             } elseif ($type === 'premium') {
                 $stmtPrem = $mysqli->prepare("UPDATE utenti SET is_premium = 1 WHERE id = ?");
                 $stmtPrem->bind_param("i", $userId);
