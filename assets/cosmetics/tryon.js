@@ -38,6 +38,7 @@
         const p = { i: item.id, t: item.template, r: item.rarity };
         if (item.palette && item.palette.length) p.p = item.palette.join(',');
         if (item.template === 'su_misura' && item.design) p.d = item.design; // R8
+        if (item.tint && item.template !== 'su_misura') p.h = item.tint; // varianti di colore
         if (item.slot === 'title') { p.it = item.name; p.en = item.name; }
         return p;
     }
@@ -129,14 +130,14 @@
 
         let fx = null;
         const canvas = el.querySelector('.ct-fx');
-        if (canvas && window.CripsumFx) fx = window.CripsumFx.mount(canvas, r.x.t, { seed: 11, design: r.x.d });
+        if (canvas && window.CripsumFx) fx = window.CripsumFx.mount(canvas, r.x.t, { seed: 11, design: r.x.d, tint: r.x.h });
 
         const stage = el.querySelector('.ct-stage');
         let ent = null;
         const replay = () => {
             if (!stage || !r.e || !window.CripsumEntrance) return;
             if (ent) ent.cleanup();
-            ent = window.CripsumEntrance.play(r.e.t, { host: stage, card: stage.querySelector('.ct-card'), avatar: stage.querySelector('.ct-av .cosm-av'), lang, design: r.e.d });
+            ent = window.CripsumEntrance.play(r.e.t, { host: stage, card: stage.querySelector('.ct-card'), avatar: stage.querySelector('.ct-av .cosm-av'), lang, design: r.e.d, tint: r.e.h });
         };
         const btn = el.querySelector('.ct-replay');
         if (btn) btn.addEventListener('click', replay);

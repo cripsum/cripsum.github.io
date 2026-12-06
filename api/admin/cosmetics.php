@@ -76,6 +76,18 @@ try {
             $id = cosm_admin_item_duplicate($mysqli, (int)($in['id'] ?? 0));
             admin_log($mysqli, $actorId, 'cosm_item_duplicate', null, ['from' => (int)($in['id'] ?? 0), 'item_id' => $id]);
             admin_ok(['id' => $id, 'message' => 'Variante creata (spenta): controllala e accendila.']);
+        case 'variant_add': // varianti di colore: un colore nuovo dello stesso pezzo
+            $id = cosm_admin_variant_add($mysqli, $in, $actor);
+            admin_log($mysqli, $actorId, 'cosm_variant_add', null, ['from' => (int)($in['id'] ?? 0), 'item_id' => $id, 'name' => (string)($in['name_it'] ?? '')]);
+            admin_ok(['id' => $id, 'message' => !empty($in['active']) ? 'Colore aggiunto e in vendita.' : 'Colore aggiunto (spento): controllalo e accendilo.']);
+        case 'variant_link':
+            cosm_admin_variant_link($mysqli, (int)($in['id'] ?? 0), (int)($in['lead'] ?? 0));
+            admin_log($mysqli, $actorId, 'cosm_variant_link', null, ['item_id' => (int)($in['id'] ?? 0), 'lead' => (int)($in['lead'] ?? 0)]);
+            admin_ok(['message' => (int)($in['lead'] ?? 0) > 0 ? 'Pezzo aggiunto ai colori.' : 'Tolto dal gruppo dei colori.']);
+        case 'set_variant_add':
+            $id = cosm_admin_set_variant_add($mysqli, $in, $actor);
+            admin_log($mysqli, $actorId, 'cosm_set_variant_add', null, ['from' => (int)($in['id'] ?? 0), 'set_id' => $id]);
+            admin_ok(['id' => $id, 'message' => 'Versione di colore creata (spenta): controllala e accendila.']);
         case 'item_archive':
             $archived = !empty($in['archived']);
             cosm_admin_item_archive($mysqli, (int)($in['id'] ?? 0), $archived);

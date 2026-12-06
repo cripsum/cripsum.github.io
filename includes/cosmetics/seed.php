@@ -29,9 +29,10 @@ require_once __DIR__ . '/templates.php';
  * Caos Cremisi rifatto tutto (descrizioni del Set e dei pezzi), 10 = R10: Abisso Cosmico rifatto (la card diventa
  * «Abisso Profondo», descrizioni del Set e dei pezzi), 11 = R10: Cyber 2099 rifatto (descrizioni dei pezzi), 12 = R10:
  * Gelo Artico rifatto (descrizioni dei pezzi), 13 = R10: Tesoro del Godo rifatto (descrizioni dei pezzi),
- * 14 = R10: i 10 effetti profilo e i 4 ingressi singoli rifatti (descrizioni).
+ * 14 = R10: i 10 effetti profilo e i 4 ingressi singoli rifatti (descrizioni), 15 = card Caos senza strappo, Neve
+ * Profonda con il ghiaccio ai bordi, Jackpot senza mucchi (descrizioni) e sei tinte nuove per i messaggi.
  */
-const COSM_CATALOG_VERSION = 14;
+const COSM_CATALOG_VERSION = 15;
 
 /**
  * Un pezzo del catalogo.
@@ -180,7 +181,7 @@ function cosm_seed_sets(): array
                 $i('caos-chat', 'chat_flair', 'squarcio', 'raro', 'Squarcio', 'Slash',
                     'Nero bruciato con uno strappo che arde sul bordo e braci che ne escono.', 'Scorched black with a tear burning at the edge and embers coming out of it.', '#e3122f,#ff7a2f', 'rotazione'),
                 $i('caos-card', 'card_theme', 'cremisi', 'leggendario', 'Ferita Cremisi', 'Crimson Wound',
-                    'Nero bruciato, uno strappo che arde nell\'angolo con la luce cremisi dentro, braci che salgono.', 'Scorched black, a tear burning in the corner with crimson light inside, rising embers.', '#0a0607,#e3122f,#ff7a2f'),
+                    'Nero bruciato con la sua grana, braci che salgono e il fondo che si scalda di cremisi.', 'Scorched black with its grain, rising embers and a base warming to crimson.', '#0a0607,#e3122f,#ff7a2f'),
                 $i('caos-ingresso', 'entrance', 'lacerazione', 'leggendario', 'Lacerazione', 'Laceration',
                     'Una crepa rovente si apre sulla foto, il velo si strappa con le fibre e cade, escono braci e fumo.', 'A red-hot crack opens over your photo, the veil tears with its fibres and falls, embers and smoke pour out.', '#0a0607,#e3122f,#ff7a2f'),
             ]),
@@ -190,7 +191,7 @@ function cosm_seed_sets(): array
                 $i('gelo-cornice', 'frame', 'cristalli', 'epico', 'Cristalli', 'Crystals',
                     'Una corona di colonne di ghiaccio esagonali, con la faccia in luce e quella in ombra, e la brina attorno alla foto.', 'A crown of hexagonal ice columns, lit on one face and shaded on the other, with rime around your photo.', '#eafcff,#8fdcff,#06202b'),
                 $i('gelo-effetto', 'profile_fx', 'neve', 'epico', 'Neve Profonda', 'Deep Snow',
-                    'Montagne innevate, neve su tre piani con i cristalli veri vicino, la brina che cresce negli angoli e ogni tanto una raffica.', 'Snowy mountains, snow on three layers with real crystals up close, frost growing in the corners and now and then a gust.', '#eafcff'),
+                    'La pagina gela dai bordi: brina a rami su tutti i lati, ghiaccioli in alto, neve su tre piani con i cristalli veri vicino e ogni tanto una raffica.', 'The page freezes from its edges: branching frost on every side, icicles along the top, snow on three layers with real crystals up close and now and then a gust.', '#eafcff'),
                 $i('gelo-nome', 'name_style', 'brina', 'raro', 'Brina', 'Frost',
                     'Lettere brinate con un luccichio.', 'Frosted letters with a sparkle.', '#eafcff,#8fdcff', 'rotazione'),
                 $i('gelo-titolo', 'title', 'gelo', 'raro', 'Cuore di Ghiaccio', 'Heart of Ice', '', '', '#8fdcff', 'rotazione'),
@@ -206,7 +207,7 @@ function cosm_seed_sets(): array
                 $i('godo-cornice', 'frame', 'godos', 'epico', 'Pioggia di Godos', 'Godos Rain',
                     'Una ghiera d\'oro zigrinata attorno alla foto e monete Godo che le girano attorno.', 'A milled gold bezel around your photo with Godo coins orbiting it.', '#f2c14e'),
                 $i('godo-effetto', 'profile_fx', 'jackpot', 'epico', 'Jackpot', 'Jackpot',
-                    'Mucchi di monete che luccicano negli angoli, monete che cadono girando e ogni tanto il jackpot: una cascata dall\'alto.', 'Glinting coin piles in the corners, coins tumbling down and now and then the jackpot: a cascade from above.', '#f2c14e'),
+                    'Monete che cadono girando su tre piani, pulviscolo d\'oro e ogni tanto il jackpot: una cascata dall\'alto.', 'Coins tumbling down on three layers, gold dust and now and then the jackpot: a cascade from above.', '#f2c14e'),
                 $i('godo-nome', 'name_style', 'conio', 'raro', 'Conio', 'Minted',
                     'Il nome coniato in rilievo come su una moneta.', 'Your name minted in relief like on a coin.', '#f2c14e', 'rotazione'),
                 $i('godo-titolo', 'title', 'conio', 'raro', 'Whale Certificato', 'Certified Whale', '', '', '#f2c14e', 'rotazione'),
@@ -328,6 +329,9 @@ function cosm_seed_singles(): array
         // 'bianco' e' diventato Arancio (sarebbe stato uguale alla tua bolla bianca): lo slug resta.
         ['bianco', 'Arancio', 'Orange', '#ff9f0a'], ['rosso', 'Rosso', 'Red', '#ff453a'], ['verde', 'Verde', 'Green', '#30d158'],
         ['ambra', 'Ambra', 'Amber', '#ffd98a'], ['ciano', 'Ciano', 'Cyan', '#38bdf8'], ['rosa', 'Rosa', 'Pink', '#ff6fa8'],
+        // 6 dicembre: gli altri colori (chiari abbastanza da tenere leggibile il testo scuro della bolla)
+        ['viola', 'Viola', 'Purple', '#bf5af2'], ['blu', 'Blu', 'Blue', '#0a84ff'], ['giallo', 'Giallo', 'Yellow', '#ffd60a'],
+        ['lime', 'Lime', 'Lime', '#a3e635'], ['turchese', 'Turchese', 'Teal', '#2dd4bf'], ['grigio', 'Grigio', 'Grey', '#a1a1aa'],
     ] as [$slug, $it, $en, $color]) {
         $items[] = $i('chat-accento-' . $slug, 'chat_flair', 'accento', 'comune', 'Tinta ' . $it, $en . ' Tint',
             'Tutta la bolla dei tuoi messaggi nel tuo colore, anche per chi li legge.', 'Your whole message bubble in your colour, for everyone who reads it.', $color);

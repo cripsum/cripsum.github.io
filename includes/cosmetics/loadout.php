@@ -230,6 +230,9 @@ function cosm_render_build(array $slots, array $items, array $sets, ?int $setId,
         if ($palette !== null) {
             $piece['p'] = $palette;
         }
+        if ($piece['t'] !== COSM_DESIGN_TEMPLATE && ($tint = cosm_tint_clean($it['tint'] ?? null)) !== null) {
+            $piece['h'] = $tint; // varianti di colore
+        }
         if ($slot === 'title') {
             $piece['it'] = (string)$it['name_it'];
             $piece['en'] = trim((string)$it['name_en']) !== '' ? (string)$it['name_en'] : (string)$it['name_it'];
@@ -253,8 +256,10 @@ function cosm_render_build(array $slots, array $items, array $sets, ?int $setId,
         return null;
     }
     if ($setId !== null && isset($sets[$setId])) {
-        $render['s'] = (string)$sets[$setId]['slug'];
-        $render['m'] = (string)($sets[$setId]['emblem'] ?: $sets[$setId]['slug']);
+        // Una versione di colore di un Set ha gli stili della Risonanza del Set principale.
+        $lead = !empty($sets[$setId]['variant_of']) && isset($sets[(int)$sets[$setId]['variant_of']]) ? $sets[(int)$sets[$setId]['variant_of']] : $sets[$setId];
+        $render['s'] = (string)$lead['slug'];
+        $render['m'] = (string)($sets[$setId]['emblem'] ?: $lead['emblem'] ?: $lead['slug']);
     }
     return $render;
 }

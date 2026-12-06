@@ -1236,4 +1236,46 @@ return array (
       ),
     ),
   ),
+  15 => 
+  array (
+    'caos-card' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Nero bruciato, uno strappo che arde nell\'angolo con la luce cremisi dentro, braci che salgono.',
+        1 => 'Nero bruciato con la sua grana, braci che salgono e il fondo che si scalda di cremisi.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'Scorched black, a tear burning in the corner with crimson light inside, rising embers.',
+        1 => 'Scorched black with its grain, rising embers and a base warming to crimson.',
+      ),
+    ),
+    'gelo-effetto' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Montagne innevate, neve su tre piani con i cristalli veri vicino, la brina che cresce negli angoli e ogni tanto una raffica.',
+        1 => 'La pagina gela dai bordi: brina a rami su tutti i lati, ghiaccioli in alto, neve su tre piani con i cristalli veri vicino e ogni tanto una raffica.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'Snowy mountains, snow on three layers with real crystals up close, frost growing in the corners and now and then a gust.',
+        1 => 'The page freezes from its edges: branching frost on every side, icicles along the top, snow on three layers with real crystals up close and now and then a gust.',
+      ),
+    ),
+    'godo-effetto' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Mucchi di monete che luccicano negli angoli, monete che cadono girando e ogni tanto il jackpot: una cascata dall\'alto.',
+        1 => 'Monete che cadono girando su tre piani, pulviscolo d\'oro e ogni tanto il jackpot: una cascata dall\'alto.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'Glinting coin piles in the corners, coins tumbling down and now and then the jackpot: a cascade from above.',
+        1 => 'Coins tumbling down on three layers, gold dust and now and then the jackpot: a cascade from above.',
+      ),
+    ),
+  ),
 );

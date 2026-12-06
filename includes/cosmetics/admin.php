@@ -110,6 +110,8 @@ function cosm_admin_items(mysqli $mysqli): array
             'available_from' => $it['available_from'], 'available_until' => $it['available_until'],
             'active' => (int)$it['active'] === 1, 'archived' => $it['archived_at'] !== null,
             'owners' => $owners[(int)$it['id']] ?? 0, 'sold' => $sold[(int)$it['id']] ?? ['n' => 0, 'godos' => 0],
+            // Varianti di colore: id del principale del gruppo (null = principale o da solo) e la tinta.
+            'variant_of' => !empty($it['variant_of']) ? (int)$it['variant_of'] : null, 'tint' => cosm_tint_clean($it['tint'] ?? null),
         ];
     }
     return $out;
@@ -140,6 +142,7 @@ function cosm_admin_sets(mysqli $mysqli): array
             'available_from' => $set['available_from'], 'available_until' => $set['available_until'],
             'active' => (int)$set['active'] === 1, 'archived' => $set['archived_at'] !== null,
             'pieces' => array_map('intval', $set['pieces']), 'complete' => $complete, 'sold' => $sold[(int)$set['id']] ?? ['n' => 0, 'godos' => 0],
+            'variant_of' => !empty($set['variant_of']) ? (int)$set['variant_of'] : null, // versione di colore di un altro Set
         ];
     }
     return $out;
@@ -235,6 +238,9 @@ function cosm_admin_item_save(mysqli $mysqli, array $in, array $actor): int
     $descIt = cosm_admin_text($in['desc_it'] ?? ($cur['desc_it'] ?? ''), 'Descrizione IT', 240);
     $descEn = cosm_admin_text($in['desc_en'] ?? ($cur['desc_en'] ?? ''), 'Descrizione EN', 240);
     $palette = array_key_exists('palette', $in) ? cosm_admin_palette($in['palette']) : ($cur['palette'] ?? null);
+    // Varianti di colore: la tinta (solo i modelli del codice; quelli su misura hanno i loro colori).
+    $tint = array_key_exists('tint', $in) ? cosm_tint_clean((string)$in['tint']) : cosm_tint_clean($cur['tint'] ?? null);
+    $hasTint = cosm_variants_ready($mysqli);
 
     // R8: l'aspetto su misura, controllato qui e salvato in params (JSON con le
     // barre non scappate: la pulizia dei file cerca /img/cosmetici/… come testo).
@@ -334,8 +340,12 @@ function cosm_admin_item_save(mysqli $mysqli, array $in, array $actor): int
             price_godos = ?, pool = ?, unlock_rule = ?, active = ?, available_from = ?, available_until = ?, stock_total = ?, stock_left = ?, badge_id = ?
             WHERE id = ?', 'ssssssssississiiii',
             [$template, $palette, $params, $rarity, $nameIt, $nameEn, $descIt, $descEn, $price, $pool, $rule, $active, $from, $until, $stockTotal, $stockLeft, $badgeId, $id]);
+        if ($hasTint) {
+            cosm_exec($mysqli, 'UPDATE cosmetic_items SET tint = ? WHERE id = ?', 'si', [$template === COSM_DESIGN_TEMPLATE ? null : $tint, $id]);
+        }
         cosm_catalog_refresh($mysqli);
         $changed = (string)$cur['template'] !== $template || (string)$cur['palette'] !== (string)$palette || (string)$cur['rarity'] !== $rarity
+            || (string)($cur['tint'] ?? '') !== (string)($template === COSM_DESIGN_TEMPLATE ? '' : ($tint ?? ''))
             || (string)$cur['name_it'] !== $nameIt || (string)$cur['name_en'] !== $nameEn || (string)($cur['params'] ?? '') !== (string)$params;
         if ($changed) {
             // Chi lo indossa vede subito il pezzo nuovo (chat, classifiche, profilo).
@@ -378,6 +388,178 @@ function cosm_admin_item_duplicate(mysqli $mysqli, int $id): int
     $newId = (int)$mysqli->insert_id;
     cosm_catalog_refresh($mysqli);
     return $newId;
+}
+
+/* ── Varianti di colore ──────────────────────────────────────────────── */
+
+/** Il principale del gruppo di un pezzo (o di un Set): la riga, o null. */
+function cosm_admin_variant_lead_row(mysqli $mysqli, string $table, int $id): ?array
+{
+    $row = cosm_row($mysqli, "SELECT * FROM `$table` WHERE id = ? LIMIT 1", 'i', [$id]);
+    if ($row && !empty($row['variant_of'])) {
+        $row = cosm_row($mysqli, "SELECT * FROM `$table` WHERE id = ? LIMIT 1", 'i', [(int)$row['variant_of']]) ?? $row;
+    }
+    return $row;
+}
+
+/**
+ * «Aggiungi colore»: una copia del pezzo ($in['id']) con il nome, la tavolozza e la tinta nuovi, nello stesso gruppo
+ * (variant_of = il principale). Fuori dai Set; spenta se non la accende l'owner. Restituisce l'id.
+ */
+function cosm_admin_variant_add(mysqli $mysqli, array $in, array $actor): int
+{
+    if (!cosm_variants_ready($mysqli)) {
+        throw new CosmAdminError('Le varianti di colore non sono pronte: lancia la migrazione 2026_12_09_varianti_colore.sql.');
+    }
+    $owner = admin_is_owner_role((string)($actor['ruolo'] ?? ''));
+    $src = cosm_row($mysqli, 'SELECT i.*, si.set_id FROM cosmetic_items i LEFT JOIN cosmetic_set_items si ON si.item_id = i.id WHERE i.id = ? LIMIT 1', 'i', [(int)($in['id'] ?? 0)]);
+    if (!$src) {
+        throw new CosmAdminError('Pezzo non trovato.');
+    }
+    if ($src['set_id'] !== null) {
+        throw new CosmAdminError('Questo pezzo fa parte di un Set: per un altro colore fai una versione di colore del Set intero.');
+    }
+    if ((string)$src['slot'] === 'badge') {
+        throw new CosmAdminError('I badge non hanno varianti di colore.');
+    }
+    $lead = !empty($src['variant_of']) ? (int)$src['variant_of'] : (int)$src['id'];
+    $nameIt = cosm_admin_text($in['name_it'] ?? '', 'Nome IT', 80, true);
+    $nameEn = cosm_admin_text($in['name_en'] ?? '', 'Nome EN', 80);
+    $palette = array_key_exists('palette', $in) ? cosm_admin_palette($in['palette']) : ($src['palette'] ?? null);
+    $isDesign = (string)$src['template'] === COSM_DESIGN_TEMPLATE;
+    $tint = $isDesign ? null : cosm_tint_clean((string)($in['tint'] ?? ''));
+    $price = (int)$src['price_godos'];
+    if ($owner && array_key_exists('price', $in)) {
+        $price = (int)$in['price'];
+        if ($price < 0 || $price > 1000000) {
+            throw new CosmAdminError('Prezzo: da 0 a 1.000.000 Godos.');
+        }
+    }
+    $active = $owner && !empty($in['active']) ? 1 : 0;
+    $slug = cosm_admin_slug($mysqli, 'cosmetic_items', (string)$src['slug'] . '-' . $nameIt);
+    $position = (int)$src['position'] + 1;
+    $pool = (string)$src['pool'] === 'esclusivo' ? 'rotazione' : (string)$src['pool'];
+    cosm_exec($mysqli, 'INSERT INTO cosmetic_items (slug, slot, template, palette, params, name_it, name_en, desc_it, desc_en, rarity, price_godos, pool,
+        active, available_from, available_until, stock_total, stock_left, position, variant_of, tint) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'ssssssssssisissiiiis',
+        [$slug, $src['slot'], $src['template'], $palette, $src['params'] ?? null, $nameIt, $nameEn, $src['desc_it'], $src['desc_en'], $src['rarity'], $price, $pool,
+            $active, $src['available_from'], $src['available_until'], $src['stock_total'] !== null ? (int)$src['stock_total'] : null,
+            $src['stock_total'] !== null ? (int)$src['stock_total'] : null, $position, $lead, $tint]);
+    $newId = (int)$mysqli->insert_id;
+    cosm_catalog_refresh($mysqli);
+    return $newId;
+}
+
+/**
+ * Collega un pezzo al gruppo di un altro ($lead > 0) o lo toglie dal suo gruppo ($lead = 0). Se si toglie il
+ * principale, il primo degli altri colori diventa il principale. Stesso tipo, niente pezzi dei Set.
+ */
+function cosm_admin_variant_link(mysqli $mysqli, int $id, int $leadId): void
+{
+    if (!cosm_variants_ready($mysqli)) {
+        throw new CosmAdminError('Le varianti di colore non sono pronte: lancia la migrazione 2026_12_09_varianti_colore.sql.');
+    }
+    $it = cosm_row($mysqli, 'SELECT i.*, si.set_id FROM cosmetic_items i LEFT JOIN cosmetic_set_items si ON si.item_id = i.id WHERE i.id = ? LIMIT 1', 'i', [$id]);
+    if (!$it) {
+        throw new CosmAdminError('Pezzo non trovato.');
+    }
+    $others = cosm_rows($mysqli, 'SELECT id FROM cosmetic_items WHERE variant_of = ? ORDER BY position ASC, id ASC', 'i', [$id]);
+    if ($leadId === 0) {
+        if (!empty($it['variant_of'])) {
+            cosm_exec($mysqli, 'UPDATE cosmetic_items SET variant_of = NULL WHERE id = ?', 'i', [$id]);
+        } elseif ($others) {
+            $newLead = (int)$others[0]['id'];
+            cosm_exec($mysqli, 'UPDATE cosmetic_items SET variant_of = NULL WHERE id = ?', 'i', [$newLead]);
+            cosm_exec($mysqli, 'UPDATE cosmetic_items SET variant_of = ? WHERE variant_of = ?', 'ii', [$newLead, $id]);
+        }
+        cosm_catalog_refresh($mysqli);
+        return;
+    }
+    $lead = cosm_row($mysqli, 'SELECT i.*, si.set_id FROM cosmetic_items i LEFT JOIN cosmetic_set_items si ON si.item_id = i.id WHERE i.id = ? LIMIT 1', 'i', [$leadId]);
+    if (!$lead) {
+        throw new CosmAdminError('Pezzo principale non trovato.');
+    }
+    if (!empty($lead['variant_of'])) {
+        $leadId = (int)$lead['variant_of'];
+        $lead = cosm_row($mysqli, 'SELECT i.*, si.set_id FROM cosmetic_items i LEFT JOIN cosmetic_set_items si ON si.item_id = i.id WHERE i.id = ? LIMIT 1', 'i', [$leadId]);
+    }
+    if (!$lead || $leadId === $id) {
+        throw new CosmAdminError('Scegli un altro pezzo.');
+    }
+    if ((string)$lead['slot'] !== (string)$it['slot']) {
+        throw new CosmAdminError('I colori di un pezzo devono essere dello stesso tipo.');
+    }
+    if ($it['set_id'] !== null || $lead['set_id'] !== null) {
+        throw new CosmAdminError('I pezzi dei Set cambiano colore con le versioni di colore del Set.');
+    }
+    // Il pezzo e i suoi eventuali colori passano tutti nel gruppo nuovo.
+    cosm_exec($mysqli, 'UPDATE cosmetic_items SET variant_of = ? WHERE id = ? OR variant_of = ?', 'iii', [$leadId, $id, $id]);
+    cosm_catalog_refresh($mysqli);
+}
+
+/**
+ * «Nuova versione di colore» di un Set: un Set nuovo (spento, stesso emblema e badge) con una copia di ogni pezzo,
+ * ognuna nel gruppo di colore del pezzo di partenza, con la tinta scelta. I nomi dei pezzi prendono il nome del colore
+ * (i titoli no: il nome di un titolo e' quello che si legge). Solo owner. Restituisce l'id del Set nuovo.
+ */
+function cosm_admin_set_variant_add(mysqli $mysqli, array $in, array $actor): int
+{
+    if (!admin_is_owner_role((string)($actor['ruolo'] ?? ''))) {
+        throw new CosmAdminError('Solo l\'owner crea i Set.');
+    }
+    if (!cosm_variants_ready($mysqli)) {
+        throw new CosmAdminError('Le varianti di colore non sono pronte: lancia la migrazione 2026_12_09_varianti_colore.sql.');
+    }
+    $src = cosm_row($mysqli, 'SELECT * FROM cosmetic_sets WHERE id = ? LIMIT 1', 'i', [(int)($in['id'] ?? 0)]);
+    if (!$src) {
+        throw new CosmAdminError('Set non trovato.');
+    }
+    $lead = !empty($src['variant_of']) ? (int)$src['variant_of'] : (int)$src['id'];
+    $nameIt = cosm_admin_text($in['name_it'] ?? '', 'Nome IT', 80, true);
+    $nameEn = cosm_admin_text($in['name_en'] ?? '', 'Nome EN', 80);
+    $labelIt = cosm_admin_text($in['label_it'] ?? '', 'Colore IT', 24, true);
+    $labelEn = cosm_admin_text($in['label_en'] ?? '', 'Colore EN', 24) ?: $labelIt;
+    $tint = cosm_tint_clean((string)($in['tint'] ?? ''));
+    $swatch = cosm_admin_palette($in['swatch'] ?? '');
+    if ($tint === null) {
+        throw new CosmAdminError('Scegli la tinta: senza, il Set sarebbe uguale a quello di partenza.');
+    }
+    $palette = $swatch !== null ? implode(',', array_slice(array_merge(explode(',', $swatch), array_slice(cosm_palette_list($src['palette']), 1)), 0, 3)) : $src['palette'];
+    $emblem = (string)($src['emblem'] ?: (cosm_row($mysqli, 'SELECT slug FROM cosmetic_sets WHERE id = ?', 'i', [$lead])['slug'] ?? 'generico'));
+
+    $mysqli->begin_transaction();
+    try {
+        $slug = cosm_admin_slug($mysqli, 'cosmetic_sets', (string)$src['slug'] . '-' . $labelIt);
+        cosm_exec($mysqli, 'INSERT INTO cosmetic_sets (slug, name_it, name_en, desc_it, desc_en, rarity, palette, discount_pct, pool, badge_id, emblem,
+            available_from, available_until, active, position, variant_of) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)', 'sssssssisisssii',
+            [$slug, $nameIt, $nameEn, $src['desc_it'], $src['desc_en'], $src['rarity'], $palette, (int)$src['discount_pct'], $src['pool'],
+                $src['badge_id'] !== null ? (int)$src['badge_id'] : null, $emblem, $src['available_from'], $src['available_until'], (int)$src['position'] + 1, $lead]);
+        $setId = (int)$mysqli->insert_id;
+        $pieces = cosm_rows($mysqli, 'SELECT i.*, si.position AS set_pos FROM cosmetic_set_items si JOIN cosmetic_items i ON i.id = si.item_id
+            WHERE si.set_id = ? ORDER BY si.position ASC, i.id ASC', 'i', [(int)$src['id']]);
+        foreach ($pieces as $p) {
+            if ((string)$p['slot'] === 'badge') {
+                continue; // un badge non cambia colore: resta solo nel Set di partenza
+            }
+            $isDesign = (string)$p['template'] === COSM_DESIGN_TEMPLATE;
+            $pName = (string)$p['slot'] === 'title' ? (string)$p['name_it'] : mb_substr(trim((string)$p['name_it'] . ' ' . $labelIt), 0, 80, 'UTF-8');
+            $pNameEn = (string)$p['slot'] === 'title' ? (string)$p['name_en'] : (trim((string)$p['name_en']) !== '' ? mb_substr(trim((string)$p['name_en'] . ' ' . $labelEn), 0, 80, 'UTF-8') : '');
+            $pSlug = cosm_admin_slug($mysqli, 'cosmetic_items', (string)$p['slug'] . '-' . $labelIt);
+            $pLead = !empty($p['variant_of']) ? (int)$p['variant_of'] : (int)$p['id'];
+            cosm_exec($mysqli, 'INSERT INTO cosmetic_items (slug, slot, template, palette, params, name_it, name_en, desc_it, desc_en, rarity, price_godos, pool,
+                active, position, variant_of, tint) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)', 'ssssssssssisiis',
+                [$pSlug, $p['slot'], $p['template'], $p['palette'], $p['params'] ?? null, $pName, $pNameEn, $p['desc_it'], $p['desc_en'], $p['rarity'],
+                    (int)$p['price_godos'], $p['pool'], (int)$p['position'] + 1, $pLead, $isDesign ? null : $tint]);
+            $newItem = (int)$mysqli->insert_id;
+            cosm_exec($mysqli, 'INSERT INTO cosmetic_set_items (set_id, item_id, position) VALUES (?, ?, ?)', 'iii', [$setId, $newItem, (int)$p['set_pos']]);
+        }
+        $mysqli->commit();
+    } catch (Throwable $e) {
+        $mysqli->rollback();
+        throw $e instanceof CosmAdminError ? $e : new CosmAdminError('Versione di colore non creata: ' . $e->getMessage());
+    }
+    cosm_catalog_refresh($mysqli);
+    return $setId;
 }
 
 /** Archivia (o ripristina): non si vende piu', chi lo ha lo tiene e lo usa. */

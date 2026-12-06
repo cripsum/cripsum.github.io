@@ -26,13 +26,13 @@
 body:has(.cosm-fx-page) .profile-smart-page { position: relative; z-index: 1; }
 
 /* ── Nome, badge accanto al nome, titolo ──────────────────────────────── */
-.profile-display-name > .cosm-n { font: inherit; letter-spacing: inherit; line-height: inherit; }
+.profile-display-name > .cosm-n, .profile-display-name > .cosm-tint > .cosm-n { font: inherit; letter-spacing: inherit; line-height: inherit; }
 .profile-name-row > .cosm-bs { font-size: clamp(1.15rem, 2vw, 1.5rem); margin-left: .2rem; }
 .cosm-titlerow { display: flex; align-items: center; justify-content: center; gap: .45rem; margin: .5rem 0 .15rem; flex-wrap: wrap; }
 .cosm-titlerow .cosm-emb { width: 1.45rem; height: 1.45rem; }
 /* Tema chiaro: i nomi luminosi dello shop hanno bisogno di un contorno scuro per restare
    leggibili. Sta sul titolo, non sul nome: la Risonanza anima il filter del nome. */
-body[data-theme="light"] .profile-display-name:has(> .cosm-n[data-cn]) { filter: drop-shadow(0 1px 0 rgb(0 0 0 / .6)) drop-shadow(0 0 1.5px rgb(0 0 0 / .45)); }
+body[data-theme="light"] .profile-display-name:has(> .cosm-n[data-cn], > .cosm-tint > .cosm-n[data-cn]) { filter: drop-shadow(0 1px 0 rgb(0 0 0 / .6)) drop-shadow(0 0 1.5px rgb(0 0 0 / .45)); }
 
 /* ── Tema della card: vince il suo bordo, restano colore, opacita' e sfocatura ── */
 .bio-hero.cosm-k { border-color: transparent !important; }

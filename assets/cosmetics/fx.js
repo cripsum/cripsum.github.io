@@ -476,8 +476,9 @@
         },
     };
 
-    /* Neve Profonda (Gelo Artico, R10): la scena del Set. In basso due catene di montagne innevate (le creste bianche
-       dove batte la luce, i versanti azzurro-grigi in ombra, la foschia fra una catena e l'altra). La neve su tre piani:
+    /* Neve Profonda (Gelo Artico, R10): la scena del Set. La pagina gela dai bordi (6 dicembre: al posto delle montagne):
+       la brina a rami che cresce da tutti e quattro i lati con il velo azzurro del ghiaccio, i ghiaccioli che pendono dal
+       bordo in alto (con la luce che ci scorre dentro), negli angoli la brina piu' fitta. La neve su tre piani:
        i fiocchi lontani piccoli e sfocati, quelli medi morbidi, i vicini cristalli veri a sei punte (quattro disegni)
        che girano piano e brillano. Negli angoli in alto cresce la brina a rami e poi respira. Ogni 10 s una raffica: i
        fiocchi turbinano e i cristalli girano piu' in fretta. Colori del Set: bianco, azzurro ghiaccio, blu notte. */
@@ -527,25 +528,68 @@
             g.globalCompositeOperation = 'destination-out'; g.fillStyle = fade; g.fillRect(0, 0, sz, sz);
         });
     }
-    function geRange(W, h, seed, far) {
-        const r = rngOf(seed), N = 65, pts = new Array(N).fill(0);
-        let amp = 1;
-        for (let step = 32; step >= 1; step >>= 1) { for (let i = step; i < N; i += step * 2) pts[i] = (pts[i - step] + pts[Math.min(N - 1, i + step)]) / 2 + (r() - .5) * amp; amp *= .55; }
-        const min = Math.min(...pts), max = Math.max(...pts) || 1, y = (i) => h - h * (.12 + .88 * Math.pow((pts[i] - min) / (max - min || 1), 1.7)); // cime piu' aguzze
-        return sprite(W, h, (g) => {
-            g.beginPath(); g.moveTo(0, h); for (let i = 0; i < N; i++) g.lineTo(W * i / (N - 1), y(i)); g.lineTo(W, h); g.closePath();
-            const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, far ? '#3a5566' : '#1d3542'); gr.addColorStop(1, far ? '#162b36' : '#0a1a22');
-            g.fillStyle = gr; g.fill();
-            g.save(); g.clip();
-            // la neve sulle creste: un solo cappuccio morbido che segue la cresta (spesso dove la cresta e' alta), bianco in
-            // cima e trasparente in basso
-            const depth = (i) => h * (.1 + .16 * (1 - (y(i) / h)));
-            const cap = g.createLinearGradient(0, 0, 0, h); cap.addColorStop(0, 'rgba(240,252,255,.92)'); cap.addColorStop(.55, 'rgba(220,240,250,.55)'); cap.addColorStop(1, 'rgba(220,240,250,0)');
-            g.beginPath(); for (let i = 0; i < N; i++) { const x = W * i / (N - 1); if (i) g.lineTo(x, y(i)); else g.moveTo(x, y(i)); }
-            for (let i = N - 1; i >= 0; i--) g.lineTo(W * i / (N - 1), y(i) + depth(i));
-            g.closePath(); g.fillStyle = cap; g.fill();
-            g.restore();
+    // Il ghiaccio sui quattro bordi: il velo azzurro che sfuma verso il centro, la brina a rami che entra dai lati, i
+    // granelli che brillano. Disegnato una volta per misura.
+    function geEdgeFrost(W, H, seed) {
+        const r = rngOf(seed), e = Math.min(W, H) * .11;
+        return sprite(W, H, (g) => {
+            for (const [x0, y0, x1, y1] of [[0, 0, 0, e], [0, H, 0, H - e], [0, 0, e, 0], [W, 0, W - e, 0]]) { // il velo, piu' fitto in basso
+                const gr = g.createLinearGradient(x0, y0, x1, y1), a = y0 === H ? .3 : .2;
+                gr.addColorStop(0, `rgba(205,238,252,${a})`); gr.addColorStop(.45, `rgba(170,222,245,${a * .35})`); gr.addColorStop(1, 'rgba(170,222,245,0)');
+                g.fillStyle = gr; g.fillRect(0, 0, W, H);
+            }
+            g.lineCap = 'round';
+            const branch = (x, y, a, len, w, d) => {
+                const x2 = x + Math.cos(a) * len, y2 = y + Math.sin(a) * len;
+                g.strokeStyle = `rgba(234,252,255,${.12 + w * .16})`; g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke();
+                if (d <= 0 || len < 3) return;
+                for (let i = 1; i <= 4; i++) { // tante piume corte ai lati, piu' corte verso la punta: brina, non bastoncini
+                    const k = i / 5, bx = x + (x2 - x) * k, by = y + (y2 - y) * k, l = len * (.22 + r() * .14) * (1 - k * .55);
+                    branch(bx, by, a + Math.PI / 3, l, w * .55, d - 1);
+                    branch(bx, by, a - Math.PI / 3, l, w * .55, d - 1);
+                }
+                branch(x2, y2, a + (r() - .5) * .35, len * .58, w * .72, d - 1);
+            };
+            const sides = [[W, (u) => [u, H], -Math.PI / 2, 1.25], [W, (u) => [u, 0], Math.PI / 2, .8], [H, (u) => [0, u], 0, .9], [H, (u) => [W, u], Math.PI, .9]];
+            for (const [len, at, a, k] of sides) { // i rami entrano dai lati, a gruppi (non a pettine)
+                for (let u = r() * 20; u < len; u += 14 + r() * 30) {
+                    const [x, y] = at(u);
+                    branch(x, y, a + (r() - .5) * .7, e * (.22 + r() * .42) * k, 1.3 + r() * .7, 3);
+                }
+            }
+            for (let i = 0; i < (W + H) * .35; i++) { // i granelli di ghiaccio lungo i bordi
+                const side = Math.floor(r() * 4), d = Math.pow(r(), 2.2) * e * 1.3, u = r();
+                const [x, y] = side === 0 ? [u * W, H - d] : side === 1 ? [u * W, d] : side === 2 ? [d, u * H] : [W - d, u * H];
+                g.fillStyle = `rgba(240,252,255,${.25 + r() * .55})`; const z = .6 + r() * 1.4; g.fillRect(x, y, z, z);
+            }
         });
+    }
+    // I ghiaccioli che pendono dal bordo in alto: lunghezze diverse (ogni tanto uno lungo), luce a sinistra, ombra a destra,
+    // la crosta di ghiaccio da cui partono. Restituisce lo sprite e dove sono (per la luce che ci scorre dentro).
+    function geIcicles(W, h, seed) {
+        const r = rngOf(seed), list = [];
+        for (let x = 6 + r() * 10; x < W - 4; x += 7 + r() * 16) {
+            const long = r() < .12, L = h * (long ? .7 + r() * .3 : .14 + r() * .38), w = (long ? 7 : 3.5) + r() * 5;
+            list.push([x, L, w]);
+        }
+        const spr = sprite(W, h, (g) => {
+            for (const [x, L, w] of list) {
+                const tip = x + (r() - .5) * w * .4;
+                g.beginPath(); g.moveTo(x - w / 2, 0); g.quadraticCurveTo(x - w * .32, L * .55, tip, L); g.quadraticCurveTo(x + w * .3, L * .5, x + w / 2, 0); g.closePath();
+                const gr = g.createLinearGradient(x - w / 2, 0, x + w / 2, 0);
+                gr.addColorStop(0, 'rgba(250,254,255,.92)'); gr.addColorStop(.35, 'rgba(200,236,250,.55)'); gr.addColorStop(.7, 'rgba(150,205,230,.38)'); gr.addColorStop(1, 'rgba(110,170,205,.6)');
+                g.fillStyle = gr; g.fill();
+                const v = g.createLinearGradient(0, 0, 0, L); v.addColorStop(0, 'rgba(255,255,255,0)'); v.addColorStop(.85, 'rgba(255,255,255,0)'); v.addColorStop(1, 'rgba(255,255,255,.5)');
+                g.fillStyle = v; g.fill(); // la punta piu' chiara
+                g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = .8; g.beginPath(); g.moveTo(x - w * .28, 1); g.quadraticCurveTo(x - w * .2, L * .5, tip - w * .05, L * .92); g.stroke();
+            }
+            g.beginPath(); g.moveTo(0, 0); // la crosta: bordo ondulato bianco-azzurro
+            for (let x = 0; x <= W; x += 8) g.lineTo(x, 3 + Math.sin(x * .07) * 1.6 + r() * 2.2);
+            g.lineTo(W, 0); g.closePath();
+            const cr = g.createLinearGradient(0, 0, 0, 7); cr.addColorStop(0, 'rgba(240,252,255,.95)'); cr.addColorStop(1, 'rgba(200,236,250,.7)');
+            g.fillStyle = cr; g.fill();
+        });
+        return { spr, list };
     }
     R.neve = {
         n: 150, extra: 16, poster: 3.5,
@@ -571,18 +615,26 @@
             if (this._key !== key) {
                 this._key = key;
                 this._cr = [3, 8, 15, 22].map((sd) => geCrystal(48, sd));
-                const fh = Math.round(H * (tile ? .42 : .27));
-                this._far = geRange(Math.round(W), fh, 5, true); this._near = geRange(Math.round(W), Math.round(fh * .62), 12, false); this._fh = fh;
+                this._edge = geEdgeFrost(Math.round(W), Math.round(H), 7);
+                this._ich = Math.round(Math.min(H * (tile ? .2 : .13), 120)); this._ic = geIcicles(Math.round(W), this._ich, 11);
                 this._fz = Math.round(Math.min(W, H) * (tile ? .45 : .3)); this._frL = geFrost(this._fz, 4, 'l'); this._frR = geFrost(this._fz, 9, 'r');
             }
-            // 1. le montagne, con la foschia fra le due catene
-            const fh = this._fh;
-            g.globalAlpha = 1; g.drawImage(this._far, 0, H - fh, W, fh);
-            const mist = g.createLinearGradient(0, H - fh * .75, 0, H); mist.addColorStop(0, 'rgba(143,220,255,0)'); mist.addColorStop(.5, 'rgba(190,230,250,.16)'); mist.addColorStop(1, 'rgba(143,220,255,0)');
-            g.fillStyle = mist; g.fillRect(0, H - fh * .75, W, fh * .75);
-            g.drawImage(this._near, 0, H - fh * .62, W, fh * .62);
+            // 1. il ghiaccio sui bordi: cresce nei primi 3 s insieme alla brina, poi respira piano
+            const grow = Math.min(1, t / 3), ease = 1 - Math.pow(1 - grow, 3), br = .78 + .12 * Math.sin(t * .4);
+            g.globalAlpha = ease * (.85 + .15 * Math.sin(t * .4 + 1)); g.drawImage(this._edge, 0, 0, W, H);
+            // i ghiaccioli scendono dal bordo e ogni tanto una luce ci scorre dentro fino alla punta
+            const ih = this._ich * (.35 + .65 * ease);
+            g.globalAlpha = ease; g.drawImage(this._ic.spr, 0, 0, W, ih);
+            g.globalCompositeOperation = 'lighter';
+            this._ic.list.forEach(([x, L], i) => {
+                if (i % 5 !== 2) return;
+                const c = (t * .35 + i * .137) % 1; if (c > .3) return;
+                const k = c / .3, y = L * (ih / this._ich) * k; g.globalAlpha = Math.sin(k * Math.PI) * .8 * ease;
+                g.drawImage(S.spark, x - 5, y - 5, 10, 10);
+            });
+            g.globalCompositeOperation = 'source-over';
             // 2. la brina negli angoli in alto: cresce nei primi 3 s, poi respira
-            const grow = Math.min(1, t / 3), br = .78 + .12 * Math.sin(t * .4), z = this._fz * (.4 + .6 * (1 - Math.pow(1 - grow, 3)));
+            const z = this._fz * (.4 + .6 * ease);
             g.globalAlpha = br * grow; g.drawImage(this._frL, 0, 0, z, z); g.drawImage(this._frR, W - z, 0, z, z);
             g.globalAlpha = 1;
         },
@@ -1464,8 +1516,8 @@
         },
     };
 
-    /* Jackpot (Tesoro del Godo, R10): la scena del Set. Negli angoli in basso due mucchi di monete Godo (monete distese
-       in prospettiva, ognuna con il suo spessore, qualcuna in piedi) che luccicano a turno. Dall'alto cadono monete su tre
+    /* Jackpot (Tesoro del Godo, R10): la scena del Set (6 dicembre: senza i mucchi di monete negli angoli in basso).
+       Dall'alto cadono monete su tre
        piani che girano su se stesse mostrando il bordo (lo spessore si vede quando la moneta e' di taglio) e mandano un
        lampo quando la faccia guarda verso di te; pulviscolo d'oro nell'aria. Ogni 12 s il jackpot: una cascata di monete
        che si apre dall'alto al centro. Colori del Set: oro, verde scuro, nero. */
@@ -1479,24 +1531,6 @@
         if (sp > .05) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = a * sp * .8; g.drawImage(S.mote, -s * .6, -s * .6, s * 1.2, s * 1.2); }
         g.restore();
     }
-    function tgPile(w, h, seed, flip) { // un mucchio di monete distese in prospettiva, dal fondo al davanti
-        const r = rngOf(seed), coins = [], glints = [];
-        const rows = 14; // un mucchio pieno: file fitte, piu' larghe in basso
-        for (let k = 0; k < rows; k++) {
-            const u = k / (rows - 1), y = h * (.14 + .82 * u), half = w * (.1 + .42 * Math.sin(u * Math.PI / 2)), n = Math.round(7 + u * 22);
-            for (let i = 0; i < n; i++) { const x = w * .5 + (r() * 2 - 1) * half * (1 - (1 - u) * .2), s = (18 + r() * 8) * (.7 + u * .45); coins.push([x, y + (r() - .5) * 6, s, r() < .1]); if (r() < .25) glints.push([x, y]); }
-        }
-        const cv = sprite(w, h, (g) => {
-            if (flip) { g.translate(w, 0); g.scale(-1, 1); }
-            for (const [x, y, s, stand] of coins) {
-                if (stand) { g.save(); g.translate(x, y - s * .3); g.rotate((r() - .5) * .5); g.fillStyle = '#8a6418'; g.fillRect(-s * .09, -s / 2, s * .18, s); g.scale(.22, 1); g.drawImage(S.coin, -s / 2, -s / 2, s, s); g.restore(); continue; }
-                g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(x, y + s * .16, s / 2, s * .19, 0, 0, TAU); g.fill(); // l'ombra sotto
-                g.fillStyle = '#7a5614'; g.beginPath(); g.ellipse(x, y + s * .06, s / 2, s * .19, 0, 0, TAU); g.fill(); // lo spessore
-                g.save(); g.translate(x, y); g.scale(1, .36); g.drawImage(S.coin, -s / 2, -s / 2, s, s); g.restore();
-            }
-        });
-        return { cv, glints: flip ? glints.map(([x, y]) => [w - x, y]) : glints };
-    }
     R.jackpot = {
         n: 34, poster: 3,
         init(p, r, W, H, first) {
@@ -1509,12 +1543,6 @@
         frame(g, W, H, t) {
             t = Math.max(0, t);
             if (W < 12 || H < 12 || !S.coin.complete || !S.coin.naturalWidth) return;
-            const tile = H < 420, key = Math.round(W) + 'x' + Math.round(H);
-            if (this._key !== key) {
-                this._key = key;
-                const pw = Math.round(Math.min(W * (tile ? .42 : .26), 380)), ph = Math.round(Math.min(H * (tile ? .4 : .2), 200));
-                this._pl = tgPile(pw, ph, 3, false); this._pr = tgPile(Math.round(pw * .9), Math.round(ph * .85), 11, true); this._pw = pw; this._ph = ph;
-            }
             // 1. il pulviscolo d'oro
             const r = rngOf(19);
             g.globalCompositeOperation = 'lighter';
@@ -1522,14 +1550,7 @@
                 const x = (r() * W + t * (4 + r() * 6)) % W, y = (r() * H - t * (3 + r() * 5) % H + H) % H, z = 2 + r() * 3, a = .15 + .45 * Math.pow(.5 + .5 * Math.sin(t * (1 + r() * 2) + i), 3);
                 g.globalAlpha = a; g.drawImage(S.mote, x - z / 2, y - z / 2, z, z);
             }
-            // 2. i due mucchi negli angoli in basso, con i luccichii a turno
-            g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
-            const pw = this._pw, ph = this._ph, rw = Math.round(pw * .9), rh = Math.round(ph * .85);
-            g.drawImage(this._pl.cv, -pw * .08, H - ph, pw, ph); g.drawImage(this._pr.cv, W - rw + rw * .08, H - rh, rw, rh);
-            g.globalCompositeOperation = 'lighter';
-            const glint = (list, ox, oy) => list.forEach(([x, y], i) => { const k = Math.sin(t * 1.3 + i * 2.1); if (k > .9) { g.globalAlpha = (k - .9) * 10; g.drawImage(S.spark, ox + x - 8, oy + y - 8, 16, 16); } });
-            glint(this._pl.glints, -pw * .08, H - ph); glint(this._pr.glints, W - rw + rw * .08, H - rh);
-            // 3. il jackpot ogni 12 s: una cascata che si apre dall'alto al centro
+            // 2. il jackpot ogni 12 s: una cascata che si apre dall'alto al centro
             const c = t % 12;
             if (c < 2.6) {
                 const n = Math.floor(t / 12), rr = rngOf(200 + n % 5);
@@ -2104,6 +2125,9 @@
             wait = imgs;
         }
         sprites();
+        // Varianti di colore: la tinta del pezzo sul canvas (come cosmetics.js, tint)
+        const tintM = /^\s*(-?\d{1,3})\s*,\s*(\d{1,3})\s*$/.exec(String(opts.tint != null ? opts.tint : canvas.dataset.tint || ''));
+        canvas.style.filter = tintM && (+tintM[1] !== 0 || +tintM[2] !== 100) ? `hue-rotate(${Math.max(-180, Math.min(180, +tintM[1]))}deg) saturate(${Math.max(20, Math.min(300, +tintM[2]))}%)` : '';
         const s = makeState(canvas, name, opts);
         const handle = {
             state: s,

@@ -55,6 +55,8 @@ function cosm_schema_sql(): array
   `active` TINYINT(1) NOT NULL DEFAULT 1,
   `position` INT NOT NULL DEFAULT 0,
   `legacy_item_id` INT NULL DEFAULT NULL,
+  `variant_of` INT UNSIGNED NULL DEFAULT NULL,
+  `tint` VARCHAR(16) NULL DEFAULT NULL,
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` DATETIME NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
   `archived_at` DATETIME NULL DEFAULT NULL,
@@ -62,7 +64,8 @@ function cosm_schema_sql(): array
   UNIQUE KEY `uq_cosm_slug` (`slug`),
   UNIQUE KEY `uq_cosm_legacy` (`legacy_item_id`),
   KEY `idx_cosm_slot` (`slot`, `active`),
-  KEY `idx_cosm_pool` (`pool`, `active`)
+  KEY `idx_cosm_pool` (`pool`, `active`),
+  KEY `idx_cosm_variant` (`variant_of`)
 )" . $tail,
         'cosmetic_sets' => "CREATE TABLE IF NOT EXISTS `cosmetic_sets` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -81,11 +84,13 @@ function cosm_schema_sql(): array
   `available_until` DATETIME NULL DEFAULT NULL,
   `active` TINYINT(1) NOT NULL DEFAULT 1,
   `position` INT NOT NULL DEFAULT 0,
+  `variant_of` INT UNSIGNED NULL DEFAULT NULL,
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` DATETIME NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
   `archived_at` DATETIME NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_cosm_set_slug` (`slug`)
+  UNIQUE KEY `uq_cosm_set_slug` (`slug`),
+  KEY `idx_cosm_set_variant` (`variant_of`)
 )" . $tail,
         'cosmetic_set_items' => "CREATE TABLE IF NOT EXISTS `cosmetic_set_items` (
   `set_id` INT UNSIGNED NOT NULL,
@@ -174,8 +179,46 @@ function cosm_schema_sql(): array
     ];
 }
 
-/** Versione delle colonne (cosm_schema_upgrade): 2 = site_badges (R9), 3 = le righe delle impostazioni nuove (sconto_premium). */
-const COSM_SCHEMA_VERSION = 3;
+/** Versione delle colonne (cosm_schema_upgrade): 2 = site_badges (R9), 3 = le righe delle impostazioni nuove (sconto_premium),
+ *  4 = varianti di colore (variant_of e tint dei pezzi, variant_of dei Set). */
+const COSM_SCHEMA_VERSION = 4;
+
+/**
+ * Varianti di colore del catalogo di partenza: [slug del principale => slug degli altri colori]. Ogni colore resta un
+ * pezzo suo (prezzo, chi lo possiede); nello shop si vedono insieme, con la scelta del colore.
+ */
+const COSM_SEED_VARIANTS = [
+    'chat-accento-rosso' => ['chat-accento-bianco', 'chat-accento-giallo', 'chat-accento-ambra', 'chat-accento-lime', 'chat-accento-verde',
+        'chat-accento-turchese', 'chat-accento-ciano', 'chat-accento-blu', 'chat-accento-viola', 'chat-accento-rosa', 'chat-accento-grigio'],
+    'filo-argento' => ['filo-rame', 'filo-ossidiana'],
+];
+
+/** Vero se ci sono le colonne delle varianti (dopo la migrazione o cosm_schema_upgrade 4). */
+function cosm_variants_ready(mysqli $mysqli): bool
+{
+    static $ready = null;
+    return $ready ??= auth_column_exists($mysqli, 'cosmetic_items', 'variant_of') && auth_column_exists($mysqli, 'cosmetic_sets', 'variant_of');
+}
+
+/** Mette insieme i colori del catalogo di partenza. Solo dove il pannello non ha gia' deciso (variant_of vuoto). */
+function cosm_variants_seed(mysqli $mysqli): void
+{
+    if (!cosm_variants_ready($mysqli)) {
+        return;
+    }
+    $stmt = $mysqli->prepare('UPDATE cosmetic_items v JOIN cosmetic_items l ON l.slug = ?
+        SET v.variant_of = l.id WHERE v.slug = ? AND v.variant_of IS NULL AND v.id <> l.id AND l.variant_of IS NULL');
+    if (!$stmt) {
+        return;
+    }
+    foreach (COSM_SEED_VARIANTS as $lead => $others) {
+        foreach ($others as $slug) {
+            $stmt->bind_param('ss', $lead, $slug);
+            $stmt->execute();
+        }
+    }
+    $stmt->close();
+}
 
 /** Le impostazioni dello shop e i valori di partenza. */
 const COSM_SETTINGS_DEFAULTS = [
@@ -290,6 +333,18 @@ function cosm_schema_upgrade(mysqli $mysqli): void
         error_log('[cosm] site_badges: ' . $mysqli->error);
         return;
     }
+    // 4: varianti di colore (la migrazione 2026_12_09_varianti_colore.sql fa la stessa cosa).
+    foreach ([
+        ['cosmetic_items', 'variant_of', 'ALTER TABLE cosmetic_items ADD COLUMN variant_of INT UNSIGNED NULL DEFAULT NULL AFTER legacy_item_id, ADD KEY idx_cosm_variant (variant_of)'],
+        ['cosmetic_items', 'tint', 'ALTER TABLE cosmetic_items ADD COLUMN tint VARCHAR(16) NULL DEFAULT NULL AFTER variant_of'],
+        ['cosmetic_sets', 'variant_of', 'ALTER TABLE cosmetic_sets ADD COLUMN variant_of INT UNSIGNED NULL DEFAULT NULL AFTER position, ADD KEY idx_cosm_set_variant (variant_of)'],
+    ] as [$table, $column, $sql]) {
+        if (!auth_column_exists($mysqli, $table, $column) && !$mysqli->query($sql)) {
+            error_log('[cosm] ' . $table . '.' . $column . ': ' . $mysqli->error);
+            return;
+        }
+    }
+    cosm_variants_seed($mysqli);
     $fill = $mysqli->prepare('INSERT IGNORE INTO cosmetic_settings (chiave, valore) VALUES (?, ?)');
     if ($fill) {
         foreach (COSM_SETTINGS_DEFAULTS as $key => $value) {
@@ -479,6 +534,7 @@ function cosm_seed_catalog(mysqli $mysqli): void
     $insSet->close();
 
     cosm_seed_apply_revisions($mysqli);
+    cosm_variants_seed($mysqli); // i colori dello stesso pezzo insieme (se le colonne ci sono gia')
 
     $mysqli->query("INSERT IGNORE INTO cosmetic_settings (chiave, valore) VALUES ('catalogo', '" . date('Y-m-d H:i:s') . "')");
     $mysqli->query("INSERT INTO cosmetic_settings (chiave, valore) VALUES ('catalogo_v', '" . (int)COSM_CATALOG_VERSION . "') ON DUPLICATE KEY UPDATE valore = VALUES(valore)");

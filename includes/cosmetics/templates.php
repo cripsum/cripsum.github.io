@@ -122,6 +122,32 @@ function cosm_palette_clean(?string $palette): ?string
     return $out ? implode(',', $out) : null;
 }
 
+/**
+ * Varianti di colore: la tinta di un pezzo con i colori fissi nel disegno, «gradi,saturazione» (es. «-40,120»):
+ * hue-rotate da -180 a 180 gradi e saturate dal 20 al 300 per cento, sullo strato del cosmetico. null = nessuna
+ * tinta (anche «0,100», che non cambierebbe niente). Gemella in assets/cosmetics/cosmetics.js (tint).
+ */
+function cosm_tint_clean($tint): ?string
+{
+    if (!is_string($tint) || !preg_match('/^\s*(-?\d{1,3})\s*,\s*(\d{1,3})\s*$/', $tint, $m)) {
+        return null;
+    }
+    $h = max(-180, min(180, (int)$m[1]));
+    $s = max(20, min(300, (int)$m[2]));
+    return $h === 0 && $s === 100 ? null : $h . ',' . $s;
+}
+
+/** La tinta come filtro CSS («hue-rotate(-40deg) saturate(120%)»), o '' senza tinta. */
+function cosm_tint_css($tint): string
+{
+    $clean = cosm_tint_clean($tint);
+    if ($clean === null) {
+        return '';
+    }
+    [$h, $s] = array_map('intval', explode(',', $clean));
+    return 'hue-rotate(' . $h . 'deg) saturate(' . $s . '%)';
+}
+
 /** Arrotonda per difetto ai 50 Godos (prezzi scontati e Set). */
 function cosm_floor50(int|float $value): int
 {

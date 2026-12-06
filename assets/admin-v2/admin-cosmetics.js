@@ -81,6 +81,7 @@
         const p = { i: it.id, t: it.template, r: it.rarity };
         if (it.palette && it.palette.length) p.p = it.palette.join(',');
         if (it.template === 'su_misura' && it.design) p.d = it.design; // R8
+        if (it.tint && it.template !== 'su_misura') p.h = it.tint; // varianti di colore
         if (it.slot === 'title') { p.it = it.name_it || 'Titolo'; p.en = it.name_en || p.it; }
         return p;
     };
@@ -135,6 +136,13 @@
     };
     const statusBadge = (it) => { const [k, label] = itemStatus(it); return `<span class="cadm-st cadm-st--${k}">${label}</span>`; };
 
+    /** Varianti di colore: «3 colori» accanto al nome di chi e' in un gruppo. */
+    const colorsTag = (it) => {
+        const lead = it.variant_of || it.id;
+        const n = items.filter((x) => (x.variant_of || x.id) === lead).length;
+        return n > 1 ? `<span class="cadm-made" title="${it.variant_of ? 'Un colore di un altro pezzo' : 'Il principale del gruppo'}"><i class="fa-solid fa-palette"></i> ${n} colori</span>` : '';
+    };
+
     const renderCatalog = () => {
         const target = box('catalogo');
         if (!target) return;
@@ -148,7 +156,7 @@
         const madeChips = [['all', 'Tutti'], ['su', 'Su misura'], ['code', 'Dal codice']].map(([k, label]) => `<button type="button" class="cadm-chip${F.made === k ? ' is-on' : ''}" data-cadm-made="${k}">${label}</button>`).join('');
         const rows = list.map((it) => `<tr data-cadm-item="${it.id}">
                 <td>${thumb(it)}</td>
-                <td><b class="cadm-name">${e(it.name_it)}${it.template === 'su_misura' ? '<span class="cadm-made">su misura</span>' : ''}</b><small class="admin-row-sub">${e(it.slug)}${it.set ? ` · Set ${e(it.set.name)}` : ''}</small></td>
+                <td><b class="cadm-name">${e(it.name_it)}${it.template === 'su_misura' ? '<span class="cadm-made">su misura</span>' : ''}${colorsTag(it)}</b><small class="admin-row-sub">${e(it.slug)}${it.set ? ` · Set ${e(it.set.name)}` : ''}</small></td>
                 <td>${e(meta.slots[it.slot] || it.slot)}</td>
                 <td>${rarityChip(it.rarity)}</td>
                 <td class="admin-nowrap">${it.pool === 'esclusivo' ? '<span class="admin-muted">—</span>' : coin(it.price)}</td>
@@ -156,7 +164,7 @@
                 <td class="admin-nowrap">${num(it.owners)}</td>
                 <td class="admin-nowrap">${it.sold.n ? `${num(it.sold.n)} · ${coin(it.sold.godos)}` : '<span class="admin-muted">—</span>'}</td>
                 <td>${statusBadge(it)}</td>
-                <td><button type="button" class="admin-btn admin-btn--small" data-cadm-edit="${it.id}"><i class="fa-solid fa-pen"></i> Modifica</button></td>
+                <td class="admin-nowrap"><button type="button" class="admin-btn admin-btn--small" data-cadm-edit="${it.id}"><i class="fa-solid fa-pen"></i> Modifica</button>${it.slot !== 'badge' ? ` <button type="button" class="admin-btn admin-btn--small" data-cadm-colors="${it.id}" title="I colori di questo pezzo"><i class="fa-solid fa-palette"></i> Colori</button>` : ''}</td>
             </tr>`).join('');
         target.innerHTML = `<div class="cadm-bar">
                 <div class="cadm-chips" role="group" aria-label="Tipo">${chips}</div>
@@ -193,6 +201,8 @@
         if (madeChip) { F.made = madeChip.dataset.cadmMade; renderCatalog(); return; }
         const edit = ev.target.closest('[data-cadm-edit]');
         if (edit) { openItem(itemById(edit.dataset.cadmEdit)); return; }
+        const colors = ev.target.closest('[data-cadm-colors]');
+        if (colors) { A.cosmColori?.open(itemById(colors.dataset.cadmColors)); return; }
         const row = ev.target.closest('tr[data-cadm-item]');
         if (row && !ev.target.closest('button, a')) openItem(itemById(row.dataset.cadmItem));
     });
@@ -312,7 +322,9 @@
         </form>`;
         openModal(isNew ? 'Nuovo Set' : `Set · ${cur.name_it}`, isNew ? 'Lo crei spento: accendilo quando è pronto.' : `slug ${cur.slug} · ${num(cur.complete)} persone lo hanno completo`, html,
             `${owner ? '' : '<span class="cadm-foot-note"><i class="fa-solid fa-shield-halved"></i> Sconto e pezzi: solo owner</span>'}
+            ${owner && !isNew && A.cosmColori ? '<button type="button" class="admin-btn" data-cadm-setcolor title="Lo stesso Set in un altro colore"><i class="fa-solid fa-palette"></i> Versione di colore</button>' : ''}
             <button type="button" class="admin-btn" data-admin-close="1">Annulla</button><button type="button" class="admin-btn admin-btn--primary" data-cadm-setsave><i class="fa-solid fa-floppy-disk"></i> Salva</button>`);
+        $('[data-cadm-setcolor]')?.addEventListener('click', () => A.cosmColori.openSet(cur));
         const form = $('#adminModalBody [data-cadm-setform]');
         const preview = () => {
             const look = {};
@@ -699,6 +711,7 @@
         ensureMeta, meta: () => meta, loadItems, items: () => items || [], itemById, loadBadges, resetBadges: () => { badges = null; },
         piece, thumb, drawTry, stopTry, tryView: () => tryView,
         refreshCatalog: async () => { await loadItems(true); renderCatalog(); },
+        loadSets, refreshSets: () => { if (box('set')) loadSetsSection(); }, // varianti di colore (admin-cosmetics-colori.js)
     };
 
     /* ── Avvio ────────────────────────────────────────────────────────── */

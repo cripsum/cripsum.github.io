@@ -51,6 +51,7 @@
         alsoSub: 'Other Sets this week', limitedPl: 'Limited editions', limitedSub: 'Few pieces, then never again', endsIn: 'Ends in',
         stLeftB: (l, t) => `<b>${l}</b> of ${t} left`, untilDay: (d) => `until ${d}`, stOn: 'on', stOff: 'off',
         prem: (p) => `Premium discount −${p}%`, premTease: (n, p) => `With Premium it costs <b>${n}</b> (−${p}%)`, premGo: 'Discover Premium',
+        color: 'Colour', colors: (n) => `${n} colours`, colorOwned: 'yours',
     } : {
         rar: { comune: 'Comune', raro: 'Raro', epico: 'Epico', leggendario: 'Leggendario', mitico: 'Mitico' },
         slot: { frame: ['Cornice', 'Cornici'], profile_fx: ['Effetto profilo', 'Effetti'], name_style: ['Stile nome', 'Nomi'], title: ['Titolo', 'Titoli'], card_theme: ['Tema card', 'Card'], chat_flair: ['Effetto chat', 'Chat'], entrance: ['Ingresso', 'Ingressi'], badge: ['Badge', 'Badge'] },
@@ -74,6 +75,7 @@
         alsoSub: 'altri Set questa settimana', limitedPl: 'Edizioni limitate', limitedSub: 'pochi pezzi, poi non tornano', endsIn: 'Finisce tra',
         stLeftB: (l, t) => `<b>${l}</b> su ${t} rimasti`, untilDay: (d) => `fino a ${d}`, stOn: 'sì', stOff: 'no',
         prem: (p) => `Sconto Premium −${p}%`, premTease: (n, p) => `Con Premium costa <b>${n}</b> (−${p}%)`, premGo: 'Scopri Premium',
+        color: 'Colore', colors: (n) => `${n} colori`, colorOwned: 'tuo',
     };
     const RANK = { comune: 0, raro: 1, epico: 2, leggendario: 3, mitico: 4 };
     const SLOTS = ['frame', 'profile_fx', 'name_style', 'title', 'card_theme', 'chat_flair', 'entrance', 'badge'];
@@ -102,10 +104,14 @@
     // conversione in Shards (shards-shop.js) e gli acquisti di questa pagina.
     const balance = () => Number(document.body.dataset.userGodos) || 0;
 
-    let byId = {}, setById = {}, rotItems = [], rotSets = [];
+    let byId = {}, setById = {}, rotItems = [], rotSets = [], groupItems = {}, groupSets = {};
     function index() {
         byId = Object.fromEntries(S.items.map((i) => [i.id, i]));
         setById = Object.fromEntries(S.sets.map((s) => [s.id, s]));
+        // Varianti di colore: i colori di un pezzo (o di un Set) insieme, nell'ordine del catalogo; group = id del principale.
+        groupItems = {}; groupSets = {};
+        S.items.forEach((it) => { (groupItems[it.group || it.id] ||= []).push(it); });
+        S.sets.forEach((s) => { (groupSets[s.group || s.id] ||= []).push(s); });
         rotItems = S.rotation.items.map((r) => ({ item: byId[r.id], discount: r.discount })).filter((r) => r.item);
         rotSets = S.rotation.sets.map((r) => setById[r.id]).filter(Boolean).sort((a, b) => RANK[b.rarity] - RANK[a.rarity]);
     }
@@ -152,18 +158,39 @@
         const look = S.loadout.render || {};
         switch (it.slot) {
             case 'frame': return `<span class="sg-pv sg-pv-frame">${C.avatar(ME.avatar, 92, p, { lod: 'm' })}</span>`;
-            case 'profile_fx': return `<canvas class="sg-pv-fx" data-fx="${esc(p.t)}"${fxd(p)} data-seed="${it.id % 97}" aria-hidden="true"></canvas><span class="sg-pv sg-pv-fxav">${C.avatar(ME.avatar_s, 54, look.f, { lod: 'm' })}</span>`;
+            case 'profile_fx': return `<canvas class="sg-pv-fx" data-fx="${esc(p.t)}"${fxd(p)}${p.h ? ` data-tint="${esc(p.h)}"` : ''} data-seed="${it.id % 97}" aria-hidden="true"></canvas><span class="sg-pv sg-pv-fxav">${C.avatar(ME.avatar_s, 54, look.f, { lod: 'm' })}</span>`;
             case 'name_style': return `<span class="sg-pv sg-pv-name">${C.name(ME.name, p)}</span>`;
             case 'title': return `<span class="sg-pv sg-pv-title"><span class="sg-pv-plain">${esc(ME.name)}</span>${C.title(p, lang)}</span>`;
             case 'card_theme': return `<span class="sg-pv sg-mini cosm-k"${C.cardAttrs(p, true)}>${C.cardLayer(p, false)}${C.avatar(ME.avatar_s, 40, look.f, { lod: 's' })}<b>${esc(ME.name)}</b><small>@${esc(ME.username)}</small></span>`;
             case 'chat_flair': return `<span class="sg-pv sg-pv-chat"${C.flairAttrs(p)}><span class="cosm-fl-avatar">${C.avatar(ME.avatar_s, 30, look.f, { lod: 's' })}</span><span class="sg-pv-chat-body"><span class="sg-pv-chat-who"><span class="cosm-fl-name">${esc(ME.name)}</span><span class="cosm-fl-time">${en ? 'now' : 'ora'}</span></span><span class="cosm-fl-bubble">${esc(en ? 'anyone up for a duel?' : 'qualcuno per un duello?')}</span></span></span>`;
-            case 'entrance': return `<span class="sg-pv sg-mini sg-pv-ent" data-ent="${esc(p.t)}">${C.avatar(ME.avatar_s, 44, look.f, { lod: 's' })}<b>${esc(ME.name)}</b><small>@${esc(ME.username)}</small></span><button type="button" class="sg-watch" data-sg-watch="${esc(p.t)}"${p.t === 'su_misura' && p.d ? ` data-sg-watchd="${esc(JSON.stringify(p.d))}"` : ''}><i class="fa-solid fa-play" aria-hidden="true"></i> ${esc(L.watch)}</button>`;
+            case 'entrance': return `<span class="sg-pv sg-mini sg-pv-ent" data-ent="${esc(p.t)}">${C.avatar(ME.avatar_s, 44, look.f, { lod: 's' })}<b>${esc(ME.name)}</b><small>@${esc(ME.username)}</small></span><button type="button" class="sg-watch" data-sg-watch="${esc(p.t)}"${p.t === 'su_misura' && p.d ? ` data-sg-watchd="${esc(JSON.stringify(p.d))}"` : ''}${p.h ? ` data-sg-watcht="${esc(p.h)}"` : ''}><i class="fa-solid fa-play" aria-hidden="true"></i> ${esc(L.watch)}</button>`;
             case 'badge': {
                 const art = it.badge_id && S.badge_art[it.badge_id] ? S.badge_art[it.badge_id] : null;
                 return `<span class="sg-pv sg-pv-badge"${art && art.color ? ` style="--bc:${esc(art.color)}"` : ''}>${art && art.img ? `<img src="${esc(art.img)}" alt="" loading="lazy">` : `<i class="${ICON.badge}" aria-hidden="true"></i>`}</span>`;
             }
             default: return '';
         }
+    }
+
+    /* ── Varianti di colore ───────────────────────────────────────────── */
+    const colorsOf = (it) => (groupItems[it.group || it.id] || [it]).filter((m) => m.offer.reason !== 'inattivo' || m.owned);
+    const setColorsOf = (set) => (groupSets[set.group || set.id] || [set]).filter((m) => m.offer.reason !== 'inattivo' || m.owned_count > 0);
+/** Il colore del pallino: il piu' vivo della tavolozza (il primo colore e' spesso lo sfondo scuro). */
+    const vivid = (list) => { let out = null, top = -1; (list || []).forEach((c) => { if (!/^#[0-9a-f]{6}$/i.test(c)) return; const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255); const mx = Math.max(r, g, b), sc = (mx - Math.min(r, g, b)) * (0.35 + mx) + mx * 0.05; if (sc > top) { top = sc; out = c; } }); return out; };
+    const swatch = (x) => vivid(x.palette) || '#8e8e93';
+    /** I pallini dei colori sulla tessera (al massimo 7, poi «+n»). */
+    function swatches(list) {
+        if (list.length < 2) return '';
+        const shown = list.slice(0, 7);
+        return `<span class="sg-swatches" title="${esc(L.colors(list.length))}" aria-label="${esc(L.colors(list.length))}">${shown.map((m) => `<i style="--sw:${esc(swatch(m))}"${m.owned || (m.offer && !m.offer.missing?.length && m.pieces) ? ' class="is-own"' : ''}></i>`).join('')}${list.length > shown.length ? `<b>+${list.length - shown.length}</b>` : ''}</span>`;
+    }
+    /** La scelta del colore nella scheda: un pallino per colore, quello scelto segnato, i tuoi con la spunta. */
+    function colorPicker(list, current, kind) {
+        if (list.length < 2) return '';
+        return `<div class="sg-colors"><small>${esc(L.color)}</small><div class="sg-colors-row" role="radiogroup" aria-label="${esc(L.color)}">${list.map((m) => {
+            const own = kind === 'set' ? m.owned_count > 0 && m.owned_count === m.pieces.length : m.owned;
+            return `<button type="button" class="sg-color${own ? ' is-own' : ''}" role="radio" aria-checked="${m.id === current}" data-sg-color="${kind}:${m.id}" title="${esc(m.name + (own ? ' · ' + L.colorOwned : ''))}" style="--sw:${esc(swatch(m))}"><span class="sr-only">${esc(m.name)}</span></button>`;
+        }).join('')}</div></div>`;
     }
 
     /** Prezzo e stato in fondo alla tessera. */
@@ -185,7 +212,7 @@
         return `<article class="sg-tile" data-r="${esc(it.rarity)}" data-slot="${esc(it.slot)}">
             <button type="button" class="sg-hit" data-sg-open="item:${it.id}" aria-label="${esc(`${it.name} · ${L.slot[it.slot][0]} · ${L.rar[it.rarity]}`)}"></button>
             ${deal}<div class="sg-tile-stage">${preview(it)}</div>
-            <div class="sg-tile-info"><h3>${esc(it.name)}</h3><p class="sg-meta"><span class="sg-dot" aria-hidden="true"></span>${esc(L.slot[it.slot][0])} · ${esc(L.rar[it.rarity])}</p><p class="sg-price">${priceLine(it, opts.deal)}</p></div>
+            <div class="sg-tile-info"><h3>${esc(it.name)}</h3><p class="sg-meta"><span class="sg-dot" aria-hidden="true"></span>${esc(L.slot[it.slot][0])} · ${esc(L.rar[it.rarity])}</p>${swatches(colorsOf(it))}<p class="sg-price">${priceLine(it, opts.deal)}</p></div>
         </article>`;
     }
 
@@ -342,7 +369,7 @@
                 <div class="sg-stage-info">
                     <p class="sg-kicker">${esc(L.setOfWeek)} <span class="sg-rchip" data-r="${esc(main.rarity)}">${esc(L.rar[main.rarity])}</span></p>
                     <h2 id="sgStageTitle">${C.emblem(main.emblem)}${esc(main.name)}</h2>
-                    <p class="sg-desc">${esc(main.desc)}</p>
+                    <p class="sg-desc">${esc(main.desc)}</p>${swatches(setColorsOf(main))}
                     <ul class="sg-pieces">${setPieces(main).map(pieceRow).join('')}</ul>
                     <div class="sg-buy">${setPriceBlock(main, true)}
                         <div class="sg-buy-btns"><button type="button" class="nx-btn nx-btn--outline" data-sg-open="set:${main.id}"><i class="fa-regular fa-eye" aria-hidden="true"></i> ${esc(L.tryOn)}</button>${setAction(main)}</div></div>
@@ -404,7 +431,10 @@
             high: (a, b) => (b.offer.price - a.offer.price) || a.name.localeCompare(b.name),
             name: (a, b) => a.name.localeCompare(b.name),
         }[F.sort];
-        list = list.sort(cmp);
+        // Varianti di colore: una tessera per gruppo; la tessera mostra il principale (o il primo colore rimasto dopo i filtri).
+        const byGroup = new Map();
+        list.forEach((it) => { const g = it.group || it.id; const cur = byGroup.get(g); if (!cur || (it.id === g && cur.id !== g)) byGroup.set(g, it); });
+        list = [...byGroup.values()].sort(cmp);
         const grid = document.getElementById('sgCatGrid');
         const deals = Object.fromEntries(rotItems.map((r) => [r.item.id, r.discount]));
         grid.innerHTML = list.length ? list.map((it) => tile(it, { deal: deals[it.id] || 0 })).join('') : `<p class="sg-empty">${esc(L.noMatch)}</p>`;
@@ -417,7 +447,7 @@
         const panel = document.getElementById('sg-set');
         stopLive();
         clearFx(panel);
-        const sets = S.sets.slice().sort((a, b) => (Number(b.offer.in_vetrina) - Number(a.offer.in_vetrina)) || (RANK[b.rarity] - RANK[a.rarity]));
+        const sets = S.sets.filter((s) => (s.group || s.id) === s.id || !setById[s.group]).sort((a, b) => (Number(b.offer.in_vetrina) - Number(a.offer.in_vetrina)) || (RANK[b.rarity] - RANK[a.rarity]));
         panel.innerHTML = `<div class="sg-setgrid">${sets.map((set) => {
             const items = setPieces(set);
             const look = lookWith(items);
@@ -428,12 +458,12 @@
             else status = `<span class="sg-why">${esc(L.backSoon)}${set.last_seen ? ' · ' + esc(L.lastTime(dateShort(set.last_seen))) : ''}</span>`;
             return `<article class="sg-settile" data-r="${esc(set.rarity)}">
                 <button type="button" class="sg-hit" data-sg-open="set:${set.id}" aria-label="${esc(`${set.name} · ${L.rar[set.rarity]}`)}"></button>
-                <div class="sg-settile-stage">${look.x ? `<canvas class="sg-pv-fx" data-fx="${esc(look.x.t)}"${fxd(look.x)} data-seed="${set.id * 13}" aria-hidden="true"></canvas>` : ''}
+                <div class="sg-settile-stage">${look.x ? `<canvas class="sg-pv-fx" data-fx="${esc(look.x.t)}"${fxd(look.x)}${look.x.h ? ` data-tint="${esc(look.x.h)}"` : ''} data-seed="${set.id * 13}" aria-hidden="true"></canvas>` : ''}
                     <span class="sg-setcard${look.k ? ' cosm-k' : ''}"${look.k ? C.cardAttrs(look.k, true) : ''}${look.s ? ` data-cosm-set="${esc(look.s)}"` : ''}>${look.k ? C.cardLayer(look.k, false) : ''}${C.avatar(ME.avatar, 84, look.f, { lod: 'm' })}${C.name(ME.name, look.n)}${look.ti ? `<span class="sg-settitle">${look.m ? C.emblem(look.m) : ''}${C.title(look.ti, lang, { small: true })}</span>` : ''}</span>
                     ${o.in_vetrina ? `<span class="sg-now">${esc(L.nowIn)}</span>` : ''}</div>
                 <div class="sg-settile-info"><h3>${C.emblem(set.emblem)}${esc(set.name)}<span class="sg-rchip" data-r="${esc(set.rarity)}">${esc(L.rar[set.rarity])}</span></h3>
                     <ul class="sg-chips">${items.map((it) => `<li${it.owned ? ' class="is-own"' : ''}><i class="${ICON[it.slot]}" aria-hidden="true"></i>${esc(it.name)}</li>`).join('')}</ul>
-                    <p class="sg-settile-foot"><span class="sg-count">${esc(L.piecesOf(set.owned_count, set.pieces.length))}</span><span class="sg-price">${status}</span></p></div>
+                    ${swatches(setColorsOf(set))}<p class="sg-settile-foot"><span class="sg-count">${esc(L.piecesOf(set.owned_count, set.pieces.length))}</span><span class="sg-price">${status}</span></p></div>
             </article>`;
         }).join('')}</div>`;
         wire(panel);
@@ -514,7 +544,7 @@
         const card = stage.querySelector('.sg-mini');
         let design = null;
         try { design = w.dataset.sgWatchd ? JSON.parse(w.dataset.sgWatchd) : null; } catch (err) { design = null; }
-        window.CripsumEntrance.play(w.dataset.sgWatch, { host: stage, card, avatar: card.querySelector('.cosm-av'), lang, design });
+        window.CripsumEntrance.play(w.dataset.sgWatch, { host: stage, card, avatar: card.querySelector('.cosm-av'), lang, design, tint: w.dataset.sgWatcht || '' });
     });
 
     /* ── Finestra del pezzo / del Set ──────────────────────────────────── */
@@ -630,7 +660,7 @@
         panelNode.innerHTML = `<header class="sg-dlg-head"><span class="sg-dlg-thumb">${thumb}</span><div><h2 id="sgDialogTitle">${isSet ? C.emblem(set.emblem) : ''}${esc(isSet ? set.name : it.name)}</h2><p>${esc(sub)}</p></div>
                 <button type="button" class="nx-icon-btn sg-dlg-x" data-sg-close aria-label="${esc(L.close)}"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></header>
             <div class="sg-dlg-body">
-                ${desc && !earn ? `<p class="sg-dlg-desc">${esc(desc)}</p>` : ''}${partOf}${earn}
+                ${desc && !earn ? `<p class="sg-dlg-desc">${esc(desc)}</p>` : ''}${isSet ? colorPicker(setColorsOf(set), set.id, 'set') : colorPicker(colorsOf(it), it.id, 'item')}${partOf}${earn}
                 ${showViews ? `<div class="sg-views" role="tablist">${['profile', 'chat', 'board'].map((v) => `<button type="button" role="tab" class="sg-view" data-sg-view="${v}" aria-selected="${D.view === v}"><i class="${{ profile: 'fa-regular fa-user', chat: 'fa-regular fa-comments', board: 'fa-solid fa-ranking-star' }[v]}" aria-hidden="true"></i>${esc(L.views[v])}</button>`).join('')}</div>
                 <div class="sg-try" id="sgTry"></div>` : `<div class="sg-try sg-try-badge">${preview(it)}</div>`}
                 ${toggles}
@@ -768,6 +798,13 @@
         const t = e.target.closest('button');
         if (!t || !D) return;
         if (t.dataset.sgView) { D.view = lastView = t.dataset.sgView; panelNode.querySelectorAll('[data-sg-view]').forEach((b) => b.setAttribute('aria-selected', String(b === t))); drawTry(false); return; }
+        if (t.dataset.sgColor) { // varianti di colore: un altro colore dello stesso pezzo (o Set), stessa vista
+            const [kind, id] = t.dataset.sgColor.split(':'); const n = +id;
+            if (D.busy || (kind === 'set' ? !setById[n] : !byId[n])) return;
+            D.id = n; D.confirm = null; if (kind === 'set') D.on = new Set(setById[n].pieces);
+            drawDialog(); if (kind === 'item' && byId[n].slot === 'entrance' && D.view === 'profile') drawTry(true);
+            panelNode.querySelector('[data-sg-color="' + kind + ':' + n + '"]')?.focus(); return;
+        }
         if (t.dataset.sgBuynow !== undefined) { startConfirm(); return; }
         if (t.dataset.sgCancel !== undefined) { D.confirm = null; redrawFoot(); return; }
         if (t.dataset.sgConfirm !== undefined) { confirmBuy(); return; }

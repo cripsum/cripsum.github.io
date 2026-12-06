@@ -189,7 +189,8 @@ function cosm_set_offer(array $set, array $items, array $owned, array $rotation,
     $full = array_sum(array_map(static fn(int $id): int => (int)$items[$id]['price_godos'], $pieces));
     $list = array_sum(array_map(static fn(int $id): int => (int)$items[$id]['price_godos'], $missing));
     $discount = max(0, min(90, (int)$set['discount_pct']));
-    $inVetrina = isset($rotation['sets'][(int)$set['id']]);
+    // Varianti di colore: le versioni di un Set seguono la vetrina del Set principale.
+    $inVetrina = isset($rotation['sets'][cosm_variant_lead($set)]);
 
     $offer = [
         'buyable' => false, 'reason' => null, 'price' => cosm_floor50($list * (100 - $discount) / 100),
@@ -257,18 +258,19 @@ function cosm_item_offer(array $item, array $sets, array $owned, array $rotation
             $offer['reason'] = $window;
             return $offer;
         }
-        if ($set['pool'] === 'rotazione' && !isset($rotation['sets'][(int)$set['id']])) {
+        if ($set['pool'] === 'rotazione' && !isset($rotation['sets'][cosm_variant_lead($set)])) {
             $offer['reason'] = 'fuori_vetrina';
             return $offer;
         }
         $offer['via'] = 'set';
         $offer['ends_at'] = $set['pool'] === 'rotazione' ? (int)$rotation['ends_at'] : null;
     } elseif ($item['pool'] === 'rotazione') {
-        if (!isset($rotation['items'][$id])) {
+        $lead = cosm_variant_lead($item); // i colori seguono la vetrina del pezzo principale, con il suo sconto
+        if (!isset($rotation['items'][$lead])) {
             $offer['reason'] = 'fuori_vetrina';
             return $offer;
         }
-        $offer['discount'] = (int)$rotation['items'][$id]['discount'];
+        $offer['discount'] = (int)$rotation['items'][$lead]['discount'];
         $offer['price'] = $offer['discount'] > 0 ? cosm_floor50($list * (100 - $offer['discount']) / 100) : $list;
         $offer['via'] = 'vetrina';
         $offer['ends_at'] = (int)$rotation['ends_at'];
@@ -285,6 +287,12 @@ function cosm_item_offer(array $item, array $sets, array $owned, array $rotation
     }
     $offer['buyable'] = true;
     return $offer;
+}
+
+/** Varianti di colore: l'id del pezzo (o Set) principale del gruppo; per il principale, il suo. */
+function cosm_variant_lead(array $row): int
+{
+    return !empty($row['variant_of']) ? (int)$row['variant_of'] : (int)$row['id'];
 }
 
 /** La tavolozza come elenco di colori. */
@@ -317,7 +325,10 @@ function cosm_item_public(array $item, array $sets, array $owned, array $rotatio
         'badge_id' => $item['badge_id'] !== null ? (int)$item['badge_id'] : null,
         'owned' => !empty($owned[(int)$item['id']]),
         'stock' => $item['stock_total'] !== null ? ['left' => (int)$item['stock_left'], 'total' => (int)$item['stock_total']] : null,
-        'last_seen' => $lastSeen[(int)$item['id']] ?? null,
+        'last_seen' => $lastSeen[cosm_variant_lead($item)] ?? null,
+        // Varianti di colore: il gruppo (id del principale) e la tinta per i modelli con i colori fissi.
+        'group' => cosm_variant_lead($item),
+        'tint' => (string)$item['template'] !== COSM_DESIGN_TEMPLATE ? cosm_tint_clean($item['tint'] ?? null) : null,
         'offer' => $offer,
     ];
 }
@@ -339,7 +350,8 @@ function cosm_set_public(array $set, array $items, array $owned, array $rotation
         'pool' => (string)$set['pool'],
         'pieces' => array_map('intval', $set['pieces']),
         'owned_count' => count(array_filter($set['pieces'], static fn(int $id): bool => !empty($owned[$id]))),
-        'last_seen' => $lastSeen[(int)$set['id']] ?? null,
+        'last_seen' => $lastSeen[cosm_variant_lead($set)] ?? null,
+        'group' => cosm_variant_lead($set), // varianti di colore: l'id del Set principale
         'offer' => $offer,
     ];
 }

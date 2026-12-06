@@ -34,6 +34,16 @@
 
     function lodFor(size) { return size <= 40 ? 's' : size <= 96 ? 'm' : 'l'; }
 
+    /* Varianti di colore: la tinta «gradi,saturazione» di un pezzo con i colori fissi (come cosm_tint_clean/css in PHP). */
+    function tint(h) {
+        const m = /^\s*(-?\d{1,3})\s*,\s*(\d{1,3})\s*$/.exec(typeof h === 'string' ? h : '');
+        if (!m) return '';
+        const deg = Math.max(-180, Math.min(180, +m[1])), sat = Math.max(20, Math.min(300, +m[2]));
+        return deg === 0 && sat === 100 ? '' : `hue-rotate(${deg}deg) saturate(${sat}%)`;
+    }
+    const tintBits = (piece) => { const css = piece && piece.t !== SM ? tint(piece.h) : ''; return css ? [' data-tint', '--tint:' + css] : ['', '']; };
+    const styleJoin = (...parts) => parts.filter(Boolean).join(';');
+
     /* ── Su misura (R8): le stesse regole di design.php ─────────────────── */
     const SM = 'su_misura';
     const HEX = /^#[0-9a-f]{6}$/;
@@ -116,7 +126,8 @@
             const [attrs, style, inner] = frameParts(piece.d, lod || 'l');
             return `<span class="cosm-f" data-cf="su_misura" data-lod="${safe(lod || 'l')}"${attrs}${RAR.includes(piece.r) ? ` data-r="${piece.r}"` : ''} style="${style}" aria-hidden="true">${inner}</span>`;
         }
-        return `<span class="cosm-f" data-cf="${safe(piece.t)}" data-lod="${safe(lod || 'l')}"${RAR.includes(piece.r) ? ` data-r="${piece.r}"` : ''} style="${vars(piece.p)}" aria-hidden="true"><i></i><i></i><i></i><i></i></span>`;
+        const [ta, ts] = tintBits(piece);
+        return `<span class="cosm-f" data-cf="${safe(piece.t)}" data-lod="${safe(lod || 'l')}"${RAR.includes(piece.r) ? ` data-r="${piece.r}"` : ''}${ta} style="${styleJoin(vars(piece.p), ts)}" aria-hidden="true"><i></i><i></i><i></i><i></i></span>`;
     }
 
     function avatar(url, size, piece, opts = {}) {
@@ -132,7 +143,9 @@
             const [attrs, style] = nameParts(piece.d, !!opts.lite);
             return `<span class="cosm-n" data-cn="su_misura" data-text="${t}"${attrs}${opts.lite ? ' data-lite' : ''} style="${style}">${t}</span>`;
         }
-        return `<span class="cosm-n" data-cn="${safe(piece.t)}" data-text="${t}"${opts.lite ? ' data-lite' : ''} style="${vars(piece.p)}">${t}</span>`;
+        const html = `<span class="cosm-n" data-cn="${safe(piece.t)}" data-text="${t}"${opts.lite ? ' data-lite' : ''} style="${vars(piece.p)}">${t}</span>`;
+        const [, ts] = tintBits(piece); // la tinta su un contenitore: molti stili del nome hanno gia' il loro filter
+        return ts ? `<span class="cosm-tint" style="${ts}">${html}</span>` : html;
     }
 
     function title(ti, lang, opts = {}) {
@@ -144,7 +157,8 @@
             const [attrs, style, icon] = titleParts(ti.d);
             return `<span class="cosm-t${opts.small ? ' is-sm' : ''}" data-ct="su_misura"${attrs}${RAR.includes(ti.r) ? ` data-r="${ti.r}"` : ''} style="${style}">${icon}${esc(text)}</span>`;
         }
-        return `<span class="cosm-t${opts.small ? ' is-sm' : ''}"${tpl !== 'semplice' ? ` data-ct="${tpl}"` : ''}${RAR.includes(ti.r) ? ` data-r="${ti.r}"` : ''}>${esc(text)}</span>`;
+        const [ta, ts] = tintBits(ti);
+        return `<span class="cosm-t${opts.small ? ' is-sm' : ''}"${tpl !== 'semplice' ? ` data-ct="${tpl}"` : ''}${RAR.includes(ti.r) ? ` data-r="${ti.r}"` : ''}${ta}${ts ? ` style="${ts}"` : ''}>${esc(text)}</span>`;
     }
 
     function badges(list, lang) {
@@ -171,7 +185,8 @@
             const [attrs, style] = flairParts(piece.d);
             return ` data-cfl="su_misura"${attrs} style="${style}"`;
         }
-        return ` data-cfl="${safe(piece.t)}" style="${vars(piece.p)}"`;
+        const [ta, ts] = tintBits(piece);
+        return ` data-cfl="${safe(piece.t)}"${ta} style="${styleJoin(vars(piece.p), ts)}"`;
     }
 
     /** Attributi del tema della card: ' data-ck="…" style="…"' (la classe cosm-k la mette chi chiama). */
@@ -182,7 +197,8 @@
             const [attrs, style] = cardParts(piece.d);
             return ` data-ck="su_misura"${attrs}${base ? ' data-ck-base' : ''} style="${style}"`;
         }
-        return ` data-ck="${safe(piece.t)}"${base ? ' data-ck-base' : ''} style="${vars(piece.p)}"`;
+        const [ta, ts] = tintBits(piece);
+        return ` data-ck="${safe(piece.t)}"${base ? ' data-ck-base' : ''}${ta} style="${styleJoin(vars(piece.p), ts)}"`;
     }
     /** Il livello del tema della card: con il video su misura dentro, se si muove. */
     function cardLayer(piece, motion = true) {
@@ -229,6 +245,6 @@
     }
     prismPointer();
 
-    window.CripsumCosm = { esc, vars, lodFor, frame, avatar, name, title, badges, emblem, flairAttrs, cardAttrs, cardLayer, observe };
+    window.CripsumCosm = { esc, vars, lodFor, tint, frame, avatar, name, title, badges, emblem, flairAttrs, cardAttrs, cardLayer, observe };
     if (document.readyState !== 'loading') observe(); else document.addEventListener('DOMContentLoaded', () => observe());
 })();

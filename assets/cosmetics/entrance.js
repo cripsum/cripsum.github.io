@@ -1405,6 +1405,8 @@
         // elemento absolute con z-index 4, sotto la pagina con la card (z-index 100): saltano
         // solo chi ha position: fixed scritto nel suo style. Cosi' l'ingresso resta davanti.
         if (!host) fx.style.position = 'fixed';
+        const tintM = /^\s*(-?\d{1,3})\s*,\s*(\d{1,3})\s*$/.exec(String(opts.tint || '')); // varianti di colore
+        if (tintM && (+tintM[1] !== 0 || +tintM[2] !== 100)) fx.style.filter = `hue-rotate(${Math.max(-180, Math.min(180, +tintM[1]))}deg) saturate(${Math.max(20, Math.min(300, +tintM[2]))}%)`;
         (host || document.body).appendChild(fx);
         const canvas = document.createElement('canvas');
         fx.appendChild(canvas);

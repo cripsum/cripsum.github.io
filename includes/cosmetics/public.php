@@ -47,6 +47,9 @@ function cosm_public_piece($piece, bool $title = false, string $slot = ''): ?arr
     if (in_array($piece['r'] ?? null, COSM_RARITIES, true)) {
         $out['r'] = $piece['r'];
     }
+    if ($out['t'] !== COSM_DESIGN_TEMPLATE && ($tint = cosm_tint_clean($piece['h'] ?? null)) !== null) {
+        $out['h'] = $tint; // varianti di colore
+    }
     if ($title) {
         $out['it'] = trim((string)($piece['it'] ?? ''));
         $out['en'] = trim((string)($piece['en'] ?? '')) ?: $out['it'];

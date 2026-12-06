@@ -285,7 +285,7 @@ function cosm_rotation_plan(mysqli $mysqli, string $week): array
             (SELECT COUNT(*) FROM cosmetic_set_items si JOIN cosmetic_items i ON i.id = si.item_id
              WHERE si.set_id = s.id AND i.active = 1 AND i.archived_at IS NULL) AS pezzi
         FROM cosmetic_sets s
-        WHERE s.active = 1 AND s.archived_at IS NULL AND s.pool = 'rotazione'
+        WHERE s.active = 1 AND s.archived_at IS NULL AND s.pool = 'rotazione'" . (cosm_variants_ready($mysqli) ? ' AND s.variant_of IS NULL' : '') . "
         ORDER BY s.id ASC");
     while ($res && ($row = $res->fetch_assoc())) {
         if ((int)$row['pezzi'] > 0 && cosm_window_overlaps($row, $from, $to)) {
@@ -322,8 +322,8 @@ function cosm_rotation_plan(mysqli $mysqli, string $week): array
     $res = $mysqli->query("SELECT i.id, i.slot, i.rarity, i.available_from, i.available_until, i.stock_left, i.stock_total
         FROM cosmetic_items i
         LEFT JOIN cosmetic_set_items si ON si.item_id = i.id
-        WHERE si.item_id IS NULL AND i.active = 1 AND i.archived_at IS NULL AND i.pool = 'rotazione'
-        ORDER BY i.id ASC");
+        WHERE si.item_id IS NULL AND i.active = 1 AND i.archived_at IS NULL AND i.pool = 'rotazione'" . (cosm_variants_ready($mysqli) ? ' AND i.variant_of IS NULL' : '') . "
+        ORDER BY i.id ASC"); // i colori di un pezzo seguono il principale (cosm_item_offer)
     while ($res && ($row = $res->fetch_assoc())) {
         $soldOut = $row['stock_total'] !== null && (int)$row['stock_left'] <= 0;
         if (!$soldOut && cosm_window_overlaps($row, $from, $to)) {
