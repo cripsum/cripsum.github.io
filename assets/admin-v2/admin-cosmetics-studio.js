@@ -174,7 +174,7 @@
                 <span class="cst-thumb">${media(x.src)}</span>
                 <div class="cst-dc-body">
                     <div class="admin-form-grid cst-grid">${sec('Orizzontale', decorRange(i, 'x', -130, 130, x.x ?? 60, DC_FMT.x))}${sec('Verticale', decorRange(i, 'y', -130, 130, x.y ?? -60, DC_FMT.y))}
-                        ${sec('Grandezza', decorRange(i, 's', 10, 160, x.s ?? 55, DC_FMT.s))}${sec('Rotazione', decorRange(i, 'r', -180, 180, x.r ?? 0, DC_FMT.r))}</div>
+                        ${sec('Grandezza', decorRange(i, 's', 10, 300, x.s ?? 55, DC_FMT.s))}${sec('Rotazione', decorRange(i, 'r', -180, 180, x.r ?? 0, DC_FMT.r))}</div>
                     <div class="cst-row">${decorChips(i, 'z', [['front', 'Davanti'], ['back', 'Dietro la foto']], x.z || 'front')}
                         ${decorChips(i, 'mo', [['none', 'Ferma'], ['float', 'Fluttua'], ['sway', 'Oscilla'], ['spin', 'Gira']], x.mo || 'none')}
                         <label class="cadm-check"><input type="checkbox" data-dcflip="${i}"${x.f ? ' checked' : ''}> Specchia</label></div>
