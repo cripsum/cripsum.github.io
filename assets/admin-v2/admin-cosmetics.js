@@ -299,8 +299,8 @@
                 ${owner ? `<span class="cadm-piece-act"><button type="button" class="admin-btn admin-btn--small" data-cadm-up="${i}" aria-label="Su"${i === 0 ? ' disabled' : ''}><i class="fa-solid fa-arrow-up"></i></button>
                 <button type="button" class="admin-btn admin-btn--small" data-cadm-rm="${i}" aria-label="Togli"><i class="fa-solid fa-xmark"></i></button></span>` : ''}</li>`;
         }).join('');
-        const addable = () => items.filter((it) => !it.archived && it.slot !== 'badge' && (!it.set || it.set.id === cur.id) && !pieces.includes(it.id)
-            && !pieces.some((p) => (itemById(p) || {}).slot === it.slot));
+        // Bundle liberi: qualunque pezzo che non sta gia' in un altro Set, anche piu' dello stesso tipo e badge.
+        const addable = () => items.filter((it) => !it.archived && (!it.set || it.set.id === cur.id) && !pieces.includes(it.id));
         const html = `<form class="cadm-edit" data-cadm-setform novalidate>
             <div class="cadm-edit-main admin-form-grid">
                 ${field('s-name_it', 'Nome IT *', `<input id="cadm-s-name_it" name="name_it" maxlength="80" value="${e(cur.name_it)}" required>`)}
@@ -315,7 +315,7 @@
                 ${field('s-until', 'Fino al', `<input id="cadm-s-until" name="available_until" type="datetime-local" value="${e(toLocal(cur.available_until))}"${ownerOnly}>`)}
                 ${field('s-desc_it', 'Descrizione IT', `<textarea id="cadm-s-desc_it" name="desc_it" maxlength="240" rows="2">${e(cur.desc_it)}</textarea>`, { full: true })}
                 ${field('s-desc_en', 'Descrizione EN', `<textarea id="cadm-s-desc_en" name="desc_en" maxlength="240" rows="2">${e(cur.desc_en)}</textarea>`, { full: true })}
-                <div class="admin-field admin-field--full"><label>Pezzi (uno per tipo, da 2 a 7)</label><ul class="cadm-pieces" data-cadm-pieces>${piecesHtml()}</ul>
+                <div class="admin-field admin-field--full"><label>Pezzi (da 2 a 24, di qualunque tipo: anche più cornici o badge)</label><ul class="cadm-pieces" data-cadm-pieces>${piecesHtml()}</ul>
                     ${owner ? '<select data-cadm-add aria-label="Aggiungi un pezzo"></select>' : '<small class="admin-muted">I pezzi del Set li cambia l\'owner.</small>'}</div>
             </div>
             <div class="cadm-preview" data-cadm-preview aria-label="Anteprima del Set intero"></div>
@@ -328,7 +328,7 @@
         const form = $('#adminModalBody [data-cadm-setform]');
         const preview = () => {
             const look = {};
-            pieces.map(itemById).filter(Boolean).forEach((it) => { if (KEYS[it.slot]) look[KEYS[it.slot]] = piece(it); });
+            pieces.map(itemById).filter(Boolean).forEach((it) => { if (KEYS[it.slot] && !look[KEYS[it.slot]]) look[KEYS[it.slot]] = piece(it); }); // dello stesso tipo, il primo
             if (pieces.length) { look.s = 'anteprima'; look.m = form.elements.emblem.value; }
             drawTry($('[data-cadm-preview]', form), look);
         };

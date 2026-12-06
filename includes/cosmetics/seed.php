@@ -58,7 +58,8 @@ function cosm_seed_item(string $slug, string $slot, string $template, string $ra
     ];
 }
 
-/** I 9 Set con i loro 7 pezzi: un pezzo per tipo (cornice, effetto, nome, titolo, card, chat, ingresso). */
+/** I 9 Set con i loro 7 pezzi: un pezzo per tipo (cornice, effetto, nome, titolo, card, chat, ingresso). Quelli fatti
+ *  dal pannello possono essere bundle liberi (COSM_SET_PIECES_MAX). */
 function cosm_seed_sets(): array
 {
     $s = static fn(string $slug, string $rarity, string $palette, int $discount, string $nameIt, string $nameEn, string $descIt, string $descEn, string $badgeColor, array $pieces): array => [

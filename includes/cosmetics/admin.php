@@ -834,8 +834,8 @@ function cosm_render_rebuild_badge(mysqli $mysqli, int $badgeId): int
 
 /**
  * Crea o modifica un Set. Testi, rarita', tavolozza ed emblema: admin.
- * Sconto, gruppo, attivo, date e pezzi (owner): un pezzo sta in un Set solo,
- * al massimo uno per tipo, da 2 a 7 pezzi (uno per tipo: cornice, effetto, nome, titolo, card, chat, ingresso).
+ * Sconto, gruppo, attivo, date e pezzi (owner): un pezzo sta in un Set solo, da 2 a 24 pezzi di qualunque tipo
+ * (6 dicembre: anche piu' dello stesso tipo e badge, per i bundle; i 9 Set del catalogo restano uno per tipo).
  */
 function cosm_admin_set_save(mysqli $mysqli, array $in, array $actor): int
 {
@@ -893,11 +893,10 @@ function cosm_admin_set_save(mysqli $mysqli, array $in, array $actor): int
         }
         if (array_key_exists('pieces', $in)) {
             $pieces = array_values(array_unique(array_map('intval', (array)$in['pieces'])));
-            if (count($pieces) < 2 || count($pieces) > 7) {
-                throw new CosmAdminError('Un Set ha da 2 a 7 pezzi.');
+            if (count($pieces) < 2 || count($pieces) > COSM_SET_PIECES_MAX) {
+                throw new CosmAdminError('Un Set ha da 2 a ' . COSM_SET_PIECES_MAX . ' pezzi.');
             }
             $items = cosm_items($mysqli, true);
-            $slots = [];
             foreach ($pieces as $pid) {
                 $it = $items[$pid] ?? null;
                 if (!$it || $it['archived_at'] !== null) {
@@ -906,10 +905,6 @@ function cosm_admin_set_save(mysqli $mysqli, array $in, array $actor): int
                 if ($it['set_id'] !== null && $it['set_id'] !== $id) {
                     throw new CosmAdminError('«' . $it['name_it'] . '» sta già in un altro Set.');
                 }
-                if (!cosm_slot_equippable((string)$it['slot']) || isset($slots[$it['slot']])) {
-                    throw new CosmAdminError('Un Set ha al massimo un pezzo per tipo (e niente badge).');
-                }
-                $slots[$it['slot']] = true;
             }
         }
     }

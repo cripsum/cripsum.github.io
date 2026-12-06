@@ -47,12 +47,12 @@
     function resonance(render, sets, byId) {
         for (const set of sets || []) {
             if (!set.pieces || !set.pieces.length) continue;
-            const all = set.pieces.every((id) => {
-                const it = byId[id];
-                const k = it && KEYS[it.slot];
-                return k && render[k] && render[k].i === id;
-            });
-            if (all) return set;
+            // Per ogni tipo che il Set ha, quello addosso in quel tipo e' uno dei suoi pezzi (come cosm_loadout_set: i
+            // bundle possono avere piu' pezzi dello stesso tipo e badge, che non contano).
+            const bySlot = {};
+            set.pieces.forEach((id) => { const it = byId[id]; const k = it && KEYS[it.slot]; if (k) (bySlot[k] ||= []).push(id); });
+            const keys = Object.keys(bySlot);
+            if (keys.length && keys.every((k) => render[k] && bySlot[k].includes(render[k].i))) return set;
         }
         return null;
     }
@@ -60,7 +60,8 @@
     function wear(base, items, sets, byId) {
         const r = Object.assign({}, base || {});
         delete r.s; delete r.m;
-        (items || []).forEach((it) => { const k = KEYS[it.slot]; if (k) r[k] = piece(it); });
+        const seen = {}; // piu' pezzi dello stesso tipo (bundle): vale il primo
+        (items || []).forEach((it) => { const k = KEYS[it.slot]; if (k && !seen[k]) { r[k] = piece(it); seen[k] = true; } });
         const set = resonance(r, sets, byId);
         if (set) { r.s = set.slug; r.m = set.emblem || set.slug; }
         return r;

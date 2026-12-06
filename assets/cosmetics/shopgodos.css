@@ -59,6 +59,12 @@
 .sg-tab:focus-visible { outline: 2px solid #f5f5f7; outline-offset: -4px; border-radius: 10px; }
 .sg-tab-short { display: none; }
 .sg-clock { margin: 0; font-size: 13px; color: var(--sg-t2); white-space: nowrap; }
+/* Il guardaroba sta nell'editor del profilo: il collegamento accanto alle schede. */
+.sg-editlook { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; padding: 8px 14px; border: 1px solid var(--sg-line); border-radius: 999px;
+    color: #f5f5f7; font-size: 13px; font-weight: 500; text-decoration: none; white-space: nowrap; transition: border-color .2s, background-color .2s; }
+.sg-editlook:hover { border-color: #3a3a3e; background: var(--sg-s2); color: #f5f5f7; }
+.sg-editlook:focus-visible { outline: 2px solid #f5f5f7; outline-offset: 2px; }
+.sg-editlook i { font-size: 12px; color: var(--sg-t2); }
 .sg-clock b { font-weight: 600; color: #f5f5f7; font-variant-numeric: tabular-nums; }
 .sg-panel { padding-top: 28px; }
 .sg-panel:focus { outline: none; }

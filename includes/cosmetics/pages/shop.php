@@ -1,7 +1,7 @@
 <?php
 /**
  * Shop Godos — la pagina /it/shop e /en/shop (piano § 7): Vetrina, Catalogo,
- * Set, Guardaroba e Godo Shards.
+ * Set e Godo Shards. (6 dicembre: il Guardaroba non sta piu' qui: i look si cambiano nell'editor del profilo, Cosmetici.)
  *
  * Si include da includes/shop/pages/gacha.php (con $shopLang, $mysqli aperta
  * e login gia' controllato) e restituisce true quando ha scritto la pagina.
@@ -68,7 +68,7 @@ $T = $en ? [
     'music' => 'Music',
     'music_hint' => 'The Godos Shop music: only you hear it, and it never starts on its own',
     'tabs' => 'Shop sections',
-    'tab' => ['vetrina' => ['Showcase', 'Showcase'], 'catalogo' => ['Catalogue', 'Catalogue'], 'set' => ['Sets', 'Sets'], 'guardaroba' => ['Wardrobe', 'Wardrobe'], 'shards' => ['Godo Shards', 'Shards']],
+    'tab' => ['vetrina' => ['Showcase', 'Showcase'], 'catalogo' => ['Catalogue', 'Catalogue'], 'set' => ['Sets', 'Sets'], 'shards' => ['Godo Shards', 'Shards']],
     'clock' => 'New showcase in',
     'loading' => 'Loading the shop…',
     'shards_title' => 'Godo Shards',
@@ -87,7 +87,7 @@ $T = $en ? [
     'music' => 'Musica',
     'music_hint' => 'La musica dello Shop Godos: la senti solo tu e non parte mai da sola',
     'tabs' => 'Sezioni dello shop',
-    'tab' => ['vetrina' => ['Vetrina', 'Vetrina'], 'catalogo' => ['Catalogo', 'Catalogo'], 'set' => ['Set', 'Set'], 'guardaroba' => ['Guardaroba', 'Armadio'], 'shards' => ['Godo Shards', 'Shards']],
+    'tab' => ['vetrina' => ['Vetrina', 'Vetrina'], 'catalogo' => ['Catalogo', 'Catalogo'], 'set' => ['Set', 'Set'], 'shards' => ['Godo Shards', 'Shards']],
     'clock' => 'Nuova vetrina tra',
     'loading' => 'Carico lo shop…',
     'shards_title' => 'Godo Shards',
@@ -95,7 +95,7 @@ $T = $en ? [
     'convert_title' => 'Converti i tuoi Godos',
     'nojs' => 'Lo Shop Godos ha bisogno di JavaScript.',
 ];
-$cosmTabIcons = ['vetrina' => 'fa-store', 'catalogo' => 'fa-table-cells-large', 'set' => 'fa-layer-group', 'guardaroba' => 'fa-shirt', 'shards' => 'fa-gem'];
+$cosmTabIcons = ['vetrina' => 'fa-store', 'catalogo' => 'fa-table-cells-large', 'set' => 'fa-layer-group', 'shards' => 'fa-gem'];
 $cosmJson = json_encode($cosmState, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE);
 ?>
 <!DOCTYPE html>
@@ -110,8 +110,9 @@ $cosmJson = json_encode($cosmState, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLAS
     <link rel="stylesheet" href="<?php echo cosm_h(cripsum_asset('/assets/wallet/wallet.css')); ?>">
     <?php cripsum_theme_head(); ?>
     <link rel="stylesheet" href="<?php echo cosm_h(cripsum_asset('/assets/cosmetics/cosmetics.css')); ?>">
-    <link rel="stylesheet" href="<?php echo cosm_h(cripsum_asset('/assets/cosmetics/cosmetics-profile.css')); ?>">
+    <?php /* La «Prova» (anteprima del profilo, chat, classifica: .ct-*) sta in wardrobe.css: serve anche senza la scheda Guardaroba. */ ?>
     <link rel="stylesheet" href="<?php echo cosm_h(cripsum_asset('/assets/cosmetics/wardrobe.css')); ?>">
+    <link rel="stylesheet" href="<?php echo cosm_h(cripsum_asset('/assets/cosmetics/cosmetics-profile.css')); ?>">
     <link rel="stylesheet" href="<?php echo cosm_h(cripsum_asset('/assets/cosmetics/shopgodos.css')); ?>">
     <script src="https://www.paypal.com/sdk/js?client-id=<?php echo urlencode(PAYPAL_CLIENT_ID); ?>&currency=EUR&locale=<?php echo $en ? 'en_US' : 'it_IT'; ?>"></script>
 </head>
@@ -158,13 +159,13 @@ $cosmJson = json_encode($cosmState, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLAS
                     </button>
                 <?php endforeach; ?>
             </nav>
+            <a class="sg-editlook" href="/<?php echo $cosmLang; ?>/edit-profile#cosmetics"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><?php echo cosm_h($cosmLang === 'en' ? 'Change your look' : 'Cambia il tuo look'); ?></a>
             <p class="sg-clock" id="sgClockWrap"><i class="fa-regular fa-clock" aria-hidden="true"></i> <?php echo cosm_h($T['clock']); ?> <b id="sgClock">—</b></p>
         </div>
 
         <section class="sg-panel" id="sg-vetrina" role="tabpanel" aria-labelledby="sgTab-vetrina" tabindex="-1"><p class="sg-loading"><?php echo cosm_h($T['loading']); ?></p><noscript><p class="sg-loading"><?php echo cosm_h($T['nojs']); ?></p></noscript></section>
         <section class="sg-panel" id="sg-catalogo" role="tabpanel" aria-labelledby="sgTab-catalogo" tabindex="-1" hidden></section>
         <section class="sg-panel" id="sg-set" role="tabpanel" aria-labelledby="sgTab-set" tabindex="-1" hidden></section>
-        <section class="sg-panel" id="sg-guardaroba" role="tabpanel" aria-labelledby="sgTab-guardaroba" tabindex="-1" hidden></section>
         <section class="sg-panel sg-shards" id="sg-shards" role="tabpanel" aria-labelledby="sgTab-shards" tabindex="-1" hidden>
             <div class="sg-shards-head">
                 <h2><?php echo cosm_h($T['shards_title']); ?></h2>
@@ -199,7 +200,6 @@ $cosmJson = json_encode($cosmState, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLAS
     <script src="<?php echo cosm_h(cripsum_asset('/assets/cosmetics/entrance.js')); ?>" defer></script>
     <script src="<?php echo cosm_h(cripsum_asset('/assets/cosmetics/reveal.js')); ?>" defer></script>
     <script src="<?php echo cosm_h(cripsum_asset('/assets/cosmetics/tryon.js')); ?>" defer></script>
-    <script src="<?php echo cosm_h(cripsum_asset('/assets/cosmetics/wardrobe.js')); ?>" defer></script>
     <script src="<?php echo cosm_h(cripsum_asset('/assets/cosmetics/shopgodos.js')); ?>" defer></script>
 </body>
 

@@ -254,8 +254,8 @@ function cosm_reward_notify(mysqli $mysqli, int $userId, array $item, string $ru
     $doneEn = cosm_reward_how($rule, 'en')['done'] ?? '';
     $titleIt = "Titolo sbloccato: «{$it}»";
     $titleEn = "Title unlocked: «{$en}»";
-    $bodyIt = "{$done} Il titolo è nel tuo guardaroba dello Shop Godos: mettilo sotto il nome dal guardaroba o dall'area «Cosmetici» dell'editor del profilo.";
-    $bodyEn = "{$doneEn} The title is in your Godos Shop wardrobe: wear it under your name from the wardrobe or the «Cosmetics» area of the profile editor.";
+    $bodyIt = "{$done} Il titolo è tuo: mettilo sotto il nome dall'area «Cosmetici» dell'editor del profilo.";
+    $bodyEn = "{$doneEn} The title is yours: wear it under your name from the «Cosmetics» area of the profile editor.";
     try {
         $community = __DIR__ . '/../community/community.php';
         if (is_file($community)) {

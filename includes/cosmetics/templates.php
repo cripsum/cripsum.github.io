@@ -36,6 +36,9 @@ const COSM_RENDER_KEYS = [
 ];
 
 const COSM_RARITIES = ['comune', 'raro', 'epico', 'leggendario', 'mitico'];
+
+/** Pezzi in un Set (o bundle): da 2 a questo, di qualunque tipo, anche piu' dello stesso tipo. */
+const COSM_SET_PIECES_MAX = 24;
 const COSM_POOLS = ['permanente', 'rotazione', 'limitato', 'esclusivo'];
 const COSM_SET_POOLS = ['permanente', 'rotazione', 'limitato'];
 

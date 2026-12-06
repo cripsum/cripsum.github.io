@@ -1,6 +1,6 @@
 /* Shop Godos — la pagina /it/shop (includes/cosmetics/pages/shop.php).
  *
- * Schede Vetrina, Catalogo, Set, Guardaroba (CripsumWardrobe) e Godo Shards
+ * Schede Vetrina, Catalogo, Set e Godo Shards (il guardaroba sta nell'editor del profilo, sezione Cosmetici)
  * (quella di sempre, la guida assets/shop/shards-shop.js). Lo stato arriva
  * gia' nell'HTML (#sgState, lo stesso di api/cosmetics/state.php) e si
  * rilegge da li' dopo un acquisto e quando cambia la vetrina.
@@ -42,11 +42,11 @@
         close: 'Close', buy: 'Buy', equip: 'Equip', unequip: 'Take off', equipped: 'Equipped', removed: 'Taken off', confirm: 'Confirm', cancel: 'Cancel',
         spend: (n, what) => `Spend <b>${n}</b> Godos on <b>${what}</b>?`, need: (n) => `You need ${n} more Godos`, price: 'Price', setPrice: (p) => `The whole Set, −${p}%`, setYou: 'Price for you',
         stShowcase: (d) => `In the showcase until ${d}`, stAlways: 'Always on sale', stBack: 'Back soon', stLast: (d) => `last time in the showcase ${d}`, stUntil: (d) => `Only until ${d}`, stLeft: (l, t) => `${l} of ${t} left`,
-        stEarned: 'Not for sale: it has to be earned', stOwned: 'It is in your wardrobe', partOf: (s) => `Part of the ${s} Set`, openIt: 'Open the Set',
+        stEarned: 'Not for sale: it has to be earned', stOwned: 'It is yours: change your look from the profile editor', partOf: (s) => `Part of the ${s} Set`, openIt: 'Open the Set',
         all: 'All', allRar: 'All rarities', sortRar: 'Rarest first', sortLow: 'Price: low to high', sortHigh: 'Price: high to low', sortName: 'Name', onlyShow: 'Only in the showcase', notMine: 'Not owned', count: (n) => n === 1 ? '1 item' : `${n} items`, noMatch: 'Nothing with these filters.', filters: 'Filters', type: 'Type', rarity: 'Rarity', sort: 'Sort',
-        watch: 'Watch', added: 'added to your wardrobe', setSub: (n) => `${n} pieces · Set badge included`, setDoneLabel: 'Set complete', equipNow: 'Equip now', keepLooking: 'Keep browsing', skip: 'Click to skip',
-        badgeShow: 'Show next to my name', badgeHide: 'Remove from my name', badgeFull: (n) => `You already show ${n} badges next to your name: change them in the Wardrobe.`,
-        newWeek: 'The new showcase is here', bought: 'Purchase done', network: 'Connection problem. Try again.', empty: 'The showcase is empty this week.', worn: 'You are wearing it', notMineDlg: 'Not in your wardrobe',
+        watch: 'Watch', added: 'is now yours', setSub: (n) => `${n} pieces · Set badge included`, setDoneLabel: 'Set complete', equipNow: 'Equip now', keepLooking: 'Keep browsing', skip: 'Click to skip',
+        badgeShow: 'Show next to my name', badgeHide: 'Remove from my name', badgeFull: (n) => `You already show ${n} badges next to your name: change them in the profile editor.`,
+        newWeek: 'The new showcase is here', bought: 'Purchase done', network: 'Connection problem. Try again.', empty: 'The showcase is empty this week.', worn: 'You are wearing it', notMineDlg: 'Not yours yet',
         days: 'd', setCount: (n) => `Set · ${n} pieces`,
         alsoSub: 'Other Sets this week', limitedPl: 'Limited editions', limitedSub: 'Few pieces, then never again', endsIn: 'Ends in',
         stLeftB: (l, t) => `<b>${l}</b> of ${t} left`, untilDay: (d) => `until ${d}`, stOn: 'on', stOff: 'off',
@@ -66,11 +66,11 @@
         close: 'Chiudi', buy: 'Compra', equip: 'Equipaggia', unequip: 'Togli', equipped: 'Equipaggiato', removed: 'Tolto', confirm: 'Conferma', cancel: 'Annulla',
         spend: (n, what) => `Spendi <b>${n}</b> Godos per <b>${what}</b>?`, need: (n) => `Ti mancano ${n} Godos`, price: 'Prezzo', setPrice: (p) => `Il Set completo, −${p}%`, setYou: 'Prezzo per te',
         stShowcase: (d) => `In vetrina fino a ${d}`, stAlways: 'Sempre in vendita', stBack: 'Torna presto', stLast: (d) => `ultima volta in vetrina il ${d}`, stUntil: (d) => `Solo fino al ${d}`, stLeft: (l, t) => `${l} su ${t} rimasti`,
-        stEarned: 'Non si compra: si guadagna', stOwned: 'È nel tuo guardaroba', partOf: (s) => `Fa parte del Set ${s}`, openIt: 'Apri il Set',
+        stEarned: 'Non si compra: si guadagna', stOwned: 'È tuo: il look lo cambi dall\'editor del profilo', partOf: (s) => `Fa parte del Set ${s}`, openIt: 'Apri il Set',
         all: 'Tutti', allRar: 'Tutte le rarità', sortRar: 'Prima i più rari', sortLow: 'Prezzo: dal più basso', sortHigh: 'Prezzo: dal più alto', sortName: 'Nome', onlyShow: 'Solo in vetrina', notMine: 'Non li ho', count: (n) => n === 1 ? '1 pezzo' : `${n} pezzi`, noMatch: 'Niente con questi filtri.', filters: 'Filtri', type: 'Tipo', rarity: 'Rarità', sort: 'Ordina',
-        watch: 'Guarda', added: 'aggiunto al guardaroba', setSub: (n) => `${n} pezzi · badge del Set incluso`, setDoneLabel: 'Set completo', equipNow: 'Equipaggia subito', keepLooking: 'Continua a guardare', skip: 'Clic per saltare',
-        badgeShow: 'Mostralo accanto al nome', badgeHide: 'Toglilo dal nome', badgeFull: (n) => `Hai già ${n} badge accanto al nome: cambiali nel Guardaroba.`,
-        newWeek: 'È arrivata la nuova vetrina', bought: 'Acquisto fatto', network: 'Problema di connessione. Riprova.', empty: 'Questa settimana la vetrina è vuota.', worn: 'Lo stai indossando', notMineDlg: 'Non è nel tuo guardaroba',
+        watch: 'Guarda', added: 'ora è tuo', setSub: (n) => `${n} pezzi · badge del Set incluso`, setDoneLabel: 'Set completo', equipNow: 'Equipaggia subito', keepLooking: 'Continua a guardare', skip: 'Clic per saltare',
+        badgeShow: 'Mostralo accanto al nome', badgeHide: 'Toglilo dal nome', badgeFull: (n) => `Hai già ${n} badge accanto al nome: cambiali nell\'editor del profilo.`,
+        newWeek: 'È arrivata la nuova vetrina', bought: 'Acquisto fatto', network: 'Problema di connessione. Riprova.', empty: 'Questa settimana la vetrina è vuota.', worn: 'Lo stai indossando', notMineDlg: 'Non è ancora tuo',
         days: 'g', setCount: (n) => `Set · ${n} pezzi`,
         alsoSub: 'altri Set questa settimana', limitedPl: 'Edizioni limitate', limitedSub: 'pochi pezzi, poi non tornano', endsIn: 'Finisce tra',
         stLeftB: (l, t) => `<b>${l}</b> su ${t} rimasti`, untilDay: (d) => `fino a ${d}`, stOn: 'sì', stOff: 'no',
@@ -469,25 +469,10 @@
         wire(panel);
     }
 
-    /* ── Guardaroba ────────────────────────────────────────────────────── */
-    let wardrobe = null;
-    function renderWardrobe() {
-        const panel = document.getElementById('sg-guardaroba');
-        if (!wardrobe) {
-            wardrobe = window.CripsumWardrobe.mount(panel, {
-                state: S, lang, post, toast,
-                onShop: (slot) => { if (slot) { F.slot = slot; dirty.catalogo = true; showTab('catalogo', true); } else showTab('vetrina', true); },
-                onChange: (patch) => { Object.assign(S, patch.presets ? { presets: patch.presets } : {}); if (patch.loadout) S.loadout = patch.loadout; dirty.vetrina = dirty.set = true; },
-            });
-        } else {
-            wardrobe.update(S);
-        }
-    }
-
     /* ── Schede ────────────────────────────────────────────────────────── */
-    const TABS = ['vetrina', 'catalogo', 'set', 'guardaroba', 'shards'];
-    const dirty = { vetrina: true, catalogo: true, set: true, guardaroba: true };
-    const renderers = { vetrina: renderVetrina, catalogo: renderCatalog, set: renderSets, guardaroba: renderWardrobe };
+    const TABS = ['vetrina', 'catalogo', 'set', 'shards'];
+    const dirty = { vetrina: true, catalogo: true, set: true };
+    const renderers = { vetrina: renderVetrina, catalogo: renderCatalog, set: renderSets };
     let current = null;
     function showTab(id, focusPanel) {
         if (!TABS.includes(id)) id = 'vetrina';
@@ -502,7 +487,7 @@
         });
         if (renderers[id] && dirty[id]) { dirty[id] = false; renderers[id](); }
         if (window.history && history.replaceState) history.replaceState(null, '', location.pathname + location.search + (id === 'vetrina' ? '' : '#' + id));
-        document.getElementById('sgClockWrap').hidden = id === 'shards' || id === 'guardaroba';
+        document.getElementById('sgClockWrap').hidden = id === 'shards';
         if (focusPanel) document.getElementById('sg-' + id).focus({ preventScroll: true });
     }
     function rerender() {
@@ -988,6 +973,8 @@
 
     /* ── Avvio ─────────────────────────────────────────────────────────── */
     const hashTab = { godos: 'shards', converti: 'shards', godosConversionModal: 'shards' };
+    // Il guardaroba e' nell'editor del profilo: i vecchi indirizzi #guardaroba portano li'.
+    if (location.hash === '#guardaroba') { location.replace('/' + lang + '/edit-profile#cosmetics'); return; }
     const start = () => {
         const h = location.hash.replace('#', '');
         // #catalogo-frame ecc.: il catalogo gia' filtrato (dall'editor profilo, «Guarda nel catalogo»).
@@ -996,5 +983,5 @@
         return document.body.dataset.sgStart || hashTab[h] || (TABS.includes(h) ? h : 'vetrina');
     };
     showTab(start(), false);
-    window.addEventListener('hashchange', () => { const h = location.hash.replace('#', ''); const t = hashTab[h] || (TABS.includes(h) ? h : null); if (t && t !== current) showTab(t, false); });
+    window.addEventListener('hashchange', () => { const h = location.hash.replace('#', ''); if (h === 'guardaroba') { location.replace('/' + lang + '/edit-profile#cosmetics'); return; } const t = hashTab[h] || (TABS.includes(h) ? h : null); if (t && t !== current) showTab(t, false); });
 })();
