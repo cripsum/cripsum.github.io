@@ -507,22 +507,29 @@ function cosm_seed_apply_revisions(mysqli $mysqli): array
                 }
                 [$old, $new] = array_values($pair);
                 $slug = (string)$slug;
+                // R10: le righe 'set:<slug>' sono i testi di un Set (cosmetic_sets), solo nomi e descrizioni
+                $isSet = str_starts_with($slug, 'set:');
+                if ($isSet && !in_array($field, ['name_it', 'name_en', 'desc_it', 'desc_en'], true)) {
+                    continue;
+                }
+                $table = $isSet ? 'cosmetic_sets' : 'cosmetic_items';
+                $key = $isSet ? substr($slug, 4) : $slug;
                 $st = $old === null
-                    ? $mysqli->prepare("UPDATE cosmetic_items SET `$field` = ? WHERE slug = ? AND `$field` IS NULL")
-                    : $mysqli->prepare("UPDATE cosmetic_items SET `$field` = ? WHERE slug = ? AND BINARY `$field` = ?");
+                    ? $mysqli->prepare("UPDATE `$table` SET `$field` = ? WHERE slug = ? AND `$field` IS NULL")
+                    : $mysqli->prepare("UPDATE `$table` SET `$field` = ? WHERE slug = ? AND BINARY `$field` = ?");
                 if (!$st) {
                     continue;
                 }
                 if ($old === null) {
-                    $st->bind_param('ss', $new, $slug);
+                    $st->bind_param('ss', $new, $key);
                 } else {
                     $old = (string)$old;
-                    $st->bind_param('sss', $new, $slug, $old);
+                    $st->bind_param('sss', $new, $key, $old);
                 }
                 $st->execute();
                 if ($st->affected_rows > 0) {
                     $touched[$slug] = true;
-                    if ($field === 'palette' || $field === 'template' || str_starts_with($field, 'name_')) {
+                    if (!$isSet && ($field === 'palette' || $field === 'template' || str_starts_with($field, 'name_'))) {
                         $looks[$slug] = true;
                     }
                 }

@@ -24,9 +24,13 @@ require_once __DIR__ . '/templates.php';
  * 7 pezzi per Set (13 nuovi, 5 ingressi singoli dentro il loro Set), Sakura Notturna rifatto, 5 = rifinitura:
  * niente nomi doppi, descrizioni dei pezzi ridisegnati, i titoli-impresa con il loro emblema, 6 = R10:
  * il Set Prisma con l'effetto profilo nuovo e l'ingresso che diventa «Proiezione Olografica», 7 = R10: l'Eclissi
- * con l'effetto profilo e l'ingresso nuovi (cambiano solo le descrizioni).
+ * con l'effetto profilo e l'ingresso nuovi (cambiano solo le descrizioni), 8 = R10: Oro Imperiale rifatto tutto
+ * (cambiano le descrizioni di cornice, effetto, card e ingresso; il rombo della cornice diventa un sigillo), 9 = R10:
+ * Caos Cremisi rifatto tutto (descrizioni del Set e dei pezzi), 10 = R10: Abisso Cosmico rifatto (la card diventa
+ * «Abisso Profondo», descrizioni del Set e dei pezzi), 11 = R10: Cyber 2099 rifatto (descrizioni dei pezzi), 12 = R10:
+ * Gelo Artico rifatto (descrizioni dei pezzi), 13 = R10: Tesoro del Godo rifatto (descrizioni dei pezzi).
  */
-const COSM_CATALOG_VERSION = 7;
+const COSM_CATALOG_VERSION = 13;
 
 /**
  * Un pezzo del catalogo.
@@ -100,18 +104,18 @@ function cosm_seed_sets(): array
             'Alloro, oro lucido e un sigillo di ceralacca. Per chi i Godos li conta a pile.',
             'Laurel, polished gold and a wax seal. For those who count their Godos in stacks.', '#d6a84f', [
                 $i('oro-cornice', 'frame', 'alloro', 'mitico', 'Alloro Imperiale', 'Imperial Laurel',
-                    'Due rami d\'alloro in oro che si chiudono su una gemma, con un riflesso che li percorre.', 'Two golden laurel branches closing on a gem, with a glint running across them.', '#d6a84f,#f5ead0,#4a0f14'),
+                    'Corona d\'alloro foglia per foglia, con le bacche, un fiocco rosso e un sigillo di ceralacca; un riflesso passa sulle foglie.', 'A laurel wreath leaf by leaf, with berries, a red ribbon and a wax seal; a gleam passes over the leaves.', '#d6a84f,#f5ead0,#4a0f14'),
                 $i('oro-effetto', 'profile_fx', 'foglia', 'leggendario', 'Foglia d\'Oro', 'Gold Leaf',
-                    'Foglie d\'oro che cadono girando su se stesse e pulviscolo luminoso.', 'Gold leaves twirling down and glowing dust.', '#d6a84f,#f5ead0'),
+                    'Drappi di velluto rosso con le frange d\'oro e foglia d\'oro che cade e brilla quando gira verso la luce.', 'Red velvet drapes with gold fringe, and gold leaf falling and flashing as it turns to the light.', '#d6a84f,#f5ead0'),
                 $i('oro-nome', 'name_style', 'oro', 'leggendario', 'Oro Lucido', 'Polished Gold',
                     'Oro metallico con un riflesso che passa.', 'Metallic gold with a passing glint.', '#d6a84f,#f5ead0'),
                 $i('oro-titolo', 'title', 'oro', 'epico', 'Imperatore dei Godos', 'Emperor of Godos', '', '', '#d6a84f'),
                 $i('oro-chat', 'chat_flair', 'sigillo', 'leggendario', 'Sigillo d\'Oro', 'Gold Seal',
                     'Lacca nera, doppio filo e angoli d\'oro, un sigillo di ceralacca accanto all\'ora.', 'Black lacquer, a double gold line and gold corners, a wax seal by the time.', '#d6a84f,#4a0f14'),
                 $i('oro-card', 'card_theme', 'lacca', 'leggendario', 'Lacca Imperiale', 'Imperial Lacquer',
-                    'Lacca nera e rossa, damasco d\'oro, doppio filo e alloro negli angoli.', 'Black and red lacquer, gold damask, a double line and laurel in the corners.', '#d6a84f,#f5ead0,#4a0f14'),
+                    'Lacca rossa e nera, damasco d\'oro, doppio filo con il filo rosso, borchie e alloro negli angoli.', 'Red and black lacquer, gold damask, a double line with a red thread, studs and laurel in the corners.', '#d6a84f,#f5ead0,#4a0f14'),
                 $i('oro-ingresso', 'entrance', 'proclama', 'leggendario', 'Proclama', 'Proclamation',
-                    'Due rami d\'alloro si chiudono attorno alla foto, poi un anello e un riflesso d\'oro.', 'Two laurel branches close around your photo, then a ring and a gleam of gold.', '#d6a84f,#f5ead0,#4a0f14'),
+                    'Due stendardi si srotolano, l\'alloro cresce attorno alla foto e il sigillo di ceralacca si imprime sulla card.', 'Two banners unroll, laurel grows around your photo and a wax seal stamps the card.', '#d6a84f,#f5ead0,#4a0f14'),
             ]),
         $s('sakura-notturna', 'leggendario', '#0e0f13,#ffb3c4,#ffc98a', 20, 'Sakura Notturna', 'Night Sakura',
             'Una notte di hanami: la luna, i rami in fiore, petali che cadono anche quando nessuno guarda.',
@@ -134,74 +138,74 @@ function cosm_seed_sets(): array
             'Interfaccia da mirino, segnale corrotto e un kernel che non ce la fa più.',
             'A targeting interface, a corrupted signal and a kernel that has had enough.', '#c8ff2e', [
                 $i('cyber-cornice', 'frame', 'hud', 'leggendario', 'HUD 2099', 'HUD 2099',
-                    'Anello a segmenti, tacche che girano e un salto di glitch ogni tanto.', 'A segmented ring, spinning ticks and a glitch jump now and then.', '#c8ff2e,#ff2d55'),
+                    'Anello a segmenti con il reticolo e le tacche del mirino, il radar che gira e un salto di glitch ogni tanto.', 'A segmented ring with a reticle and crosshair ticks, a sweeping radar and a glitch jump now and then.', '#c8ff2e,#ff2d55'),
                 $i('cyber-effetto', 'profile_fx', 'segnale', 'leggendario', 'Segnale Corrotto', 'Corrupted Signal',
-                    'Scanline sottili, blocchi di datamosh e glifi che piovono piano.', 'Thin scanlines, datamosh blocks and slowly falling glyphs.', '#c8ff2e,#ff2d55'),
+                    'Una città lontana con le finestre che si accendono, il pavimento a griglia che scorre, colonne di dati e ogni tanto il segnale che si corrompe.', 'A distant city with windows lighting up, a scrolling grid floor, data columns and now and then a corrupted signal.', '#c8ff2e,#ff2d55'),
                 $i('cyber-nome', 'name_style', 'glitch', 'epico', 'Micro-glitch', 'Micro-glitch',
                     'Il nome si sdoppia in lime e rosso per pochi fotogrammi.', 'Your name splits into lime and red for a few frames.', '#c8ff2e,#ff2d55'),
                 $i('cyber-titolo', 'title', 'glitch', 'epico', 'Kernel Panic', 'Kernel Panic', '', '', '#c8ff2e'),
                 $i('cyber-card', 'card_theme', 'hud', 'epico', 'Interfaccia', 'Interface',
-                    'Angoli da mirino e una riga di scansione che passa sulla card.', 'Targeting corners and a scan line sweeping the card.', '#c8ff2e'),
+                    'Angoli da mirino, il righello, le letture negli angoli, la griglia e una riga di scansione che passa.', 'Targeting corners, a ruler, corner readouts, a faint grid and a sweeping scan line.', '#c8ff2e'),
                 $i('cyber-chat', 'chat_flair', 'terminale', 'epico', 'Terminale', 'Terminal',
                     'Un terminale: «>» davanti, angoli da mirino, ogni tanto un glitch; arrivando si scrive da solo.', 'A terminal: «>» in front, crosshair corners, a glitch now and then; it types itself when it arrives.', '#070807,#c8ff2e,#ff2d55'),
-                $i('ingresso-avvio', 'entrance', 'avvio', 'epico', 'Avvio di Sistema', 'System Boot', 'Il profilo si accende come un terminale che parte.', 'Your profile boots up like a terminal.', '#c8ff2e,#ff2d55'),
+                $i('ingresso-avvio', 'entrance', 'avvio', 'epico', 'Avvio di Sistema', 'System Boot', 'Il tubo si accende, il sistema si avvia riga per riga, il profilo si disegna in fil di ferro e la scansione lo riempie.', 'The tube switches on, the system boots line by line, your profile is drawn in wireframe and the scan fills it in.', '#c8ff2e,#ff2d55'),
             ]),
         $s('abisso-cosmico', 'leggendario', '#020608,#3fe0c5,#eafffb', 20, 'Abisso Cosmico', 'Cosmic Abyss',
-            'Una lente gravitazionale, due lune e una nebbia che non finisce mai.',
-            'A gravitational lens, two moons and a mist that never ends.', '#3fe0c5', [
+            'Una lente gravitazionale, due lune, una nebulosa che non finisce mai e un salto nell\'iperspazio.',
+            'A gravitational lens, two moons, a nebula that never ends and a jump into hyperspace.', '#3fe0c5', [
                 $i('abisso-cornice', 'frame', 'lente', 'leggendario', 'Lente Gravitazionale', 'Gravitational Lens',
                     'Alone deformato attorno alla foto e due lune che le girano intorno.', 'A warped halo around your photo and two moons orbiting it.', '#3fe0c5,#eafffb'),
                 $i('abisso-effetto', 'profile_fx', 'nebbia', 'leggendario', 'Nebbia Cosmica', 'Cosmic Mist',
-                    'Banchi di nebbia lentissimi, stelle che pulsano e qualche stella cadente.', 'Very slow mist banks, pulsing stars and the odd shooting star.', '#3fe0c5,#eafffb'),
+                    'Una nebulosa dipinta che si muove piano, una galassia lontana, stelle su tre piani e ogni tanto una cometa.', 'A painted nebula drifting slowly, a distant galaxy, stars on three layers and now and then a comet.', '#3fe0c5,#eafffb'),
                 $i('abisso-nome', 'name_style', 'stelle', 'epico', 'Polvere di Stelle', 'Stardust',
-                    'Dentro le lettere scorre un cielo stellato.', 'A starry sky flows inside the letters.', '#3fe0c5,#eafffb'),
+                    'Dentro le lettere la nebulosa e le stelle dell\'abisso, su tre piani che scorrono.', 'Inside the letters, the nebula and stars of the abyss on three drifting layers.', '#3fe0c5,#eafffb'),
                 $i('abisso-titolo', 'title', 'abisso', 'epico', 'Viandante dell\'Abisso', 'Abyss Walker', '', '', '#3fe0c5'),
                 $i('abisso-chat', 'chat_flair', 'orbita', 'raro', 'Orbita Abissale', 'Abyssal Orbit',
-                    'Mare profondo con luci che salgono; una piccola luna gira attorno alla tua foto.', 'The deep sea with rising lights; a tiny moon orbits your photo.', '#3fe0c5', 'rotazione'),
-                $i('abisso-card', 'card_theme', 'abisso', 'leggendario', 'Fondale', 'Seabed',
-                    'Il fondo del mare: luci che salgono e onde di luce che ondeggiano.', 'The seabed: rising lights and swaying ripples of light.', '#020608,#3fe0c5,#eafffb'),
-                $i('ingresso-portale', 'entrance', 'portale', 'leggendario', 'Portale', 'Portal', 'Un anello di luce si apre e il profilo ci passa attraverso.', 'A ring of light opens and your profile steps through.', '#f5f5f7'),
+                    'Il cielo dell\'abisso con la nebulosa e le stelle che salgono; una piccola luna gira attorno alla tua foto.', 'The sky of the abyss with its nebula and rising stars; a tiny moon orbits your photo.', '#3fe0c5', 'rotazione'),
+                $i('abisso-card', 'card_theme', 'abisso', 'leggendario', 'Abisso Profondo', 'Deep Abyss',
+                    'Il fondo dell\'abisso: una galassia lontana che gira, la nebulosa che sale, stelle su tre piani.', 'The bottom of the abyss: a distant galaxy turning, the rising nebula, stars on three layers.', '#020608,#3fe0c5,#eafffb'),
+                $i('ingresso-portale', 'entrance', 'portale', 'leggendario', 'Portale', 'Portal', 'Le stelle diventano scie, il portale si apre sulla foto e il profilo esce dal centro.', 'The stars turn into streaks, the portal opens over your photo and your profile comes out of the centre.', '#f5f5f7'),
             ]),
         $s('caos-cremisi', 'leggendario', '#0a0607,#e3122f,#ff7a2f', 20, 'Caos Cremisi', 'Crimson Chaos',
-            'Lame che girano a scatti, braci e ferro rovente. Per chi in chat lascia il segno.',
-            'Blades turning in jerks, embers and red-hot iron. For those who leave a mark in chat.', '#e3122f', [
+            'Ferro spezzato, lava nelle crepe, braci e strappi che bruciano. Per chi in chat lascia il segno.',
+            'Broken iron, lava in the cracks, embers and burning tears. For those who leave a mark in chat.', '#e3122f', [
                 $i('caos-cornice', 'frame', 'caos', 'leggendario', 'Sigillo del Caos', 'Chaos Sigil',
-                    'Anello di lame che gira a scatti e lancia scintille.', 'A ring of blades turning in jerks and throwing sparks.', '#e3122f,#ff7a2f'),
+                    'Anello di ferro nero spezzato, con le crepe di lava che pulsano e le scintille che escono dalle rotture.', 'A broken black iron ring with pulsing lava cracks and sparks escaping from the breaks.', '#e3122f,#ff7a2f'),
                 $i('caos-effetto', 'profile_fx', 'braci', 'leggendario', 'Braci', 'Embers',
-                    'Braci che salgono e cenere che vola.', 'Rising embers and drifting ash.', '#e3122f,#ff7a2f'),
+                    'Terra bruciata con le crepe di lava, braci che salgono con la scia, fumo e cenere; ogni tanto una vampata.', 'Scorched ground with lava cracks, embers rising with trails, smoke and ash; now and then a flare-up.', '#e3122f,#ff7a2f'),
                 $i('caos-nome', 'name_style', 'rovente', 'epico', 'Ferro Rovente', 'Red-hot Iron',
-                    'Metallo rovente che tremola.', 'Glowing hot metal that flickers.', '#e3122f,#ff7a2f'),
+                    'Ferro arroventato che respira: bianco-giallo dove scalda, rosso scuro dove si raffredda.', 'Red-hot iron that breathes: white-yellow where it burns, dark red where it cools.', '#e3122f,#ff7a2f'),
                 $i('caos-titolo', 'title', 'brace', 'epico', 'Architetto del Caos', 'Architect of Chaos', '', '', '#e3122f'),
                 $i('caos-chat', 'chat_flair', 'squarcio', 'raro', 'Squarcio', 'Slash',
-                    'Nero con uno strappo rosso che trema e braci che salgono.', 'Black with a trembling red tear and rising embers.', '#e3122f,#ff7a2f', 'rotazione'),
+                    'Nero bruciato con uno strappo che arde sul bordo e braci che ne escono.', 'Scorched black with a tear burning at the edge and embers coming out of it.', '#e3122f,#ff7a2f', 'rotazione'),
                 $i('caos-card', 'card_theme', 'cremisi', 'leggendario', 'Ferita Cremisi', 'Crimson Wound',
-                    'Nero con uno strappo cremisi nell\'angolo e braci che salgono.', 'Black with a crimson tear in the corner and rising embers.', '#0a0607,#e3122f,#ff7a2f'),
+                    'Nero bruciato, uno strappo che arde nell\'angolo con la luce cremisi dentro, braci che salgono.', 'Scorched black, a tear burning in the corner with crimson light inside, rising embers.', '#0a0607,#e3122f,#ff7a2f'),
                 $i('caos-ingresso', 'entrance', 'lacerazione', 'leggendario', 'Lacerazione', 'Laceration',
-                    'Uno strappo cremisi apre il buio e il profilo esce dalle braci.', 'A crimson tear rips the dark and your profile steps out of the embers.', '#0a0607,#e3122f,#ff7a2f'),
+                    'Una crepa rovente si apre sulla foto, il velo si strappa con le fibre e cade, escono braci e fumo.', 'A red-hot crack opens over your photo, the veil tears with its fibres and falls, embers and smoke pour out.', '#0a0607,#e3122f,#ff7a2f'),
             ]),
         $s('gelo-artico', 'epico', '#eafcff,#8fdcff,#06202b', 20, 'Gelo Artico', 'Arctic Frost',
             'Cristalli, neve profonda e brina che cresce negli angoli. Il Set per iniziare.',
             'Crystals, deep snow and frost growing in the corners. The Set to start with.', '#8fdcff', [
                 $i('gelo-cornice', 'frame', 'cristalli', 'epico', 'Cristalli', 'Crystals',
-                    'Schegge di ghiaccio esagonali con riflessi che le attraversano.', 'Hexagonal ice shards with glints running through them.', '#eafcff,#8fdcff,#06202b'),
+                    'Una corona di colonne di ghiaccio esagonali, con la faccia in luce e quella in ombra, e la brina attorno alla foto.', 'A crown of hexagonal ice columns, lit on one face and shaded on the other, with rime around your photo.', '#eafcff,#8fdcff,#06202b'),
                 $i('gelo-effetto', 'profile_fx', 'neve', 'epico', 'Neve Profonda', 'Deep Snow',
-                    'Neve su tre piani di profondità.', 'Snow falling on three depth layers.', '#eafcff'),
+                    'Montagne innevate, neve su tre piani con i cristalli veri vicino, la brina che cresce negli angoli e ogni tanto una raffica.', 'Snowy mountains, snow on three layers with real crystals up close, frost growing in the corners and now and then a gust.', '#eafcff'),
                 $i('gelo-nome', 'name_style', 'brina', 'raro', 'Brina', 'Frost',
                     'Lettere brinate con un luccichio.', 'Frosted letters with a sparkle.', '#eafcff,#8fdcff', 'rotazione'),
                 $i('gelo-titolo', 'title', 'gelo', 'raro', 'Cuore di Ghiaccio', 'Heart of Ice', '', '', '#8fdcff', 'rotazione'),
                 $i('gelo-card', 'card_theme', 'brina', 'raro', 'Vetro Brinato', 'Frosted Pane',
-                    'La brina cresce negli angoli della card.', 'Frost grows in the corners of your card.', '#eafcff,#8fdcff,#06202b', 'rotazione'),
+                    'Vetro brinato con i rami di ghiaccio che crescono dagli angoli.', 'Frosted glass with branches of ice growing from the corners.', '#eafcff,#8fdcff,#06202b', 'rotazione'),
                 $i('gelo-chat', 'chat_flair', 'brina', 'raro', 'Lastra di Ghiaccio', 'Ice Sheet',
                     'Ghiaccio chiaro con la brina negli angoli e un luccichio che passa.', 'Clear ice with frost in the corners and a passing glint.', '#eafcff,#8fdcff,#06202b', 'rotazione'),
-                $i('ingresso-cristallo', 'entrance', 'cristallo', 'epico', 'Cristallizzazione', 'Crystallize', 'La card si ghiaccia e il ghiaccio si rompe.', 'Your card freezes over and the ice shatters.', '#eafcff,#8fdcff'),
+                $i('ingresso-cristallo', 'entrance', 'cristallo', 'epico', 'Cristallizzazione', 'Crystallize', 'Il ghiaccio cresce dai bordi a rami, la card si congela, le crepe partono dalla foto e tutto si spezza in schegge.', 'Ice grows in from the edges in branches, your card freezes, cracks spread from your photo and it all shatters.', '#eafcff,#8fdcff'),
             ]),
         $s('tesoro-godo', 'epico', '#f2c14e,#2f8f5b,#0a0a0b', 20, 'Tesoro del Godo', 'Godo Treasure',
             'Monete che girano, pioggia di Godos e un titolo che dice tutto.',
             'Spinning coins, a rain of Godos and a title that says it all.', '#f2c14e', [
                 $i('godo-cornice', 'frame', 'godos', 'epico', 'Pioggia di Godos', 'Godos Rain',
-                    'Monete Godos che orbitano girando su se stesse.', 'Godos coins orbiting and spinning.', '#f2c14e'),
+                    'Una ghiera d\'oro zigrinata attorno alla foto e monete Godo che le girano attorno.', 'A milled gold bezel around your photo with Godo coins orbiting it.', '#f2c14e'),
                 $i('godo-effetto', 'profile_fx', 'jackpot', 'epico', 'Jackpot', 'Jackpot',
-                    'Ogni tanto una pioggia di monete, nel mezzo qualche luccichio.', 'Every now and then a shower of coins, with glints in between.', '#f2c14e'),
+                    'Mucchi di monete che luccicano negli angoli, monete che cadono girando e ogni tanto il jackpot: una cascata dall\'alto.', 'Glinting coin piles in the corners, coins tumbling down and now and then the jackpot: a cascade from above.', '#f2c14e'),
                 $i('godo-nome', 'name_style', 'conio', 'raro', 'Conio', 'Minted',
                     'Il nome coniato in rilievo come su una moneta.', 'Your name minted in relief like on a coin.', '#f2c14e', 'rotazione'),
                 $i('godo-titolo', 'title', 'conio', 'raro', 'Whale Certificato', 'Certified Whale', '', '', '#f2c14e', 'rotazione'),
@@ -209,7 +213,7 @@ function cosm_seed_sets(): array
                     'Oro scuro coniato a monete; la moneta nell\'angolo gira.', 'Dark gold minted with coins; the coin in the corner spins.', '#f2c14e', 'rotazione'),
                 $i('godo-card', 'card_theme', 'forziere', 'raro', 'Forziere', 'Treasure Chest',
                     'Panno verde da tavolo da gioco, il bordo zigrinato di una moneta e due Godos negli angoli.', 'Green gaming-table felt, the milled edge of a coin and two Godos in the corners.', '#f2c14e,#2f8f5b,#0a0a0b', 'rotazione'),
-                $i('ingresso-oro', 'entrance', 'oro', 'leggendario', 'Corsa all\'Oro', 'Gold Rush', 'Una pioggia di monete scopre il profilo.', 'A shower of coins reveals your profile.', '#f2c14e'),
+                $i('ingresso-oro', 'entrance', 'oro', 'leggendario', 'Corsa all\'Oro', 'Gold Rush', 'Le monete escono a fiotti dalla foto, rimbalzano e si ammucchiano sotto la card, poi un lampo d\'oro la scopre.', 'Coins burst out of your photo, bounce and pile up under your card, then a flash of gold reveals it.', '#f2c14e'),
             ]),
     ];
 }

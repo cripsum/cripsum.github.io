@@ -659,4 +659,396 @@ return array (
       ),
     ),
   ),
+  8 => 
+  array (
+    'oro-cornice' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Due rami d\'alloro in oro che si chiudono su una gemma, con un riflesso che li percorre.',
+        1 => 'Corona d\'alloro foglia per foglia, con le bacche, un fiocco rosso e un sigillo di ceralacca; un riflesso passa sulle foglie.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'Two golden laurel branches closing on a gem, with a glint running across them.',
+        1 => 'A laurel wreath leaf by leaf, with berries, a red ribbon and a wax seal; a gleam passes over the leaves.',
+      ),
+    ),
+    'oro-effetto' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Foglie d\'oro che cadono girando su se stesse e pulviscolo luminoso.',
+        1 => 'Drappi di velluto rosso con le frange d\'oro e foglia d\'oro che cade e brilla quando gira verso la luce.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'Gold leaves twirling down and glowing dust.',
+        1 => 'Red velvet drapes with gold fringe, and gold leaf falling and flashing as it turns to the light.',
+      ),
+    ),
+    'oro-card' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Lacca nera e rossa, damasco d\'oro, doppio filo e alloro negli angoli.',
+        1 => 'Lacca rossa e nera, damasco d\'oro, doppio filo con il filo rosso, borchie e alloro negli angoli.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'Black and red lacquer, gold damask, a double line and laurel in the corners.',
+        1 => 'Red and black lacquer, gold damask, a double line with a red thread, studs and laurel in the corners.',
+      ),
+    ),
+    'oro-ingresso' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Due rami d\'alloro si chiudono attorno alla foto, poi un anello e un riflesso d\'oro.',
+        1 => 'Due stendardi si srotolano, l\'alloro cresce attorno alla foto e il sigillo di ceralacca si imprime sulla card.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'Two laurel branches close around your photo, then a ring and a gleam of gold.',
+        1 => 'Two banners unroll, laurel grows around your photo and a wax seal stamps the card.',
+      ),
+    ),
+  ),
+  9 => 
+  array (
+    'caos-cornice' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Anello di lame che gira a scatti e lancia scintille.',
+        1 => 'Anello di ferro nero spezzato, con le crepe di lava che pulsano e le scintille che escono dalle rotture.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'A ring of blades turning in jerks and throwing sparks.',
+        1 => 'A broken black iron ring with pulsing lava cracks and sparks escaping from the breaks.',
+      ),
+    ),
+    'caos-effetto' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Braci che salgono e cenere che vola.',
+        1 => 'Terra bruciata con le crepe di lava, braci che salgono con la scia, fumo e cenere; ogni tanto una vampata.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'Rising embers and drifting ash.',
+        1 => 'Scorched ground with lava cracks, embers rising with trails, smoke and ash; now and then a flare-up.',
+      ),
+    ),
+    'caos-nome' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Metallo rovente che tremola.',
+        1 => 'Ferro arroventato che respira: bianco-giallo dove scalda, rosso scuro dove si raffredda.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'Glowing hot metal that flickers.',
+        1 => 'Red-hot iron that breathes: white-yellow where it burns, dark red where it cools.',
+      ),
+    ),
+    'caos-chat' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Nero con uno strappo rosso che trema e braci che salgono.',
+        1 => 'Nero bruciato con uno strappo che arde sul bordo e braci che ne escono.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'Black with a trembling red tear and rising embers.',
+        1 => 'Scorched black with a tear burning at the edge and embers coming out of it.',
+      ),
+    ),
+    'caos-card' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Nero con uno strappo cremisi nell\'angolo e braci che salgono.',
+        1 => 'Nero bruciato, uno strappo che arde nell\'angolo con la luce cremisi dentro, braci che salgono.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'Black with a crimson tear in the corner and rising embers.',
+        1 => 'Scorched black, a tear burning in the corner with crimson light inside, rising embers.',
+      ),
+    ),
+    'caos-ingresso' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Uno strappo cremisi apre il buio e il profilo esce dalle braci.',
+        1 => 'Una crepa rovente si apre sulla foto, il velo si strappa con le fibre e cade, escono braci e fumo.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'A crimson tear rips the dark and your profile steps out of the embers.',
+        1 => 'A red-hot crack opens over your photo, the veil tears with its fibres and falls, embers and smoke pour out.',
+      ),
+    ),
+    'set:caos-cremisi' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Lame che girano a scatti, braci e ferro rovente. Per chi in chat lascia il segno.',
+        1 => 'Ferro spezzato, lava nelle crepe, braci e strappi che bruciano. Per chi in chat lascia il segno.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'Blades turning in jerks, embers and red-hot iron. For those who leave a mark in chat.',
+        1 => 'Broken iron, lava in the cracks, embers and burning tears. For those who leave a mark in chat.',
+      ),
+    ),
+  ),
+  10 => 
+  array (
+    'abisso-effetto' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Banchi di nebbia lentissimi, stelle che pulsano e qualche stella cadente.',
+        1 => 'Una nebulosa dipinta che si muove piano, una galassia lontana, stelle su tre piani e ogni tanto una cometa.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'Very slow mist banks, pulsing stars and the odd shooting star.',
+        1 => 'A painted nebula drifting slowly, a distant galaxy, stars on three layers and now and then a comet.',
+      ),
+    ),
+    'abisso-nome' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Dentro le lettere scorre un cielo stellato.',
+        1 => 'Dentro le lettere la nebulosa e le stelle dell\'abisso, su tre piani che scorrono.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'A starry sky flows inside the letters.',
+        1 => 'Inside the letters, the nebula and stars of the abyss on three drifting layers.',
+      ),
+    ),
+    'abisso-chat' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Mare profondo con luci che salgono; una piccola luna gira attorno alla tua foto.',
+        1 => 'Il cielo dell\'abisso con la nebulosa e le stelle che salgono; una piccola luna gira attorno alla tua foto.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'The deep sea with rising lights; a tiny moon orbits your photo.',
+        1 => 'The sky of the abyss with its nebula and rising stars; a tiny moon orbits your photo.',
+      ),
+    ),
+    'abisso-card' => 
+    array (
+      'name_it' => 
+      array (
+        0 => 'Fondale',
+        1 => 'Abisso Profondo',
+      ),
+      'name_en' => 
+      array (
+        0 => 'Seabed',
+        1 => 'Deep Abyss',
+      ),
+      'desc_it' => 
+      array (
+        0 => 'Il fondo del mare: luci che salgono e onde di luce che ondeggiano.',
+        1 => 'Il fondo dell\'abisso: una galassia lontana che gira, la nebulosa che sale, stelle su tre piani.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'The seabed: rising lights and swaying ripples of light.',
+        1 => 'The bottom of the abyss: a distant galaxy turning, the rising nebula, stars on three layers.',
+      ),
+    ),
+    'ingresso-portale' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Un anello di luce si apre e il profilo ci passa attraverso.',
+        1 => 'Le stelle diventano scie, il portale si apre sulla foto e il profilo esce dal centro.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'A ring of light opens and your profile steps through.',
+        1 => 'The stars turn into streaks, the portal opens over your photo and your profile comes out of the centre.',
+      ),
+    ),
+    'set:abisso-cosmico' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Una lente gravitazionale, due lune e una nebbia che non finisce mai.',
+        1 => 'Una lente gravitazionale, due lune, una nebulosa che non finisce mai e un salto nell\'iperspazio.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'A gravitational lens, two moons and a mist that never ends.',
+        1 => 'A gravitational lens, two moons, a nebula that never ends and a jump into hyperspace.',
+      ),
+    ),
+  ),
+  11 => 
+  array (
+    'cyber-cornice' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Anello a segmenti, tacche che girano e un salto di glitch ogni tanto.',
+        1 => 'Anello a segmenti con il reticolo e le tacche del mirino, il radar che gira e un salto di glitch ogni tanto.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'A segmented ring, spinning ticks and a glitch jump now and then.',
+        1 => 'A segmented ring with a reticle and crosshair ticks, a sweeping radar and a glitch jump now and then.',
+      ),
+    ),
+    'cyber-effetto' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Scanline sottili, blocchi di datamosh e glifi che piovono piano.',
+        1 => 'Una città lontana con le finestre che si accendono, il pavimento a griglia che scorre, colonne di dati e ogni tanto il segnale che si corrompe.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'Thin scanlines, datamosh blocks and slowly falling glyphs.',
+        1 => 'A distant city with windows lighting up, a scrolling grid floor, data columns and now and then a corrupted signal.',
+      ),
+    ),
+    'cyber-card' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Angoli da mirino e una riga di scansione che passa sulla card.',
+        1 => 'Angoli da mirino, il righello, le letture negli angoli, la griglia e una riga di scansione che passa.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'Targeting corners and a scan line sweeping the card.',
+        1 => 'Targeting corners, a ruler, corner readouts, a faint grid and a sweeping scan line.',
+      ),
+    ),
+    'ingresso-avvio' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Il profilo si accende come un terminale che parte.',
+        1 => 'Il tubo si accende, il sistema si avvia riga per riga, il profilo si disegna in fil di ferro e la scansione lo riempie.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'Your profile boots up like a terminal.',
+        1 => 'The tube switches on, the system boots line by line, your profile is drawn in wireframe and the scan fills it in.',
+      ),
+    ),
+  ),
+  12 => 
+  array (
+    'gelo-cornice' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Schegge di ghiaccio esagonali con riflessi che le attraversano.',
+        1 => 'Una corona di colonne di ghiaccio esagonali, con la faccia in luce e quella in ombra, e la brina attorno alla foto.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'Hexagonal ice shards with glints running through them.',
+        1 => 'A crown of hexagonal ice columns, lit on one face and shaded on the other, with rime around your photo.',
+      ),
+    ),
+    'gelo-effetto' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Neve su tre piani di profondità.',
+        1 => 'Montagne innevate, neve su tre piani con i cristalli veri vicino, la brina che cresce negli angoli e ogni tanto una raffica.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'Snow falling on three depth layers.',
+        1 => 'Snowy mountains, snow on three layers with real crystals up close, frost growing in the corners and now and then a gust.',
+      ),
+    ),
+    'gelo-card' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'La brina cresce negli angoli della card.',
+        1 => 'Vetro brinato con i rami di ghiaccio che crescono dagli angoli.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'Frost grows in the corners of your card.',
+        1 => 'Frosted glass with branches of ice growing from the corners.',
+      ),
+    ),
+    'ingresso-cristallo' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'La card si ghiaccia e il ghiaccio si rompe.',
+        1 => 'Il ghiaccio cresce dai bordi a rami, la card si congela, le crepe partono dalla foto e tutto si spezza in schegge.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'Your card freezes over and the ice shatters.',
+        1 => 'Ice grows in from the edges in branches, your card freezes, cracks spread from your photo and it all shatters.',
+      ),
+    ),
+  ),
+  13 => 
+  array (
+    'godo-cornice' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Monete Godos che orbitano girando su se stesse.',
+        1 => 'Una ghiera d\'oro zigrinata attorno alla foto e monete Godo che le girano attorno.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'Godos coins orbiting and spinning.',
+        1 => 'A milled gold bezel around your photo with Godo coins orbiting it.',
+      ),
+    ),
+    'godo-effetto' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Ogni tanto una pioggia di monete, nel mezzo qualche luccichio.',
+        1 => 'Mucchi di monete che luccicano negli angoli, monete che cadono girando e ogni tanto il jackpot: una cascata dall\'alto.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'Every now and then a shower of coins, with glints in between.',
+        1 => 'Glinting coin piles in the corners, coins tumbling down and now and then the jackpot: a cascade from above.',
+      ),
+    ),
+    'ingresso-oro' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Una pioggia di monete scopre il profilo.',
+        1 => 'Le monete escono a fiotti dalla foto, rimbalzano e si ammucchiano sotto la card, poi un lampo d\'oro la scopre.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'A shower of coins reveals your profile.',
+        1 => 'Coins burst out of your photo, bounce and pile up under your card, then a flash of gold reveals it.',
+      ),
+    ),
+  ),
 );
