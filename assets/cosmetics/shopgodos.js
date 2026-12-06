@@ -910,14 +910,29 @@
     soundBtn.addEventListener('click', () => { if (window.CripsumReveal) window.CripsumReveal.sound(!window.CripsumReveal.sound()); drawSound(); });
     drawSound();
 
-    // La musica (pannello › Impostazioni): non parte mai da sola. Se l'avevi accesa, riparte al primo
-    // tocco sulla pagina (i browser non lasciano partire l'audio prima); si ferma se cambi scheda e si
-    // abbassa quando suona lo sblocco.
+    // La musica (pannello › Impostazioni): parte in automatico entrando nello shop (salvo se l'utente
+    // l'ha spenta dal pulsante). Se il browser blocca l'autoplay prima di un tocco, parte subito al
+    // primo clic o tasto sulla pagina; si ferma se cambi scheda e si abbassa quando suona lo sblocco.
     const musicBtn = document.getElementById('sgMusic');
     const MUSIC_KEY = 'cripsum.shopMusica';
-    let audio = null, musicOn = false;
+    let audio = null, musicOn = false, musicUnlock = null;
     const musicStore = (v) => { try { localStorage.setItem(MUSIC_KEY, v); } catch (e) { /* niente */ } };
-    const musicWanted = () => { try { return localStorage.getItem(MUSIC_KEY) === '1'; } catch (e) { return false; } };
+    const musicWanted = () => { try { return localStorage.getItem(MUSIC_KEY) !== '0'; } catch (e) { return true; } };
+    function clearMusicUnlock() {
+        if (!musicUnlock) return;
+        document.removeEventListener('pointerdown', musicUnlock, true);
+        document.removeEventListener('keydown', musicUnlock, true);
+        musicUnlock = null;
+    }
+    function armMusicUnlock() {
+        if (musicUnlock || !S.music || !musicWanted()) return;
+        musicUnlock = (e) => {
+            clearMusicUnlock();
+            if (!musicOn && musicWanted() && !(e.target && e.target.closest && e.target.closest('#sgMusic'))) musicPlay(false);
+        };
+        document.addEventListener('pointerdown', musicUnlock, true);
+        document.addEventListener('keydown', musicUnlock, true);
+    }
     function drawMusic() {
         if (!musicBtn) return;
         musicBtn.hidden = !S.music;
@@ -926,7 +941,7 @@
         musicBtn.setAttribute('aria-pressed', String(musicOn));
         pillState(musicBtn).innerHTML = musicOn ? '<span class="sg-eq" aria-hidden="true"><span></span><span></span><span></span></span>' : esc(L.stOff);
     }
-    function musicPlay() {
+    function musicPlay(auto) {
         if (!S.music) return;
         if (!audio || audio.dataset.src !== S.music.url) {
             if (audio) audio.pause();
@@ -938,9 +953,17 @@
         musicOn = true;
         drawMusic();
         const p = audio.play();
-        if (p && p.catch) p.catch(() => { musicOn = false; drawMusic(); });
+        if (p && p.catch) {
+            p.then(() => { clearMusicUnlock(); }).catch(() => {
+                musicOn = false;
+                drawMusic();
+                if (auto && musicWanted()) armMusicUnlock();
+            });
+        } else {
+            clearMusicUnlock();
+        }
     }
-    function musicStop() { if (audio) audio.pause(); musicOn = false; drawMusic(); }
+    function musicStop() { clearMusicUnlock(); if (audio) audio.pause(); musicOn = false; drawMusic(); }
     function musicDuck() {
         if (!audio || !musicOn || !S.music) return;
         const v = S.music.volume / 100;
@@ -949,22 +972,14 @@
         musicDuck.t = setTimeout(() => { if (audio) audio.volume = v; }, 2600);
     }
     if (musicBtn) {
-        musicBtn.addEventListener('click', () => { if (musicOn) { musicStop(); musicStore('0'); } else { musicStore('1'); musicPlay(); } });
-        if (S.music && musicWanted()) {
-            const kick = (e) => {
-                document.removeEventListener('pointerdown', kick, true);
-                document.removeEventListener('keydown', kick, true);
-                if (!musicOn && !(e.target && e.target.closest && e.target.closest('#sgMusic'))) musicPlay();
-            };
-            document.addEventListener('pointerdown', kick, true);
-            document.addEventListener('keydown', kick, true);
-        }
+        musicBtn.addEventListener('click', () => { if (musicOn) { musicStop(); musicStore('0'); } else { musicStore('1'); musicPlay(false); } });
+        drawMusic();
+        if (S.music && musicWanted()) musicPlay(true);
         document.addEventListener('visibilitychange', () => {
             if (!audio) return;
             if (document.hidden) { if (musicOn) { audio.pause(); audio.resumeLater = true; } }
             else if (audio.resumeLater) { audio.resumeLater = false; if (musicOn) audio.play().catch(() => {}); }
         });
-        drawMusic();
     }
 
     /* Una conversione in Shards cambia il saldo: tessere e prezzi da ridisegnare. */

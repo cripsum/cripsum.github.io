@@ -598,7 +598,7 @@
                         ${n('sconto_premium', 'Sconto Premium (%)', st.sconto_premium, 30, 'in più per chi ha Premium, su tutto · 0 = niente')}
                     </div>
                     <div class="cadm-music" data-cadm-music>
-                        <div class="cadm-music-head"><b>Musica dello shop</b><p>Un brano in loop sotto lo Shop Godos. Ognuno la accende e la spegne per sé dal pulsante «Musica»; non parte mai da sola e si abbassa quando suona lo sblocco.</p></div>
+                        <div class="cadm-music-head"><b>Musica dello shop</b><p>Un brano in loop sotto lo Shop Godos. Parte in automatico entrando nello shop (al primo tocco se il browser blocca l'autoplay), ognuno può spegnerla dal pulsante «Musica» e si abbassa quando suona lo sblocco.</p></div>
                         <label class="cadm-check"><input type="checkbox" name="musica_attiva"${st.musica_attiva ? ' checked' : ''}${dis}> Musica nello shop</label>
                         <div class="cadm-music-file">
                             <i class="fa-solid fa-file-audio" aria-hidden="true"></i>
