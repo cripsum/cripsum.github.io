@@ -51,6 +51,18 @@ if ($dOpen && !$dMatch) {
 $h = static fn($v) => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
 $dT = static fn(string $it, string $en) => $dEn ? $en : $it;
 
+// Shop Godos: i fogli del look solo se uno dei due giocatori ne ha uno (arena.js li usa se ci sono).
+$dCosm = false;
+if ($dReady && $dMatch) {
+    try {
+        require_once __DIR__ . '/../../cosmetics/public.php';
+        $dCosmRow = duel_match_row($mysqli, $dMatch);
+        $dCosm = $dCosmRow && (bool)cosm_public_renders($mysqli, [(int)$dCosmRow['player1_id'], (int)($dCosmRow['player2_id'] ?? 0)], COSM_KEYS_ROW);
+    } catch (Throwable $e) {
+        $dCosm = false;
+    }
+}
+
 // Per il browser: nomi e descrizioni degli stati e dei terreni (con i valori
 // del pannello), colori delle rarita' della lootbox, regole che servono.
 duel_use_current_values($mysqli);
@@ -111,6 +123,9 @@ $dConfig = [
     <title><?= $h($dReplay ? $dT('Replay · Cripsum™', 'Replay · Cripsum™') : $dT('Duello · Cripsum™', 'Duel · Cripsum™')) ?></title>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <link rel="stylesheet" href="<?= $h(cripsum_asset('/assets/duel/arena.css')) ?>">
+<?php if ($dCosm): ?>
+    <link rel="stylesheet" href="<?= $h(cripsum_asset('/assets/cosmetics/cosmetics.css')) ?>">
+<?php endif; ?>
     <?php cripsum_theme_head(); ?>
 </head>
 <body class="d2<?= $dReplay ? ' d2-replay' : '' ?>" data-lang="<?= $dLang ?>">
@@ -199,6 +214,9 @@ $dConfig = [
 
     <script id="d2-config" type="application/json"><?= json_encode($dConfig, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
     <script src="<?= $h(cripsum_asset('/assets/duel/icons.js')) ?>"></script>
+<?php if ($dCosm): ?>
+    <script src="<?= $h(cripsum_asset('/assets/cosmetics/cosmetics.js')) ?>"></script>
+<?php endif; ?>
     <script src="<?= $h(cripsum_asset('/assets/duel/arena.js')) ?>"></script>
 <?php endif; ?>
 </body>

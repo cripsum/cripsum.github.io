@@ -143,6 +143,7 @@
         const reply = message.reply ? {
             id: message.reply.id,
             name: '@' + message.reply.username,
+            cosm: message.reply.cosm || null,
             text: message.reply.message_type === 'deleted' ? '' : (message.reply.message_type === 'gif' ? 'GIF' : message.reply.message)
         } : null;
 

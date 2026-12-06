@@ -1051,4 +1051,189 @@ return array (
       ),
     ),
   ),
+  14 => 
+  array (
+    'lucciole' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Lucciole che si accendono piano dietro la card.',
+        1 => 'Un prato d\'estate di notte: l\'erba alta che ondeggia e le lucciole che si accendono piano, ogni tanto tutte in fila.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'Fireflies softly glowing behind your card.',
+        1 => 'A summer meadow at night: tall swaying grass and fireflies glowing softly, now and then all in a row.',
+      ),
+    ),
+    'neve-leggera' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Pochi fiocchi che scendono lenti.',
+        1 => 'Una nevicata quieta di notte: i fiocchi su tre piani si accendono passando nel fascio di un lampione.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'A few slowly falling flakes.',
+        1 => 'A quiet snowfall at night: flakes on three layers light up as they drift through a streetlamp beam.',
+      ),
+    ),
+    'stelle-cadenti' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Un cielo fermo e, ogni tanto, una stella cadente.',
+        1 => 'La Via Lattea sopra le colline, le stelle che tremolano e ogni tanto una stella cadente, a volte uno sciame.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'A still sky and, now and then, a shooting star.',
+        1 => 'The Milky Way above the hills, twinkling stars and now and then a shooting star, sometimes a whole shower.',
+      ),
+    ),
+    'pioggia-neon' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Gocce di luce rosa e arancio che cadono dritte.',
+        1 => 'Pioggia di notte in città: gocce accese di rosa e arancio dalle insegne, l\'asfalto bagnato con i riflessi che tremano.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'Pink and orange light drops falling straight down.',
+        1 => 'Rain at night in the city: drops lit pink and orange by the signs, wet asphalt with trembling reflections.',
+      ),
+    ),
+    'foglie-autunno' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Foglie che cadono girando.',
+        1 => 'Foglie vere d\'acero, quercia e betulla che cadono a pendolo da un ramo, e ogni tanto una folata.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'Leaves twirling down.',
+        1 => 'Real maple, oak and birch leaves swinging down from a branch, and now and then a gust of wind.',
+      ),
+    ),
+    'coriandoli-lenti' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Coriandoli che scendono come in una festa al rallentatore.',
+        1 => 'Una festa al rallentatore: coriandoli a due facce che luccicano girando, stelle filanti e ogni tanto due spari.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'Confetti falling like a party in slow motion.',
+        1 => 'A party in slow motion: two-sided confetti glinting as they turn, streamers and now and then two poppers.',
+      ),
+    ),
+    'fulmini-lontani' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Lampi rari ai bordi della pagina.',
+        1 => 'Un temporale all\'orizzonte: le nuvole basse si accendono da dentro e ogni tanto una saetta scende fino a terra.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'Rare flashes at the edges of the page.',
+        1 => 'A storm on the horizon: low clouds light up from within and now and then a bolt reaches the ground.',
+      ),
+    ),
+    'pioggia-pixel' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Quadratini che cadono a scatti.',
+        1 => 'Un piccolo mondo a 8 bit: stelle a pixel, colline a gradini e blocchi che cadono a scatti fino a riempire la fila.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'Little squares falling in steps.',
+        1 => 'A tiny 8-bit world: pixel stars, stepped hills and blocks falling in steps until the row fills up.',
+      ),
+    ),
+    'aurora-boreale' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Nastri d\'aurora che si muovono in alto nella pagina.',
+        1 => 'Tende d\'aurora fatte di raggi sopra le montagne, riflesse nel lago; ogni tanto una tempesta le fa danzare.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'Aurora ribbons moving across the top of the page.',
+        1 => 'Aurora curtains made of rays above the mountains, mirrored in the lake; now and then a storm makes them dance.',
+      ),
+    ),
+    'stormo' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Uno stormo che vola come un solo uccello e cambia forma nel cielo al tramonto.',
+        1 => 'Uno stormo che vola come un solo animale e cambia forma nel cielo al tramonto, sopra gli alberi.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'A flock flying as one, changing shape across a dusk sky.',
+        1 => 'A flock flying as one, changing shape in the sunset sky above the trees.',
+      ),
+    ),
+    'ingresso-dissolvenza' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Il buio si apre dalla tua foto e il profilo si mette a fuoco.',
+        1 => 'Il buio copre la pagina, una luce calda si apre dalla tua foto e accende il pulviscolo; il profilo si mette a fuoco.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'The dark opens from your photo and your profile comes into focus.',
+        1 => 'Darkness covers the page, a warm light opens from your photo and lights up the dust; your profile comes into focus.',
+      ),
+    ),
+    'ingresso-sipario' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Due teli si aprono sul tuo profilo.',
+        1 => 'Un sipario di velluto con la mantovana e le nappe d\'oro si apre alla greca: la scena è buia, la luce è sul tuo profilo.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'Two curtains open on your profile.',
+        1 => 'A velvet curtain with gold tassels opens to the sides: the stage is dark and the spotlight is on your profile.',
+      ),
+    ),
+    'ingresso-petali' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Una raffica di petali parte dalla tua foto.',
+        1 => 'La tua foto sboccia: una raffica di petali esce a vortice, gira nell\'aria e cade piano, con un po\' di polline d\'oro.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'A burst of petals flies out of your photo.',
+        1 => 'Your photo blooms: a whirl of petals bursts out, tumbles through the air and drifts down, with a little golden pollen.',
+      ),
+    ),
+    'ingresso-fulmine' => 
+    array (
+      'desc_it' => 
+      array (
+        0 => 'Un fulmine colpisce e il profilo appare.',
+        1 => 'Il temporale: il fulmine scende a scatti dalle nuvole, colpisce la tua foto e il profilo appare nel lampo.',
+      ),
+      'desc_en' => 
+      array (
+        0 => 'Lightning strikes and your profile appears.',
+        1 => 'The storm: lightning steps down from the clouds, strikes your photo and your profile appears in the flash.',
+      ),
+    ),
+  ),
 );

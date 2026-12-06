@@ -67,6 +67,8 @@ $jsVer = @filemtime(__DIR__ . '/../assets/social/social-ui.js') ?: 1;
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <link rel="stylesheet" href="/assets/chat/kit.css?v=<?= $kitCssVer ?>">
     <link rel="stylesheet" href="/assets/social/social.css?v=<?= $cssVer ?>">
+    <?php /* Shop Godos: cornice, nome e badge di chi ne ha uno nelle schede (social-ui.js). */ ?>
+    <link rel="stylesheet" href="<?= htmlspecialchars(cripsum_asset('/assets/cosmetics/cosmetics.css'), ENT_QUOTES) ?>">
     <?php cripsum_theme_head(); ?>
 </head>
 
@@ -102,6 +104,7 @@ $jsVer = @filemtime(__DIR__ . '/../assets/social/social-ui.js') ?: 1;
 
     <script src="/assets/chat/kit.js?v=<?= $kitJsVer ?>" defer></script>
     <script src="/assets/social/user-card.js?v=<?= $cardVer ?>" defer></script>
+    <script src="<?= htmlspecialchars(cripsum_asset('/assets/cosmetics/cosmetics.js'), ENT_QUOTES) ?>" defer></script>
     <script src="/assets/social/social-ui.js?v=<?= $jsVer ?>" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
 </body>

@@ -852,6 +852,9 @@ function duel_avatar(int $userId, int $size = 96): string
 /** Nome, immagine e punti di chi gioca. */
 function duel_players_view(mysqli $m, array $row): array
 {
+    // Shop Godos: il look dei due giocatori (cornice, nome, badge), solo per chi ne ha uno
+    require_once __DIR__ . '/../cosmetics/public.php';
+    $cosm = cosm_public_renders($m, [duel_side_user($row, 0), duel_side_user($row, 1)], COSM_KEYS_ROW);
     $out = [];
     foreach ([0, 1] as $side) {
         $userId = duel_side_user($row, $side);
@@ -864,7 +867,8 @@ function duel_players_view(mysqli $m, array $row): array
         $rating = (int)($user['rating'] ?? 1000);
         // Grande: la usa anche la presentazione VS.
         $out[$side] = ['id' => $userId, 'bot' => false, 'username' => (string)($user['username'] ?? 'Utente'),
-            'avatar' => duel_avatar($userId, 192), 'rating' => $rating, 'rank' => duel_rank($rating), 'badge' => duel_season_badge($m, $userId)];
+            'avatar' => duel_avatar($userId, 192), 'rating' => $rating, 'rank' => duel_rank($rating), 'badge' => duel_season_badge($m, $userId)]
+            + (isset($cosm[$userId]) ? ['cosm' => $cosm[$userId]] : []);
     }
     return $out;
 }

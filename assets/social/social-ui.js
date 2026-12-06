@@ -204,6 +204,31 @@
      * friend, received, sent, blocked, oppure person (suggeriti e ricerca,
      * dove i pulsanti dipendono dal rapporto che c'è già).
      */
+    /* Shop Godos: il look di chi ne ha uno (user.cosm dal server): cornice sulla foto, stile del nome, badge.
+       Chi non ha cosmetici resta identico. */
+    function cosmAvatar(wrap, cosm) {
+        const C = window.CripsumCosm;
+        if (C && cosm && cosm.f) {
+            wrap.classList.add('cosm-host');
+            wrap.insertAdjacentHTML('beforeend', C.frame(cosm.f, 'm'));
+        }
+        return wrap;
+    }
+    function cosmName(text, cosm) {
+        const C = window.CripsumCosm;
+        if (!C || !cosm || !cosm.n) return text;
+        const span = h('span', { class: 'sp-cosm-name' });
+        span.innerHTML = C.name(text, cosm.n, { lite: true });
+        return span;
+    }
+    function cosmBadges(cosm) {
+        const C = window.CripsumCosm;
+        if (!C || !cosm || !cosm.b || !cosm.b.length) return null;
+        const span = h('span', { class: 'sp-cosm' });
+        span.innerHTML = C.badges(cosm.b, K.lang);
+        return span;
+    }
+
     function card(user, kind) {
         let sub;
         const actions = h('div', { class: 'sp-card__actions' });
@@ -245,11 +270,11 @@
         const profileUrl = '/u/' + encodeURIComponent(user.username);
         return h('article', { class: 'sp-card', dataset: { userId: user.id } },
             h('a', { class: 'sp-card__who user-card-trigger', href: profileUrl, dataset: { userId: user.id } },
-                h('span', { class: 'sp-avatar' },
+                cosmAvatar(h('span', { class: 'sp-avatar' },
                     h('img', { src: K.avatarUrl(user.id), alt: '', loading: 'lazy' }),
-                    user.is_online ? h('span', { class: 'ck-dot is-online' }) : null),
+                    user.is_online ? h('span', { class: 'ck-dot is-online' }) : null), user.cosm),
                 h('span', { class: 'sp-card__text' },
-                    h('strong', null, user.display_name || user.username, user.is_premium ? K.premiumGem() : null,
+                    h('strong', null, cosmName(user.display_name || user.username, user.cosm), user.is_premium ? K.premiumGem() : null, cosmBadges(user.cosm),
                         kind === 'person' && user.is_friend ? h('span', { class: 'sp-tag' }, t('sp_friend_tag')) : null),
                     h('small', null, sub))),
             actions);

@@ -476,12 +476,6 @@
         },
     };
 
-    const snow = (n, layers) => ({
-        n,
-        init(p, r, W, H, first) { p.l = layers[Math.floor(r() * layers.length)]; const L = [[.8, 14], [1.6, 30], [2.8, 56]][p.l]; p.s = L[0] * (.7 + r() * .6); p.vy = L[1] * (.8 + r() * .4); p.x = r() * W; p.y = first ? r() * H : -6; p.ph = r() * TAU; },
-        step(p, dt, W, H, t, r) { p.y += p.vy * dt; p.x += (Math.sin(t * .5 + p.ph) * (4 + p.l * 6) + 3) * dt; if (p.y > H + 6) this.init(p, r, W, H, false); },
-        draw(g, p) { g.globalAlpha = [.35, .6, .9][p.l]; const s = p.s * 4; g.drawImage(S.snow, p.x - s / 2, p.y - s / 2, s, s); },
-    });
     /* Neve Profonda (Gelo Artico, R10): la scena del Set. In basso due catene di montagne innevate (le creste bianche
        dove batte la luce, i versanti azzurro-grigi in ombra, la foschia fra una catena e l'altra). La neve su tre piani:
        i fiocchi lontani piccoli e sfocati, quelli medi morbidi, i vicini cristalli veri a sei punte (quattro disegni)
@@ -593,7 +587,42 @@
             g.globalAlpha = 1;
         },
     };
-    R.neveleggera = snow(38, [0, 1, 1]);
+    /* Neve Leggera (R10): una nevicata quieta di notte. Un fascio di luce calda scende dall'alto a sinistra (come un
+       lampione fuori dalla pagina): i fiocchi che lo attraversano si accendono. Tre piani: lontani minuti, medi morbidi,
+       vicinissimi grandi e sfocati (dischi con il bordo) che passano piano davanti. Ogni 12 s un soffio d'aria. */
+    R.neveleggera = {
+        n: 70, extra: 8, poster: 3,
+        beam(W, H) { return { x0: W * .12, x1: W * .02, x2: W * .62, w0: W * .05 }; },
+        init(p, r, W, H, first) { const L = r(); p.l = L < .55 ? 0 : 1; p.x = r() * W; p.y = first ? r() * H : -8; p.ph = r() * TAU; p.s = [1.4, 2.6][p.l] * (.7 + r() * .6); p.vy = [12, 22][p.l] * (.8 + r() * .4); },
+        step(p, dt, W, H, t, r) { const c = t % 12, gust = c < 3 ? Math.sin(c / 3 * Math.PI) : 0; p.y += p.vy * dt; p.x += (Math.sin(t * .4 + p.ph) * (4 + p.l * 5) + gust * 30 + 2) * dt; if (p.y > H + 8 || p.x > W + 20) this.init(p, r, W, H, false); },
+        lit(p, W, H) { const k = p.y / H, cx = W * .12 + (W * .4 - W * .12) * k, hw = W * (.04 + .22 * k); return Math.max(0, 1 - Math.abs(p.x - cx) / hw); },
+        draw(g, p, t, W, H) {
+            const L = this.lit(p, W, H), s = p.s * 4 * (1 + L * .3);
+            g.globalAlpha = [.45, .75][p.l] * (1 + L * .4); g.drawImage(L > .2 ? S.mote : S.snow, p.x - s / 2, p.y - s / 2, s, s);
+        },
+        extraInit(p, r, W, H, first) { p.x = r() * W; p.y = first ? r() * H : -60; p.s = 26 + r() * 30; p.vy = 30 + r() * 20; p.ph = r() * TAU; },
+        extraStep(p, dt, W, H, t, r) { p.y += p.vy * dt; p.x += Math.sin(t * .3 + p.ph) * 12 * dt; if (p.y > H + 60) this.extraInit(p, r, W, H, false); },
+        extraDraw(g, p, t, W, H) {
+            const L = this.lit(p, W, H);
+            if (!this._bok) this._bok = sprite(64, 64, (c) => { const gr = c.createRadialGradient(32, 32, 0, 32, 32, 30); gr.addColorStop(0, 'rgba(255,255,255,.18)'); gr.addColorStop(.8, 'rgba(255,255,255,.22)'); gr.addColorStop(.93, 'rgba(255,255,255,.38)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, 64, 64); });
+            g.globalAlpha = .35 + L * .4; g.drawImage(this._bok, p.x - p.s / 2, p.y - p.s / 2, p.s, p.s);
+        },
+        frame(g, W, H, t) {
+            if (W < 12 || H < 12) return;
+            // il fascio di luce: disegnato una volta, sfocato (i bordi sfumano), piu' largo in basso
+            const key = Math.round(W) + 'x' + Math.round(H);
+            if (this._bk !== key) {
+                this._bk = key; const w = Math.max(8, Math.round(W / 3)), h = Math.max(8, Math.round(H / 3));
+                this._beam = sprite(w, h, (c) => {
+                    c.filter = 'blur(' + Math.max(4, Math.round(w * .025)) + 'px)';
+                    c.beginPath(); c.moveTo(w * .08, -10); c.lineTo(w * .16, -10); c.lineTo(w * .62, h + 10); c.lineTo(w * .18, h + 10); c.closePath();
+                    const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,236,200,.2)'); gr.addColorStop(.6, 'rgba(255,236,200,.06)'); gr.addColorStop(1, 'rgba(255,236,200,0)');
+                    c.fillStyle = gr; c.fill();
+                });
+            }
+            g.globalCompositeOperation = 'lighter'; g.globalAlpha = .9 + .1 * Math.sin(t * .5); g.drawImage(this._beam, 0, 0, W, H); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+        },
+    };
 
     /* Nebbia Cosmica (Abisso Cosmico, R10): la scena del Set. Una nebulosa dipinta con densita' vera (rumore frattale con
        il dominio deformato, due strati: le nubi grandi e i filamenti), colorata dal teal scuro al bianco-acqua, con le
@@ -707,68 +736,75 @@
         },
     };
 
-    function shootingStar(g, W, H, t, every, rgb) {
-        const k = (t % every) / every; if (k > .16) return;
-        const r = rngOf(Math.floor(t / every) * 977 + 13);
-        const sx = W * (.1 + r() * .6), sy = H * (.05 + r() * .3), len = 120 + r() * 80;
-        const q = k / .16, x0 = sx + q * W * .4, y0 = sy + q * H * .18;
-        const gr = g.createLinearGradient(x0 - len, y0 - len * .45, x0, y0); gr.addColorStop(0, `rgba(${rgb},0)`); gr.addColorStop(1, `rgba(${rgb},${.9 * (1 - q)})`);
-        g.globalCompositeOperation = 'lighter'; g.strokeStyle = gr; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x0 - len, y0 - len * .45); g.lineTo(x0, y0); g.stroke();
-    }
-
-    /* Stelle Cadenti (R6): prima pochi puntini. Ora un cielo vero: stelle di tre colori e grandezze, le
-       piu' luminose a croce, la Via Lattea in diagonale (disegnata una volta per misura), e stelle cadenti
-       con la testa luminosa e la scia che cresce e si spegne, in direzioni diverse. */
-    function milkyWay(W, H) {
-        const w = Math.max(1, Math.round(W / 2)), h = Math.max(1, Math.round(H / 2)), r = rngOf(4242);
-        return sprite(w, h, (g) => {
-            const ax = Math.cos(-.5), ay = Math.sin(-.5), L = Math.hypot(w, h);
-            for (let i = 0; i < 26; i++) { // la nube
-                const u = (r() - .5) * L, v = (r() + r() + r() - 1.5) * h * .1;
-                const x = w / 2 + ax * u - ay * v, y = h / 2 + ay * u + ax * v, rad = 30 + r() * 70;
-                const gr = g.createRadialGradient(x, y, 0, x, y, rad);
-                gr.addColorStop(0, `rgba(${r() < .3 ? '255,226,200' : '200,214,255'},${.035 + r() * .04})`); gr.addColorStop(1, 'rgba(0,0,0,0)');
-                g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+    /* Stelle Cadenti (R10): un cielo d'estate vero. La Via Lattea in diagonale (migliaia di stelle fitte verso il centro
+       della fascia, la nebbia chiara, le corsie di polvere scure), stelle su tre piani che tremolano (di piu' vicino
+       all'orizzonte), in basso la sagoma di colline e alberi con un filo di luce. Le stelle cadenti: ogni 3-6 s una, con la
+       testa bianca, un accenno di verde e la coda che si spegne; ogni 15 s uno sciame da un punto solo. */
+    function scMilky(W, H) {
+        return sprite(W, H, (g) => {
+            const r = rngOf(31), L = Math.hypot(W, H);
+            g.translate(W * .55, H * .32); g.rotate(-.52);
+            const band = (x) => H * .12 * (1 + .5 * Math.sin(x * .004 + 1.3));
+            for (let i = 0; i < 70; i++) { // la nebbia chiara
+                const x = (r() - .5) * L, y = (r() - .5) * band(x) * 1.2, rad = H * (.05 + r() * .09), gr = g.createRadialGradient(x, y, 0, x, y, rad);
+                gr.addColorStop(0, `rgba(236,232,222,${.03 + r() * .03})`); gr.addColorStop(1, 'rgba(236,232,222,0)'); g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
             }
-            g.fillStyle = '#ffffff';
-            for (let i = 0; i < 900; i++) { // la polvere di stelle
-                const u = (r() - .5) * L, v = (r() + r() + r() + r() - 2) * h * .09;
-                g.globalAlpha = .12 + r() * .4; g.fillRect(w / 2 + ax * u - ay * v, h / 2 + ay * u + ax * v, .6, .6);
+            for (let i = 0; i < 2600; i++) { // le stelle, fitte al centro della fascia
+                const x = (r() - .5) * L, gauss = (r() + r() + r() - 1.5) / 1.5, y = gauss * band(x), a = .25 + r() * .6 * (1 - Math.abs(gauss));
+                g.fillStyle = r() < .15 ? `rgba(255,236,210,${a})` : `rgba(240,244,255,${a})`; const s = r() < .05 ? 1.4 : .7; g.fillRect(x, y, s, s);
+            }
+            g.globalCompositeOperation = 'destination-out';
+            for (let i = 0; i < 26; i++) { // le corsie di polvere
+                const x = (r() - .5) * L * .8, y = (r() - .5) * band(x) * .5, rad = H * (.02 + r() * .05), gr = g.createRadialGradient(x, y, 0, x, y, rad);
+                gr.addColorStop(0, 'rgba(0,0,0,.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
             }
         });
     }
-    function meteor(g, W, H, t, every, off, seed, bright) {
-        const tt = t + off, k = (tt % every) / every; if (k > .2) return;
-        const r = rngOf(Math.floor(tt / every) * 977 + seed);
-        const right = r() < .7;
-        const sx = W * (right ? .05 + r() * .55 : .4 + r() * .55), sy = H * (.04 + r() * .35), ang = (right ? .42 : Math.PI - .42) + (r() - .5) * .3;
-        const dist = Math.min(W, 1400) * (.35 + r() * .2), len = (140 + r() * 120) * bright;
-        const q = k / .2, e = 1 - Math.pow(1 - q, 1.6);
-        const x = sx + Math.cos(ang) * dist * e, y = sy + Math.sin(ang) * dist * e;
-        const fade = q < .12 ? q / .12 : 1 - Math.pow((q - .12) / .88, 2);
-        const tl = len * Math.min(1, q * 3), tx = x - Math.cos(ang) * tl, ty = y - Math.sin(ang) * tl;
-        g.globalCompositeOperation = 'lighter';
-        const gr = g.createLinearGradient(tx, ty, x, y);
-        gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.7, `rgba(200,225,255,${.35 * fade})`); gr.addColorStop(1, `rgba(255,255,255,${.95 * fade})`);
-        g.strokeStyle = gr; g.lineCap = 'round';
-        g.lineWidth = 3.2 * bright; g.globalAlpha = .35; g.beginPath(); g.moveTo(tx, ty); g.lineTo(x, y); g.stroke();
-        g.lineWidth = 1.3 * bright; g.globalAlpha = 1; g.stroke();
-        const hs = 10 * bright; g.globalAlpha = fade; g.drawImage(S.white, x - hs / 2, y - hs / 2, hs, hs);
+    function scHills(W, h) {
+        const r = rngOf(7);
+        return sprite(W, h, (g) => {
+            g.beginPath(); g.moveTo(0, h);
+            let y = h * .55;
+            for (let x = 0; x <= W; x += 6) {
+                y = Math.max(h * .25, Math.min(h * .8, y + (r() - .5) * 5)); g.lineTo(x, y);
+                if (r() < .05) { const th = h * (.15 + r() * .25), tw = 6 + r() * 8; g.lineTo(x + tw * .5, y - th); g.lineTo(x + tw, y); } // un albero
+            }
+            g.lineTo(W, h); g.closePath(); g.fillStyle = '#050608'; g.fill();
+            g.strokeStyle = 'rgba(200,210,230,.08)'; g.lineWidth = 1; g.stroke();
+        });
     }
     R.stellecadenti = {
-        n: 150, poster: 5,
-        init(p, r, W, H) { p.x = r() * W; p.y = r() * H; p.ph = r() * TAU; p.sp = .4 + r() * 1.6; const b = r(); p.s = b < .9 ? .35 + r() * .55 : 1 + r() * .8; p.big = b >= .965; p.c = r() < .15 ? 1 : r() < .2 ? 2 : 0; },
+        n: 150, poster: 3.4,
+        init(p, r, W, H) { const L = r(); p.l = L < .55 ? 0 : L < .88 ? 1 : 2; p.x = r() * W; p.y = r() * H * .85; p.ph = r() * TAU; p.w = .8 + r() * 2.4; p.s = [1.3, 2.1, 3.2][p.l] * (.75 + r() * .5); p.a = [.4, .65, .9][p.l]; p.c = r() < .2 ? 1 : 0; },
         step() {},
-        frame(g, W, H, t) {
-            if (!this._mw || this._mw.w !== W || this._mw.h !== H) this._mw = { w: W, h: H, c: milkyWay(W, H) };
-            g.globalAlpha = .9; g.drawImage(this._mw.c, 0, 0, W, H);
-            meteor(g, W, H, t, 4.6, 0, 13, 1); meteor(g, W, H, t, 7.3, 2.9, 29, .8); meteor(g, W, H, t, 13.7, 8.1, 61, 1.5);
+        draw(g, p, t, W, H) {
+            const low = p.y / H, tw = 1 - (.2 + .5 * low * low) * (.5 + .5 * Math.sin(t * p.w * (1 + low) + p.ph));
+            g.globalCompositeOperation = 'lighter'; g.globalAlpha = p.a * tw; const z = p.s * 2;
+            g.drawImage(p.c ? S.starWarm : S.white, p.x - z / 2, p.y - z / 2, z, z);
         },
-        draw(g, p, t) {
-            const tw = Math.sin(t * p.sp + p.ph) * .5 + .5, s = 5 * p.s;
-            g.globalAlpha = .25 + tw * (p.big ? .75 : .5);
-            g.drawImage(p.c === 1 ? S.starWarm : p.c === 2 ? S.starBlue : S.white, p.x - s / 2, p.y - s / 2, s, s);
-            if (p.big) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = .3 + tw * .6; const k = 14 + tw * 6; g.drawImage(S.spark, p.x - k / 2, p.y - k / 2, k, k); }
+        meteor(g, W, H, t, every, off, seed, x0f, y0f, ang) {
+            const tt = (t + off) % every; if (tt > .9) return;
+            const r = rngOf(Math.floor((t + off) / every) * 977 + seed), k = tt / .9;
+            const x0 = W * (x0f ?? (.1 + r() * .8)), y0 = H * (y0f ?? (.05 + r() * .35)), a = ang ?? (.35 + r() * .5) * (r() < .5 ? 1 : -1) + Math.PI / 2 * 0, sp = Math.min(W, H) * (.5 + r() * .4);
+            const dir = ang ?? (r() < .5 ? .5 + r() * .4 : Math.PI - .5 - r() * .4);
+            const x = x0 + Math.cos(dir) * sp * k, y = y0 + Math.sin(dir) * sp * k, len = sp * .35 * Math.sin(Math.min(1, k * 1.4) * Math.PI / 2), fade = Math.sin(k * Math.PI);
+            const tx = x - Math.cos(dir) * len, ty = y - Math.sin(dir) * len;
+            const lg = g.createLinearGradient(tx, ty, x, y); lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(.75, `rgba(210,255,230,${.35 * fade})`); lg.addColorStop(1, `rgba(255,255,255,${fade})`);
+            g.globalCompositeOperation = 'lighter'; g.strokeStyle = lg; g.lineWidth = 1.6; g.lineCap = 'round'; g.globalAlpha = 1;
+            g.beginPath(); g.moveTo(tx, ty); g.lineTo(x, y); g.stroke();
+            g.globalAlpha = fade; g.drawImage(S.white, x - 4, y - 4, 8, 8); void a;
+        },
+        frame(g, W, H, t) {
+            t = Math.max(0, t);
+            if (W < 12 || H < 12) return;
+            const key = Math.round(W) + 'x' + Math.round(H);
+            if (this._key !== key) { this._key = key; this._mw = scMilky(Math.round(W), Math.round(H)); this._hh = Math.round(H * (H < 420 ? .22 : .14)); this._hl = scHills(Math.round(W), this._hh); }
+            g.globalCompositeOperation = 'lighter'; g.globalAlpha = .95; g.drawImage(this._mw, 0, 0, W, H);
+            const glow = g.createLinearGradient(0, H - this._hh * 1.6, 0, H); glow.addColorStop(0, 'rgba(200,190,170,0)'); glow.addColorStop(1, 'rgba(200,190,170,.07)');
+            g.globalAlpha = 1; g.fillStyle = glow; g.fillRect(0, H - this._hh * 1.6, W, this._hh * 1.6);
+            this.meteor(g, W, H, t, 4.2, 0, 13); this.meteor(g, W, H, t, 5.7, 2.3, 29); this.meteor(g, W, H, t, 6.9, 4.1, 41);
+            if (t % 15 < 2) for (let i = 0; i < 5; i++) this.meteor(g, W, H, t % 15 < 2 ? t - i * .25 : t, 15, 0, 100 + i, .75, .12, .55 + i * .12 + Math.PI * .5 * 0 + .9); // lo sciame: da un punto solo
+            g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.drawImage(this._hl, 0, H - this._hh, W, this._hh);
         },
     };
 
@@ -1377,22 +1413,54 @@
         },
     };
 
+    /* Aurora Boreale (R10): la scena del Set. Un cielo artico con le stelle, tre tende d'aurora fatte di raggi verticali
+       (verdi alla base, che sfumano nel rosa in cima) che ondeggiano e scorrono, la luce che corre lungo la tenda; in basso
+       le montagne nere e il lago che riflette l'aurora increspato. Ogni 12 s una tempesta: le tende si accendono e danzano. */
+    function auRay(h, top) { return sprite(4, h, (g) => { const gr = g.createLinearGradient(0, h, 0, 0); gr.addColorStop(0, 'rgba(200,255,220,.0)'); gr.addColorStop(.04, 'rgba(160,255,200,.9)'); gr.addColorStop(.25, 'rgba(48,209,140,.55)'); gr.addColorStop(.7, top); gr.addColorStop(1, 'rgba(255,120,180,0)'); g.fillStyle = gr; g.fillRect(0, 0, 4, h); }); }
     R.aurora = {
-        n: 50,
-        init(p, r, W, H) { p.x = r() * W; p.y = r() * H * .6; p.ph = r() * TAU; },
+        n: 120, poster: 4,
+        init(p, r, W, H) { p.x = r() * W; p.y = r() * H * .7; p.ph = r() * TAU; p.w = 1 + r() * 2; p.s = 1 + r() * 2.2; },
         step() {},
-        draw(g, p, t) { g.globalAlpha = .3 + Math.sin(t + p.ph) * .25; g.drawImage(S.snow, p.x, p.y, 3, 3); },
-        frame(g, W, H, t) {
-            g.globalCompositeOperation = 'lighter';
-            for (const [c, a, o] of [['48,209,140', .3, 0], ['120,255,200', .22, 1.7], ['255,120,180', .12, 3.1]]) {
-                for (let x = 0; x < W; x += 6) {
-                    const y = H * .32 + Math.sin(x * .006 + t * .25 + o) * 40 + Math.sin(x * .017 + t * .4 + o) * 14;
-                    const h = 90 + Math.sin(x * .01 + t * .3 + o) * 40;
-                    const gr = g.createLinearGradient(0, y - h, 0, y);
-                    gr.addColorStop(0, `rgba(${c},0)`); gr.addColorStop(.8, `rgba(${c},${a * (.6 + Math.sin(x * .02 + t + o) * .4)})`); gr.addColorStop(1, `rgba(${c},0)`);
-                    g.fillStyle = gr; g.fillRect(x, y - h, 6, h);
-                }
+        draw(g, p, t) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = .25 + .35 * (.5 + .5 * Math.sin(t * p.w + p.ph)); const z = p.s * 2; g.drawImage(S.white, p.x - z / 2, p.y - z / 2, z, z); },
+        curtain(g, W, H, t, i, storm, hz) {
+            const base = (x) => H * (.3 + i * .09) + Math.sin(x * .004 + t * (.18 + i * .05) + i * 2) * H * .06 + Math.sin(x * .011 - t * .3 + i) * H * .02;
+            const N = Math.round(W / 5), ray = this._ray[i % 2];
+            for (let k = 0; k < N; k++) {
+                const x = (k / N) * W + Math.sin(t * .2 + k * .3) * 3, y = base(x), h = H * (.16 + .1 * Math.sin(k * .13 + t * .5 + i)) * (1 + storm * .35);
+                const run = .5 + .5 * Math.sin(k * .09 - t * (1.6 + storm * 3) + i * 3); // la luce che corre lungo la tenda
+                const a = (.08 + .18 * run * run) * (1 + storm * .9) * (i === 1 ? 1 : .75);
+                if (y > hz) continue;
+                g.globalAlpha = Math.min(1, a); g.drawImage(ray, x, y - h, 5, h);
             }
+        },
+        frame(g, W, H, t) {
+            t = Math.max(0, t);
+            if (W < 12 || H < 12) return;
+            const key = Math.round(W) + 'x' + Math.round(H), hz = H * (H < 420 ? .72 : .78);
+            if (this._key !== key) {
+                this._key = key; const rh = Math.round(H * .3);
+                this._ray = [auRay(rh, 'rgba(255,120,180,.35)'), auRay(rh, 'rgba(120,255,200,.25)')];
+                const r = rngOf(9), mh = Math.round(H * .14);
+                this._mt = sprite(Math.round(W), mh, (c) => { c.beginPath(); c.moveTo(0, mh); let y = mh * .5; for (let x = 0; x <= W; x += 8) { y = Math.max(mh * .05, Math.min(mh * .9, y + (r() - .5) * mh * .2)); c.lineTo(x, y); } c.lineTo(W, mh); c.closePath(); c.fillStyle = '#04070a'; c.fill(); });
+                this._mh = mh; this._buf = document.createElement('canvas'); this._buf.width = Math.max(1, Math.round(W / 2)); this._buf.height = Math.max(1, Math.round(hz / 2)); // mezza risoluzione: l'aurora e' morbida
+            }
+            const c = t % 12, storm = c < 3.5 ? Math.sin(c / 3.5 * Math.PI) : 0;
+            // le tende, disegnate su un foglio a parte (servono anche per il riflesso)
+            const b = this._buf, bg = b.getContext('2d');
+            bg.setTransform(1, 0, 0, 1, 0, 0); bg.globalCompositeOperation = 'source-over'; bg.globalAlpha = 1; bg.clearRect(0, 0, b.width, b.height);
+            bg.setTransform(.5, 0, 0, .5, 0, 0); bg.globalCompositeOperation = 'lighter';
+            for (let i = 0; i < 3; i++) this.curtain(bg, W, H, t, i, storm, hz);
+            g.globalCompositeOperation = 'lighter'; g.globalAlpha = 1; g.drawImage(b, 0, 0, W, hz);
+            // le montagne e il lago con il riflesso increspato
+            g.globalCompositeOperation = 'source-over'; g.drawImage(this._mt, 0, hz - this._mh, W, this._mh);
+            g.fillStyle = '#03060a'; g.fillRect(0, hz, W, H - hz);
+            g.globalCompositeOperation = 'lighter'; g.globalAlpha = .35;
+            const sl = 18, lh = H - hz;
+            for (let s = 0; s < sl; s++) {
+                const y0 = hz + lh * s / sl, off = Math.sin(t * 1.4 + s * .9) * (2 + s * .4), srcY = b.height * (1 - (s + 1) / sl * .7);
+                g.drawImage(b, 0, srcY, b.width, b.height * .7 / sl, off, y0, W, lh / sl + .5);
+            }
+            g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
         },
     };
 
@@ -1479,111 +1547,317 @@
         },
     };
 
-    /* Lucciole (R6): prima lucine che si vedevano appena. Ora ognuna ha il suo ritmo (si accende in
-       fretta, si spegne piano, resta un filo di luce), un alone che illumina attorno, e vola su curve
-       morbide invece che dritta; le vicine piu' grandi. */
+    /* Lucciole (R10): un prato d'estate di notte. In basso l'erba alta (fili che ondeggiano, i piu' vicini scuri e
+       grandi), sopra le lucciole su tre piani che volano su curve morbide: ognuna si accende in fretta e si spegne piano
+       con il suo ritmo, con l'alone caldo; ogni 10 s un'onda: si accendono in sequenza da sinistra a destra. */
     R.lucciole = {
-        n: 56, poster: 2.6,
-        init(p, r, W, H) { p.x = r() * W; p.y = H * (.3 + r() * .7); p.z = .5 + r() * .5; p.ax = r() * TAU; p.ay = r() * TAU; p.h = r() * TAU; p.sp = (8 + r() * 12) * p.z; p.per = 2 + r() * 2.4; p.off = r() * 10; },
-        step(p, dt, W, H, t) {
-            p.h += (Math.sin(t * .37 + p.ax) * .9 + Math.sin(t * 1.1 + p.ay) * .5) * dt;
-            p.x += Math.cos(p.h) * p.sp * dt; p.y += Math.sin(p.h) * p.sp * .7 * dt;
-            if (p.x < -20) p.x = W + 20; else if (p.x > W + 20) p.x = -20;
-            if ((p.y < H * .22 && Math.sin(p.h) < 0) || (p.y > H + 10 && Math.sin(p.h) > 0)) p.h = -p.h;
-        },
-        draw(g, p, t) {
-            const k = ((t + p.off) % p.per) / p.per, f = k < .08 ? k / .08 : k < .5 ? Math.pow(1 - (k - .08) / .42, 1.6) : 0, z = p.z;
+        n: 90, poster: 3,
+        init(p, r, W, H) { const L = r(); p.l = L < .4 ? 0 : L < .8 ? 1 : 2; p.x0 = r() * W; p.y0 = H * (.25 + r() * .65); p.ax = 20 + r() * 50; p.ay = 10 + r() * 30; p.fx = .1 + r() * .2; p.fy = .13 + r() * .25; p.ph = r() * TAU; p.per = 2.5 + r() * 3.5; p.off = r() * 6; },
+        step() {},
+        draw(g, p, t, W) {
+            const x = p.x0 + Math.sin(t * p.fx + p.ph) * p.ax + Math.sin(t * p.fx * 2.3) * p.ax * .3, y = p.y0 + Math.sin(t * p.fy + p.ph * 1.7) * p.ay;
+            const wave = (t % 10), wk = wave < 3 ? Math.max(0, 1 - Math.abs(wave / 3 - x / W) * 8) : 0; // l'onda che passa
+            const u = ((t + p.off) % p.per) / p.per, blink = u < .08 ? u / .08 : Math.exp(-(u - .08) * 6);
+            const a = Math.max(.12, blink, wk) * [.5, .8, 1][p.l], z = [20, 34, 54][p.l]; // da spenta resta un filo di luce
+            if (a < .02) return;
             g.globalCompositeOperation = 'lighter';
-            if (f > .02) { g.globalAlpha = f * .65; const hs = 96 * z; g.drawImage(S.fireHalo, p.x - hs / 2, p.y - hs / 2, hs, hs); }
-            g.globalAlpha = .18 + f * .82; const cs = 19 * z; g.drawImage(S.fireCore, p.x - cs / 2, p.y - cs / 2, cs, cs);
+            g.globalAlpha = a * .55; g.drawImage(S.lantern, x - z / 2, y - z / 2, z, z);
+            g.globalAlpha = a; g.fillStyle = '#fff6c8'; g.beginPath(); g.arc(x, y, [1, 1.5, 2.2][p.l], 0, TAU); g.fill();
         },
-    };
-
-    R.pioggianeon = {
-        n: 70,
-        init(p, r, W, H, first) { p.x = r() * W; p.y = first ? r() * H : -60 - r() * 80; p.vy = 300 + r() * 220; p.len = 20 + r() * 40; p.c = r() < .55 ? '255,79,154' : '255,159,67'; p.a = .18 + r() * .3; },
-        step(p, dt, W, H, t, r) { p.y += p.vy * dt; if (p.y - p.len > H) this.init(p, r, W, H, false); },
-        draw(g, p) {
-            g.globalCompositeOperation = 'lighter';
-            const gr = g.createLinearGradient(0, p.y - p.len, 0, p.y); gr.addColorStop(0, `rgba(${p.c},0)`); gr.addColorStop(1, `rgba(${p.c},${p.a})`);
-            g.fillStyle = gr; g.fillRect(p.x, p.y - p.len, 1.4, p.len);
-        },
-    };
-
-    R.foglie = {
-        n: 22,
-        init(p, r, W, H, first) { p.z = .55 + r() * .45; p.x = r() * W; p.y = first ? r() * H : -20; p.vy = (16 + r() * 20) * p.z; p.rot = r() * TAU; p.vr = (r() - .5) * 2; p.ph = r() * TAU; p.vp = .8 + r() * 1.4; p.k = Math.floor(r() * 4); p.s = (.7 + r() * .6) * p.z; },
-        step(p, dt, W, H, t, r) { p.y += p.vy * dt; p.x += (Math.sin(t * .6 + p.ph) * 28 + 8) * dt; p.rot += p.vr * dt; p.ph += p.vp * dt; if (p.y > H + 20 || p.x > W + 30) { this.init(p, r, W, H, false); p.x = r() * W - 30; } },
-        draw(g, p) { g.translate(p.x, p.y); g.rotate(p.rot); g.scale(p.s, p.s * Math.cos(p.ph)); g.globalAlpha = .5 + p.z * .45; g.drawImage(S.autumn[p.k], -11, -8, 22, 16); },
-    };
-
-    R.coriandoli = {
-        n: 60,
-        init(p, r, W, H, first) { p.x = r() * W; p.y = first ? r() * H : -10; p.vy = 22 + r() * 30; p.rot = r() * TAU; p.vr = (r() - .5) * 3; p.ph = r() * TAU; p.vp = 3 + r() * 4; p.c = S.confetti[Math.floor(r() * S.confetti.length)]; p.round = r() < .3; p.w = 4 + r() * 4; p.h = 6 + r() * 6; },
-        step(p, dt, W, H, t, r) { p.y += p.vy * dt; p.x += Math.sin(t * .9 + p.ph) * 10 * dt; p.rot += p.vr * dt; p.ph += p.vp * dt; if (p.y > H + 12) this.init(p, r, W, H, false); },
-        draw(g, p) { g.translate(p.x, p.y); g.rotate(p.rot); g.scale(Math.cos(p.ph), 1); g.globalAlpha = .75; g.fillStyle = p.c; if (p.round) { g.beginPath(); g.arc(0, 0, p.w * .6, 0, TAU); g.fill(); } else g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); },
-    };
-
-    R.fulmini = {
-        n: 0, poster: .19,
-        init() {}, step() {}, draw() {},
         frame(g, W, H, t) {
-            const every = 5.5, k = (t % every) / every;
-            if (k > .07) return;
-            const r = rngOf(Math.floor(t / every) * 613 + 7);
-            const left = r() < .5, x0 = left ? W * (.03 + r() * .12) : W * (.85 + r() * .12);
-            const q = k / .07, alpha = q < .2 ? q / .2 : q < .35 ? .4 : q < .5 ? 1 : 1 - (q - .5) / .5;
-            g.globalCompositeOperation = 'lighter';
-            const fl = g.createRadialGradient(x0, H * .2, 0, x0, H * .2, W * .5); fl.addColorStop(0, `rgba(190,225,255,${.16 * alpha})`); fl.addColorStop(1, 'rgba(0,0,0,0)');
-            g.fillStyle = fl; g.fillRect(0, 0, W, H);
-            const pts = [[x0, -10]]; let x = x0, y = -10;
-            while (y < H * .7) { y += 20 + r() * 40; x += (r() - .5) * 46; pts.push([x, y]); }
-            for (const [w, a] of [[7, .18], [2, .95]]) {
-                g.strokeStyle = `rgba(220,240,255,${a * alpha})`; g.lineWidth = w; g.lineJoin = 'bevel';
-                g.beginPath(); pts.forEach(([px, py], i) => (i ? g.lineTo(px, py) : g.moveTo(px, py))); g.stroke();
+            if (W < 12 || H < 12) return;
+            const key = Math.round(W) + 'x' + Math.round(H);
+            if (this._key !== key) { this._key = key; const r = rngOf(3); this._bl = Array.from({ length: Math.round(W / 6) }, () => [r() * W, .5 + r() * .5, r() * TAU, r() < .35]); }
+            const base = H, gh = H * (H < 420 ? .3 : .2);
+            const haze = g.createLinearGradient(0, base - gh * 1.5, 0, base); haze.addColorStop(0, 'rgba(60,80,40,0)'); haze.addColorStop(1, 'rgba(60,80,40,.18)');
+            g.fillStyle = haze; g.fillRect(0, base - gh * 1.5, W, gh * 1.5);
+            g.lineCap = 'round';
+            for (const [x, k, ph, near] of this._bl) { // i fili d'erba
+                const h = gh * k * (near ? 1.15 : .8), sway = Math.sin(t * .8 + ph + x * .01) * h * .12;
+                g.strokeStyle = near ? '#040604' : '#0d140b'; g.lineWidth = near ? 2.4 : 1.4;
+                g.beginPath(); g.moveTo(x, base); g.quadraticCurveTo(x + sway * .3, base - h * .6, x + sway, base - h); g.stroke();
             }
         },
     };
 
-    R.pixelrain = {
-        n: 46,
-        init(p, r, W, H, first) { p.col = Math.floor(r() * (W / 8)); p.y = first ? r() * H : -8 - r() * 60; p.vy = 40 + r() * 70; p.c = r() < .6 ? '48,209,88' : '255,214,10'; p.a = .25 + r() * .35; p.len = 1 + Math.floor(r() * 4); },
-        step(p, dt, W, H, t, r) { p.y += p.vy * dt; if (p.y - p.len * 8 > H) this.init(p, r, W, H, false); },
-        draw(g, p) { const y = Math.floor(p.y / 8) * 8; for (let k = 0; k < p.len; k++) { g.globalAlpha = p.a * (1 - k / (p.len + 1)); g.fillStyle = `rgb(${p.c})`; g.fillRect(p.col * 8, y - k * 8, 7, 7); } },
+    /* Pioggia al Neon (R10): pioggia di notte in citta'. Le gocce su tre piani cadono un po' inclinate, accese di rosa da
+       sinistra e d'arancio da destra (le insegne fuori dalla pagina); in basso l'asfalto bagnato con i riflessi colorati
+       che tremano, i cerchi delle gocce e gli schizzi. Ogni 8 s uno scroscio piu' forte. */
+    R.pioggianeon = {
+        n: 170, poster: 3,
+        init(p, r, W, H, first) { const L = r(); p.l = L < .45 ? 0 : L < .85 ? 1 : 2; p.x = r() * (W + 80) - 40; p.y = first ? r() * H : -40 - r() * 80; p.v = [520, 760, 1000][p.l] * (.85 + r() * .3); p.len = [10, 18, 30][p.l]; },
+        step(p, dt, W, H, t, r) { const c = t % 8, heavy = c < 2 ? 1.35 : 1; p.y += p.v * heavy * dt; p.x += p.v * .12 * dt; if (p.y > H * .86 + (p.l * 20)) { this.init(p, r, W, H, false); } },
+        draw(g, p, t, W) {
+            const k = Math.min(1, Math.max(0, p.x / W)), col = k < .5 ? '255,79,154' : '255,159,67', mix = Math.abs(k - .5) * 2;
+            g.globalCompositeOperation = 'lighter';
+            g.strokeStyle = `rgba(${mix > .25 ? col : '240,230,240'},${[.22, .38, .55][p.l]})`; g.lineWidth = [.8, 1.1, 1.6][p.l];
+            g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - p.len * .12, p.y - p.len); g.stroke();
+        },
+        frame(g, W, H, t) {
+            if (W < 12 || H < 12) return;
+            const gy = H * .86, gh = H - gy;
+            // l'asfalto bagnato con i riflessi delle insegne (strisce verticali che tremano)
+            g.fillStyle = 'rgba(8,6,10,.85)'; g.fillRect(0, gy, W, gh);
+            g.globalCompositeOperation = 'lighter';
+            for (let i = 0; i < 14; i++) {
+                const x = (i / 14) * W + Math.sin(i * 7.3) * 30, k = x / W, col = k < .5 ? '255,79,154' : '255,159,67', w = 10 + (i % 3) * 8;
+                for (let s = 0; s < 16; s++) { // tante fette sottili: il riflesso trema e sfuma verso il basso
+                    const y = gy + gh * s / 16, off = Math.sin(t * 3.2 + s * 1.3 + i) * (1 + s * .25), ww = w * (1 - s * .03), lg = g.createLinearGradient(x + off, 0, x + off + ww, 0);
+                    lg.addColorStop(0, `rgba(${col},0)`); lg.addColorStop(.5, `rgba(${col},${(.16 - s * .009) * (.6 + .4 * Math.sin(t * .7 + i))})`); lg.addColorStop(1, `rgba(${col},0)`);
+                    g.globalAlpha = 1; g.fillStyle = lg; g.fillRect(x + off, y, ww, gh / 16 + .5);
+                }
+            }
+            // i cerchi delle gocce e gli schizzi
+            const r = rngOf(Math.floor(t * 6));
+            g.strokeStyle = 'rgba(255,220,235,.5)'; g.lineWidth = 1;
+            for (let i = 0; i < 22; i++) {
+                const rr = rngOf(i * 131 + 7), per = .7 + rr() * .6, u = ((t + rr() * per) % per) / per, x = rr() * W, y = gy + 6 + rr() * (gh - 10);
+                g.globalAlpha = (1 - u) * .45; g.beginPath(); g.ellipse(x, y, 2 + u * 16, (2 + u * 16) * .25, 0, 0, TAU); g.stroke();
+                if (u < .15) { g.globalAlpha = (1 - u / .15) * .6; g.fillStyle = '#ffe2ef'; for (let j = 0; j < 3; j++) g.fillRect(x + (j - 1) * 3, y - u * 40 - j * 2, 1.2, 1.2); }
+            }
+            void r; g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+        },
     };
 
-    // Stormo: uccelli che seguono un punto che si muove piano, con un po' di
-    // separazione: si muovono insieme senza ammucchiarsi.
-    /* Stormo (R6): prima 28 segnetti vicino alla card. Ora un vero stormo di 120 uccelli che vola come uno
-       solo: la forma si allunga, gira e si ripiega (ogni uccello insegue il suo posto nella forma, con un
-       po' di ritardo, cosi' l'onda passa attraverso lo stormo), il cielo al tramonto lo segue, le ali battono. */
+    /* Foglie d'Autunno (R10): un ramo in alto a destra con le ultime foglie che tremano, foglie vere (acero, quercia,
+       betulla, con le venature) su tre piani che scendono a pendolo girando su se stesse, un mucchio di foglie in basso.
+       Ogni 9 s una folata le fa girare e volare di lato. */
+    function fgLeaf(kind, col, seed) {
+        const r = rngOf(seed);
+        return sprite(40, 40, (g) => {
+            g.translate(20, 22);
+            const gr = g.createLinearGradient(-14, -14, 14, 14); gr.addColorStop(0, col[0]); gr.addColorStop(1, col[1]);
+            g.fillStyle = gr; g.beginPath();
+            if (kind === 0) { // acero: cinque lobi a punta
+                for (let i = 0; i <= 10; i++) { const a = -Math.PI / 2 + (i / 10) * Math.PI * 2, rr = i % 2 ? 7 : 16 + r() * 2; const x = Math.cos(a) * rr, y = Math.sin(a) * rr * .95; if (i) g.lineTo(x, y); else g.moveTo(x, y); }
+            } else if (kind === 1) { // quercia: lobi tondi
+                g.moveTo(0, -16); for (let i = 0; i < 5; i++) { const y = -12 + i * 6; g.quadraticCurveTo(9, y - 2, 6, y + 3); } g.lineTo(0, 16); for (let i = 4; i >= 0; i--) { const y = -12 + i * 6; g.quadraticCurveTo(-9, y + 4, -6, y - 1); } g.closePath();
+            } else { g.moveTo(0, -17); g.bezierCurveTo(11, -8, 10, 8, 0, 16); g.bezierCurveTo(-10, 8, -11, -8, 0, -17); } // betulla
+            g.fill();
+            g.strokeStyle = 'rgba(60,25,5,.45)'; g.lineWidth = .8; g.beginPath(); g.moveTo(0, 16); g.lineTo(0, -14);
+            for (let i = 0; i < 4; i++) { const y = -8 + i * 5; g.moveTo(0, y + 3); g.lineTo(-6, y - 2); g.moveTo(0, y + 3); g.lineTo(6, y - 2); } g.stroke();
+            g.strokeStyle = 'rgba(80,40,10,.8)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(0, 16); g.lineTo(0, 21); g.stroke();
+        });
+    }
+    R.foglie = {
+        n: 46, poster: 3,
+        sprites() {
+            if (!this._lv) { const cols = [['#f39a3d', '#b5451b'], ['#e9c14a', '#a8741c'], ['#d9542b', '#8a2412'], ['#c98a3a', '#6e4318']]; this._lv = []; for (let k = 0; k < 3; k++) for (let c = 0; c < 4; c++) this._lv.push(fgLeaf(k, cols[c], k * 10 + c)); }
+            return this._lv;
+        },
+        wind(t) { const c = t % 9, gust = c < 2.8 ? Math.sin(c / 2.8 * Math.PI) : 0; return { gust, w: Math.sin(t * .25) * 10 + gust * 110 }; },
+        init(p, r, W, H, first) { const L = r(); p.l = L < .4 ? 0 : L < .8 ? 1 : 2; p.x = r() < .4 ? W * (.6 + r() * .4) : r() * W; p.y = first ? r() * H : -30; p.vy = [18, 30, 44][p.l] * (.8 + r() * .4); p.ph = r() * TAU; p.sw = .9 + r() * .9; p.amp = 20 + r() * 40; p.spin = r() * TAU; p.vs = 1.5 + r() * 2.5; p.s = [12, 20, 32][p.l] * (.8 + r() * .4); p.k = Math.floor(r() * 12); },
+        step(p, dt, W, H, t, r) { const { w, gust } = this.wind(t); p.y += p.vy * dt; p.x += (Math.cos(t * p.sw + p.ph) * p.amp * p.sw * .5 + w * (.4 + p.l * .4)) * dt; p.spin += (p.vs + gust * 4) * dt; if (p.y > H + 30 || p.x > W + 40 || p.x < -60) this.init(p, r, W, H, false); },
+        draw(g, p, t) {
+            const L = this.sprites(), sw = Math.sin(t * p.sw + p.ph); // il pendolo: la foglia si inclina dalla parte in cui va
+            g.translate(p.x, p.y); g.rotate(sw * .7 + p.spin * .15); g.scale(p.s / 40, (p.s / 40) * Math.cos(p.spin));
+            g.globalAlpha = [.55, .85, 1][p.l]; if (p.l === 0) g.filter = 'blur(1px)';
+            g.drawImage(L[p.k], -20, -22, 40, 40); g.filter = 'none';
+        },
+        frame(g, W, H, t) {
+            if (W < 12 || H < 12) return;
+            const L = this.sprites(), key = Math.round(W) + 'x' + Math.round(H);
+            if (this._key !== key) {
+                this._key = key; const r = rngOf(5), bw = Math.min(W * .4, 420), bh = Math.min(H * .3, 220);
+                this._br = sprite(bw, bh, (c) => { c.lineCap = 'round'; const limb = (x, y, a, len, w, d) => { const x2 = x + Math.cos(a) * len, y2 = y + Math.sin(a) * len; c.strokeStyle = '#2a1a10'; c.lineWidth = w; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo((x + x2) / 2 + (r() - .5) * 10, (y + y2) / 2 + 6, x2, y2); c.stroke(); if (d > 0) { limb(x2, y2, a + .5 + r() * .3, len * .6, w * .6, d - 1); limb(x2, y2, a - .3 - r() * .3, len * .55, w * .6, d - 1); } }; limb(bw + 4, 6, Math.PI * .95, bw * .55, 9, 3); });
+                this._bw = bw; this._bh = bh; this._lf = Array.from({ length: 14 }, () => [bw * (.15 + r() * .75), bh * (.05 + r() * .5), Math.floor(r() * 12), r() * TAU]);
+                const pw = Math.min(W * .45, 500), ph = Math.min(H * .1, 70); this._pile = sprite(pw, ph, (c) => { for (let i = 0; i < 160; i++) { const u = r(), x = pw * u, y = ph * (1 - Math.sin(u * Math.PI) * (.4 + r() * .5)) + r() * 8; c.save(); c.translate(x, y); c.rotate(r() * TAU); c.scale(.5 + r() * .4, (.5 + r() * .4) * .5); c.drawImage(L[Math.floor(r() * 12)], -20, -22, 40, 40); c.restore(); } });
+                this._pw = pw; this._ph = ph;
+            }
+            const { gust } = this.wind(t);
+            g.globalAlpha = 1; g.drawImage(this._pile, W * .02, H - this._ph * .9, this._pw, this._ph); g.drawImage(this._pile, W - this._pw * .8, H - this._ph * .8, this._pw * .8, this._ph * .8);
+            g.save(); g.translate(W, 0); g.rotate(Math.sin(t * .6) * .01 + gust * .015); g.translate(-this._bw, 0);
+            g.drawImage(this._br, 0, 0, this._bw, this._bh);
+            for (const [x, y, k, ph] of this._lf) { g.save(); g.translate(x, y); g.rotate(Math.sin(t * 2.2 + ph) * (.15 + gust * .3)); g.drawImage(L[k], -9, -2, 18, 18); g.restore(); }
+            g.restore();
+        },
+    };
+
+    /* Coriandoli Lenti (R10): una festa al rallentatore. Coriandoli rettangolari e tondi con due facce (la faccia e il
+       retro di un altro tono, il lampo quando girano verso la luce), stelle filanti che scendono arricciandosi, tre piani.
+       Ogni 12 s due sparacoriandoli dagli angoli in basso. */
+    R.coriandoli = {
+        n: 110, extra: 7, poster: 3,
+        init(p, r, W, H, first) { const L = r(); p.l = L < .35 ? 0 : L < .8 ? 1 : 2; p.x = r() * W; p.y = first ? r() * H : -20; p.vy = [16, 26, 38][p.l] * (.8 + r() * .4); p.c = Math.floor(r() * S.confetti.length); p.round = r() < .3; p.spin = r() * TAU; p.vs = 2 + r() * 3; p.rot = r() * TAU; p.vr = (r() - .5) * 2; p.s = [5, 8, 12][p.l] * (.8 + r() * .4); p.ph = r() * TAU; },
+        step(p, dt, W, H, t, r) { p.y += p.vy * dt; p.x += Math.sin(t * 1.1 + p.ph) * 18 * dt; p.spin += p.vs * dt; p.rot += p.vr * dt; if (p.y > H + 20) this.init(p, r, W, H, false); },
+        draw(g, p) {
+            const c = Math.cos(p.spin), front = c > 0, col = S.confetti[p.c];
+            g.translate(p.x, p.y); g.rotate(p.rot); g.scale(1, Math.max(.08, Math.abs(c)));
+            g.globalAlpha = [.55, .85, 1][p.l]; g.fillStyle = col; if (!front) g.filter = 'brightness(.65)';
+            if (p.round) { g.beginPath(); g.arc(0, 0, p.s * .5, 0, TAU); g.fill(); } else g.fillRect(-p.s * .6, -p.s * .35, p.s * 1.2, p.s * .7);
+            g.filter = 'none';
+            if (c > .92) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = (c - .92) * 8; g.fillStyle = '#ffffff'; g.fillRect(-p.s * .6, -p.s * .35, p.s * 1.2, p.s * .7); }
+        },
+        extraInit(p, r, W, H, first) { p.x = r() * W; p.y = first ? r() * H : -80; p.vy = 22 + r() * 14; p.c = Math.floor(r() * S.confetti.length); p.ph = r() * TAU; p.len = 50 + r() * 40; },
+        extraStep(p, dt, W, H, t, r) { p.y += p.vy * dt; p.x += Math.sin(t * .6 + p.ph) * 10 * dt; if (p.y > H + 100) this.extraInit(p, r, W, H, false); },
+        extraDraw(g, p, t) { // la stella filante: un nastro che si arriccia, chiaro dove gira verso la luce
+            g.lineCap = 'round';
+            for (let i = 0; i < 18; i++) {
+                const u = i / 18, u2 = (i + 1) / 18, x = p.x + Math.sin(u * 9 + t * 2 + p.ph) * 7, y = p.y + u * p.len, x2 = p.x + Math.sin(u2 * 9 + t * 2 + p.ph) * 7, y2 = p.y + u2 * p.len;
+                const lit = .6 + .4 * Math.cos(u * 9 + t * 2 + p.ph);
+                g.strokeStyle = S.confetti[p.c]; g.globalAlpha = .85 * lit + .15; g.lineWidth = 2.6 * (.4 + .6 * Math.abs(Math.cos(u * 9 + t * 2 + p.ph)));
+                g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke();
+            }
+        },
+        frame(g, W, H, t) {
+            const c = t % 12; if (c > 2.6 || W < 12) return; // gli sparacoriandoli
+            const n = Math.floor(t / 12), r = rngOf(50 + n % 7);
+            for (const side of [0, 1]) for (let i = 0; i < 40; i++) {
+                const a = -Math.PI / 2 + (side ? -.45 : .45) + (r() - .5) * .5, v = (500 + r() * 400) * Math.min(1, H / 700), d = r() * .1, tt = c - d, s = 5 + r() * 6, col = S.confetti[Math.floor(r() * S.confetti.length)], sp = r() * 10;
+                if (tt <= 0) continue;
+                const drag = (1 - Math.exp(-2.4 * tt)) / 2.4, x = (side ? W - 10 : 10) + Math.cos(a) * v * drag + Math.sin(tt * 3 + i) * 12, y = H + 10 + Math.sin(a) * v * drag + 40 * tt * tt;
+                g.save(); g.translate(x, y); g.rotate(sp * tt); g.scale(1, Math.abs(Math.cos(sp * tt * 1.3)) + .1); g.globalAlpha = Math.min(1, (2.6 - c) / .6); g.fillStyle = col; g.fillRect(-s * .6, -s * .35, s * 1.2, s * .7); g.restore();
+            }
+        },
+    };
+
+    /* Fulmini Lontani (R10): un temporale all'orizzonte. In alto le nuvole basse (rumore frattale, grigio-blu scuro) che
+       scorrono piano, sotto i veli di pioggia lontana; ogni 3-6 s un fulmine: il lampo dentro le nuvole che le illumina da
+       dentro, a volte la saetta ramificata che scende, due o tre bagliori ravvicinati, l'eco sulle nuvole vicine. */
+    R.fulmini = {
+        n: 0, poster: 4.15,
+        init() {}, step() {}, draw() {},
+        bolt(g, x, y0, y1, seed, w) {
+            const r = rngOf(seed), pts = [[x, y0]]; let cx = x;
+            for (let y = y0 + 8 + r() * 10; y < y1; y += 8 + r() * 14) { cx += (r() - .5) * 26; pts.push([cx, y]); }
+            const path = (p) => { g.beginPath(); p.forEach(([a, b], i) => (i ? g.lineTo(a, b) : g.moveTo(a, b))); };
+            g.lineJoin = 'round'; g.lineCap = 'round';
+            path(pts); g.strokeStyle = 'rgba(124,196,255,.45)'; g.lineWidth = w * 5; g.stroke();
+            path(pts); g.strokeStyle = 'rgba(223,243,255,.95)'; g.lineWidth = w; g.stroke();
+            for (let k = 2; k < pts.length - 2; k += 3) if (r() < .55) { // i rami
+                const br = [pts[k]]; let bx = pts[k][0], by = pts[k][1];
+                for (let s = 0; s < 4; s++) { bx += (r() - .5) * 20 + (r() < .5 ? -8 : 8); by += 10 + r() * 12; br.push([bx, by]); }
+                path(br); g.strokeStyle = 'rgba(223,243,255,.6)'; g.lineWidth = w * .5; g.stroke();
+            }
+        },
+        frame(g, W, H, t) {
+            t = Math.max(0, t);
+            if (W < 12 || H < 12) return;
+            const key = Math.round(W / 40) + 'x' + Math.round(H / 40), ch = Math.round(H * (H < 420 ? .55 : .42));
+            if (this._key !== key) {
+                this._key = key;
+                const fb = abNoise(77), w = Math.max(40, Math.round(W / 4)), h = Math.max(30, Math.round(ch / 4)), c = document.createElement('canvas'); c.width = w; c.height = h;
+                const cg = c.getContext('2d'), img = cg.createImageData(w, h), d = img.data;
+                for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+                    const n = fb(x / w * 5, y / h * 3, 5), fall = Math.min(1, Math.max(0, (1 - y / h) * 1.6 - .1)), a = Math.min(1, Math.max(0, (n - .3) * 2.2)) * fall, i = (y * w + x) * 4, lit = n * .6;
+                    d[i] = 28 + lit * 70; d[i + 1] = 34 + lit * 80; d[i + 2] = 46 + lit * 95; d[i + 3] = a * 235;
+                }
+                cg.putImageData(img, 0, 0); this._cl = c; this._ch = ch;
+            }
+            // 1. le nuvole che scorrono, e i veli di pioggia sotto
+            const dx = W * (.06 + .05 * Math.sin(t * .03)); // le nuvole vanno avanti e indietro piano: un foglio solo, piu' largo, niente giunte
+            g.globalAlpha = 1; g.drawImage(this._cl, -dx, 0, W * 1.15, this._ch);
+            const rr = rngOf(5); g.strokeStyle = '#9fb7cf'; g.lineWidth = 1;
+            for (let i = 0; i < 140; i++) { // la pioggia lontana: fili obliqui tenui sotto le nuvole, a banchi
+                const bank = Math.floor(rr() * 5), bx = ((bank * .21 + t * .008) % 1) * W, x = bx + rr() * W * .14, y0 = this._ch * (.6 + rr() * .2), len = H * (.08 + rr() * .2), sp = ((t * (120 + rr() * 60) + rr() * 300) % (len * 2));
+                g.globalAlpha = .07 + rr() * .07; g.beginPath(); g.moveTo(x - (y0 + sp) * .05, y0 + sp * .5); g.lineTo(x - (y0 + sp + 14) * .05, y0 + sp * .5 + 14); g.stroke();
+            }
+            // 2. il lampo: ogni 3-6 s, con due o tre bagliori ravvicinati
+            const per = 3 + (Math.floor(t / 4.7) % 3), c = t % per, n = Math.floor(t / per), r = rngOf(n * 31 + 3);
+            const bx = W * (.12 + r() * .76), strike = r() < .6, w = 1.2 + r() * .8;
+            const flash = c < .55 ? Math.max(0, Math.sin(c / .12 * Math.PI)) * (c < .12 ? 1 : c < .3 ? .6 : .35) : 0;
+            if (flash > 0) {
+                g.save(); g.globalCompositeOperation = 'lighter';
+                const gr = g.createRadialGradient(bx, this._ch * .5, 0, bx, this._ch * .5, W * .35); gr.addColorStop(0, `rgba(200,225,255,${.55 * flash})`); gr.addColorStop(1, 'rgba(200,225,255,0)');
+                g.fillStyle = gr; g.fillRect(0, 0, W, this._ch * 1.3);
+                g.globalAlpha = .55 * flash; g.drawImage(this._cl, -dx, 0, W * 1.15, this._ch); // le nuvole illuminate da dentro
+                if (strike) { g.globalAlpha = Math.min(1, flash * 1.4); this.bolt(g, bx, this._ch * .3, H + 20, n * 7 + 1, w); g.globalCompositeOperation = 'source-over'; g.globalAlpha = .85; g.drawImage(this._cl, -dx, 0, W * 1.15, this._ch); } // il lampo nasce dentro la nuvola: la nuvola lo copre in cima
+                g.restore();
+            }
+        },
+    };
+
+    /* Pioggia di Pixel (R10): un piccolo mondo a 8 bit. Il cielo nero con le stelle a pixel, le colline a gradini in
+       basso, le nuvole quadrate che scorrono; dall'alto cadono blocchi a scatti (un passo per volta, con la scia) e si
+       posano sul fondo; ogni 10 s la fila si riempie, lampeggia e sparisce. Tutto su una griglia, i pixel netti. */
+    R.pixelrain = {
+        n: 0, poster: 3,
+        init() {}, step() {}, draw() {},
+        frame(g, W, H, t) {
+            t = Math.max(0, t);
+            if (W < 12 || H < 12) return;
+            const px = Math.max(3, Math.round(Math.min(W, H) / 120)), cw = Math.ceil(W / px), chh = Math.ceil(H / px);
+            const key = cw + 'x' + chh;
+            if (this._key !== key) {
+                this._key = key; this._c = document.createElement('canvas'); this._c.width = cw; this._c.height = chh;
+                const r = rngOf(4); this._hills = []; let y = chh * .85; for (let x = 0; x < cw; x++) { if (r() < .2) y += r() < .5 ? -1 : 1; y = Math.max(chh * .76, Math.min(chh * .9, y)); this._hills.push(Math.round(y)); }
+                this._stars = Array.from({ length: Math.round(cw * chh / 260) }, () => [Math.floor(r() * cw), Math.floor(r() * chh * .7), r() * TAU]);
+                this._cols = Array.from({ length: Math.round(cw / 6) }, () => ({ x: Math.floor(r() * cw), off: r() * 10, sp: .06 + r() * .1, c: r() < .6 ? '#30d158' : '#ffd60a', len: 3 + Math.floor(r() * 5) }));
+            }
+            const c = this._c, cg = c.getContext('2d'); cg.clearRect(0, 0, cw, chh);
+            for (const [x, y, ph] of this._stars) { if (Math.sin(t * 1.5 + ph) > -.2) { cg.fillStyle = Math.sin(t * 1.5 + ph) > .8 ? '#ffffff' : '#4a5a4a'; cg.fillRect(x, y, 1, 1); } }
+            for (let i = 0; i < 3; i++) { // le nuvole quadrate
+                const x = Math.floor(((t * (1.5 + i) + i * 97) % (cw + 30)) - 20), y = 6 + i * 9;
+                cg.fillStyle = 'rgba(140,160,150,.35)'; cg.fillRect(x, y, 14, 3); cg.fillRect(x + 3, y - 2, 8, 2); cg.fillRect(x + 1, y + 3, 11, 1);
+            }
+            const floor = (x) => this._hills[Math.max(0, Math.min(cw - 1, x))];
+            const cyc = t % 10, clear = cyc > 9.2, filled = Math.min(1, cyc / 9);
+            for (const C of this._cols) { // i blocchi che cadono a scatti, con la scia
+                const step = Math.floor((t + C.off) / C.sp), y = step % (chh + C.len * 2) - C.len;
+                for (let k = 0; k < C.len; k++) { const yy = y - k; if (yy < 0 || yy >= floor(C.x) - 1) continue; cg.globalAlpha = k === 0 ? 1 : (1 - k / C.len) * .6; cg.fillStyle = k === 0 ? '#ffffff' : C.c; cg.fillRect(C.x, yy, 1, 1); }
+            }
+            cg.globalAlpha = 1;
+            for (let x = 0; x < cw; x++) { // le colline a gradini, la fila che si riempie
+                const y = floor(x); cg.fillStyle = '#0e3a1c'; cg.fillRect(x, y, 1, chh - y); cg.fillStyle = '#30d158'; cg.fillRect(x, y, 1, 1);
+                if (x / cw < filled && !clear) { cg.fillStyle = (x % 5 === 0) ? '#ffd60a' : '#1f8a3c'; cg.fillRect(x, y - 1, 1, 1); }
+                if (clear && Math.floor(t * 12) % 2 === 0) { cg.fillStyle = '#ffffff'; cg.fillRect(x, y - 1, 1, 1); }
+            }
+            g.imageSmoothingEnabled = false; g.globalAlpha = .95; g.drawImage(c, 0, 0, cw * px, chh * px); g.imageSmoothingEnabled = true; g.globalAlpha = 1;
+        },
+    };
+
+    /* Stormo (R10): un tramonto e uno stormo che vola come un solo animale. Il cielo dal caldo dell'orizzonte al blu
+       ardesia in alto, il sole basso dietro le colline, gli alberi in sagoma. Lo stormo: 260 uccelli veri (due ali che
+       battono, piu' piccoli i lontani) che inseguono una forma che si allunga, si piega e si ripiega; l'onda passa dentro
+       lo stormo perche' ognuno arriva al suo posto con un po' di ritardo. */
     function stormoShape(W, H, t) {
         return {
-            cx: W * (.5 + Math.sin(t * .071) * .34 + Math.sin(t * .17) * .06), cy: H * (.24 + Math.sin(t * .097 + 1) * .12),
-            rot: Math.sin(t * .05) * 1.2 + t * .02, sx: Math.min(W, 900) * (.12 + .07 * Math.sin(t * .23)), sy: Math.min(H, 700) * (.045 + .03 * Math.sin(t * .31 + 2)),
+            cx: W * (.5 + Math.sin(t * .071) * .32 + Math.sin(t * .17) * .06), cy: H * (.3 + Math.sin(t * .097 + 1) * .1),
+            rot: Math.sin(t * .05) * 1.2 + t * .02, sx: Math.min(W, 900) * (.14 + .07 * Math.sin(t * .23)), sy: Math.min(H, 700) * (.05 + .035 * Math.sin(t * .31 + 2)),
+            bend: Math.sin(t * .19) * .9,
         };
     }
     R.stormo = {
-        n: 170, poster: 3,
-        init(p, r) { const a = r() * TAU, d = Math.sqrt(r()); p.u = Math.cos(a) * d; p.v = Math.sin(a) * d; p.z = .55 + r() * .45; p.ph = r() * TAU; p.fl = 7 + r() * 4; p.x = null; p.y = null; p.vx = 0; p.vy = 0; },
-        shape(W, H, t) { if (this._Ft !== t || !this._F) { this._Ft = t; this._F = stormoShape(W, H, t); } return this._F; },
+        n: 260, poster: 3,
+        init(p, r) { const a = r() * TAU, d = Math.pow(r(), .7); p.u = Math.cos(a) * d; p.v = Math.sin(a) * d; p.z = .5 + r() * .5; p.ph = r() * TAU; p.fl = 8 + r() * 5; p.lag = r() * 1.2; p.x = null; },
         step(p, dt, W, H, t) {
-            const F = this.shape(W, H, t), fold = Math.sin(p.u * 2.6 + t * .9) * .5;
-            const ox = p.u * F.sx, oy = (p.v + fold) * F.sy, c = Math.cos(F.rot), sn = Math.sin(F.rot);
-            const tx = F.cx + ox * c - oy * sn, ty = F.cy + ox * sn + oy * c;
-            if (p.x == null) { p.x = tx; p.y = ty; }
-            const k = Math.min(1, dt * (2.2 + p.z));
-            p.vx += ((tx - p.x) * 2.2 - p.vx) * k; p.vy += ((ty - p.y) * 2.2 - p.vy) * k;
-            p.x += p.vx * dt; p.y += p.vy * dt; p.ph += dt * p.fl;
+            const F = stormoShape(W, H, t - p.lag), cs = Math.cos(F.rot), sn = Math.sin(F.rot);
+            const u = p.u * F.sx, v = p.v * F.sy + F.bend * p.u * p.u * F.sx * .5;
+            const tx = F.cx + u * cs - v * sn, ty = F.cy + u * sn + v * cs;
+            if (p.x === null) { p.x = tx; p.y = ty; }
+            p.x += (tx - p.x) * Math.min(1, dt * 2.5); p.y += (ty - p.y) * Math.min(1, dt * 2.5); p.ph += p.fl * dt;
         },
-        frame(g, W, H, t) { const F = this.shape(W, H, t), z = Math.max(F.sx, 120) * 5.2; g.globalAlpha = .6; g.drawImage(S.dusk, F.cx - z / 2, F.cy - z * .35, z, z * .7); },
         draw(g, p) {
-            const a = Math.hypot(p.vx, p.vy) > 2 ? Math.atan2(p.vy, p.vx) : 0, w = 4.2 * p.z, flap = Math.sin(p.ph) * w * .55;
-            g.translate(p.x, p.y); g.rotate(a);
-            g.globalAlpha = .45 + p.z * .4; g.strokeStyle = '#eef0f5'; g.lineWidth = .9 + p.z * .7; g.lineCap = 'round'; g.lineJoin = 'round';
-            g.beginPath(); g.moveTo(-w * .7, -w - flap); g.quadraticCurveTo(-w * .1, -w * .2, 0, 0); g.quadraticCurveTo(-w * .1, w * .2, -w * .7, w + flap); g.stroke();
+            const s = 5 * p.z, f = Math.sin(p.ph) * .9;
+            g.globalAlpha = .55 + p.z * .45; g.strokeStyle = '#0a0a0b'; g.lineWidth = .9 + p.z * .6; g.lineCap = 'round';
+            g.beginPath(); g.moveTo(p.x - s, p.y - f * s * .8); g.quadraticCurveTo(p.x - s * .4, p.y - f * s * .2 - s * .3, p.x, p.y); g.quadraticCurveTo(p.x + s * .4, p.y - f * s * .2 - s * .3, p.x + s, p.y - f * s * .8); g.stroke();
+        },
+        frame(g, W, H, t) {
+            if (W < 12 || H < 12) return;
+            const key = Math.round(W) + 'x' + Math.round(H);
+            if (this._key !== key) {
+                this._key = key; const r = rngOf(12), th = Math.round(H * .24);
+                this._tr = sprite(Math.round(W), th, (c) => {
+                    const trees = []; c.beginPath(); c.moveTo(0, th); let y = th * .74;
+                    for (let x = 0; x <= W; x += 5) { y = Math.max(th * .64, Math.min(th * .86, y + (r() - .5) * 3)); c.lineTo(x, y); if (r() < .05) trees.push([x, y, th * (.2 + r() * .32)]); }
+                    c.lineTo(W, th); c.closePath(); c.fillStyle = '#0a0a0b'; c.fill();
+                    for (const [x, y, h] of trees) { // gli alberi: il tronco e una chioma fatta di tre tondi
+                        const rr = h * .32; c.fillRect(x - 1.2, y - h * .55, 2.4, h * .55 + 2);
+                        for (const [dx, dy, k] of [[0, -h + rr, 1], [-rr * .7, -h + rr * 1.5, .8], [rr * .7, -h + rr * 1.5, .8]]) { c.beginPath(); c.arc(x + dx, y + dy, rr * k, 0, Math.PI * 2); c.fill(); }
+                    }
+                });
+                this._th = th;
+            }
+            const sky = g.createLinearGradient(0, 0, 0, H);
+            sky.addColorStop(0, 'rgba(40,52,64,.55)'); sky.addColorStop(.55, 'rgba(150,90,70,.35)'); sky.addColorStop(.82, 'rgba(255,150,90,.42)'); sky.addColorStop(1, 'rgba(255,190,120,.5)');
+            g.globalAlpha = 1; g.fillStyle = sky; g.fillRect(0, 0, W, H);
+            const sx = W * .72, sy = H - this._th * .3, sr = Math.min(W, H) * .07;
+            const sun = g.createRadialGradient(sx, sy, 0, sx, sy, sr * 4); sun.addColorStop(0, 'rgba(255,236,200,.95)'); sun.addColorStop(.25, 'rgba(255,200,140,.5)'); sun.addColorStop(1, 'rgba(255,160,100,0)');
+            g.fillStyle = sun; g.fillRect(sx - sr * 4, sy - sr * 4, sr * 8, sr * 8);
+            g.drawImage(this._tr, 0, H - this._th, W, this._th);
         },
     };
+
 
     /* ── Hanami (Sakura Notturna): notte, luna, due rami in fiore dagli angoli, petali su tre piani, folate ── */
     function hanamiFlower(g, x, y, s, rot, deep) {

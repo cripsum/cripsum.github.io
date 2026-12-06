@@ -44,6 +44,11 @@ $dConfig = duel_page_config($dLang, $dUserId);
     <title><?= $h($dT('Fine partita · Duelli · Cripsum™', 'Match result · Duels · Cripsum™')) ?></title>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <link rel="stylesheet" href="<?= $h(cripsum_asset('/assets/duel/pages.css')) ?>">
+<?php $dCosm = $dData && array_filter((array)($dData['players'] ?? []), static fn($p): bool => is_array($p) && !empty($p['cosm'])); /* Shop Godos: un giocatore ha un look */ ?>
+<?php if ($dCosm): ?>
+    <link rel="stylesheet" href="<?= $h(cripsum_asset('/assets/cosmetics/cosmetics.css')) ?>">
+    <link rel="stylesheet" href="<?= $h(cripsum_asset('/assets/cosmetics/board-cosm.css')) ?>">
+<?php endif; ?>
     <?php cripsum_theme_head(); ?>
 </head>
 <body class="d2p d2p-end-page">
@@ -64,6 +69,9 @@ $dConfig = duel_page_config($dLang, $dUserId);
     <script id="d2p-config" type="application/json"><?= json_encode($dConfig, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
     <script id="d2p-data" type="application/json"><?= json_encode($dData, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
     <script src="<?= $h(cripsum_asset('/assets/duel/icons.js')) ?>"></script>
+<?php if ($dCosm): ?>
+    <script src="<?= $h(cripsum_asset('/assets/cosmetics/cosmetics.js')) ?>"></script>
+<?php endif; ?>
     <script src="<?= $h(cripsum_asset('/assets/duel/common.js')) ?>"></script>
     <script src="<?= $h(cripsum_asset('/assets/duel/fine.js')) ?>"></script>
 <?php endif; ?>

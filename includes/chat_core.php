@@ -773,7 +773,8 @@ if (!function_exists('cc_clean_text')) {
         $stmt->close();
 
         $reactions = cc_reactions($mysqli, 'private_message_reactions', $viewerId, $ids);
-        $cosm = cc_cosm($mysqli, array_map(static fn($r) => (int)$r['sender_id'], $rows));
+        // anche chi e' citato nelle risposte: la citazione porta lo stile del suo nome
+        $cosm = cc_cosm($mysqli, array_merge(array_map(static fn($r) => (int)$r['sender_id'], $rows), array_map(static fn($r) => (int)($r['reply_sender_id'] ?? 0), $rows)));
 
         $pinned = [];
         if (rt_has_table($mysqli, 'private_pinned_messages')) {
@@ -816,7 +817,7 @@ if (!function_exists('cc_clean_text')) {
                     'text' => $replyDeleted ? null : cc_preview($row['reply_text'], 140),
                     'type' => (string)$row['reply_type'],
                     'deleted' => $replyDeleted,
-                ];
+                ] + (isset($cosm[(int)$row['reply_sender_id']]['n']) ? ['cosm' => ['n' => $cosm[(int)$row['reply_sender_id']]['n']]] : []);
             }
 
             $out[] = [
@@ -1404,6 +1405,8 @@ if (!function_exists('cc_clean_text')) {
 
         $otherIds = array_map(static fn($r) => (int)$r['other_user_id'], $rows);
         $settings = sc_settings_many($mysqli, array_merge([$userId], $otherIds));
+        require_once __DIR__ . '/cosmetics/public.php';
+        $otherCosm = cosm_public_renders($mysqli, $otherIds, COSM_KEYS_ROW); // il look dell'altra persona nella riga
         $blocked = array_flip(sc_hidden_ids($mysqli, $userId));
 
         $list = [];
@@ -1424,6 +1427,7 @@ if (!function_exists('cc_clean_text')) {
                 'other_nickname' => $row['other_nickname'] !== null && $row['other_nickname'] !== '' ? (string)$row['other_nickname'] : null,
                 'other_role' => (string)$row['other_role'],
                 'other_premium' => (int)$row['other_premium'] === 1,
+                'other_cosm' => $isBlocked ? null : ($otherCosm[$otherId] ?? null),
                 'is_online' => !$isBlocked && $idle !== null && (int)$idle < SC_ONLINE_WINDOW,
                 'last_seen_ts' => (!$isBlocked && $row['other_seen_ts'] !== null) ? (int)$row['other_seen_ts'] : null,
                 'is_blocked' => $isBlocked,

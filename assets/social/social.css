@@ -329,6 +329,12 @@
     transition: transform var(--ck-slow) var(--ck-ease);
 }
 
+/* Shop Godos: il look nelle schede (social-ui.js). Chi non ha cosmetici non ha queste classi. */
+.sp-avatar.cosm-host .ck-dot { z-index: 3; }
+.sp-cosm-name .cosm-n { font: inherit; }
+.sp-cosm { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; vertical-align: middle; }
+.sp-cosm .cosm-bs { font-size: 13px; }
+
 .sp-card__who:hover .sp-avatar img {
     transform: scale(1.05);
 }

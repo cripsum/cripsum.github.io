@@ -840,6 +840,26 @@ if (!function_exists('sc_settings')) {
         ];
     }
 
+    /**
+     * Shop Godos: il look (cornice f, nome n, titolo ti, badge b) di chi ne ha uno, in una query sola per tutta la
+     * lista; chi non ha cosmetici resta com'era (nessuna chiave cosm).
+     */
+    function sc_attach_cosm(mysqli $mysqli, array $users, string $idKey = 'id'): array
+    {
+        require_once __DIR__ . '/cosmetics/public.php';
+        $cosm = cosm_public_renders($mysqli, array_map(static fn($u) => (int)($u[$idKey] ?? 0), $users), COSM_KEYS_ROW);
+        if (!$cosm) {
+            return $users;
+        }
+        foreach ($users as &$user) {
+            if (isset($cosm[(int)($user[$idKey] ?? 0)])) {
+                $user['cosm'] = $cosm[(int)$user[$idKey]];
+            }
+        }
+        unset($user);
+        return $users;
+    }
+
     function sc_friends(mysqli $mysqli, int $userId): array
     {
         $stmt = $mysqli->prepare('
@@ -860,7 +880,7 @@ if (!function_exists('sc_settings')) {
             $friends[] = $friend;
         }
         $stmt->close();
-        return $friends;
+        return sc_attach_cosm($mysqli, $friends);
     }
 
     function sc_requests(mysqli $mysqli, int $userId): array
@@ -885,6 +905,7 @@ if (!function_exists('sc_settings')) {
                 $out[$kind][] = $user;
             }
             $stmt->close();
+            $out[$kind] = sc_attach_cosm($mysqli, $out[$kind]);
         }
         return $out;
     }
@@ -994,7 +1015,7 @@ if (!function_exists('sc_settings')) {
         }
         $stmt->close();
 
-        return sc_attach_relations($mysqli, $viewerId, $users);
+        return sc_attach_relations($mysqli, $viewerId, sc_attach_cosm($mysqli, $users));
     }
 
     /**
@@ -1078,7 +1099,7 @@ if (!function_exists('sc_settings')) {
         }
         unset($user);
 
-        return $users;
+        return sc_attach_cosm($mysqli, $users);
     }
 
     function sc_mutual_friends(mysqli $mysqli, int $a, int $b, int $limit = 6): array
@@ -1103,6 +1124,6 @@ if (!function_exists('sc_settings')) {
                 'display_name' => (string)($row['display_name'] ?: $row['username']),
             ];
         }
-        return ['count' => count($list), 'users' => array_slice($list, 0, $limit)];
+        return ['count' => count($list), 'users' => sc_attach_cosm($mysqli, array_slice($list, 0, $limit))];
     }
 }

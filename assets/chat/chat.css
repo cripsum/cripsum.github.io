@@ -109,6 +109,14 @@ body.pc-page {
     border-width: 3px;
 }
 
+/* Shop Godos: il look nelle liste della chat privata (private.js: framed, styledName, cosmBits). Chi non ha
+   cosmetici non ha nessuna di queste classi. */
+.pc-avatar.cosm-host .ck-dot { z-index: 3; }
+.pc-cosm-name .cosm-n { font: inherit; }
+.pc-cosm { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; vertical-align: middle; }
+.pc-cosm .cosm-bs { font-size: 13px; }
+.pc-cosm .cosm-t { flex: none; }
+
 .pc-avatar.ck-skeleton {
     border-radius: 50%;
 }

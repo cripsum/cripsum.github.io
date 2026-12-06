@@ -991,6 +991,9 @@ function cm_comments(mysqli $mysqli, string $type, int $postId, ?array $user): a
 
     $userId = (int)($user['id'] ?? 0);
     $isAdmin = cv2_is_admin($user);
+    // Shop Godos: il look di chi commenta (cornice, nome, badge), solo per chi ne ha uno, come per i post.
+    require_once __DIR__ . '/../cosmetics/public.php';
+    $cosm = cosm_public_renders($mysqli, array_map(static fn(array $r): int => (int)$r['user_id'], $rows), COSM_KEYS_ROW);
 
     return array_map(static fn(array $row): array => [
         'id' => (int)$row['id'],
@@ -1000,7 +1003,7 @@ function cm_comments(mysqli $mysqli, string $type, int $postId, ?array $user): a
             'username' => (string)($row['username'] ?? ''),
             'role' => (string)$row['ruolo'],
             'premium' => (int)$row['is_premium'] === 1,
-        ],
+        ] + (isset($cosm[(int)$row['user_id']]) ? ['cosm' => $cosm[(int)$row['user_id']]] : []),
         'text' => (string)$row['body'],
         'ts' => (int)$row['ts'],
         'can_delete' => $isAdmin || ($userId > 0 && (int)$row['user_id'] === $userId),

@@ -191,7 +191,10 @@ if (!function_exists('cg_member')) {
         $ids = array_map(static fn($r) => (int)$r['id'], $rows);
         $reactions = cc_reactions($mysqli, 'group_chat_reactions', $viewerId, $ids);
         // Shop Godos: il look di chi scrive (i messaggi di sistema non lo prendono).
-        $cosm = cc_cosm($mysqli, array_map(static fn($r) => (string)$r['message_type'] === 'system' ? 0 : (int)$r['sender_id'], $rows));
+        $cosm = cc_cosm($mysqli, array_merge(
+            array_map(static fn($r) => (string)$r['message_type'] === 'system' ? 0 : (int)$r['sender_id'], $rows),
+            array_map(static fn($r) => (int)($r['reply_sender_id'] ?? 0), $rows) // chi e' citato nelle risposte
+        ));
 
         $out = [];
         foreach ($rows as $row) {
@@ -227,7 +230,7 @@ if (!function_exists('cg_member')) {
                     'text' => cc_preview($row['reply_text'], 140),
                     'type' => (string)$row['reply_type'],
                     'deleted' => false,
-                ];
+                ] + (isset($cosm[(int)$row['reply_sender_id']]['n']) ? ['cosm' => ['n' => $cosm[(int)$row['reply_sender_id']]['n']]] : []);
             }
 
             $system = null;
@@ -698,7 +701,7 @@ if (!function_exists('cg_member')) {
             ];
         }
         $stmt->close();
-        return $members;
+        return sc_attach_cosm($mysqli, $members, 'user_id'); // il look di ogni membro
     }
 
     // ── Gestione ───────────────────────────────────────────────────────────

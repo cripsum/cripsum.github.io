@@ -104,6 +104,11 @@ body.d2 :focus-visible { outline: 2px solid var(--tx); outline-offset: 2px; }
 /* La foto di chi gioca (Poppy per il bot): l'iniziale sotto, la foto sopra. */
 .d2-hpfp { position: relative; width: 26px; height: 26px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--s2); color: var(--tx2); font-size: 11px; }
 .d2-hpfp img, .d2-vs-pfp img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+/* Shop Godos: la foto con la cornice (playerPfp) resta dov'era; il nome con lo stile e i badge (playerName). */
+.d2-hpfp.cosm-host > img, .d2-vs-pfp.cosm-host > img { position: absolute; inset: 0; z-index: 1; }
+.d2-hpfp.cosm-host, .d2-vs-pfp.cosm-host { overflow: visible; }
+.d2 .cosm-n { font: inherit; }
+.d2 .cosm-bs { font-size: 13px; vertical-align: middle; margin-left: 4px; }
 .d2-ps { display: inline-flex; gap: 4px; margin-left: 4px; }
 .d2-ps i { width: 11px; height: 11px; transform: rotate(45deg); border: 1.5px solid var(--tx2); border-radius: 2px; transition: background .2s, border-color .2s; }
 .d2-ps i.f { background: var(--tx); border-color: var(--tx); }

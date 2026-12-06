@@ -251,7 +251,8 @@
     function render() {
         const [t, cls] = title();
         // Chi ha giocato, con le foto: prima tu (o il primo giocatore, per chi guarda), poi l'altro.
-        const who = (p) => '<span class="d2p-res-p">' + D.pfp(p.id, p.username, '', 96) + '<b>' + esc(p.username || '?') + '</b></span>';
+        // Shop Godos: chi ha un look ha la cornice, lo stile del nome e i badge (D.boardPfp / D.boardName)
+        const who = (p) => '<span class="d2p-res-p">' + (p.cosm ? D.boardPfp(p, p.username) : D.pfp(p.id, p.username, '', 96)) + '<b>' + (p.cosm ? D.boardName(p) : esc(p.username || '?')) + '</b></span>';
         const vs = '<div class="d2p-res-vs">' + who(players(watcher ? 0 : mine)) + '<span>' + esc(T('contro', 'vs')) + '</span>' + who(players(watcher ? 1 : other)) + '</div>';
         const BOT_LV = { facile: T('Facile', 'Easy'), normale: T('Normale', 'Normal'), difficile: T('Difficile', 'Hard'), incubo: T('Incubo', 'Nightmare') };
         const botLv = R.bot ? (players(R.side === null || R.side === undefined ? 1 : other).level || '') : '';

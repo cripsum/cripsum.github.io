@@ -28,9 +28,10 @@ require_once __DIR__ . '/templates.php';
  * (cambiano le descrizioni di cornice, effetto, card e ingresso; il rombo della cornice diventa un sigillo), 9 = R10:
  * Caos Cremisi rifatto tutto (descrizioni del Set e dei pezzi), 10 = R10: Abisso Cosmico rifatto (la card diventa
  * «Abisso Profondo», descrizioni del Set e dei pezzi), 11 = R10: Cyber 2099 rifatto (descrizioni dei pezzi), 12 = R10:
- * Gelo Artico rifatto (descrizioni dei pezzi), 13 = R10: Tesoro del Godo rifatto (descrizioni dei pezzi).
+ * Gelo Artico rifatto (descrizioni dei pezzi), 13 = R10: Tesoro del Godo rifatto (descrizioni dei pezzi),
+ * 14 = R10: i 10 effetti profilo e i 4 ingressi singoli rifatti (descrizioni).
  */
-const COSM_CATALOG_VERSION = 13;
+const COSM_CATALOG_VERSION = 14;
 
 /**
  * Un pezzo del catalogo.
@@ -244,16 +245,16 @@ function cosm_seed_singles(): array
     $items[] = $i('supernova', 'frame', 'supernova', 'mitico', 'Supernova', 'Supernova', 'Il nucleo si accende, un\'onda si espande, ricomincia.', 'The core flares, a shock wave expands, again and again.', '#9be7ff,#ffffff,#ff6b6b');
 
     // Effetti profilo
-    $items[] = $i('lucciole', 'profile_fx', 'lucciole', 'raro', 'Lucciole', 'Fireflies', 'Lucciole che si accendono piano dietro la card.', 'Fireflies softly glowing behind your card.', '#ffc98a');
-    $items[] = $i('neve-leggera', 'profile_fx', 'neveleggera', 'raro', 'Neve Leggera', 'Light Snow', 'Pochi fiocchi che scendono lenti.', 'A few slowly falling flakes.', '#ffffff');
-    $items[] = $i('stelle-cadenti', 'profile_fx', 'stellecadenti', 'raro', 'Stelle Cadenti', 'Shooting Stars', 'Un cielo fermo e, ogni tanto, una stella cadente.', 'A still sky and, now and then, a shooting star.', '#ffffff');
-    $items[] = $i('pioggia-neon', 'profile_fx', 'pioggianeon', 'epico', 'Pioggia al Neon', 'Neon Rain', 'Gocce di luce rosa e arancio che cadono dritte.', 'Pink and orange light drops falling straight down.', '#ff4f9a,#ff9f43');
-    $items[] = $i('foglie-autunno', 'profile_fx', 'foglie', 'epico', 'Foglie d\'Autunno', 'Autumn Leaves', 'Foglie che cadono girando.', 'Leaves twirling down.', '#e07a2f,#c9a227');
-    $items[] = $i('coriandoli-lenti', 'profile_fx', 'coriandoli', 'epico', 'Coriandoli Lenti', 'Slow Confetti', 'Coriandoli che scendono come in una festa al rallentatore.', 'Confetti falling like a party in slow motion.', null);
-    $items[] = $i('fulmini-lontani', 'profile_fx', 'fulmini', 'epico', 'Fulmini Lontani', 'Distant Lightning', 'Lampi rari ai bordi della pagina.', 'Rare flashes at the edges of the page.', '#dff3ff,#7cc4ff');
-    $items[] = $i('pioggia-pixel', 'profile_fx', 'pixelrain', 'epico', 'Pioggia di Pixel', 'Pixel Rain', 'Quadratini che cadono a scatti.', 'Little squares falling in steps.', '#30d158,#ffd60a');
-    $items[] = $i('aurora-boreale', 'profile_fx', 'aurora', 'leggendario', 'Aurora Boreale', 'Northern Lights', 'Nastri d\'aurora che si muovono in alto nella pagina.', 'Aurora ribbons moving across the top of the page.', '#30d18c,#ff78b4');
-    $items[] = $i('stormo', 'profile_fx', 'stormo', 'leggendario', 'Stormo', 'Murmuration', 'Uno stormo che vola come un solo uccello e cambia forma nel cielo al tramonto.', 'A flock flying as one, changing shape across a dusk sky.', '#0a0a0b');
+    $items[] = $i('lucciole', 'profile_fx', 'lucciole', 'raro', 'Lucciole', 'Fireflies', 'Un prato d\'estate di notte: l\'erba alta che ondeggia e le lucciole che si accendono piano, ogni tanto tutte in fila.', 'A summer meadow at night: tall swaying grass and fireflies glowing softly, now and then all in a row.', '#ffc98a');
+    $items[] = $i('neve-leggera', 'profile_fx', 'neveleggera', 'raro', 'Neve Leggera', 'Light Snow', 'Una nevicata quieta di notte: i fiocchi su tre piani si accendono passando nel fascio di un lampione.', 'A quiet snowfall at night: flakes on three layers light up as they drift through a streetlamp beam.', '#ffffff');
+    $items[] = $i('stelle-cadenti', 'profile_fx', 'stellecadenti', 'raro', 'Stelle Cadenti', 'Shooting Stars', 'La Via Lattea sopra le colline, le stelle che tremolano e ogni tanto una stella cadente, a volte uno sciame.', 'The Milky Way above the hills, twinkling stars and now and then a shooting star, sometimes a whole shower.', '#ffffff');
+    $items[] = $i('pioggia-neon', 'profile_fx', 'pioggianeon', 'epico', 'Pioggia al Neon', 'Neon Rain', 'Pioggia di notte in città: gocce accese di rosa e arancio dalle insegne, l\'asfalto bagnato con i riflessi che tremano.', 'Rain at night in the city: drops lit pink and orange by the signs, wet asphalt with trembling reflections.', '#ff4f9a,#ff9f43');
+    $items[] = $i('foglie-autunno', 'profile_fx', 'foglie', 'epico', 'Foglie d\'Autunno', 'Autumn Leaves', 'Foglie vere d\'acero, quercia e betulla che cadono a pendolo da un ramo, e ogni tanto una folata.', 'Real maple, oak and birch leaves swinging down from a branch, and now and then a gust of wind.', '#e07a2f,#c9a227');
+    $items[] = $i('coriandoli-lenti', 'profile_fx', 'coriandoli', 'epico', 'Coriandoli Lenti', 'Slow Confetti', 'Una festa al rallentatore: coriandoli a due facce che luccicano girando, stelle filanti e ogni tanto due spari.', 'A party in slow motion: two-sided confetti glinting as they turn, streamers and now and then two poppers.', null);
+    $items[] = $i('fulmini-lontani', 'profile_fx', 'fulmini', 'epico', 'Fulmini Lontani', 'Distant Lightning', 'Un temporale all\'orizzonte: le nuvole basse si accendono da dentro e ogni tanto una saetta scende fino a terra.', 'A storm on the horizon: low clouds light up from within and now and then a bolt reaches the ground.', '#dff3ff,#7cc4ff');
+    $items[] = $i('pioggia-pixel', 'profile_fx', 'pixelrain', 'epico', 'Pioggia di Pixel', 'Pixel Rain', 'Un piccolo mondo a 8 bit: stelle a pixel, colline a gradini e blocchi che cadono a scatti fino a riempire la fila.', 'A tiny 8-bit world: pixel stars, stepped hills and blocks falling in steps until the row fills up.', '#30d158,#ffd60a');
+    $items[] = $i('aurora-boreale', 'profile_fx', 'aurora', 'leggendario', 'Aurora Boreale', 'Northern Lights', 'Tende d\'aurora fatte di raggi sopra le montagne, riflesse nel lago; ogni tanto una tempesta le fa danzare.', 'Aurora curtains made of rays above the mountains, mirrored in the lake; now and then a storm makes them dance.', '#30d18c,#ff78b4');
+    $items[] = $i('stormo', 'profile_fx', 'stormo', 'leggendario', 'Stormo', 'Murmuration', 'Uno stormo che vola come un solo animale e cambia forma nel cielo al tramonto, sopra gli alberi.', 'A flock flying as one, changing shape in the sunset sky above the trees.', '#0a0a0b');
 
     // Stili nome
     $items[] = $i('nome-argento', 'name_style', 'argento', 'comune', 'Argento', 'Silver', 'Argento spazzolato con un riflesso lento.', 'Brushed silver with a slow glint.', '#ffffff,#c9ccd4');
@@ -340,10 +341,10 @@ function cosm_seed_singles(): array
     $items[] = $i('chat-cometa', 'chat_flair', 'cometa', 'epico', 'Scia di Cometa', 'Comet Trail', 'Un cielo nero e una cometa che attraversa la bolla.', 'A black sky and a comet crossing your bubble.', '#ffffff');
 
     // Ingressi
-    $items[] = $i('ingresso-dissolvenza', 'entrance', 'dissolvenza', 'raro', 'Dissolvenza', 'Fade In', 'Il buio si apre dalla tua foto e il profilo si mette a fuoco.', 'The dark opens from your photo and your profile comes into focus.');
-    $items[] = $i('ingresso-sipario', 'entrance', 'sipario', 'raro', 'Sipario', 'Curtain', 'Due teli si aprono sul tuo profilo.', 'Two curtains open on your profile.');
-    $items[] = $i('ingresso-petali', 'entrance', 'petali', 'epico', 'Esplosione di Petali', 'Petal Burst', 'Una raffica di petali parte dalla tua foto.', 'A burst of petals flies out of your photo.', '#ffb3c4');
-    $items[] = $i('ingresso-fulmine', 'entrance', 'fulmine', 'epico', 'Fulmine', 'Lightning Strike', 'Un fulmine colpisce e il profilo appare.', 'Lightning strikes and your profile appears.', '#dff3ff,#7cc4ff');
+    $items[] = $i('ingresso-dissolvenza', 'entrance', 'dissolvenza', 'raro', 'Dissolvenza', 'Fade In', 'Il buio copre la pagina, una luce calda si apre dalla tua foto e accende il pulviscolo; il profilo si mette a fuoco.', 'Darkness covers the page, a warm light opens from your photo and lights up the dust; your profile comes into focus.');
+    $items[] = $i('ingresso-sipario', 'entrance', 'sipario', 'raro', 'Sipario', 'Curtain', 'Un sipario di velluto con la mantovana e le nappe d\'oro si apre alla greca: la scena è buia, la luce è sul tuo profilo.', 'A velvet curtain with gold tassels opens to the sides: the stage is dark and the spotlight is on your profile.');
+    $items[] = $i('ingresso-petali', 'entrance', 'petali', 'epico', 'Esplosione di Petali', 'Petal Burst', 'La tua foto sboccia: una raffica di petali esce a vortice, gira nell\'aria e cade piano, con un po\' di polline d\'oro.', 'Your photo blooms: a whirl of petals bursts out, tumbles through the air and drifts down, with a little golden pollen.', '#ffb3c4');
+    $items[] = $i('ingresso-fulmine', 'entrance', 'fulmine', 'epico', 'Fulmine', 'Lightning Strike', 'Il temporale: il fulmine scende a scatti dalle nuvole, colpisce la tua foto e il profilo appare nel lampo.', 'The storm: lightning steps down from the clouds, strikes your photo and your profile appears in the flash.', '#dff3ff,#7cc4ff');
 
     // Badge (si appoggiano a custom_badges)
     $items[] = $i('badge-cliente', 'badge', 'badge', 'comune', 'Cliente dello Shop', 'Shop Regular', 'Il badge di chi ha fatto spesa allo Shop Godos.', 'The badge of a Godos Shop customer.', '#f5f5f7', 'permanente', null,

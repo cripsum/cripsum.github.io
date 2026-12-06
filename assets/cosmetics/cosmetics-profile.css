@@ -222,16 +222,11 @@
 .cosm-ent.is-local { position: absolute; z-index: 20; border-radius: inherit; }
 .cosm-ent > * { position: absolute; }
 .cosm-ent canvas { inset: 0; z-index: 3; width: 100%; height: 100%; } /* le particelle stanno sopra veli e scuri */
-.cosm-ent-curtain { top: 0; bottom: 0; width: 50.6%; background: linear-gradient(180deg, rgb(0 0 0 / .25), transparent 18%, transparent 82%, rgb(0 0 0 / .35)), repeating-linear-gradient(90deg, #4a0f1c 0 34px, #701a2b 34px 56px, #571322 56px 84px, #3c0c17 84px 100px); }
-.cosm-ent-curtain.l { left: 0; box-shadow: inset -3px 0 0 -1px #d6a84f; }
-.cosm-ent-curtain.r { right: 0; box-shadow: inset 3px 0 0 -1px #d6a84f; }
-.cosm-ent-seam { left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; z-index: 2; background: linear-gradient(transparent, #fff1c9, transparent); }
 /* Avvio di Sistema (Cyber 2099, R10): lo schermo nero del tubo con le righe e la curvatura ai bordi; il fantasma rosso e
    lime dell'ultimo tremolio. Il resto (il tubo che si accende, il testo, il fil di ferro, la scansione) e' nel canvas. */
 .cosm-ent-crt { inset: 0; background: repeating-linear-gradient(to bottom, rgb(200 255 46 / .03) 0 1px, transparent 1px 3px), radial-gradient(130% 100% at 50% 50%, #0a0d0a 55%, #020302); }
 .cosm-ent-ghost { inset: 0; mix-blend-mode: screen; background: linear-gradient(90deg, rgb(255 45 85 / .3), transparent 28%, transparent 72%, rgb(200 255 46 / .3)); }
 
-.cosm-ent-dark { inset: 0; background: #020203; }
 /* R8: ingresso su misura. Il file al centro su un velo tinto del colore scelto; il filo della tendina. */
 .cosm-ent-sm { inset: 0; z-index: 2; background: radial-gradient(120% 90% at 50% 45%, color-mix(in srgb, var(--smc, #f5f5f7) 16%, #060607), #020203 72%); }
 .cosm-ent-sm > img, .cosm-ent-sm > video { position: absolute; left: 50%; top: 50%; translate: -50% -50%; max-width: min(78%, 620px); max-height: 72%; object-fit: contain; }
@@ -318,10 +313,6 @@
 .cosm-ent-branch { top: 0; background: var(--ck-branch) center / 100% auto no-repeat; }
 .cosm-ent-branch.l { left: -2%; transform-origin: 0 0; }
 .cosm-ent-branch.r { right: -2%; transform-origin: 50% 0; } /* specchiato sul posto, non fuori schermo */
-.cosm-ent-bolt { inset: 0; width: 100%; height: 100%; }
-.cosm-ent-bolt polyline { fill: none; stroke: #ffffff; stroke-width: 2.6; stroke-linejoin: bevel; stroke-dasharray: 2000; }
-.cosm-ent-bolt polyline.glow { stroke: #9ed0ff; stroke-width: 10; opacity: .45; filter: blur(3px); }
-.cosm-ent-flash { inset: 0; background: radial-gradient(circle at 50% 32%, #ffffff, rgb(205 232 255 / .75) 55%, rgb(205 232 255 / .25)); }
 /* Eclissi (R10): il cielo della totalita' (scuro, appena piu' chiaro attorno alla foto, il tramonto a 360 gradi in
    basso) con il buco di luce che si apre dal primo raggio; l'ombra della Luna che attraversa la pagina. */
 .cosm-ent-umbra { inset: 0; background: linear-gradient(to top, rgb(255 150 86 / .26), rgb(255 192 122 / .08) 11%, transparent 26%), radial-gradient(120% 90% at var(--hx) var(--hy), #121216, #050507 62%); }

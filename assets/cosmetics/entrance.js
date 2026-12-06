@@ -51,20 +51,167 @@
         return PETALS;
     }
 
+    /* Ingressi singoli (R10): curve, impulsi e rumore in comune; i petali sfocati per quelli vicini. */
+    const ss = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+    const easeIO = (x) => { x = Math.min(1, Math.max(0, x)); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+    const pulseE = (t, t0, amp, tau) => (t >= t0 ? amp * Math.exp(-(t - t0) / tau) : 0);
+    function fbmE(seed) {
+        const r = rngOf(seed), perm = Array.from({ length: 256 }, (_, i) => i), val = Array.from({ length: 256 }, () => r());
+        for (let i = 255; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [perm[i], perm[j]] = [perm[j], perm[i]]; }
+        const h = (x, y) => val[perm[(perm[x & 255] + y) & 255]];
+        const n = (x, y) => {
+            const xi = Math.floor(x), yi = Math.floor(y), u = x - xi, v = y - yi, su = u * u * (3 - 2 * u), sv = v * v * (3 - 2 * v);
+            const a = h(xi, yi), b = h(xi + 1, yi), c = h(xi, yi + 1), d = h(xi + 1, yi + 1);
+            return a + (b - a) * su + (c - a) * sv + (a - b - c + d) * su * sv;
+        };
+        return (x, y, o) => { let s = 0, amp = .5, f = 1, tot = 0; for (let i = 0; i < o; i++) { s += n(x * f, y * f) * amp; tot += amp; amp *= .5; f *= 2; } return s / tot; };
+    }
+    let PETALS_SOFT = null;
+    function softPetals() {
+        if (PETALS_SOFT) return PETALS_SOFT;
+        PETALS_SOFT = hanamiPetals().map((c) => { const o = document.createElement('canvas'); o.width = o.height = 64; const x = o.getContext('2d'); x.filter = 'blur(2.5px)'; x.drawImage(c, 0, 0); return o; });
+        return PETALS_SOFT;
+    }
+
     /* Particelle al tempo t, sempre uguali (seme fisso). G: geometria nel riquadro dell'entrata. */
     const BURSTS = {
+        // Esplosione di Petali (R10): la foto sboccia. Un alone rosa tenue, poi una raffica di petali che esce a vortice su
+        // tre piani (i lontani piccoli e lenti, i vicini grandi e sfocati), ognuno che gira su se stesso e mostra il rovescio
+        // piu' scuro; il vento li porta e cadono piano; il polline d'oro brilla un attimo. Regia: E.petali (G.pe).
         petali(g, t, G) {
-            const r = rngOf(11), n = G.small ? 40 : 64;
-            for (let i = 0; i < n; i++) {
-                const a = r() * Math.PI * 2, v = (160 + r() * 300) * G.k, rot0 = r() * 6, vr = (r() - .5) * 9, s = (5 + r() * 6) * Math.max(.7, G.k), delay = r() * .12, life = 1.1 + r() * .5;
-                const tt = t - delay; if (tt <= 0 || tt > life) continue;
-                const d = v * (1 - Math.exp(-2.6 * tt)) / 2.6;
-                const x = G.cx + Math.cos(a) * (G.ar * .6 + d) + Math.sin(tt * 3 + i) * 8, y = G.cy + Math.sin(a) * (G.ar * .6 + d) + 90 * G.k * tt * tt;
-                g.save(); g.translate(x, y); g.rotate(rot0 + vr * tt); g.scale(1, Math.cos(tt * 5 + i));
-                g.globalAlpha = Math.min(1, (life - tt) * 2.5) * .95;
-                const gr = g.createLinearGradient(0, -s, 0, s); gr.addColorStop(0, '#ffe8ee'); gr.addColorStop(1, '#ff9fb6');
-                g.fillStyle = gr; petal(g, s); g.restore();
+            const P = G.pe; if (!P) return;
+            const sharp = hanamiPetals(), soft = softPetals();
+            const bl = ss(.04, .14, t) * (1 - ss(.18, .75, t));
+            if (bl > 0) { g.globalCompositeOperation = 'lighter'; const z = G.ar * (2 + t * 3); g.globalAlpha = bl * .55; g.drawImage(P.glow, G.cx - z, G.cy - z, z * 2, z * 2); g.globalCompositeOperation = 'source-over'; }
+            for (let i = 0; i < P.list.length; i += (G.thin || 1)) {
+                const p = P.list[i], tt = t - p.d; if (tt <= 0 || tt > p.life) continue;
+                const d = G.ar * .55 + p.v * (1 - Math.exp(-2.3 * tt)) / 2.3, a = p.a + p.sw * (1 - Math.exp(-1.5 * tt));
+                const x = G.cx + Math.cos(a) * d + p.wind * tt * tt + Math.sin(tt * 2.4 + p.ph) * 12 * G.k * Math.min(1, tt * 2);
+                const y = G.cy + Math.sin(a) * d * .86 + p.g * tt * tt;
+                const fl = p.f0 + p.vf * tt, cf = Math.cos(fl), al = Math.min(1, tt / .07) * Math.min(1, (p.life - tt) / .45) * p.al;
+                g.save(); g.translate(x, y); g.rotate(p.r0 + p.vr * tt); g.scale(.85 + .15 * Math.sin(fl * .7), Math.max(.1, Math.abs(cf)));
+                g.globalAlpha = al; g.drawImage((p.near ? soft : sharp)[p.k + (cf < 0 ? 3 : 0)], -p.s, -p.s, p.s * 2, p.s * 2); // il rovescio e' la tinta scura
+                g.restore();
             }
+            g.globalCompositeOperation = 'lighter'; // il polline d'oro
+            for (const q of P.pollen) {
+                const tt = t - q.d; if (tt <= 0 || tt > q.life) continue;
+                const d = G.ar * .7 + q.v * (1 - Math.exp(-3 * tt)) / 3, z = q.s;
+                g.globalAlpha = (1 - tt / q.life) * .8 * (.6 + .4 * Math.sin(tt * 30 + q.ph));
+                g.drawImage(P.dot, G.cx + Math.cos(q.a) * d - z, G.cy + Math.sin(q.a) * d + 30 * G.k * tt * tt - z, z * 2, z * 2);
+            }
+            g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+        },
+        // Dissolvenza (R10): il buio, un punto di luce calda che si accende sulla foto, poi la luce che si apre verso fuori
+        // con il bordo morbido; il pulviscolo sospeso si accende quando il fronte di luce gli passa sopra. Regia: E.dissolvenza (G.ds).
+        dissolvenza(g, t, G) {
+            const P = G.ds; if (!P) return;
+            const open = easeIO((t - .3) / 1.25), fe = (90 + 170 * open) * Math.max(.7, G.k), R = open * (P.maxR + fe);
+            const dark = .96 * (1 - ss(1.3, 1.95, t)), c0 = dark * (1 - ss(.08, .45, t));
+            if (dark > .002) { // il buio con il buco di luce (bordo morbido, sempre piu' largo mentre si apre)
+                const Rt = R + fe, k0 = R / Rt, gr = g.createRadialGradient(G.cx, G.cy, 0, G.cx, G.cy, Rt);
+                const at = (u, a) => gr.addColorStop(Math.min(1, k0 + (1 - k0) * u), `rgba(3,3,5,${a})`);
+                gr.addColorStop(0, `rgba(3,3,5,${c0})`); at(0, c0); at(.3, c0 + (dark - c0) * .22); at(.62, c0 + (dark - c0) * .7); at(1, dark);
+                g.fillStyle = gr; g.fillRect(0, 0, G.W, G.H);
+            }
+            g.globalCompositeOperation = 'lighter';
+            const gl = ss(.04, .42, t) * (1 - ss(.55, 1.35, t));
+            if (gl > 0) { const z = G.ar * (2.2 + open * 4); g.globalAlpha = gl * .5; g.drawImage(P.glow, G.cx - z, G.cy - z, z * 2, z * 2); }
+            const rim = ss(.32, .5, t) * (1 - ss(1.05, 1.5, t));
+            if (rim > 0 && R > 8) { // il fronte di luce, appena percettibile
+                const gr = g.createRadialGradient(G.cx, G.cy, Math.max(0, R - fe * .6), G.cx, G.cy, R + fe * .4);
+                gr.addColorStop(0, 'rgba(255,234,204,0)'); gr.addColorStop(.6, `rgba(255,234,204,${.07 * rim})`); gr.addColorStop(1, 'rgba(255,234,204,0)');
+                g.globalAlpha = 1; g.fillStyle = gr; g.fillRect(0, 0, G.W, G.H);
+            }
+            const out = 1 - ss(1.45, 2.05, t);
+            for (let i = 0; i < P.motes.length; i += (G.thin || 1)) { // il pulviscolo: tenue nella luce, acceso sul fronte
+                const m = P.motes[i], x = m.x + Math.sin(t * m.f + m.ph) * m.a, y = m.y - t * m.v, d = Math.hypot(x - G.cx, y - G.cy);
+                const lit = 1 - ss(R - fe * .2, R + fe * .5, d), front = Math.exp(-Math.pow((d - R) / (fe * .4), 2)) * ss(.3, .5, t);
+                const a = Math.min(1, lit * .16 + front * .95) * m.b * out; if (a < .01) continue;
+                const z = m.s * 1.7 * (1 + front * .6); g.globalAlpha = a; g.drawImage(P.mote, x - z, y - z, z * 2, z * 2);
+            }
+            g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+        },
+        // Sipario (R10): il sipario di velluto vero. La luce di scena sul telo chiuso, la mantovana in alto con i festoni e
+        // le nappe d'oro; i due teli si aprono alla greca (l'angolo in basso verso il centro sale e il telo si raccoglie di
+        // lato), la frangia d'oro ondeggia; sotto c'e' la scena buia con la luce sulla card; poi tutto esce. Regia: E.sipario (G.si).
+        sipario(g, t, G) {
+            const P = G.si; if (!P) return;
+            const W = G.W, H = G.H, k = Math.max(.7, G.k), op = easeIO((t - .32) / 1.05), gone = ss(1.4, 2.05, t);
+            const st = .72 * (1 - ss(1.25, 2.1, t));
+            if (st > 0) { // la scena buia e la luce sulla card
+                const rr = Math.max(G.cw, G.ch) * .62, gr = g.createRadialGradient(G.kx, G.ky, rr * .4, G.kx, G.ky, rr * 1.9);
+                gr.addColorStop(0, 'rgba(4,3,4,0)'); gr.addColorStop(1, `rgba(4,3,4,${st})`); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+            }
+            const pw = W * .5 * (1 - op * .8) + 2, lift = H * .42 * op, shift = gone * (pw + 60 * k);
+            const hem = (u) => H + 4 - lift * Math.pow(u, 1.7) + Math.sin(u * Math.PI) * 10 * k * op; // u: 0 al bordo fuori, 1 al centro
+            for (const s of [0, 1]) {
+                g.save();
+                if (s) { g.translate(W, 0); g.scale(-1, 1); }
+                g.translate(-shift, 0);
+                const sh = g.createLinearGradient(pw, 0, pw + 40 * k, 0); // l'ombra che il telo butta sulla scena
+                sh.addColorStop(0, `rgba(0,0,0,${.4 * (1 - gone)})`); sh.addColorStop(1, 'rgba(0,0,0,0)');
+                g.fillStyle = sh; g.fillRect(pw, 0, 40 * k, hem(1) + 10);
+                g.beginPath(); g.moveTo(-2, -2); g.lineTo(pw, -2);
+                for (let i = 24; i >= 0; i--) { const u = i / 24; g.lineTo(u * pw, hem(u)); }
+                g.closePath(); g.save(); g.clip();
+                const N = P.folds, sway = (1 - op) * 2.5 * k;
+                const xb = (j) => j / N * pw + (j > 0 && j < N ? Math.sin(t * 1.8 + j * 1.3) * sway : 0);
+                for (let j = 0; j < N; j++) { const a = xb(j), b = xb(j + 1); g.drawImage(P.fold, a - .5, -2, b - a + 1, H + 12); }
+                const hs = g.createLinearGradient(0, hem(1) - 60 * k, 0, H); hs.addColorStop(0, 'rgba(12,0,4,0)'); hs.addColorStop(1, `rgba(12,0,4,${.45 * op})`); // il telo raccolto si scurisce verso l'orlo
+                g.fillStyle = hs; g.fillRect(0, 0, pw, H);
+                g.restore();
+                g.strokeStyle = '#d6a84f'; g.lineWidth = 1.6 * k; g.globalAlpha = .85; // il filo d'oro sul bordo dentro
+                g.beginPath(); g.moveTo(pw - .8 * k, 0); g.lineTo(pw - .8 * k, hem(1) - 3 * k); g.stroke(); g.globalAlpha = 1;
+                g.lineJoin = 'round'; g.lineCap = 'round'; // il gallone d'oro sull'orlo
+                g.beginPath(); for (let i = 0; i <= 40; i++) { const u = i / 40; i ? g.lineTo(u * pw, hem(u) - 3 * k) : g.moveTo(0, hem(0) - 3 * k); }
+                g.strokeStyle = '#7a5418'; g.lineWidth = 7 * k; g.stroke(); g.strokeStyle = '#e2b95e'; g.lineWidth = 2.6 * k; g.stroke();
+                const M = Math.ceil(pw / (2.6 * k)), L = 12 * k; // la frangia: i fili pendono giu' e ondeggiano quando il telo si muove
+                for (const [col, off] of [['#9c7226', 0], ['#ecc773', 1]]) {
+                    g.strokeStyle = col; g.lineWidth = 1.1 * k; g.beginPath();
+                    for (let i = off; i <= M; i += 2) { const u = i / M, x = u * pw, y = hem(u); const sw = Math.sin(t * 6 + i * .35) * .3 * Math.sin(Math.PI * Math.min(1, op * 1.4)) * L; g.moveTo(x, y); g.lineTo(x + sw, y + L); }
+                    g.stroke();
+                }
+                g.restore();
+            }
+            g.globalCompositeOperation = 'lighter'; // la luce di scena sul telo chiuso e le luci di ribalta
+            const sl = (1 - op) * (1 - gone);
+            if (sl > .01) {
+                const R = Math.min(W, H) * .6, gr = g.createRadialGradient(W / 2, H * .58, 0, W / 2, H * .58, R); gr.addColorStop(0, `rgba(255,196,150,${.16 * sl})`); gr.addColorStop(1, 'rgba(255,196,150,0)');
+                g.fillStyle = gr; g.fillRect(0, 0, W, H);
+                const fl = g.createLinearGradient(0, H, 0, H * .78); fl.addColorStop(0, `rgba(255,190,120,${.14 * sl})`); fl.addColorStop(1, 'rgba(255,190,120,0)');
+                g.fillStyle = fl; g.fillRect(0, H * .78, W, H * .22);
+            }
+            g.globalCompositeOperation = 'source-over';
+            // la mantovana: velluto a festoni, l'ombra sotto, il gallone e una nappa a ogni attacco; sale via per ultima
+            const vh = Math.max(60, H * .13), vy = -ss(1.35, 1.95, t) * (vh + 50 * k), nS = Math.max(3, Math.round(W / (240 * k))), sw2 = W / nS, dip = vh * .32;
+            g.save(); g.translate(0, vy);
+            const edge = (m) => { m ? g.moveTo(W + 2, vh - dip) : g.lineTo(W + 2, vh - dip); for (let i = nS - 1; i >= 0; i--) g.quadraticCurveTo((i + .5) * sw2, vh + dip, i * sw2, vh - dip); };
+            g.save(); // l'ombra sotto i festoni
+            g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 18 * k; g.shadowOffsetY = 8 * k; g.fillStyle = 'rgba(0,0,0,.01)';
+            g.beginPath(); g.moveTo(-2, -2); g.lineTo(W + 2, -2); edge(); g.lineTo(-2, vh - dip); g.closePath(); g.fill(); g.restore();
+            g.beginPath(); g.moveTo(-2, -2); g.lineTo(W + 2, -2); edge(); g.lineTo(-2, vh - dip); g.closePath();
+            g.save(); g.clip();
+            g.fillStyle = '#3a0812'; g.fillRect(0, 0, W, vh + dip);
+            for (let i = 0; i < nS; i++) for (let q = 0; q < 5; q++) { // i festoni: bande curve di velluto, dall'alto in giu' sempre piu' profonde
+                const x0 = i * sw2, x1 = x0 + sw2, u = q / 4, yy = vh * (.05 + u * .62), cy = yy + 2 * dip * (.35 + u * .65), bw = vh * .2;
+                const band = (off, col, w) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(x0 - 2, yy + off); g.quadraticCurveTo((x0 + x1) / 2, cy + off, x1 + 2, yy + off); g.stroke(); };
+                band(0, '#5a0f1e', bw); band(-bw * .18, '#8e2236', bw * .4); band(-bw * .26, 'rgba(255,140,150,.22)', bw * .1); band(bw * .42, 'rgba(14,0,4,.55)', bw * .22);
+            }
+            const vs = g.createLinearGradient(0, 0, 0, vh * .5); vs.addColorStop(0, 'rgba(0,0,0,.45)'); vs.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = vs; g.fillRect(0, 0, W, vh * .5);
+            g.restore();
+            g.beginPath(); edge(true); g.strokeStyle = '#7a5418'; g.lineWidth = 6 * k; g.stroke(); g.strokeStyle = '#e2b95e'; g.lineWidth = 2.4 * k; g.stroke();
+            for (let i = 0; i <= nS; i++) { // le nappe
+                const x = i * sw2, y = vh - dip, a = Math.sin(t * 3 + i * 1.7) * .1 * (1 - op * .5) + Math.sin(Math.PI * Math.min(1, op * 1.4)) * .12;
+                g.save(); g.translate(x, y); g.rotate(a);
+                const tg = g.createLinearGradient(-6 * k, 0, 6 * k, 0); tg.addColorStop(0, '#8a6420'); tg.addColorStop(.45, '#f0cf7e'); tg.addColorStop(1, '#7a5418');
+                g.strokeStyle = '#b8862f'; g.lineWidth = 1.4 * k; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, 10 * k); g.stroke();
+                g.fillStyle = tg; g.beginPath(); g.arc(0, 13 * k, 4 * k, 0, Math.PI * 2); g.fill();
+                g.beginPath(); g.moveTo(-3 * k, 16 * k); g.lineTo(3 * k, 16 * k); g.lineTo(6 * k, 34 * k); g.lineTo(-6 * k, 34 * k); g.closePath(); g.fill();
+                g.strokeStyle = 'rgba(90,60,14,.6)'; g.lineWidth = .8 * k; g.beginPath(); for (let f = -4; f <= 4; f += 2) { g.moveTo(f * .5 * k, 17 * k); g.lineTo(f * 1.3 * k, 34 * k); } g.stroke();
+                g.restore();
+            }
+            g.restore();
         },
         // Tesoro del Godo (R10): le monete escono a fiotti dalla foto, girano in aria mostrando il bordo, cadono, rimbalzano
         // due volte sotto la card e si fermano ammucchiate li' (mai sul nome); il lampo d'oro; i luccichii sul mucchio.
@@ -101,16 +248,60 @@
             }
             g.globalAlpha = 1;
         },
+        // Fulmine (R10): il temporale. Il buio e le nuvole basse che lampeggiano da dentro; il canale guida scende a scatti,
+        // sottile, con i rami; quando tocca la foto parte la scarica di ritorno: il canale accecante, il lampo bianco su tutta
+        // la pagina e la card che compare li'; due riaccensioni sullo stesso canale, le scintille dalla foto, gli archi
+        // elettrici che corrono sul bordo, l'immagine del canale che resta negli occhi e sfuma. Regia: E.fulmine (G.fu).
         fulmine(g, t, G) {
-            const r = rngOf(5);
-            g.globalCompositeOperation = 'lighter';
-            for (let i = 0; i < 26; i++) {
-                const a = r() * Math.PI * 2, v = (220 + r() * 380) * G.k, delay = .14 + r() * .05, life = .35 + r() * .35;
-                const tt = t - delay; if (tt <= 0 || tt > life) continue;
-                const d = v * tt * (1 - tt / life * .5), x = G.cx + Math.cos(a) * (G.ar + d), y = G.cy + Math.sin(a) * (G.ar + d);
-                g.strokeStyle = `rgba(214,236,255,${1 - tt / life})`; g.lineWidth = 2;
-                g.beginPath(); g.moveTo(x, y); g.lineTo(x - Math.cos(a) * 12, y - Math.sin(a) * 12); g.stroke();
+            const P = G.fu; if (!P) return;
+            const W = G.W, H = G.H, k = Math.max(.7, G.k), T0 = .46;
+            const b = pulseE(t, T0, 1, .07) + pulseE(t, T0 + .13, .7, .05) + pulseE(t, T0 + .24, .45, .05);
+            const pre = pulseE(t, .1, .5, .04) + pulseE(t, .19, .35, .035) + pulseE(t, .33, .6, .04);
+            const cx = -P.cw * .05 - t * 14 * k;
+            const veil = .93 * (1 - ss(T0 + .2, T0 + .6, t)) * Math.max(0, 1 - Math.min(1, b * 1.3));
+            if (veil > 0) { // il buio e le nuvole
+                g.globalAlpha = veil; g.fillStyle = '#04050a'; g.fillRect(0, 0, W, H);
+                g.globalAlpha = Math.min(1, veil * 1.08); g.drawImage(P.cloud, cx, 0, P.cw, P.ch);
             }
+            g.globalCompositeOperation = 'lighter';
+            const inner = Math.min(1, pre + b * .8);
+            if (inner > .01 && veil > .02 && t < T0) { // le nuvole accese da dentro
+                g.globalAlpha = inner * veil; g.drawImage(P.cloudLit, cx, 0, P.cw, P.ch);
+                const z = W * .35; g.globalAlpha = inner * .5 * veil; g.drawImage(P.glow, P.x0 - z, P.ch * .35 - z, z * 2, z * 2);
+            }
+            g.lineCap = 'round'; g.lineJoin = 'round';
+            const line = (pts, n) => { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < n; i++) g.lineTo(pts[i][0], pts[i][1]); };
+            const tree = (p, w, col, withBr) => {
+                g.strokeStyle = col; g.lineWidth = w; line(P.main, Math.max(2, Math.ceil(P.main.length * p))); g.stroke();
+                if (withBr) for (const B of P.br) { const q = Math.min(1, (p - B.s) / .22); if (q <= 0) continue; g.lineWidth = w * B.w; line(B.pts, Math.max(2, Math.ceil(B.pts.length * q))); g.stroke(); }
+            };
+            if (t > .2 && t < T0) { // il canale guida: scende a scatti, tenue e tremolante
+                const p = Math.floor(Math.min(1, (t - .2) / (T0 - .22)) * 11) / 11;
+                if (p > 0) { g.globalAlpha = .55 + .45 * Math.sin(t * 90); tree(p, 1.2 * k, 'rgba(190,215,255,.5)', true); }
+            }
+            if (b > .01) { // la scarica di ritorno: il lampo sulla pagina, poi il canale a strati, l'impatto sulla foto
+                g.globalAlpha = Math.min(.5, b * .5); g.fillStyle = '#dfe9ff'; g.fillRect(0, 0, W, H);
+                g.globalAlpha = Math.min(1, b); tree(1, 22 * k, 'rgba(110,150,255,.1)', true); tree(1, 9 * k, 'rgba(160,200,255,.3)', true); tree(1, 2.6 * k, '#ffffff', true);
+                const z = G.ar * 1.5; g.drawImage(P.glow, P.tx - z, P.ty - z, z * 2, z * 2);
+            }
+            const ai = ss(T0, T0 + .03, t) * (1 - ss(T0 + .3, T0 + .95, t)) * .5; // l'immagine che resta negli occhi
+            if (ai > .01) { g.globalAlpha = ai; tree(1, 3 * k, 'rgba(205,218,240,.8)', false); }
+            for (const s of P.sparks) { // le scintille dalla foto
+                const tt = t - T0 - s.d; if (tt <= 0 || tt > s.life) continue;
+                const x = P.tx + s.vx * tt, y = P.ty + s.vy * tt + 700 * G.k * tt * tt, vy = s.vy + 1400 * G.k * tt;
+                g.globalAlpha = 1 - tt / s.life; g.strokeStyle = s.c; g.lineWidth = s.w;
+                g.beginPath(); g.moveTo(x, y); g.lineTo(x - s.vx * .025, y - vy * .025); g.stroke();
+            }
+            const ar = (1 - ss(T0 + .45, T0 + .85, t)) * ss(T0, T0 + .02, t);
+            if (ar > 0) { // gli archi che corrono sul bordo della foto (cambiano 26 volte al secondo)
+                const rr = rngOf(Math.floor(t * 26) + 7);
+                for (let i = 0; i < 4; i++) {
+                    const a0 = rr() * Math.PI * 2, span = .4 + rr() * .8, n = 9; g.beginPath();
+                    for (let j = 0; j <= n; j++) { const a = a0 + span * j / n, rad = G.ar * 1.03 + (j % n ? (rr() - .5) * 7 * k : 0), x = G.cx + Math.cos(a) * rad, y = G.cy + Math.sin(a) * rad; j ? g.lineTo(x, y) : g.moveTo(x, y); }
+                    g.globalAlpha = ar * (.5 + rr() * .5); g.strokeStyle = 'rgba(150,200,255,.5)'; g.lineWidth = 4 * k; g.stroke(); g.strokeStyle = '#f2f8ff'; g.lineWidth = 1.2 * k; g.stroke();
+                }
+            }
+            g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
         },
         // Abisso Cosmico (R10): il salto. Le stelle si allungano in scie verso di te dal punto della foto, sempre piu'
         // veloci; il portale si apre sulla foto (un disco di luce che gira, il bordo bianco-acqua), lampo, la card esce
@@ -572,27 +763,43 @@
     /* ── Le entrate: (ctx) → durata in ms ──────────────────────────────── */
     const E = {};
 
-    // Dissolvenza (R6): prima solo una dissolvenza. Ora il buio copre la pagina e una luce si apre dalla foto
-    // verso fuori; la card esce dal buio mettendosi a fuoco e il contenuto sale piano, uno dopo l'altro.
-    E.dissolvenza = ({ fx, card, A, G }) => {
-        const dark = el(fx, 'cosm-ent-dark is-hole', `--hx:${Math.round(G.cx)}px;--hy:${Math.round(G.cy)}px`);
-        A(dark, [{ opacity: .94 }, { opacity: .94, offset: .45 }, { opacity: 0 }], { duration: 1500, easing: 'ease-in-out' });
-        A(dark, [{ '--hole': '0px' }, { '--hole': '0px', offset: .12 }, { '--hole': `${Math.round(Math.hypot(G.W, G.H))}px` }], { duration: 1400, easing: 'cubic-bezier(.55,0,.25,1)', composite: 'add' });
-        const gs = G.ar * 5;
-        const glint = el(fx, 'cosm-ent-glint', `width:${gs}px;height:${gs}px;left:${G.cx - gs / 2}px;top:${G.cy - gs / 2}px`);
-        A(glint, [{ opacity: 0, transform: 'scale(.3)' }, { opacity: 1, transform: 'scale(1)', offset: .35 }, { opacity: 0, transform: 'scale(1.5)' }], { duration: 1000, easing: 'ease-out' });
-        A(card, [{ opacity: 0, filter: 'blur(12px)', transform: 'scale(.985)' }, { opacity: 1, filter: 'blur(0px)', transform: 'none' }], { duration: 900, delay: 120, easing: EASE });
-        [...card.children].filter((ch) => !ch.classList.contains('cosm-k-l')).forEach((ch, i) => A(ch, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 650, delay: 260 + Math.min(i, 8) * 80, easing: EASE }));
-        return 1500;
+    // Dissolvenza (R10): il buio copre la pagina; sulla foto si accende un punto di luce calda, poi la luce si apre verso
+    // fuori con il bordo morbido e accende il pulviscolo sospeso al suo passaggio; la card esce dal buio mettendosi a
+    // fuoco e il contenuto sale piano, uno dopo l'altro. Il buio e la luce sono nel canvas (BURSTS.dissolvenza).
+    E.dissolvenza = ({ card, A, burst, G }) => {
+        const r = rngOf(13), W = G.W, H = G.H, k = Math.max(.8, G.k);
+        const maxR = Math.max(Math.hypot(G.cx, G.cy), Math.hypot(W - G.cx, G.cy), Math.hypot(G.cx, H - G.cy), Math.hypot(W - G.cx, H - G.cy));
+        const motes = Array.from({ length: G.small ? 70 : 130 }, () => {
+            const a = r() * Math.PI * 2, d = Math.pow(r(), .6) * maxR * .8;
+            return { x: G.cx + Math.cos(a) * d, y: G.cy + Math.sin(a) * d * .8, s: (.7 + r() * 1.4) * Math.min(1.25, k), b: .35 + r() * .65, a: (4 + r() * 10) * G.k, f: .5 + r() * 1.2, ph: r() * 6, v: (4 + r() * 10) * G.k };
+        });
+        G.ds = { maxR, motes,
+            glow: eclGlow(64, [[0, 'rgba(255,240,214,.9)'], [.2, 'rgba(255,226,186,.45)'], [.55, 'rgba(255,210,160,.1)'], [1, 'rgba(255,210,160,0)']]),
+            mote: eclGlow(8, [[0, 'rgba(255,248,232,1)'], [.3, 'rgba(255,236,204,.55)'], [1, 'rgba(255,226,186,0)']]) };
+        A(card, [{ opacity: 0, filter: 'blur(14px) brightness(1.15)', transform: 'scale(.985)' }, { opacity: 1, filter: 'blur(0px) brightness(1)', transform: 'none' }], { duration: 1150, delay: 280, easing: EASE });
+        [...card.children].filter((ch) => !ch.classList.contains('cosm-k-l')).forEach((ch, i) => A(ch, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 700, delay: 480 + Math.min(i, 8) * 80, easing: EASE }));
+        burst('dissolvenza');
+        return 2100;
     };
 
-    E.sipario = ({ fx, card, A }) => {
-        const l = el(fx, 'cosm-ent-curtain l'), r = el(fx, 'cosm-ent-curtain r'), line = el(fx, 'cosm-ent-seam');
-        A(line, [{ opacity: 0, transform: 'scaleY(.2)' }, { opacity: 1, transform: 'scaleY(1)', offset: .3 }, { opacity: 0, transform: 'scaleY(1)' }], { duration: 520 });
-        A(l, [{ transform: 'translateX(0)' }, { transform: 'translateX(-102%)' }], { duration: 950, delay: 180, easing: 'cubic-bezier(.7,0,.2,1)' });
-        A(r, [{ transform: 'translateX(0)' }, { transform: 'translateX(102%)' }], { duration: 950, delay: 180, easing: 'cubic-bezier(.7,0,.2,1)' });
-        A(card, [{ transform: 'scale(.97)' }, { transform: 'scale(1)' }], { duration: 900, delay: 300, easing: EASE });
-        return 1250;
+    // Sipario (R10): il sipario di velluto rosso con la mantovana, le nappe e la frangia d'oro, disegnato nel canvas
+    // (BURSTS.sipario). Qui la piega del velluto (un periodo: la luce di taglio, il fondo scuro, il pelo) e la card che si
+    // accende con le luci di scena.
+    E.sipario = ({ card, A, burst, G }) => {
+        const END = 2200, at = (ms) => Math.min(1, ms / END);
+        const fold = eclSprite(48, 256, (c, w, h) => {
+            for (let x = 0; x < w; x++) {
+                const u = x / w, l = Math.pow(.5 + .5 * Math.cos((u - .32) * Math.PI * 2), 1.5), sp = Math.pow(l, 10);
+                c.fillStyle = `rgb(${Math.round(34 + 108 * l + 70 * sp)},${Math.round(4 + 18 * l + 40 * sp)},${Math.round(12 + 30 * l + 40 * sp)})`; c.fillRect(x, 0, 1.2, h);
+            }
+            const v = c.createLinearGradient(0, 0, 0, h); v.addColorStop(0, 'rgba(0,0,0,.5)'); v.addColorStop(.16, 'rgba(0,0,0,0)'); v.addColorStop(.8, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.35)');
+            c.fillStyle = v; c.fillRect(0, 0, w, h);
+            const r = rngOf(23); for (let i = 0; i < 260; i++) { c.fillStyle = r() < .5 ? 'rgba(255,190,200,.05)' : 'rgba(0,0,0,.08)'; c.fillRect(r() * w, r() * h, .8, 3 + r() * 10); }
+        });
+        G.si = { fold, folds: Math.max(5, Math.round(G.W * .5 / (64 * Math.max(.7, G.k)))) };
+        A(card, [{ transform: 'scale(.965)', filter: 'brightness(.55)' }, { transform: 'scale(.965)', filter: 'brightness(.55)', offset: at(420) }, { transform: 'none', filter: 'brightness(1)', offset: at(1500) }, { transform: 'none', filter: 'brightness(1)' }], { duration: END, easing: 'cubic-bezier(.45,0,.25,1)' });
+        burst('sipario');
+        return END;
     };
 
     // Cyber 2099 (R10): l'avvio di sistema. Schermo nero dal primo fotogramma, il tubo che si accende con la riga che si
@@ -615,11 +822,27 @@
     };
 
 
-    E.petali = ({ card, avatar, A, burst }) => {
-        A(card, [{ opacity: 0, transform: 'scale(.92)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 700, easing: EASE });
-        if (avatar) A(avatar, [{ transform: 'scale(.6)' }, { transform: 'scale(1.06)', offset: .55 }, { transform: 'scale(1)' }], { duration: 650, easing: EASE });
+    // Esplosione di Petali (R10): la foto sboccia e ne esce una raffica di petali a vortice (BURSTS.petali). Qui i petali:
+    // tre piani (40% lontani, 46% medi, 14% vicini e sfocati, disegnati per ultimi), due ondate, il polline.
+    E.petali = ({ card, avatar, A, burst, G }) => {
+        hanamiPetals(); softPetals(); // gli sprite pronti prima del primo fotogramma
+        const r = rngOf(11), k = Math.max(.7, G.k), list = [];
+        for (let i = 0, n = G.small ? 70 : 120; i < n; i++) {
+            const L = r(), layer = L < .4 ? 0 : L < .86 ? 1 : 2, wave2 = r() < .3, vk = [.7, 1, 1.45][layer];
+            list.push({ layer, near: layer === 2, k: Math.floor(r() * 3), a: r() * Math.PI * 2, sw: .45 + r() * .5,
+                v: (170 + r() * 330) * G.k * vk, s: [4 + r() * 3, 7 + r() * 4, 14 + r() * 8][layer] * k,
+                d: wave2 ? .22 + r() * .12 : .06 + r() * .08, life: 1.5 + r() * .8, g: (40 + r() * 40) * G.k * vk, wind: (18 + r() * 30) * G.k,
+                r0: r() * 6.3, vr: (r() - .5) * 6, f0: r() * 6.3, vf: (3 + r() * 5) * (r() < .5 ? 1 : -1), ph: r() * 6.3, al: [.7, .95, .85][layer] });
+        }
+        list.sort((a, b) => a.layer - b.layer);
+        const pollen = Array.from({ length: G.small ? 16 : 28 }, () => ({ a: r() * Math.PI * 2, v: (80 + r() * 200) * G.k, d: .08 + r() * .1, life: .5 + r() * .5, s: (2 + r() * 2.5) * k, ph: r() * 6 }));
+        G.pe = { list, pollen,
+            glow: eclGlow(64, [[0, 'rgba(255,214,226,.8)'], [.3, 'rgba(255,170,196,.35)'], [1, 'rgba(255,150,180,0)']]),
+            dot: eclGlow(6, [[0, 'rgba(255,240,190,1)'], [.4, 'rgba(255,214,120,.5)'], [1, 'rgba(255,200,100,0)']]) };
+        A(card, [{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 800, delay: 60, easing: EASE });
+        if (avatar) A(avatar, [{ transform: 'scale(.6)' }, { transform: 'scale(1.06)', offset: .55 }, { transform: 'scale(1)' }], { duration: 700, delay: 40, easing: EASE });
         burst('petali');
-        return 1500;
+        return 2700;
     };
 
     // Gelo Artico (R10): la cristallizzazione. La brina cresce dai bordi a rami e copre la pagina, sotto la card si
@@ -673,22 +896,50 @@
     };
 
 
-    E.fulmine = ({ fx, card, A, burst, G }) => {
-        A(el(fx, 'cosm-ent-dark'), [{ opacity: 1 }, { opacity: 1, offset: .35 }, { opacity: 0 }], { duration: 520 });
-        const bolt = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-        bolt.setAttribute('class', 'cosm-ent-bolt');
-        bolt.setAttribute('viewBox', `0 0 ${G.W} ${G.H}`);
-        const pts = [[G.cx + 30, -10], [G.cx - 10, G.cy * .35], [G.cx + 22, G.cy * .45], [G.cx - 18, G.cy * .78], [G.cx + 8, G.cy * .82], [G.cx, G.cy - G.ar * .9]];
-        const list = pts.map((p) => p.join(',')).join(' ');
-        bolt.innerHTML = `<polyline class="glow" points="${list}"/><polyline points="${list}"/>`;
-        fx.appendChild(bolt);
-        bolt.querySelectorAll('polyline').forEach((p) => A(p, [{ strokeDashoffset: 2000 }, { strokeDashoffset: 0 }], { duration: 90, delay: 110, easing: 'linear' }));
-        A(bolt, [{ opacity: 1 }, { opacity: 1, offset: .5 }, { opacity: 0 }], { duration: 420, delay: 110 });
-        A(el(fx, 'cosm-ent-flash'), [{ opacity: 0 }, { opacity: .85, offset: .1 }, { opacity: 0 }], { duration: 380, delay: 190 });
-        A(card, [{ opacity: 0 }, { opacity: 1 }], { duration: 10, delay: 200, fill: 'backwards' });
-        A(card, [{ transform: 'none' }, { transform: 'translate(-5px, 2px)', offset: .15 }, { transform: 'translate(4px, -2px)', offset: .35 }, { transform: 'translate(-2px, 1px)', offset: .6 }, { transform: 'none' }], { duration: 380, delay: 200 });
+    // Fulmine (R10): il temporale (BURSTS.fulmine). Qui il canale (spostamento del punto medio, 128 tratti dalle nuvole al
+    // bordo della foto), i rami e i rametti, le nuvole basse (rumore, scure e accese), le scintille; la card compare
+    // esattamente con la scarica, sovraesposta, e trema.
+    E.fulmine = ({ card, A, burst, G }) => {
+        const END = 1800, at = (ms) => Math.min(1, ms / END), r = rngOf(29), W = G.W, H = G.H, k = Math.max(.7, G.k);
+        const x0 = G.cx + (r() - .5) * W * .3, tx = G.cx, ty = G.cy - G.ar * .98;
+        const mpd = (ax, ay, bx, by, disp, depth, out) => {
+            if (!depth) { out.push([bx, by]); return; }
+            const mx = (ax + bx) / 2 + (r() - .5) * disp, my = (ay + by) / 2 + (r() - .5) * disp * .2;
+            mpd(ax, ay, mx, my, disp * .55, depth - 1, out); mpd(mx, my, bx, by, disp * .55, depth - 1, out);
+        };
+        const main = [[x0, -20]]; mpd(x0, -20, tx, ty, Math.max(60, (ty + 20) * .4), 7, main);
+        const br = [];
+        for (let i = 0; i < 9; i++) {
+            const s = .1 + r() * .7, [bx, by] = main[Math.floor(s * (main.length - 1))], side = r() < .5 ? -1 : 1, len = (ty + 20) * (.12 + r() * .25) * (1 - s * .5);
+            const a = Math.PI / 2 + side * (.35 + r() * .5), pts = [[bx, by]];
+            mpd(bx, by, bx + Math.cos(a) * len, by + Math.sin(a) * len, len * .45, 5, pts); br.push({ s, pts, w: .5 + r() * .25 });
+            if (r() < .5) { // un rametto dal ramo
+                const [cx2, cy2] = pts[Math.floor(pts.length * (.3 + r() * .4))], l2 = len * .45, a2 = a + side * (.3 + r() * .4), p2 = [[cx2, cy2]];
+                mpd(cx2, cy2, cx2 + Math.cos(a2) * l2, cy2 + Math.sin(a2) * l2, l2 * .45, 4, p2); br.push({ s: s + .08, pts: p2, w: .35 });
+            }
+        }
+        const ch = H * (G.small ? .3 : .34), cw = W * 1.15, sw = Math.max(24, Math.round(cw / 5)), sh = Math.max(12, Math.round(ch / 5)), fb = fbmE(41);
+        const mk = (lit) => {
+            const c = document.createElement('canvas'); c.width = sw; c.height = sh;
+            const cg = c.getContext('2d'), img = cg.createImageData(sw, sh), d = img.data;
+            for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) {
+                const n = fb(x / sw * 6, y / sh * 2.4, 5), fall = Math.min(1, Math.max(0, (1 - y / sh) * 1.5)), a = Math.min(1, Math.max(0, (n - .32) * 2.4)) * fall, i = (y * sw + x) * 4;
+                if (lit) { const l = Math.pow(a, 1.5); d[i] = 40 + 150 * l; d[i + 1] = 50 + 175 * l; d[i + 2] = 70 + 185 * l; d[i + 3] = l * 255; }
+                else { d[i] = 18 + n * 26; d[i + 1] = 21 + n * 30; d[i + 2] = 32 + n * 40; d[i + 3] = a * 250; }
+            }
+            cg.putImageData(img, 0, 0); return c;
+        };
+        const sparks = Array.from({ length: G.small ? 22 : 38 }, () => {
+            const a = -Math.PI / 2 + (r() - .5) * 2.6, v = (220 + r() * 480) * G.k;
+            return { vx: Math.cos(a) * v, vy: Math.sin(a) * v, d: r() * .05, life: .25 + r() * .45, w: (.8 + r() * 1.2) * k, c: r() < .7 ? '#f2f8ff' : '#8fc4ff' };
+        });
+        G.fu = { main, br, x0, tx, ty, cw, ch, sparks, cloud: mk(false), cloudLit: mk(true),
+            glow: eclGlow(64, [[0, 'rgba(235,244,255,1)'], [.2, 'rgba(170,205,255,.5)'], [.6, 'rgba(120,160,255,.1)'], [1, 'rgba(120,160,255,0)']]) };
+        const T = 460;
+        A(card, [{ opacity: 0, filter: 'brightness(1)' }, { opacity: 0, filter: 'brightness(1)', offset: at(T - 1) }, { opacity: 1, filter: 'brightness(1.6) contrast(1.05)', offset: at(T) }, { opacity: 1, filter: 'brightness(1) contrast(1)', offset: at(T + 380) }, { opacity: 1, filter: 'brightness(1) contrast(1)' }], { duration: END });
+        A(card, [{ transform: 'none' }, { transform: 'none', offset: at(T) }, { transform: 'translate(-6px, 3px)', offset: at(T + 40) }, { transform: 'translate(5px, -2px)', offset: at(T + 100) }, { transform: 'translate(-3px, 1px)', offset: at(T + 170) }, { transform: 'translate(1px, 0)', offset: at(T + 250) }, { transform: 'none', offset: at(T + 340) }, { transform: 'none' }], { duration: END });
         burst('fulmine');
-        return 1100;
+        return END;
     };
 
     // Eclissi (R10): l'eclissi totale vista dalla tua foto. Il Sole si accende al posto della foto, la Luna arriva

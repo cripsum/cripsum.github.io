@@ -1619,15 +1619,16 @@
     const renderComments = () => {
         if (!commentsBox || !viewer.post) return;
         const all = viewer.comments;
+        noteCosm(all); // il look di chi commenta (le righe nuove le veste l'osservatore)
         const roots = all.filter((comment) => !comment.parent || !all.some((other) => other.id === comment.parent));
         const replies = (id) => all.filter((comment) => comment.parent === id);
 
         const one = (comment, reply = false) => `
-            <div class="cm-cm${reply ? ' cm-cm--reply' : ''}" data-comment="${comment.id}">
+            <div class="cm-cm${reply ? ' cm-cm--reply' : ''}" data-comment="${comment.id}" data-cm-author="${Number(comment.author.id)}">
                 <img class="cm-avatar" src="/includes/get_pfp.php?id=${Number(comment.author.id)}" alt="" loading="lazy">
                 <div class="cm-cm__body">
                     <div class="cm-cm__head">
-                        <a href="${esc(profileOf(comment.author))}">${esc(nameOf(comment.author))}</a>${comment.author.premium ? GEM : ''}${roleBadge(comment.author)}
+                        <a href="${esc(profileOf(comment.author))}" data-cm-name>${esc(nameOf(comment.author))}</a>${comment.author.premium ? GEM : ''}${roleBadge(comment.author)}
                         <small>${esc(ago(comment.ts))}</small>
                     </div>
                     <p class="cm-cm__text">${linkify(comment.text)}</p>

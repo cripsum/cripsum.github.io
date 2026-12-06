@@ -101,5 +101,20 @@ while ($row = $result->fetch_assoc()) {
 
 $stmt->close();
 
+// Shop Godos: il look (cornice, nome, badge) di chi ne ha uno, con i fogli che servono per disegnarlo. Chi non ha
+// cosmetici resta com'era (nessuna chiave in piu').
+require_once __DIR__ . '/cosmetics/public.php';
+$cosm = cosm_public_renders($mysqli, array_column($users, 'id'), COSM_KEYS_ROW);
+if ($cosm) {
+    $assets = cosm_public_assets();
+    foreach ($users as &$user) {
+        if (isset($cosm[$user['id']])) {
+            $user['cosm'] = $cosm[$user['id']];
+            $user['cosm_assets'] = $assets;
+        }
+    }
+    unset($user);
+}
+
 echo json_encode($users, JSON_UNESCAPED_UNICODE);
 exit;

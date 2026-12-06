@@ -162,6 +162,12 @@
     transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
+/* Shop Godos: la foto con la cornice e il nome con lo stile (navbar.js). Chi non ha cosmetici non ha queste classi. */
+.search-result-ava { position: relative; flex-shrink: 0; display: inline-flex; width: 34px; height: 34px; }
+.search-result-ava > .search-result-avatar { width: 100%; height: 100%; }
+.search-result-username .cosm-n { font: inherit; }
+.search-result-username .cosm-bs { font-size: 12px; margin-left: 4px; vertical-align: middle; }
+
 /* Info utente */
 .search-result-info {
     display: flex;

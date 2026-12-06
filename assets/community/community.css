@@ -1251,6 +1251,7 @@ dialog.cm-viewer.is-immersive { padding: 0; }
 
 .cm-cm { display: flex; gap: 10px; margin-bottom: 14px; animation: cm-fade 240ms ease both; }
 .cm-page .cm-cm img.cm-avatar { width: 32px; height: 32px; border-radius: 11px; }
+.cm-page .cm-cm > .cm-ava { flex: none; align-self: flex-start; display: inline-flex; } /* Shop Godos: la foto con la cornice */
 .cm-cm--reply { margin-left: 42px; }
 .cm-page .cm-cm--reply img.cm-avatar { width: 26px; height: 26px; border-radius: 9px; }
 .cm-cm__body { min-width: 0; }

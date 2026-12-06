@@ -215,9 +215,38 @@
             else wrap.appendChild(h('span', { class: 'pc-avatar__icon' }, icon('fa-solid fa-user-group')));
         } else {
             wrap.appendChild(h('img', { src: K.avatarUrl(chat.other_user_id), alt: '', loading: 'lazy' }));
+            framed(wrap, chat.other_cosm);
             if (chat.is_online) wrap.appendChild(h('span', { class: 'ck-dot is-online' }));
         }
         return wrap;
+    }
+
+    /* Shop Godos: il look delle persone nelle liste (cosm e other_cosm dal server): cornice sulla foto, stile del nome,
+       badge e, nell'intestazione, il titolo. Chi non ha cosmetici resta identico: nessuna classe, nessun markup in piu'. */
+    const cosmKit = () => window.CripsumCosm || null;
+    function framed(wrap, cosm) {
+        const C = cosmKit();
+        if (C && cosm && cosm.f) {
+            wrap.classList.add('cosm-host');
+            wrap.insertAdjacentHTML('beforeend', C.frame(cosm.f, 's'));
+        }
+        return wrap;
+    }
+    function styledName(text, cosm) {
+        const C = cosmKit();
+        if (!C || !cosm || !cosm.n) return text;
+        const span = h('span', { class: 'pc-cosm-name' });
+        span.innerHTML = C.name(text, cosm.n, { lite: true });
+        return span;
+    }
+    function cosmBits(cosm, withTitle) {
+        const C = cosmKit();
+        if (!C || !cosm) return null;
+        const html = (cosm.b && cosm.b.length ? C.badges(cosm.b, lang) : '') + (withTitle && cosm.ti ? C.title(cosm.ti, lang, { small: true }) : '');
+        if (!html) return null;
+        const span = h('span', { class: 'pc-cosm' });
+        span.innerHTML = html;
+        return span;
     }
 
     function attachmentLabel(type) {
@@ -354,7 +383,8 @@
             avatarNode(chat),
             h('span', { class: 'pc-row__body' },
                 h('span', { class: 'pc-row__top' },
-                    h('strong', null, chatTitle(chat), chat.kind === 'private' && chat.other_premium ? K.premiumGem() : null),
+                    h('strong', null, styledName(chatTitle(chat), chat.kind === 'private' ? chat.other_cosm : null), chat.kind === 'private' && chat.other_premium ? K.premiumGem() : null,
+                        chat.kind === 'private' ? cosmBits(chat.other_cosm) : null),
                     h('time', null, K.listTime(chat.last_ts))),
                 h('span', { class: 'pc-row__bottom' },
                     h('span', { class: 'pc-row__preview' + (preview.typing ? ' is-typing' : '') }, preview.text),
@@ -395,9 +425,9 @@
             els.list.appendChild(h('div', { class: 'pc-list__label' }, t('pc_people')));
             state.people.forEach((user) => {
                 els.list.appendChild(h('button', { type: 'button', class: 'pc-row', onClick: () => openWithUser(user) },
-                    h('span', { class: 'pc-avatar' }, h('img', { src: K.avatarUrl(user.id), alt: '', loading: 'lazy' })),
+                    framed(h('span', { class: 'pc-avatar' }, h('img', { src: K.avatarUrl(user.id), alt: '', loading: 'lazy' })), user.cosm),
                     h('span', { class: 'pc-row__body' },
-                        h('span', { class: 'pc-row__top' }, h('strong', null, user.display_name || user.username, user.is_premium ? K.premiumGem() : null)),
+                        h('span', { class: 'pc-row__top' }, h('strong', null, styledName(user.display_name || user.username, user.cosm), user.is_premium ? K.premiumGem() : null, cosmBits(user.cosm))),
                         h('span', { class: 'pc-row__bottom' }, h('span', { class: 'pc-row__preview' }, '@' + user.username + (user.is_friend ? ' · ' + t('pc_friend') : ''))))));
             });
         }
@@ -459,6 +489,7 @@
             id: message.reply.id,
             name: Number(message.reply.sender_id) === Number(me.id) ? t('pc_you')
                 : (!isGroup && chat ? chatTitle(chat) : (message.reply.username || '')),
+            cosm: Number(message.reply.sender_id) === Number(me.id) ? null : (message.reply.cosm || null),
             text: message.reply.deleted ? '' : (message.reply.text || (message.reply.type === 'gif' ? 'GIF' : message.reply.type === 'media' ? attachmentLabel('file') : ''))
         } : null;
 
@@ -751,20 +782,26 @@
         const chat = activeChat();
         K.clear(els.headAvatar);
         K.clear(els.headActions);
+        els.headAvatar.classList.remove('cosm-host');
 
         if (!chat) {
             const user = active.recipient;
             els.headAvatar.appendChild(h('img', { src: K.avatarUrl(user.id), alt: '' }));
-            els.headName.textContent = user.display_name || user.username;
+            framed(els.headAvatar, user.cosm);
+            K.clear(els.headName);
+            els.headName.append(styledName(user.display_name || user.username, user.cosm));
             els.headStatus.textContent = '@' + user.username;
             return;
         }
 
         const avatar = avatarNode(chat);
         while (avatar.firstChild) els.headAvatar.appendChild(avatar.firstChild);
+        els.headAvatar.classList.toggle('cosm-host', avatar.classList.contains('cosm-host'));
         K.clear(els.headName);
-        els.headName.append(chatTitle(chat));
+        els.headName.append(styledName(chatTitle(chat), chat.kind === 'private' ? chat.other_cosm : null));
         if (chat.kind === 'private' && chat.other_premium) els.headName.appendChild(K.premiumGem());
+        const headBits = chat.kind === 'private' ? cosmBits(chat.other_cosm, true) : null;
+        if (headBits) els.headName.appendChild(headBits);
         paintStatus();
 
         els.headActions.append(
@@ -1549,9 +1586,9 @@
         (details.members || []).forEach((member) => {
             const isMe = Number(member.user_id) === Number(me.id);
             const row = h('div', { class: 'pc-member' },
-                h('span', { class: 'pc-avatar pc-avatar--sm' }, h('img', { src: K.avatarUrl(member.user_id), alt: '', loading: 'lazy' }), member.is_online ? h('span', { class: 'ck-dot is-online' }) : null),
+                framed(h('span', { class: 'pc-avatar pc-avatar--sm' }, h('img', { src: K.avatarUrl(member.user_id), alt: '', loading: 'lazy' }), member.is_online ? h('span', { class: 'ck-dot is-online' }) : null), member.cosm),
                 h('span', { class: 'pc-member__body' },
-                    h('strong', null, member.display_name, isMe ? ' (' + t('pc_you').toLowerCase() + ')' : ''),
+                    h('strong', null, styledName(member.display_name, member.cosm), isMe ? ' (' + t('pc_you').toLowerCase() + ')' : '', cosmBits(member.cosm)),
                     h('small', null, '@' + member.username)),
                 member.status === 'invited' ? h('span', { class: 'pc-tag' }, t('pc_group_invited'))
                     : (member.role === 'owner' ? h('span', { class: 'ck-role ck-role--owner' }, t('pc_role_owner'))
@@ -1687,8 +1724,8 @@
 
     function userPickRow(user, right) {
         return h('span', { class: 'pc-pick__row' },
-            h('span', { class: 'pc-avatar pc-avatar--sm' }, h('img', { src: K.avatarUrl(user.id), alt: '', loading: 'lazy' }), user.is_online ? h('span', { class: 'ck-dot is-online' }) : null),
-            h('span', { class: 'pc-member__body' }, h('strong', null, user.display_name || user.username, user.is_premium ? K.premiumGem() : null), h('small', null, '@' + user.username)),
+            framed(h('span', { class: 'pc-avatar pc-avatar--sm' }, h('img', { src: K.avatarUrl(user.id), alt: '', loading: 'lazy' }), user.is_online ? h('span', { class: 'ck-dot is-online' }) : null), user.cosm),
+            h('span', { class: 'pc-member__body' }, h('strong', null, styledName(user.display_name || user.username, user.cosm), user.is_premium ? K.premiumGem() : null, cosmBits(user.cosm)), h('small', null, '@' + user.username)),
             right || null);
     }
 

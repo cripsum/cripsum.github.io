@@ -682,15 +682,48 @@
             );
         }
 
+        // Shop Godos: i fogli del look si caricano la prima volta che un risultato ne ha uno, poi si ridisegna.
+        var cosmLoading = null;
+        function loadCosm(assets) {
+            if (window.CripsumCosm) return Promise.resolve();
+            if (cosmLoading) return cosmLoading;
+            var ok = function (u) { return typeof u === 'string' && u.indexOf('/assets/cosmetics/') === 0; };
+            var add = function (tag, attrs) {
+                return new Promise(function (resolve) {
+                    var node = document.createElement(tag);
+                    Object.keys(attrs).forEach(function (k) { node[k] = attrs[k]; });
+                    node.onload = node.onerror = resolve;
+                    document.head.appendChild(node);
+                });
+            };
+            var waits = ((assets && assets.css) || []).filter(ok).map(function (href) { return add('link', { rel: 'stylesheet', href: href }); });
+            ((assets && assets.js) || []).filter(ok).forEach(function (src) { waits.push(add('script', { src: src })); });
+            cosmLoading = Promise.all(waits);
+            return cosmLoading;
+        }
+
         function renderResults(users, query) {
             if (!users.length) {
                 showDropdown('<div class="search-status-msg">' + escapeHtml(i18n.noResults || '') + '</div>');
                 return;
             }
+            var dressed = users.filter(function (u) { return u.cosm; })[0];
+            if (dressed && !window.CripsumCosm) {
+                loadCosm(dressed.cosm_assets).then(function () {
+                    if (window.CripsumCosm && input.value.trim() === query) renderResults(users, query);
+                });
+            }
+            var C = window.CripsumCosm;
 
             showDropdown(users.map(function (u, i) {
                 var hasDisplay = u.display_name && u.display_name.trim();
                 var name = hasDisplay ? highlight(u.display_name, query) : highlight(u.username, query);
+                var look = C && u.cosm ? u.cosm : null;
+                if (look && look.n) name = C.name(hasDisplay ? u.display_name : u.username, look.n, { lite: true }); // lo stile del nome al posto dell'evidenziato
+                var badges = look && look.b && look.b.length ? C.badges(look.b, document.documentElement.lang === 'en' ? 'en' : 'it') : '';
+                var avatar = '<img src="' + escapeHtml(u.pfp) + '" alt="" class="search-result-avatar" loading="lazy"' +
+                    ' onerror="this.onerror=null;this.src=\'/img/abdul.jpg\'">';
+                if (look && look.f) avatar = '<span class="search-result-ava cosm-host">' + avatar + C.frame(look.f, 's') + '</span>';
                 var gem = u.is_premium
                     ? '<img class="cr-premium-gem" src="/img/premium.svg" alt="Premium" title="Premium" style="font-size:0.78rem;margin-left:4px">'
                     : '';
@@ -700,10 +733,9 @@
 
                 return '<a href="/u/' + encodeURIComponent(u.username) + '"' +
                     ' class="search-result-item" role="option" data-index="' + i + '" tabindex="-1">' +
-                    '<img src="' + escapeHtml(u.pfp) + '" alt="" class="search-result-avatar" loading="lazy"' +
-                    ' onerror="this.onerror=null;this.src=\'/img/abdul.jpg\'">' +
+                    avatar +
                     '<div class="search-result-info">' +
-                    '<span class="search-result-username">' + name + gem + '</span>' +
+                    '<span class="search-result-username">' + name + gem + badges + '</span>' +
                     handle +
                     '<span class="search-result-role ' + escapeHtml(u.ruolo) + '">' + escapeHtml(roleBadge(u.ruolo)) + '</span>' +
                     '</div>' +

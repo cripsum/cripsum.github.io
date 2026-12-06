@@ -104,7 +104,8 @@ if (!function_exists('gc_fetch')) {
         $badges = gc_badges($mysqli, array_map(static fn($r) => (int)$r['user_id'], $rows));
         $reactions = gc_reactions($mysqli, array_map(static fn($r) => (int)$r['id'], $rows));
         // Shop Godos: il look di chi scrive (cornice, nome, titolo, badge, effetto chat). Solo per chi ne ha uno.
-        $cosm = cosm_public_renders($mysqli, array_map(static fn($r) => (int)$r['user_id'], $rows), COSM_KEYS_CHAT);
+        // anche chi e' citato nelle risposte: la citazione porta lo stile del suo nome
+        $cosm = cosm_public_renders($mysqli, array_merge(array_map(static fn($r) => (int)$r['user_id'], $rows), array_map(static fn($r) => (int)($r['reply_user_id'] ?? 0), $rows)), COSM_KEYS_CHAT);
 
         $out = [];
         foreach ($rows as $row) {
@@ -125,7 +126,7 @@ if (!function_exists('gc_fetch')) {
                     'username' => (string)($row['reply_username'] ?? 'utente'),
                     'message' => $replyDeleted ? '' : cc_preview($row['reply_message'], 110),
                     'message_type' => $replyDeleted ? 'deleted' : (string)($row['reply_type'] ?? 'text'),
-                ];
+                ] + (isset($cosm[(int)$row['reply_user_id']]['n']) ? ['cosm' => ['n' => $cosm[(int)$row['reply_user_id']]['n']]] : []);
             }
 
             $out[] = [

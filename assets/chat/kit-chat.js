@@ -818,9 +818,11 @@
                     bubble.appendChild(h('div', { class: 'ck-fwd' }, icon('fa-solid fa-share'), ' ', t('msg_forwarded')));
                 }
                 if (message.reply) {
+                    const quoted = h('strong', null, message.reply.name || '');
+                    // Shop Godos: il nome di chi e' citato con lo stile del suo nome (reply.cosm.n), come nella riga del messaggio
+                    if (message.reply.cosm && message.reply.cosm.n && window.CripsumCosm) quoted.innerHTML = window.CripsumCosm.name(message.reply.name || '', message.reply.cosm.n, { lite: true });
                     bubble.appendChild(h('button', { type: 'button', class: 'ck-reply', dataset: { action: 'jump', target: message.reply.id } },
-                        h('strong', null, message.reply.name || ''),
-                        h('span', null, message.reply.text || t('msg_reply_gone'))));
+                        quoted, h('span', null, message.reply.text || t('msg_reply_gone'))));
                 }
                 const media = this.buildMedia(message);
                 if (media) {
