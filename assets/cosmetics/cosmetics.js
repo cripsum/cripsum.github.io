@@ -83,6 +83,14 @@
             v.push(`--fth:${int(d.th, 4)}`, `--fgp:${int(d.gp, 2)}`);
             attrs += ` data-fs="${safe(d.sh || 'filo')}" data-mo="${safe(d.mo || 'none')}"`;
         }
+        // Le immagini attorno alla foto (come cosm_design_frame_parts).
+        const clamp = (x, lo, hi, def) => Math.max(lo, Math.min(hi, int(x, def)));
+        (Array.isArray(d.dc) ? d.dc.slice(0, 4) : []).forEach((dc) => {
+            if (!dc || !url(dc.src)) return;
+            inner += `<b class="cosm-fd" data-z="${dc.z === 'back' ? 'back' : 'front'}" data-mo="${['float', 'sway', 'spin'].includes(dc.mo) ? dc.mo : 'none'}"${dc.f ? ' data-fl' : ''}`
+                + ` style="--dx:${clamp(dc.x, -130, 130, 60)};--dy:${clamp(dc.y, -130, 130, -60)};--ds:${clamp(dc.s, 10, 160, 55)};--dr:${clamp(dc.r, -180, 180, 0)}deg">`
+                + `<img src="${url(dc.src)}" alt="" loading="lazy" decoding="async"></b>`;
+        });
         return [attrs, v.join(';'), inner];
     }
     function nameParts(d, lite) {

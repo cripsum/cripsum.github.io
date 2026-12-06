@@ -15,7 +15,9 @@ declare(strict_types=1);
  * le due vanno cambiate insieme.
  *
  * Chiavi corte, per tipo (vedi cosm_design_clean):
- *   frame       m (img|vid|shape), src, mo, un, sc, bd, ed, fb, sh, c[], th, gp
+ *   frame       m (img|vid|shape), src, mo, un, sc, bd, ed, fb, sh, c[], th, gp; dc[0..4] = immagini attorno alla
+ *               foto: src, x e y (centro dal centro della foto, % del diametro), s (grandezza, % del diametro),
+ *               r (gradi), f (specchiata), z (front|back: davanti o dietro la foto), mo (none|float|sway|spin)
  *   name_style  fl (solid|grad|img), c[1..4], an, src, gl+glc (bagliore), ol+olc (contorno), sd+sdc (ombra),
  *               mo (none|flow|shine|pulse|flicker|glitch), wt, it, ls, up: tutto insieme
  *   title       sh, bg (solid|grad|img), c[1..2], ink, ed, src, ic (none|icon|img), icn, ics, mo
@@ -30,6 +32,8 @@ declare(strict_types=1);
 const COSM_DESIGN_TEMPLATE = 'su_misura';
 const COSM_DESIGN_IMG = ['png', 'gif', 'webp', 'jpg', 'jpeg', 'svg'];
 const COSM_DESIGN_VID = ['mp4', 'webm'];
+/** Immagini attorno alla foto in una cornice su misura (6 dicembre: es. un pteranodonte in alto a destra, un po' fuori). */
+const COSM_DESIGN_DECOR_MAX = 4;
 
 final class CosmDesignError extends RuntimeException
 {
@@ -142,13 +146,40 @@ function cosm_design_clean(string $slot, $raw, bool $strict = false): ?array
                 $d['bd'] = cosm_design_int($raw['bd'] ?? 16, 6, 30, 16);
                 $d['ed'] = $p('ed', ['none', 'white', 'color'], 'white', 'Filo sui bordi');
             } else {
-                $d['sh'] = $p('sh', ['filo', 'doppio', 'tratteggio', 'puntini', 'bagliore', 'sfumatura'], 'filo', 'Forma');
+                $d['sh'] = $p('sh', ['filo', 'doppio', 'tratteggio', 'puntini', 'bagliore', 'sfumatura', 'nessuna'], 'filo', 'Forma');
                 $d['c'] = cosm_design_colors($raw['c'] ?? [], 1, 3, $strict, 'Colori');
                 $d['th'] = cosm_design_int($raw['th'] ?? 4, 1, 14, 4);
                 $d['gp'] = cosm_design_int($raw['gp'] ?? 2, 0, 10, 2);
                 $d['mo'] = $p('mo', ['none', 'spin', 'pulse', 'spark'], 'none', 'Movimento');
             }
             $d['fb'] = cosm_design_hex($raw['fb'] ?? '') ?? ($d['c'][0] ?? '#f5f5f7');
+            // Le immagini attorno alla foto: dove vuoi, anche un po' fuori dal bordo, davanti o dietro la foto.
+            $decor = [];
+            foreach (array_slice(is_array($raw['dc'] ?? null) ? array_values($raw['dc']) : [], 0, COSM_DESIGN_DECOR_MAX) as $i => $dc) {
+                if (!is_array($dc)) {
+                    continue;
+                }
+                $src = cosm_design_url($dc['src'] ?? '', 'img');
+                if ($src === null) {
+                    if ($strict) {
+                        throw new CosmDesignError('Immagine attorno alla foto n. ' . ($i + 1) . ': manca il file.');
+                    }
+                    continue;
+                }
+                $decor[] = [
+                    'src' => $src,
+                    'x' => cosm_design_int($dc['x'] ?? 60, -130, 130, 60),
+                    'y' => cosm_design_int($dc['y'] ?? -60, -130, 130, -60),
+                    's' => cosm_design_int($dc['s'] ?? 55, 10, 160, 55),
+                    'r' => cosm_design_int($dc['r'] ?? 0, -180, 180, 0),
+                    'f' => !empty($dc['f']) ? 1 : 0,
+                    'z' => cosm_design_pick($dc['z'] ?? null, ['front', 'back'], 'front', false),
+                    'mo' => cosm_design_pick($dc['mo'] ?? null, ['none', 'float', 'sway', 'spin'], 'none', false),
+                ];
+            }
+            if ($decor) {
+                $d['dc'] = $decor;
+            }
             break;
         case 'name_style':
             // Tutto si combina (richiesta del proprietario, 5/12/2026): riempimento + bagliore + contorno
@@ -289,6 +320,9 @@ function cosm_design_media(array $d): array
     foreach ($d['sp'] ?? [] as $u) {
         $out[] = $u;
     }
+    foreach ($d['dc'] ?? [] as $dc) {
+        $out[] = $dc['src'];
+    }
     return $out;
 }
 
@@ -345,6 +379,12 @@ function cosm_design_frame_parts(array $d, string $lod): array
         $vars[] = '--fth:' . (int)($d['th'] ?? 4);
         $vars[] = '--fgp:' . (int)($d['gp'] ?? 2);
         $attrs .= ' data-fs="' . cosm_token($d['sh'] ?? 'filo') . '" data-mo="' . cosm_token($d['mo'] ?? 'none') . '"';
+    }
+    // Le immagini attorno alla foto (dopo i quattro livelli dell'anello).
+    foreach ($d['dc'] ?? [] as $dc) {
+        $inner .= '<b class="cosm-fd" data-z="' . cosm_token($dc['z'] ?? 'front') . '" data-mo="' . cosm_token($dc['mo'] ?? 'none') . '"' . (!empty($dc['f']) ? ' data-fl' : '')
+            . ' style="--dx:' . (int)$dc['x'] . ';--dy:' . (int)$dc['y'] . ';--ds:' . (int)$dc['s'] . ';--dr:' . (int)$dc['r'] . 'deg">'
+            . '<img src="' . cosm_h($dc['src']) . '" alt="" loading="lazy" decoding="async"></b>';
     }
     return [$attrs, implode(';', $vars), $inner];
 }

@@ -1193,6 +1193,23 @@ html:root [data-cfl="brina"] .cosm-fl-bubble.cosm-fl-bubble { background: var(--
     left: 80%; top: 17%; animation: cosmTwinkle 3.2s var(--cosm-ease) infinite; }
 .cosm-f[data-cf="su_misura"][data-mo="spark"] > i:nth-child(4)::after { left: 16%; top: 78%; width: 6%; height: 6%; animation-delay: 1.6s; }
 @keyframes cosmSmPulse { from { scale: 1; } to { scale: 1.05; } }
+/* Le immagini attorno alla foto (cornice su misura): --dx/--dy = centro dal centro della foto e --ds = grandezza, in %
+   del diametro della foto. La cornice e' il 140% della foto: 1% della foto = .7143% della cornice. Davanti stanno sopra
+   l'anello, dietro sotto la foto. Forma «nessuna»: la cornice e' fatta solo di immagini. */
+.cosm-f > .cosm-fd { position: absolute; left: calc(50% + var(--dx, 0) * .7143%); top: calc(50% + var(--dy, 0) * .7143%); width: calc(var(--ds, 50) * .7143%);
+    aspect-ratio: 1; z-index: 3; pointer-events: none; transform: translate(-50%, -50%) rotate(var(--dr, 0deg)); }
+.cosm-f > .cosm-fd[data-z="back"] { z-index: 0; }
+.cosm-f > .cosm-fd > img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.cosm-f > .cosm-fd[data-fl] > img { scale: -1 1; }
+.cosm-fd[data-mo="float"] > img { animation: cosmFdFloat 3.4s ease-in-out infinite alternate; }
+.cosm-fd[data-mo="sway"] > img { transform-origin: 50% 85%; animation: cosmFdSway 2.8s ease-in-out infinite alternate; }
+.cosm-fd[data-mo="spin"] > img { animation: cosmFdSpin 16s linear infinite; }
+.cosm-f[data-lod="s"] > .cosm-fd > img { animation-play-state: paused; }
+@keyframes cosmFdFloat { from { translate: 0 -4%; } to { translate: 0 4%; } }
+@keyframes cosmFdSway { from { rotate: -6deg; } to { rotate: 6deg; } }
+@keyframes cosmFdSpin { to { rotate: 360deg; } }
+.cosm-f[data-cf="su_misura"][data-fs="nessuna"] > i { display: none; }
+@media (prefers-reduced-motion: reduce) { .cosm-fd > img { animation: none !important; } }
 
 /* Nome: riempimento (tinta, sfumatura o immagine) + bagliore + contorno + ombra + movimento + lettere, tutto insieme. */
 .cosm-n[data-cn="su_misura"] { position: relative; background-image: var(--nf, var(--ng)); background-size: cover; background-position: center;

@@ -151,12 +151,36 @@
                 + sec('Colore di riserva (chat e liste)', color('fb', d.fb || '#f5f5f7'));
         } else {
             const tile = (k, label) => [k, `<i class="cst-ring cst-ring--${k}"></i>${label}`];
-            out += sec('Forma', `<div class="cst-tiles">${chips('sh', [tile('filo', 'Filo'), tile('doppio', 'Doppio'), tile('tratteggio', 'Tratteggio'), tile('puntini', 'Puntini'), tile('bagliore', 'Bagliore'), tile('sfumatura', 'Sfumatura')], d.sh)}</div>`)
+            out += sec('Forma', `<div class="cst-tiles">${chips('sh', [tile('filo', 'Filo'), tile('doppio', 'Doppio'), tile('tratteggio', 'Tratteggio'), tile('puntini', 'Puntini'), tile('bagliore', 'Bagliore'), tile('sfumatura', 'Sfumatura'), tile('nessuna', 'Nessuna')], d.sh)}</div>`)
                 + sec('Colori', colors('c', d.c, 1, 3))
                 + grid(sec('Spessore', range('th', 1, 14, d.th ?? 4, (v) => `${v} px`)), sec('Distanza dalla foto', range('gp', 0, 10, d.gp ?? 2, (v) => `${v} px`)))
                 + sec('Movimento', chips('mo', [['none', 'Ferma'], ['spin', 'Gira'], ['pulse', 'Pulsa'], ['spark', 'Scintille']], d.mo));
         }
-        return out;
+        return out + decorSec(d);
+    };
+    /* Le immagini attorno alla foto (d.dc): dove vuoi, anche un po' fuori dal bordo, davanti o dietro la foto. */
+    const DC_MAX = 4;
+    const decorRange = (i, k, min, max, val, fmt) => `<div class="cst-range"><input type="range" min="${min}" max="${max}" step="1" value="${Number(val)}" data-dck="${k}" data-dci="${i}" aria-label="${e(k)}"><span data-dcout="${k}-${i}">${e(fmt(Number(val)))}</span></div>`;
+    const decorChips = (i, k, list, val) => `<div class="cadm-chips" data-dcchips="${k}" data-dci="${i}">${list.map(([v, label]) => `<button type="button" class="cadm-chip${v === val ? ' is-on' : ''}" data-v="${e(v)}">${label}</button>`).join('')}</div>`;
+    const DC_FMT = { x: (v) => (v === 0 ? 'al centro' : v > 0 ? `${v}% a destra` : `${-v}% a sinistra`), y: (v) => (v === 0 ? 'al centro' : v > 0 ? `${v}% sotto` : `${-v}% sopra`), s: (v) => `${v}% della foto`, r: (v) => `${v}°` };
+    const decorSec = (d) => {
+        const dc = Array.isArray(d.dc) ? d.dc : [];
+        const rows = dc.map((x, i) => `<div class="cst-dc" data-dcrow="${i}">
+                <span class="cst-thumb">${media(x.src)}</span>
+                <div class="cst-dc-body">
+                    <div class="admin-form-grid cst-grid">${sec('Orizzontale', decorRange(i, 'x', -130, 130, x.x ?? 60, DC_FMT.x))}${sec('Verticale', decorRange(i, 'y', -130, 130, x.y ?? -60, DC_FMT.y))}
+                        ${sec('Grandezza', decorRange(i, 's', 10, 160, x.s ?? 55, DC_FMT.s))}${sec('Rotazione', decorRange(i, 'r', -180, 180, x.r ?? 0, DC_FMT.r))}</div>
+                    <div class="cst-row">${decorChips(i, 'z', [['front', 'Davanti'], ['back', 'Dietro la foto']], x.z || 'front')}
+                        ${decorChips(i, 'mo', [['none', 'Ferma'], ['float', 'Fluttua'], ['sway', 'Oscilla'], ['spin', 'Gira']], x.mo || 'none')}
+                        <label class="cadm-check"><input type="checkbox" data-dcflip="${i}"${x.f ? ' checked' : ''}> Specchia</label></div>
+                </div>
+                <button type="button" class="cst-x cst-dc-x" data-dcrm="${i}" aria-label="Togli l'immagine"><i class="fa-solid fa-xmark"></i></button>
+            </div>`).join('');
+        return `<div class="cst-group"><b class="cst-group-h">Immagini attorno alla foto <small>fino a ${DC_MAX}, anche un po' fuori dal bordo: trascinale nell'anteprima</small></b>
+            ${rows}
+            ${dc.length < DC_MAX ? `<label class="admin-btn admin-btn--small cst-dc-add"><i class="fa-solid fa-plus"></i> Aggiungi un'immagine<input type="file" hidden accept="${accept('img')}" data-dcup></label>` : ''}
+            ${note('fa-solid fa-lightbulb', 'Va bene un <b>PNG o GIF con lo sfondo trasparente</b>. «Dietro la foto» la mette sotto la foto: si vede solo la parte che esce. Con la forma <b>Nessuna</b> la cornice è fatta solo di immagini.')}
+        </div>`;
     };
     B.name_style = (d) => {
         const grad = d.fl !== 'solid';
@@ -957,6 +981,96 @@
     // Alla chiusura della finestra si dimenticano le bozze aperte.
     // (Se nel frattempo si e' gia' riaperta, la bozza nuova resta.)
     document.getElementById('adminModal')?.addEventListener('hidden.bs.modal', (ev) => { if (!ev.target.classList.contains('show')) { W = null; BW = null; } });
+
+    /* ── Immagini attorno alla foto: comandi e trascinamento nell'anteprima ── */
+    const decorOf = (i) => (Array.isArray(D().dc) ? D().dc[i] : null);
+    document.addEventListener('click', (ev) => {
+        if (!inModal(ev)) return;
+        const chip = ev.target.closest('[data-dcchips] [data-v]');
+        if (chip) {
+            ev.preventDefault();
+            const box = chip.closest('[data-dcchips]');
+            const x = decorOf(Number(box.dataset.dci));
+            if (!x) return;
+            x[box.dataset.dcchips] = chip.dataset.v;
+            $$('[data-v]', box).forEach((b) => b.classList.toggle('is-on', b === chip));
+            preview();
+            return;
+        }
+        const rm = ev.target.closest('[data-dcrm]');
+        if (rm) { ev.preventDefault(); D().dc.splice(Number(rm.dataset.dcrm), 1); if (!D().dc.length) delete D().dc; relook(); }
+    });
+    document.addEventListener('input', (ev) => {
+        if (!inModal(ev) || !ev.target.matches('[data-dck]')) return;
+        const t = ev.target, k = t.dataset.dck, i = Number(t.dataset.dci), x = decorOf(i);
+        if (!x) return;
+        x[k] = Number(t.value);
+        const out = $(`#adminModalBody [data-dcout="${k}-${i}"]`);
+        if (out) out.textContent = DC_FMT[k](Number(t.value));
+        preview(true);
+    });
+    document.addEventListener('change', async (ev) => {
+        if (!inModal(ev)) return;
+        const t = ev.target;
+        if (t.matches('[data-dcflip]')) { const x = decorOf(Number(t.dataset.dcflip)); if (x) { x.f = t.checked ? 1 : 0; preview(); } return; }
+        if (!t.matches('[data-dcup]')) return;
+        const f = t.files && t.files[0];
+        if (!f) return;
+        const box = t.closest('.cst-dc-add');
+        box?.classList.add('is-busy');
+        try {
+            const url = await uploadFile(f, 'img');
+            const d = D();
+            d.dc = [...(Array.isArray(d.dc) ? d.dc : []), { src: url, x: 60, y: -60, s: 55, r: 0, f: 0, z: 'front', mo: 'none' }].slice(0, DC_MAX);
+            relook();
+            A.showToast('Immagine aggiunta: trascinala nell\'anteprima dove vuoi. Vale quando salvi.');
+        } catch (error) {
+            A.showToast(error.message, true);
+        } finally {
+            box?.classList.remove('is-busy');
+            t.value = '';
+        }
+    });
+    // Trascinare un'immagine nell'anteprima: la posizione segue il puntatore (in % del diametro della foto).
+    let drag = null;
+    document.addEventListener('pointerdown', (ev) => {
+        const el = ev.target.closest('#adminModalBody [data-cst-prev] .cosm-fd');
+        if (!el || !W || W.st.slot !== 'frame') return;
+        const frame = el.closest('.cosm-f');
+        const host = frame && frame.parentElement;
+        if (!host) return;
+        const i = [...frame.querySelectorAll(':scope > .cosm-fd')].indexOf(el);
+        if (!decorOf(i)) return;
+        ev.preventDefault();
+        el.setPointerCapture?.(ev.pointerId);
+        drag = { el, i, host, id: ev.pointerId };
+        document.body.classList.add('cst-dragging');
+    });
+    document.addEventListener('pointermove', (ev) => {
+        if (!drag || ev.pointerId !== drag.id) return;
+        const b = drag.host.getBoundingClientRect();
+        if (!b.width) return;
+        const x = Math.max(-130, Math.min(130, Math.round(((ev.clientX - (b.left + b.width / 2)) / b.width) * 100)));
+        const y = Math.max(-130, Math.min(130, Math.round(((ev.clientY - (b.top + b.height / 2)) / b.height) * 100)));
+        const dc = decorOf(drag.i);
+        dc.x = x; dc.y = y;
+        // Tutte le copie di quell'immagine nell'anteprima (profilo, misure, chat) si spostano insieme.
+        $$('#adminModalBody [data-cst-prev] .cosm-f').forEach((f) => { const t = f.querySelectorAll(':scope > .cosm-fd')[drag.i]; if (t) { t.style.setProperty('--dx', x); t.style.setProperty('--dy', y); } });
+        for (const k of ['x', 'y']) {
+            const r = $(`#adminModalBody [data-dck="${k}"][data-dci="${drag.i}"]`);
+            if (r) r.value = dc[k];
+            const o = $(`#adminModalBody [data-dcout="${k}-${drag.i}"]`);
+            if (o) o.textContent = DC_FMT[k](dc[k]);
+        }
+    });
+    const dragEnd = (ev) => {
+        if (!drag || (ev && ev.pointerId !== drag.id)) return;
+        drag = null;
+        document.body.classList.remove('cst-dragging');
+        preview();
+    };
+    document.addEventListener('pointerup', dragEnd);
+    document.addEventListener('pointercancel', dragEnd);
 
     document.addEventListener('DOMContentLoaded', () => {
         $('#cosmNewBadgeBtn')?.addEventListener('click', () => openBadge(null));

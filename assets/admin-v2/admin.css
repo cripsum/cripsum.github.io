@@ -3489,3 +3489,13 @@ button.cst-badge:hover, button.cst-badge:focus-visible { border-color: var(--adm
 .cadm-link-row { display: flex; gap: 8px; align-items: center; }
 .cadm-link-row select { flex: 1; min-width: 0; }
 @media (max-width: 640px) { .cadm-tint { grid-template-columns: 1fr; } .cadm-color-row { grid-template-columns: auto auto minmax(0, 1fr); } .cadm-color-row .cadm-piece-act { grid-column: 1 / -1; } }
+
+/* ── Studio › cornice su misura: le immagini attorno alla foto (si trascinano nell'anteprima) ── */
+.cst-ring--nessuna { box-shadow: inset 0 0 0 1.5px var(--admin-border); background: repeating-linear-gradient(135deg, transparent 0 5px, rgb(255 255 255 / .06) 5px 6px); }
+.cst-dc { position: relative; display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: .8rem; padding: .8rem 2.4rem .8rem .8rem; margin: 0 0 .6rem; border: 1px solid var(--admin-border); border-radius: 14px; }
+.cst-dc .cst-thumb { width: 64px; height: 64px; }
+.cst-dc-body .cst-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .9rem; margin-top: .3rem; }
+.cst-dc-x { position: absolute; top: .55rem; right: .55rem; }
+.cst-dc-add.is-busy { opacity: .6; pointer-events: none; }
+[data-cst-prev] .cosm-f > .cosm-fd { pointer-events: auto; cursor: grab; touch-action: none; } /* piu' specifica di cosmetics.css (che le lascia passare) */
+body.cst-dragging, body.cst-dragging [data-cst-prev] .cosm-f > .cosm-fd { cursor: grabbing; user-select: none; }
