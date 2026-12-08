@@ -458,9 +458,13 @@ body.lb-body {
     pointer-events: none;
     z-index: 1;
 }
-.lb-pod > :not(.lb-pod__bg) {
+.lb-pod > :not(.lb-pod__bg):not(.lb-pod__rank):not(.lb-pod__me) {
     position: relative;
     z-index: 2;
+}
+.lb-pod > .lb-pod__rank,
+.lb-pod > .lb-pod__me {
+    z-index: 3;
 }
 
 /* Medaglia / numero posizione */
