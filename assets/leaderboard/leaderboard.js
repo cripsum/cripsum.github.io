@@ -48,14 +48,13 @@
         },
         minigames: {
             subs: [
-                { id: 'subway',     label: 'Subway Surfers' },
                 { id: 'pullspot',   label: 'Pullspot' },
                 { id: 'cripsumdle', label: 'Cripsumdle' },
                 { id: 'animespot',  label: 'Animespot' },
                 { id: 'goon',       label: 'Goon Generator' },
             ],
-            ctaHref: `/${LANG}/subway`,
-            ctaLabel: IS_EN ? 'Play Subway Surfers' : 'Gioca a Subway Surfers',
+            ctaHref: `/${LANG}/pullspot`,
+            ctaLabel: IS_EN ? 'Play Pullspot' : 'Gioca a Pullspot',
         },
         economy: {
             subs: [

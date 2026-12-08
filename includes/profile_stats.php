@@ -69,7 +69,6 @@ function profile_stats_catalog(): array
         // Giochi
         'duels_won'        => ['group' => 'games', 'icon' => 'fa-solid fa-khanda', 'it' => 'Duelli vinti', 'en' => 'Duels won', 'format' => 'number'],
         'duel_winrate'     => ['group' => 'games', 'icon' => 'fa-solid fa-chart-line', 'it' => 'Vittorie nei duelli', 'en' => 'Duel win rate', 'format' => 'percent'],
-        'subway_best'      => ['group' => 'games', 'icon' => 'fa-solid fa-train-subway', 'it' => 'Record Subway', 'en' => 'Subway record', 'format' => 'time'],
         'pullspot_won'     => ['group' => 'games', 'icon' => 'fa-solid fa-magnifying-glass', 'it' => 'Pullspot indovinati', 'en' => 'Pullspot solved', 'format' => 'number'],
         'animespot_points' => ['group' => 'games', 'icon' => 'fa-solid fa-music', 'it' => 'Punti Animespot', 'en' => 'Animespot points', 'format' => 'number'],
 
@@ -501,10 +500,6 @@ function profile_stats_raw(mysqli $mysqli, array $profile, array $keys, string $
                 $values[$key] = $stats && (int)$stats['best_streak'] > 0 ? (int)$stats['best_streak'] : null;
                 break;
 
-            case 'subway_best':
-                $values[$key] = profile_stats_scalar($mysqli, 'SELECT best_time_ms FROM subway_leaderboard WHERE utente_id = ? LIMIT 1', 'i', [$userId]);
-                break;
-
             case 'pullspot_won':
                 $values[$key] = $daily('pullspot_won');
                 break;
@@ -564,7 +559,7 @@ function profile_stats_page_name(string $key, string $lang = 'it'): string
         'chat' => ['Chat', 'Chat'], 'global-chat' => ['Chat globale', 'Global chat'], 'inbox' => ['Inbox', 'Inbox'],
         'amici' => ['Amici', 'Friends'], 'lootbox' => ['Lootbox', 'Lootbox'], 'gacha' => ['Shop gacha', 'Gacha shop'],
         'negozio' => ['Negozio', 'Store'], 'inventario' => ['Inventario', 'Inventory'], 'achievements' => ['Achievement', 'Achievements'],
-        'missions' => ['Missioni', 'Missions'], 'subway' => ['Subway', 'Subway'], 'pullspot' => ['Pullspot', 'Pullspot'],
+        'missions' => ['Missioni', 'Missions'], 'pullspot' => ['Pullspot', 'Pullspot'],
         'animespot' => ['Animespot', 'Animespot'], 'game' => ['Duelli', 'Duels'], 'gambling' => ['Gambling', 'Gambling'],
         'goonland' => ['GoonLand', 'GoonLand'], 'shitpost' => ['Shitpost', 'Shitpost'], 'rimasti' => ['Top Rimasti', 'Top Rimasti'],
         'cripsumpedia' => ['CripsumPedia', 'CripsumPedia'], 'edits' => ['Edits', 'Edits'], 'download' => ['Download', 'Downloads'],

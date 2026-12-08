@@ -108,7 +108,7 @@ $lastUpdated = 'December 1, 2026';
 
                 <section class="static-legal-section static-reveal" id="service">
                     <h2>3. What Cripsum™ is</h2>
-                    <p>Cripsum™ is a free entertainment site with customizable profiles, friends and follows, global, private and group chats, user content (Shitpost, Top Rimasti, comments), games (gacha, lootboxes, duels, Subway Surfers, Animespot, Pullspot and other minigames), missions and achievements, Cripsum Rewind, Cripsumpedia, the pages of the OHPY esports team, free downloads and a parody shop.</p>
+                    <p>Cripsum™ is a free entertainment site with customizable profiles, friends and follows, global, private and group chats, user content (Shitpost, Top Rimasti, comments), games (gacha, lootboxes, duels, Animespot, Pullspot, Cripsumdle and other minigames), missions and achievements, Cripsum Rewind, Cripsumpedia, the pages of the OHPY esports team, free downloads and a parody shop.</p>
                     <p>Much of the content is ironic and meant as memes: it should not be taken literally. Part of the site's code is public on <a href="https://github.com/cripsum/cripsum.github.io" target="_blank" rel="noopener">GitHub</a>.</p>
                     <p>The only operations involving real money are buying Premium and Godo Shards (section 13) and voluntary donations (section 15).</p>
                 </section>
@@ -272,7 +272,7 @@ $lastUpdated = 'December 1, 2026';
                     <h2>17. Intellectual property</h2>
                     <ul>
                         <li>The Cripsum™ name, logo, graphics and original text of the site are ours. You may not copy them or use them commercially without permission. The code published on GitHub is governed by the repository's terms.</li>
-                        <li>Third-party characters, trademarks, games, anime, music and clips on the site (for example in the gacha, Animespot, Pullspot, Subway Surfers and the edits) belong to their owners. They are used as fan content, parody or quotation, with no affiliation with the owners.</li>
+                        <li>Third-party characters, trademarks, games, anime, music and clips on the site (for example in the gacha, Animespot, Pullspot and the edits) belong to their owners. They are used as fan content, parody or quotation, with no affiliation with the owners.</li>
                         <li>If you own a right and want content removed, write to <a href="mailto:tos@cripsum.com">tos@cripsum.com</a> with the content (the link) and the right you claim: we reply quickly.</li>
                     </ul>
                 </section>

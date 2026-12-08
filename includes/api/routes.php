@@ -70,7 +70,7 @@ function api_routes(): array
         ['users.duels', '/users/{user}/duels', 60, 'users', 'users', $user + $matches, ['Duelli e Torre', 'Duels and Tower'],
             ['Rating, stagione, squadra, Torre e ultime partite.', 'Rating, season, team, Tower and recent matches.']],
         ['users.games', '/users/{user}/games', 60, 'users', 'users', $user, ['Minigiochi', 'Minigames'],
-            ['Subway Runner, AnimeSpot, PullSpot e daily di Discord.', 'Subway Runner, AnimeSpot, PullSpot and Discord daily.']],
+            ['AnimeSpot, PullSpot e daily di Discord.', 'AnimeSpot, PullSpot and Discord daily.']],
         ['users.achievements', '/users/{user}/achievements', 60, 'users', 'users', $user + $achievements, ['Achievement', 'Achievements'],
             ['Sbloccati, punti, rango e serie.', 'Unlocked ones, points, rank and series.']],
 
@@ -136,7 +136,7 @@ function api_routes(): array
         ['leaderboards.list', '/leaderboards', 60, 'leaderboards', 'boards', [], ['Elenco', 'List'],
             ['Le classifiche che ci sono e i loro periodi.', 'The available leaderboards and their periods.']],
         ['leaderboards.get', '/leaderboards/{type}', 60, 'leaderboards', 'boards', [
-            'type' => ['type' => 'enum', 'required' => true, 'in' => 'path', 'values' => ['pulls', 'collection', 'achievements', 'missions', 'views', 'duels', 'tower', 'daily', 'subway', 'animespot', 'pullspot', 'godos', 'shards'], 'example' => 'duels', 'text' => ['Quale classifica.', 'Which leaderboard.']],
+            'type' => ['type' => 'enum', 'required' => true, 'in' => 'path', 'values' => ['pulls', 'collection', 'achievements', 'missions', 'views', 'duels', 'tower', 'daily', 'animespot', 'pullspot', 'godos', 'shards'], 'example' => 'duels', 'text' => ['Quale classifica.', 'Which leaderboard.']],
             'period' => ['type' => 'enum', 'values' => ['all', 'week', 'month'], 'default' => 'all', 'text' => ['Ultimi 7 giorni, 30 giorni o sempre. Non tutte li hanno.', 'Last 7 days, 30 days or all time. Not every one has them.']],
         ] + $page(), ['Una classifica', 'One leaderboard'],
             ['A pari valore, stesso posto. Nella Torre viene prima chi c\'è arrivato prima.', 'Same value, same position. In the Tower, whoever got there first comes first.']],

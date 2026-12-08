@@ -108,7 +108,7 @@ $lastUpdated = '1 dicembre 2026';
 
                 <section class="static-legal-section static-reveal" id="servizio">
                     <h2>3. Cos'è Cripsum™</h2>
-                    <p>Cripsum™ è un sito di intrattenimento gratuito con profili personalizzabili, amici e follow, chat globale, private e di gruppo, contenuti degli utenti (Shitpost, Top Rimasti, commenti), giochi (gacha, lootbox, duelli, Subway Surfers, Animespot, Pullspot e altri minigiochi), missioni e achievement, Cripsum Rewind, Cripsumpedia, le pagine del team esports OHPY, download gratuiti e un negozio parodia.</p>
+                    <p>Cripsum™ è un sito di intrattenimento gratuito con profili personalizzabili, amici e follow, chat globale, private e di gruppo, contenuti degli utenti (Shitpost, Top Rimasti, commenti), giochi (gacha, lootbox, duelli, Animespot, Pullspot, Cripsumdle e altri minigiochi), missioni e achievement, Cripsum Rewind, Cripsumpedia, le pagine del team esports OHPY, download gratuiti e un negozio parodia.</p>
                     <p>Molti contenuti sono ironici e pensati come meme: non vanno presi alla lettera. Parte del codice del sito è pubblica su <a href="https://github.com/cripsum/cripsum.github.io" target="_blank" rel="noopener">GitHub</a>.</p>
                     <p>Le uniche operazioni con denaro reale sono l'acquisto di Premium e di Godo Shards (sezione 13) e le donazioni volontarie (sezione 15).</p>
                 </section>
@@ -272,7 +272,7 @@ $lastUpdated = '1 dicembre 2026';
                     <h2>17. Proprietà intellettuale</h2>
                     <ul>
                         <li>Il nome Cripsum™, il logo, la grafica e i testi originali del sito sono nostri. Non puoi copiarli o usarli per scopi commerciali senza permesso. Per il codice pubblicato su GitHub valgono le condizioni del repository.</li>
-                        <li>Personaggi, marchi, giochi, anime, musica e clip di terzi presenti sul sito (per esempio nel gacha, in Animespot, in Pullspot, in Subway Surfers e negli edit) appartengono ai rispettivi titolari. Sono usati come contenuti di fan, parodia o citazione, senza alcuna affiliazione con i titolari.</li>
+                        <li>Personaggi, marchi, giochi, anime, musica e clip di terzi presenti sul sito (per esempio nel gacha, in Animespot, in Pullspot e negli edit) appartengono ai rispettivi titolari. Sono usati come contenuti di fan, parodia o citazione, senza alcuna affiliazione con i titolari.</li>
                         <li>Se sei titolare di un diritto e vuoi che un contenuto venga rimosso, scrivi a <a href="mailto:tos@cripsum.com">tos@cripsum.com</a> indicando il contenuto (il link) e il diritto che vanti: rispondiamo in tempi brevi.</li>
                     </ul>
                 </section>

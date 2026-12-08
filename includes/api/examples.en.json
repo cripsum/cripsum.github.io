@@ -90,7 +90,6 @@
     "position": 1
    },
    "games": {
-    "subway_best_ms": 121900,
     "animespot_won": 18,
     "animespot_points": 1440,
     "pullspot_won": 18,
@@ -443,11 +442,6 @@
  "users.games": {
   "success": true,
   "data": {
-   "subway": {
-    "best_ms": 121900,
-    "position": 2,
-    "set_at": "2026-12-01T20:05:00+01:00"
-   },
    "animespot": {
     "played": 22,
     "won": 18,
@@ -675,7 +669,6 @@
     "position": 1
    },
    "games": {
-    "subway_best_ms": 121900,
     "animespot_won": 18,
     "animespot_points": 1440,
     "pullspot_won": 18,
@@ -1087,11 +1080,6 @@
  "me.games": {
   "success": true,
   "data": {
-   "subway": {
-    "best_ms": 121900,
-    "position": 2,
-    "set_at": "2026-12-01T20:05:00+01:00"
-   },
    "animespot": {
     "played": 22,
     "won": 18,

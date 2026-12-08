@@ -53,7 +53,6 @@ const MISSION_EVENTS = [
     'download_content'  => 'Contenuto scaricato',
 
     // ── Giochi ────────────────────────────────────────────────
-    'play_subway'          => 'Corsa su Subway',
     'play_pullspot'        => 'Round di Pullspot',
     'win_pullspot'         => 'Pullspot indovinato',
     'pullspot_first_try'   => 'Pullspot al primo tentativo',

@@ -530,39 +530,14 @@ try {
         }
     }
 
-    /* ── 5. MINIGIOCHI (Subway / Pullspot / Cripsumdle / Animespot / Goon) ── */
+    /* ── 5. MINIGIOCHI (Pullspot / Cripsumdle / Animespot / Goon) ─────── */
     elseif ($tab === 'minigames') {
-        if (!in_array($sub, ['subway', 'pullspot', 'cripsumdle', 'animespot', 'goon'], true)) {
-            $sub = 'subway';
+        if (!in_array($sub, ['pullspot', 'cripsumdle', 'animespot', 'goon'], true)) {
+            $sub = 'pullspot';
         }
         $meta['sub'] = $sub;
 
-        if ($sub === 'subway') {
-            $meta['unit'] = 'ms';
-            if (!$hasTable($mysqli, 'subway_leaderboard')) {
-                $meta['available'] = false;
-            } else {
-                $rows = $fetchAll(
-                    $mysqli,
-                    "SELECT u.id, u.username, $displaySelectFlat, COALESCE(u.is_premium, 0) AS is_premium,
-                            sl.best_time_ms AS value, sl.map_slug
-                     FROM subway_leaderboard sl
-                     JOIN utenti u ON u.id = sl.utente_id
-                     WHERE sl.best_time_ms > 0 AND $notBanned $scSql
-                     ORDER BY sl.best_time_ms DESC, sl.updated_at ASC, u.id ASC
-                     LIMIT 1500",
-                    $scTypes,
-                    $scParams
-                );
-                foreach ($rows as $idx => $r) {
-                    $ms = (int)$r['value'];
-                    $map = ucfirst((string)($r['map_slug'] ?? 'london'));
-                    $allRows[] = $normalizeEntry($r, $idx + 1, $fmtTimeMs($ms), [
-                        'sub_text' => ($isEn ? 'Map: ' : 'Mappa: ') . $map,
-                    ]);
-                }
-            }
-        } elseif ($sub === 'pullspot') {
+        if ($sub === 'pullspot') {
             $meta['period'] = $period;
             $meta['unit'] = $isEn ? 'guessed' : 'indovinati';
             $table = 'pullspot_partite';
@@ -854,7 +829,7 @@ try {
                     'target_position' => $prev['position'],
                     'target_username' => $prev['display_name'],
                     'diff' => $diff,
-                    'diff_display' => ($tab === 'minigames' && $sub === 'subway') ? $fmtTimeMs($diff) : $fmtNum($diff),
+                    'diff_display' => $fmtNum($diff),
                 ];
             } elseif (count($allRows) > 1) {
                 $next = $allRows[1];
@@ -866,7 +841,7 @@ try {
                     'target_position' => 2,
                     'target_username' => $next['display_name'],
                     'diff' => $lead,
-                    'diff_display' => ($tab === 'minigames' && $sub === 'subway') ? $fmtTimeMs($lead) : $fmtNum($lead),
+                    'diff_display' => $fmtNum($lead),
                 ];
             }
         }

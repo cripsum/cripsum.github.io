@@ -109,7 +109,7 @@ $lastUpdated = '1 dicembre 2026';
                     </ul>
                     <h3>Giochi e statistiche</h3>
                     <ul>
-                        <li>Personaggi e oggetti, storico e pity del gacha, collezioni, wishlist, missioni, achievement, partite e duelli, punteggi di Subway Surfers, Animespot e Pullspot, saldi di Godos e Shards.</li>
+                        <li>Personaggi e oggetti, storico e pity del gacha, collezioni, wishlist, missioni, achievement, partite e duelli, punteggi di Animespot, Pullspot e Cripsumdle, saldi di Godos e Shards.</li>
                         <li>Statistiche di utilizzo per il Cripsum Rewind e per missioni e achievement: giorni di accesso, tempo passato nelle varie sezioni del sito (conteggiato solo mentre la pagina è in primo piano), azioni nei giochi. Puoi disattivare il tracciamento dalle impostazioni del Rewind.</li>
                     </ul>
                     <h3>Acquisti</h3>

@@ -14,9 +14,6 @@ function api_games_stats(int $userId, bool $owner): array
     $db = api_db();
     $has = static fn(string $table): bool => auth_table_exists($db, $table);
 
-    $subway = $has('subway_leaderboard') ? api_row('SELECT MAX(best_time_ms) AS ms, MAX(updated_at) AS at FROM subway_leaderboard WHERE utente_id = ?', 'i', [$userId]) : null;
-    $best = (int)($subway['ms'] ?? 0);
-
     $anime = animespot_stats($db, $userId);
     $levels = [];
     foreach ((array)$anime['by_level'] as $level => $x) {
@@ -29,11 +26,6 @@ function api_games_stats(int $userId, bool $owner): array
     $alive = $daily && (string)$daily['last_claim'] >= date('Y-m-d', strtotime('-1 day'));
 
     $out = [
-        'subway' => [
-            'best_ms' => $best > 0 ? $best : null,
-            'position' => $best > 0 ? api_board_position('subway', $userId) : null,
-            'set_at' => $best > 0 ? api_date($subway['at'] ?? null) : null,
-        ],
         'animespot' => [
             'played' => (int)$anime['played'], 'won' => (int)$anime['won'], 'winrate' => $anime['played'] > 0 ? (int)$anime['win_rate'] : null,
             'points' => (int)$anime['points'], 'best_points' => (int)$anime['best_points'],

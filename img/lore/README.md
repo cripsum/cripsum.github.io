@@ -80,7 +80,6 @@ File mancanti o non validi vengono ignorati.
 | Profili custom e Premium | `custom-profiles-premium/` |
 | Posta, amici e follower | `friends-and-inbox/` |
 | Chat private e gruppi | `private-and-group-chat/` |
-| Subway Surfers | `subway-surfers/` |
 | Pullspot e Animespot | `pullspot-animespot/` |
 | Il sito e Discord | `discord-bot/` |
 | Shop, gacha e Team OHPY | `shop-gacha-esports/` |

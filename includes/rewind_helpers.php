@@ -694,7 +694,7 @@ function rewind_section_calendar(mysqli $mysqli, int $userId, array $period): ar
         $mysqli,
         'SELECT `day`, seconds_active, page_views,
                 (gacha_pulls + msg_global + msg_private + msg_group + achievements_unlocked
-                 + duels_played + subway_runs + posts_created + shitposts_created) AS actions
+                 + duels_played + posts_created + shitposts_created) AS actions
          FROM user_daily_stats
          WHERE utente_id = ? AND `day` BETWEEN ? AND ?
          ORDER BY `day` ASC',
@@ -1267,31 +1267,6 @@ function rewind_section_games(mysqli $mysqli, int $userId, array $period): array
     $played = (int)($duels['played'] ?? 0);
     $wins = (int)($duels['wins'] ?? 0);
 
-    $subway = rewind_row(
-        $mysqli,
-        'SELECT best_time_ms, map_slug FROM subway_leaderboard WHERE utente_id = ? LIMIT 1',
-        'i',
-        [$userId]
-    );
-
-    $subwayRank = null;
-    if ($subway !== null) {
-        $subwayRank = rewind_count(
-            $mysqli,
-            'SELECT COUNT(*) + 1 FROM subway_leaderboard WHERE best_time_ms > ?',
-            'i',
-            [(int)$subway['best_time_ms']]
-        );
-    }
-
-    $subwayRuns = rewind_count(
-        $mysqli,
-        'SELECT COALESCE(SUM(subway_runs), 0) FROM user_daily_stats
-         WHERE utente_id = ? AND `day` BETWEEN ? AND ?',
-        'iss',
-        [$userId, $period['start'], $period['end']]
-    );
-
     // Pullspot: le partite le conta il diario giornaliero, il colpo migliore
     // lo sa solo lo storico delle partite.
     $pullspot = rewind_row(
@@ -1356,10 +1331,6 @@ function rewind_section_games(mysqli $mysqli, int $userId, array $period): array
         'duels_won'         => $wins,
         'duels_lost'        => (int)($duels['losses'] ?? 0),
         'winrate'           => $played > 0 ? round($wins / $played * 100) : null,
-        'subway_best_ms'    => $subway ? (int)$subway['best_time_ms'] : 0,
-        'subway_map'        => $subway['map_slug'] ?? null,
-        'subway_rank'       => $subwayRank,
-        'subway_runs'       => $subwayRuns,
         'pullspot_played'   => $pullspotPlayed,
         'pullspot_won'      => $pullspotWon,
         'pullspot_first'    => (int)($pullspot['primo_colpo'] ?? 0),
@@ -1374,7 +1345,7 @@ function rewind_section_games(mysqli $mysqli, int $userId, array $period): array
         'animespot_best'    => $animespotBest ? (int)$animespotBest['tentativi_usati'] : null,
         'animespot_best_who' => $animespotBest['nome'] ?? null,
         'animespot_best_lvl' => $animespotBest ? (int)$animespotBest['difficolta'] : null,
-        'has_data'          => $played > 0 || $subway !== null || $pullspotPlayed > 0 || $animespotPlayed > 0,
+        'has_data'          => $played > 0 || $pullspotPlayed > 0 || $animespotPlayed > 0,
     ];
 }
 
@@ -1676,7 +1647,7 @@ function rewind_persona(array $payload): array
             + min(30, (int)($social['friends_total'] ?? 0) * 3),
 
         'competitivo' => min(60, (int)($games['duels_played'] ?? 0) * 2)
-            + min(40, (int)($games['subway_runs'] ?? 0)),
+            + min(40, (int)($games['pullspot_won'] ?? 0) + (int)($games['animespot_won'] ?? 0)),
 
         'architetto' => min(80, (int)($profile['changes'] ?? 0) * 4)
             + min(20, (int)($profile['views_lifetime'] ?? 0) / 50),
@@ -1870,9 +1841,6 @@ function rewind_slide_plan(array &$payload): array
     if (!empty($payload['social']['has_data']))        $slides[] = 'social';
     if (!empty($payload['profile']['has_data']))       $slides[] = 'profile';
     if (($payload['games']['duels_played'] ?? 0) > 0) $slides[] = 'games';
-
-    // Subway ha una schermata sua: il record e un tempo, non un conteggio.
-    if (!empty($payload['games']['subway_best_ms']))     $slides[] = 'subway';
     if (($payload['games']['pullspot_played'] ?? 0) > 0) $slides[] = 'pullspot';
     if (($payload['games']['animespot_played'] ?? 0) > 0) $slides[] = 'animespot';
     if (!empty($payload['content']['has_data']))       $slides[] = 'content';

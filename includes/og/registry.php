@@ -221,12 +221,6 @@ return [
         'it' => ['Cripsum Rewind', 'Il tuo anno su Cripsum, raccontato in una storia.'],
         'en' => ['Cripsum Rewind', 'Your year on Cripsum, in one story.'],
     ],
-    'subway' => [
-        'login' => true,
-        'robots' => $private,
-        'it' => ['Subway Surfers', 'Gioca a Subway Surfers su Cripsum: 25 città World Tour, No-Coin Challenge con classifica, modalità allenamento e controlli configurabili.'],
-        'en' => ['Subway Surfers', 'Play Subway Surfers on Cripsum: 25 World Tour cities, a ranked No-Coin Challenge, training mode and configurable controls.'],
-    ],
     'pullspot' => [
         'login' => true,
         'it' => ['Pullspot', 'Indovina il personaggio Cripsum dalla musica della sua animazione di pull: sei tentativi, un frammento più lungo a ogni errore.'],

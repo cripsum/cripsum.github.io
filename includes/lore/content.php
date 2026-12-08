@@ -593,21 +593,6 @@ return [
                     'images' => [],
                 ],
                 [
-                    'id' => 'subway-surfers',
-                    'date' => '2026-08',
-                    'period' => 'Agosto',
-                    'title' => 'Subway Surfers',
-                    'paragraphs' => [
-                        'Subway Surfers entra nel sito con selezione delle mappe e configurazione delle sfide. Seguono impostazioni personalizzabili, classifiche e la No-Coin Challenge.',
-                    ],
-                    'sources' => [
-                        'git:cd51a54e',
-                        'git:a9fcf7dc',
-                        'git:464945fb',
-                    ],
-                    'images' => [],
-                ],
-                [
                     'id' => 'pullspot-animespot',
                     'date' => '2026-09',
                     'period' => '8–9 settembre',
@@ -1326,21 +1311,6 @@ return [
                         'git:b2731c5d',
                         'git:59f64771',
                         'git:ac81ce82',
-                    ],
-                    'images' => [],
-                ],
-                [
-                    'id' => 'subway-surfers',
-                    'date' => '2026-08',
-                    'period' => 'August',
-                    'title' => 'Subway Surfers',
-                    'paragraphs' => [
-                        'Subway Surfers joins the site with map selection and challenge settings. Custom settings, leaderboards and the No-Coin Challenge follow.',
-                    ],
-                    'sources' => [
-                        'git:cd51a54e',
-                        'git:a9fcf7dc',
-                        'git:464945fb',
                     ],
                     'images' => [],
                 ],

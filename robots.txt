@@ -37,7 +37,5 @@ Disallow: /it/checkout*
 Disallow: /en/checkout*
 Disallow: /it/banned
 Disallow: /en/banned
-Disallow: /it/subway
-Disallow: /en/subway
 
 Sitemap: https://cripsum.com/sitemap.xml

@@ -315,7 +315,6 @@ function api_user_summary(array $u, bool $owner = false): array
             'winrate' => $duels['record']['winrate'], 'position' => $duels['position']],
         'tower' => ['best_floor' => $duels['tower']['best_floor'], 'position' => $duels['tower']['position']],
         'games' => [
-            'subway_best_ms' => $games['subway']['best_ms'],
             'animespot_won' => $games['animespot']['won'],
             'animespot_points' => $games['animespot']['points'],
             'pullspot_won' => $games['pullspot']['won'],

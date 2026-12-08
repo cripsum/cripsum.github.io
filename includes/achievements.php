@@ -125,7 +125,6 @@ const ACH_EVENT_SOURCES = [
     'animespot_first_try'  => ['stats'],
     'win_pullspot'         => ['stats'],
     'win_cripsumdle'       => ['stats'],
-    'play_subway'          => ['stats'],
     'visit_cripsumpedia'   => ['stats'],
     'shop_purchase'        => ['shop'],
     'edit_profile'         => ['profile', 'user'],
@@ -200,7 +199,6 @@ function ach_metric_defs(): array
         'days_legacy'         => ['source' => 'totals',     'format' => 'number',   'it' => 'Giorni attivi (compresi i vecchi cookie)', 'en' => 'Active days (old cookies included)'],
         'best_streak'         => ['source' => 'totals',     'format' => 'number',   'it' => 'Giorni di fila (record)', 'en' => 'Day streak (best)'],
 
-        'subway_played'         => ['source' => 'stats',      'format' => 'number',   'it' => 'Corse su Subway', 'en' => 'Subway runs'],
         'pullspot_won'          => ['source' => 'stats',      'format' => 'number',   'it' => 'Pullspot indovinati', 'en' => 'Pullspot solved'],
         'cripsumdle_won'        => ['source' => 'stats',      'format' => 'number',   'it' => 'Cripsumdle indovinati', 'en' => 'Cripsumdle solved'],
         'cripsumdle_zoom_won'   => ['source' => 'stats',      'format' => 'number',   'it' => 'Cripsumdle Zoom vinti', 'en' => 'Cripsumdle Zoom wins'],
@@ -620,7 +618,7 @@ function ach_source_stats(mysqli $mysqli, int $userId): array
     }
 
     $wanted = [
-        'subway_runs', 'pullspot_won', 'animespot_won', 'animespot_first_try',
+        'pullspot_won', 'animespot_won', 'animespot_first_try',
         'cripsumdle_won', 'cripsumdle_zoom_won', 'cripsumdle_first_try',
         'votes_cast', 'pedia_reads',
     ];
@@ -680,15 +678,6 @@ function ach_source_stats(mysqli $mysqli, int $userId): array
         }
         $values['cripsumdle_best_streak'] = $bestCd;
     }
-
-    // Chi ha un tempo in classifica ha corso almeno una volta, anche prima
-    // che esistessero i contatori.
-    $runs = (int)($values['subway_runs'] ?? 0);
-    unset($values['subway_runs']);
-    if ($runs === 0 && ach_scalar($mysqli, 'SELECT COUNT(*) FROM subway_leaderboard WHERE utente_id = ?', 'i', [$userId])) {
-        $runs = 1;
-    }
-    $values['subway_played'] = $runs;
 
     return $values;
 }

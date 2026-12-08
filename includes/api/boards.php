@@ -71,10 +71,6 @@ function api_boards(): array
             'name' => ['Sfide del giorno', 'Daily challenges'], 'value' => ['Sfide completate', 'Challenges completed'], 'periods' => $periods, 'table' => 'game_daily_results',
             'sql' => 'SELECT d.user_id AS uid, COUNT(*) AS v FROM game_daily_results d {since} GROUP BY d.user_id', 'date' => 'd.completed_at', 'where' => 'd.completed = 1',
         ],
-        'subway' => [
-            'name' => ['Subway Runner', 'Subway Runner'], 'value' => ['Tempo in millisecondi', 'Time in milliseconds'], 'table' => 'subway_leaderboard',
-            'sql' => 'SELECT l.utente_id AS uid, MAX(l.best_time_ms) AS v FROM subway_leaderboard l GROUP BY l.utente_id',
-        ],
         'animespot' => [
             'name' => ['AnimeSpot', 'AnimeSpot'], 'value' => ['Sigle indovinate', 'Openings guessed'], 'extra' => ['points', 'Punti', 'Points'], 'periods' => $periods, 'table' => 'animespot_partite',
             'sql' => $animespot, 'date' => 'p.creato_il',
@@ -95,7 +91,7 @@ function api_boards(): array
 }
 
 /** I tipi, per i parametri e la documentazione: senza aprire il database. */
-const API_BOARD_TYPES = ['pulls', 'collection', 'achievements', 'missions', 'views', 'duels', 'tower', 'daily', 'subway', 'animespot', 'pullspot', 'godos', 'shards'];
+const API_BOARD_TYPES = ['pulls', 'collection', 'achievements', 'missions', 'views', 'duels', 'tower', 'daily', 'animespot', 'pullspot', 'godos', 'shards'];
 
 /** La query di una classifica (uid, v, x, o), o null se la sua tabella non c'e'. */
 function api_board_sql(array $board, string $period = 'all'): ?string

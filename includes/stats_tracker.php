@@ -81,7 +81,6 @@ const STATS_METRICS = [
     'duels_played'           => 'duels_played',
     'duels_won'              => 'duels_won',
     'duels_lost'             => 'duels_lost',
-    'subway_runs'            => 'subway_runs',
     'pullspot_rounds'        => 'pullspot_rounds',
     'pullspot_won'           => 'pullspot_won',
     'pullspot_first_try'     => 'pullspot_first_try',
@@ -99,7 +98,6 @@ const STATS_METRICS = [
 /** Metriche che vanno tenute al massimo raggiunto invece che sommate. */
 const STATS_MAX_METRICS = [
     'max_pity_hit'   => 'max_pity_hit',
-    'subway_best_ms' => 'subway_best_ms',
 ];
 
 /** Un buco di oltre 30 minuti chiude la sessione e ne apre una nuova. */
@@ -123,7 +121,6 @@ const STATS_PAGE_KEYS = [
     'inventario',
     'achievements',
     'missions',
-    'subway',
     'pullspot',
     'animespot',
     'game',
@@ -620,7 +617,6 @@ function stats_page_key_from_path(string $path): string
         'pullspot'     => 'pullspot',
         'animespot'    => 'animespot',
         'missions'     => 'missions',
-        'subway'       => 'subway',
         'game'         => 'game',
         // I Duelli 2.0 (prima stavano in /game): senza questa riga
         // finirebbero tra gli alias dei profili.

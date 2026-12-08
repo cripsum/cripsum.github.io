@@ -109,7 +109,7 @@ $lastUpdated = 'December 1, 2026';
                     </ul>
                     <h3>Games and statistics</h3>
                     <ul>
-                        <li>Characters and items, gacha history and pity, collections, wishlist, missions, achievements, matches and duels, Subway Surfers, Animespot and Pullspot scores, Godos and Shards balances.</li>
+                        <li>Characters and items, gacha history and pity, collections, wishlist, missions, achievements, matches and duels, Animespot, Pullspot and Cripsumdle scores, Godos and Shards balances.</li>
                         <li>Usage statistics for Cripsum Rewind and for missions and achievements: days you signed in, time spent in the site's sections (counted only while the page is in the foreground), actions in games. You can turn tracking off in the Rewind settings.</li>
                     </ul>
                     <h3>Purchases</h3>

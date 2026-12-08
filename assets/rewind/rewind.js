@@ -83,7 +83,7 @@
                 'global-chat': 'Chat globale', inbox: 'Inbox', amici: 'Amici',
                 lootbox: 'Lootbox', gacha: 'Shop gacha', negozio: 'Negozio',
                 inventario: 'Inventario', achievements: 'Achievement', missions: 'Missioni',
-                subway: 'Subway', pullspot: 'Pullspot', animespot: 'Animespot', game: 'Duelli', gambling: 'Gambling', goonland: 'GoonLand',
+                pullspot: 'Pullspot', animespot: 'Animespot', game: 'Duelli', gambling: 'Gambling', goonland: 'GoonLand',
                 shitpost: 'Shitpost', rimasti: 'Top Rimasti', cripsumpedia: 'CripsumPedia',
                 edits: 'Edits', download: 'Download', tiktokpedia: 'TikTokPedia',
                 merch: 'Merch', donazioni: 'Donazioni', impostazioni: 'Impostazioni', altro: 'Altro'
@@ -173,12 +173,6 @@
             gamKicker: 'Giochi',
             gamTitle: 'duelli',
             gamWin: 'Vinti', gamLoss: 'Persi', gamRate: 'Winrate',
-            subKicker: 'Subway Surfers',
-            subTitle: 'il tuo record',
-            subRank: 'In classifica', subRuns: 'Partite', subMap: 'Mappa',
-            subPodium: r => r === 1
-                ? 'Sei primo in classifica. Nessuno ti ha ancora preso.'
-                : `Sei sul podio, ${r}° posto assoluto.`,
 
             conKicker: 'Contenuti',
             conTitle: 'like ricevuti',
@@ -207,9 +201,6 @@
                 : (rate >= 70 ? 'Qualcuno dovrebbe controllarti il mazzo.'
                 : (rate >= 45 ? 'Vinci quanto perdi. Equilibrio perfetto.'
                 : 'La partecipazione è quello che conta, giusto?')),
-
-            quipSubway: runs => runs >= 100 ? 'Il treno ormai lo guidi tu.'
-                : 'Un altro giro e poi basta, dicevi.',
 
             psKicker: 'Pullspot',
             psTitle: 'tracce indovinate',
@@ -315,7 +306,7 @@
                 'global-chat': 'Global chat', inbox: 'Inbox', amici: 'Friends',
                 lootbox: 'Lootbox', gacha: 'Gacha shop', negozio: 'Store',
                 inventario: 'Inventory', achievements: 'Achievements', missions: 'Missions',
-                subway: 'Subway', pullspot: 'Pullspot', animespot: 'Animespot', game: 'Duels', gambling: 'Gambling', goonland: 'GoonLand',
+                pullspot: 'Pullspot', animespot: 'Animespot', game: 'Duels', gambling: 'Gambling', goonland: 'GoonLand',
                 shitpost: 'Shitpost', rimasti: 'Top Rimasti', cripsumpedia: 'CripsumPedia',
                 edits: 'Edits', download: 'Downloads', tiktokpedia: 'TikTokPedia',
                 merch: 'Merch', donazioni: 'Donations', impostazioni: 'Settings', altro: 'Other'
@@ -405,12 +396,6 @@
             gamKicker: 'Games',
             gamTitle: 'duels',
             gamWin: 'Won', gamLoss: 'Lost', gamRate: 'Winrate',
-            subKicker: 'Subway Surfers',
-            subTitle: 'your record',
-            subRank: 'Leaderboard', subRuns: 'Runs', subMap: 'Map',
-            subPodium: r => r === 1
-                ? 'You are first on the leaderboard. Nobody has caught you yet.'
-                : `You are on the podium, #${r} overall.`,
 
             conKicker: 'Content',
             conTitle: 'likes received',
@@ -439,9 +424,6 @@
                 : (rate >= 70 ? 'Somebody should check your deck.'
                 : (rate >= 45 ? 'You win as much as you lose. Perfect balance.'
                 : 'Taking part is what counts, right?')),
-
-            quipSubway: runs => runs >= 100 ? 'You practically drive that train now.'
-                : 'One more run and then you stop, you said.',
 
             psKicker: 'Pullspot',
             psTitle: 'tracks guessed',
@@ -517,7 +499,6 @@
         social:      ['#22d3ee', '#083344'],
         profile:     ['#38bdf8', '#0c4a6e'],
         games:       ['#f87171', '#5c1414'],
-        subway:      ['#fb7185', '#4c0519'],
         pullspot:    ['#a78bfa', '#2e1065'],
         animespot:   ['#34d399', '#052e1b'],
         content:     ['#fb923c', '#5c2a00'],
@@ -1222,37 +1203,6 @@
                         ${g.winrate !== null && g.winrate !== undefined ? stat(g.winrate + '%', T.gamRate) : ''}
                     </div>` : ''}
                 <p class="rw-quip rw-in">${esc(T.quipGames(g.duels_played || 0, g.winrate ?? 0))}</p>`;
-        },
-
-        /**
-         * Subway ha una schermata sua: il record è un tempo, non un
-         * conteggio, e affogato in fondo a quella dei duelli non si notava.
-         */
-        subway(d) {
-            const g = d.games || {};
-            if (!g.subway_best_ms) return '';
-
-            const seconds = (g.subway_best_ms / 1000);
-            const mins = Math.floor(seconds / 60);
-            const secs = (seconds % 60).toFixed(1);
-            const pretty = mins > 0 ? `${mins}:${String(secs).padStart(4, '0')}` : `${secs}s`;
-
-            const mapName = g.subway_map
-                ? g.subway_map.charAt(0).toUpperCase() + g.subway_map.slice(1)
-                : null;
-
-            return `
-                <p class="rw-kicker rw-in">${esc(T.subKicker)}</p>
-                <p class="rw-big rw-in">${esc(pretty)}<small>${esc(T.subTitle)}</small></p>
-                <div class="rw-stats rw-in">
-                    ${g.subway_rank ? stat('#' + g.subway_rank, T.subRank) : ''}
-                    ${g.subway_runs ? stat(num(g.subway_runs), T.subRuns) : ''}
-                    ${mapName ? stat(mapName, T.subMap) : ''}
-                </div>
-                ${g.subway_rank && g.subway_rank <= 3
-                    ? `<p class="rw-lead rw-in" style="margin-top:18px">${T.subPodium(g.subway_rank)}</p>`
-                    : ''}
-                <p class="rw-quip rw-in">${esc(T.quipSubway(g.subway_runs || 0))}</p>`;
         },
 
         /**

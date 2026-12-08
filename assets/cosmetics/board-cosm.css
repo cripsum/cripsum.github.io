@@ -16,21 +16,17 @@
     .lm-lrow b .cosm-t { display: none; }
 }
 
-/* Subway (assets/js/subway/subway.js), AnimeSpot (assets/animespot/animespot.js),
-   GoonLand (includes/goonland_board.php), Community (assets/community/community.js). */
-.subway-lb-ava, .as-rank__ava { position: relative; flex: none; display: block; }
-.subway-lb-ava { width: 38px; height: 38px; }
-.as-rank__ava { width: 1.7rem; height: 1.7rem; }
-.subway-lb-ava > .subway-lb-avatar { display: block; border-color: transparent; }
-.subway-lb-user-link:hover .subway-lb-ava > .subway-lb-avatar { transform: none; }
+/* AnimeSpot (assets/animespot/animespot.js), GoonLand (includes/goonland_board.php),
+   Community (assets/community/community.js). */
+.as-rank__ava { position: relative; flex: none; display: block; width: 1.7rem; height: 1.7rem; }
 .as-rank__ava > .as-rank__face { display: block; }
 .cm-ava.cosm-host { position: relative; flex: none; display: inline-block; line-height: 0; }
 
-:is(.subway-lb-names strong, .as-rank__name, .gl-rank-name, .cm-by__user, .cm-who__name) .cosm-n { font: inherit; }
-:is(.subway-lb-names strong, .as-rank__who, .gl-rank-user, .cm-by__user, .cm-who__name) .cosm-bs { margin-left: 4px; font-size: 13px; flex: none; }
-:is(.subway-lb-names strong, .as-rank__who, .gl-rank-user) .cosm-t { margin-left: 4px; flex: none; }
+:is(.as-rank__name, .gl-rank-name, .cm-by__user, .cm-who__name) .cosm-n { font: inherit; }
+:is(.as-rank__who, .gl-rank-user, .cm-by__user, .cm-who__name) .cosm-bs { margin-left: 4px; font-size: 13px; flex: none; }
+:is(.as-rank__who, .gl-rank-user) .cosm-t { margin-left: 4px; flex: none; }
 /* Nelle righe strette il nome si accorcia per ultimo: i badge non lo schiacciano a zero. */
 :is(.as-rank__who > .as-rank__name, .gl-rank-user > .gl-rank-name) { flex: 0 1 auto; min-width: 3em; }
 @media (max-width: 559px) {
-    :is(.subway-lb-names strong, .as-rank__who, .gl-rank-user) .cosm-t { display: none; }
+    :is(.as-rank__who, .gl-rank-user) .cosm-t { display: none; }
 }
