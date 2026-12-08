@@ -263,6 +263,7 @@ if (!function_exists('nav_lang')) {
                     ['icon' => 'fa-gamepad',           'label' => $t['duels'],  'href' => "/$lang/duelli/"],
                     ['icon' => 'fa-train',             'label' => $t['subway'], 'href' => "/$lang/subway"],
                     ['icon' => 'fa-headphones-simple', 'label' => 'Pullspot',   'href' => "/$lang/pullspot"],
+                    ['icon' => 'fa-table-cells',       'label' => 'Cripsumdle', 'href' => "/$lang/cripsumdle"],
                     ['icon' => 'fa-compact-disc',      'label' => 'Animespot',  'href' => "/$lang/animespot"],
                 ],
             ],

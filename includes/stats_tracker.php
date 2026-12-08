@@ -89,6 +89,11 @@ const STATS_METRICS = [
     'animespot_won'          => 'animespot_won',
     'animespot_first_try'    => 'animespot_first_try',
     'animespot_points'       => 'animespot_points',
+    'cripsumdle_rounds'      => 'cripsumdle_rounds',
+    'cripsumdle_won'         => 'cripsumdle_won',
+    'cripsumdle_first_try'   => 'cripsumdle_first_try',
+    'cripsumdle_daily_won'   => 'cripsumdle_daily_won',
+    'cripsumdle_zoom_won'    => 'cripsumdle_zoom_won',
 ];
 
 /** Metriche che vanno tenute al massimo raggiunto invece che sommate. */

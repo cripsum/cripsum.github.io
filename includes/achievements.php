@@ -124,6 +124,7 @@ const ACH_EVENT_SOURCES = [
     'win_animespot'        => ['stats'],
     'animespot_first_try'  => ['stats'],
     'win_pullspot'         => ['stats'],
+    'win_cripsumdle'       => ['stats'],
     'play_subway'          => ['stats'],
     'visit_cripsumpedia'   => ['stats'],
     'shop_purchase'        => ['shop'],
@@ -199,9 +200,13 @@ function ach_metric_defs(): array
         'days_legacy'         => ['source' => 'totals',     'format' => 'number',   'it' => 'Giorni attivi (compresi i vecchi cookie)', 'en' => 'Active days (old cookies included)'],
         'best_streak'         => ['source' => 'totals',     'format' => 'number',   'it' => 'Giorni di fila (record)', 'en' => 'Day streak (best)'],
 
-        'subway_played'       => ['source' => 'stats',      'format' => 'number',   'it' => 'Corse su Subway', 'en' => 'Subway runs'],
-        'pullspot_won'        => ['source' => 'stats',      'format' => 'number',   'it' => 'Pullspot indovinati', 'en' => 'Pullspot solved'],
-        'animespot_won'       => ['source' => 'stats',      'format' => 'number',   'it' => 'Sigle indovinate', 'en' => 'Openings guessed'],
+        'subway_played'         => ['source' => 'stats',      'format' => 'number',   'it' => 'Corse su Subway', 'en' => 'Subway runs'],
+        'pullspot_won'          => ['source' => 'stats',      'format' => 'number',   'it' => 'Pullspot indovinati', 'en' => 'Pullspot solved'],
+        'cripsumdle_won'        => ['source' => 'stats',      'format' => 'number',   'it' => 'Cripsumdle indovinati', 'en' => 'Cripsumdle solved'],
+        'cripsumdle_zoom_won'   => ['source' => 'stats',      'format' => 'number',   'it' => 'Cripsumdle Zoom vinti', 'en' => 'Cripsumdle Zoom wins'],
+        'cripsumdle_first_try'  => ['source' => 'stats',      'format' => 'number',   'it' => 'Cripsumdle al 1° tentativo', 'en' => 'Cripsumdle on the first try'],
+        'cripsumdle_best_streak'=> ['source' => 'stats',      'format' => 'number',   'it' => 'Serie giornaliera Cripsumdle (record)', 'en' => 'Cripsumdle daily streak (best)'],
+        'animespot_won'         => ['source' => 'stats',      'format' => 'number',   'it' => 'Sigle indovinate', 'en' => 'Openings guessed'],
         'animespot_first_try' => ['source' => 'stats',      'format' => 'number',   'it' => 'Sigle al primo tentativo', 'en' => 'Openings on the first try'],
         'votes_cast'          => ['source' => 'stats',      'format' => 'number',   'it' => 'Voti ai Top Rimasti', 'en' => 'Top Rimasti votes'],
         'pedia_reads'         => ['source' => 'stats',      'format' => 'number',   'it' => 'Giorni sulla CripsumPedia', 'en' => 'Days on the CripsumPedia'],
@@ -614,7 +619,11 @@ function ach_source_stats(mysqli $mysqli, int $userId): array
         return [];
     }
 
-    $wanted = ['subway_runs', 'pullspot_won', 'animespot_won', 'animespot_first_try', 'votes_cast', 'pedia_reads'];
+    $wanted = [
+        'subway_runs', 'pullspot_won', 'animespot_won', 'animespot_first_try',
+        'cripsumdle_won', 'cripsumdle_zoom_won', 'cripsumdle_first_try',
+        'votes_cast', 'pedia_reads',
+    ];
     $known = stats_existing_columns($mysqli);
     $columns = $known === [] ? $wanted : array_values(array_filter($wanted, static fn($c) => isset($known[$c])));
     if ($columns === []) {
@@ -630,6 +639,46 @@ function ach_source_stats(mysqli $mysqli, int $userId): array
     $values = [];
     foreach ($columns as $column) {
         $values[$column] = (int)($row[$column] ?? 0);
+    }
+
+    // Serie giornaliera Cripsumdle (e fallback diretto da cripsumdle_partite)
+    if (auth_table_exists($mysqli, 'cripsumdle_partite')) {
+        $cdRow = ach_row(
+            $mysqli,
+            "SELECT SUM(esito = 'vinto') AS won,
+                    SUM(esito = 'vinto' AND mode = 'zoom') AS zoom_won,
+                    SUM(esito = 'vinto' AND tentativi_usati = 1) AS first_try
+             FROM cripsumdle_partite WHERE utente_id = ?",
+            'i',
+            [$userId]
+        );
+        if ($cdRow) {
+            $values['cripsumdle_won'] = max((int)($values['cripsumdle_won'] ?? 0), (int)($cdRow['won'] ?? 0));
+            $values['cripsumdle_zoom_won'] = max((int)($values['cripsumdle_zoom_won'] ?? 0), (int)($cdRow['zoom_won'] ?? 0));
+            $values['cripsumdle_first_try'] = max((int)($values['cripsumdle_first_try'] ?? 0), (int)($cdRow['first_try'] ?? 0));
+        }
+        $cdDays = ach_rows(
+            $mysqli,
+            "SELECT DISTINCT day FROM cripsumdle_partite WHERE utente_id = ? AND is_daily = 1 AND esito = 'vinto' AND day IS NOT NULL ORDER BY day ASC",
+            'i',
+            [$userId]
+        ) ?? [];
+        $bestCd = 0;
+        $runCd = 0;
+        $prevTs = null;
+        foreach ($cdDays as $dr) {
+            $ts = strtotime((string)$dr['day'] . ' 12:00:00');
+            if ($prevTs !== null && (int)round(($ts - $prevTs) / 86400) === 1) {
+                $runCd++;
+            } else {
+                $runCd = 1;
+            }
+            if ($runCd > $bestCd) {
+                $bestCd = $runCd;
+            }
+            $prevTs = $ts;
+        }
+        $values['cripsumdle_best_streak'] = $bestCd;
     }
 
     // Chi ha un tempo in classifica ha corso almeno una volta, anche prima

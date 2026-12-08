@@ -48,10 +48,11 @@
         },
         minigames: {
             subs: [
-                { id: 'subway',    label: 'Subway Surfers' },
-                { id: 'pullspot',  label: 'Pullspot' },
-                { id: 'animespot', label: 'Animespot' },
-                { id: 'goon',      label: 'Goon Generator' },
+                { id: 'subway',     label: 'Subway Surfers' },
+                { id: 'pullspot',   label: 'Pullspot' },
+                { id: 'cripsumdle', label: 'Cripsumdle' },
+                { id: 'animespot',  label: 'Animespot' },
+                { id: 'goon',       label: 'Goon Generator' },
             ],
             ctaHref: `/${LANG}/subway`,
             ctaLabel: IS_EN ? 'Play Subway Surfers' : 'Gioca a Subway Surfers',
@@ -75,9 +76,10 @@
     };
 
     const SUB_CTA = {
-        'minigames:pullspot':  { href: `/${LANG}/pullspot`, label: IS_EN ? 'Play Pullspot' : 'Gioca a Pullspot' },
-        'minigames:animespot': { href: `/${LANG}/animespot`, label: IS_EN ? 'Play Animespot' : 'Gioca ad Animespot' },
-        'minigames:goon':      { href: `/${LANG}/goonland/goon-generator`, label: IS_EN ? 'Open Goon Generator' : 'Apri Goon Generator' },
+        'minigames:pullspot':   { href: `/${LANG}/pullspot`, label: IS_EN ? 'Play Pullspot' : 'Gioca a Pullspot' },
+        'minigames:cripsumdle': { href: `/${LANG}/cripsumdle`, label: IS_EN ? 'Play Cripsumdle' : 'Gioca a Cripsumdle' },
+        'minigames:animespot':  { href: `/${LANG}/animespot`, label: IS_EN ? 'Play Animespot' : 'Gioca ad Animespot' },
+        'minigames:goon':       { href: `/${LANG}/goonland/goon-generator`, label: IS_EN ? 'Open Goon Generator' : 'Apri Goon Generator' },
     };
 
     const state = {
@@ -142,7 +144,7 @@
         if (state.tab !== 'collection') sp.set('tab', state.tab);
         const cfg = TABS_CONFIG[state.tab];
         if (cfg.subs.length && state.sub && state.sub !== cfg.subs[0].id) sp.set('sub', state.sub);
-        if (state.tab === 'minigames' && (state.sub === 'animespot' || state.sub === 'pullspot') && state.period !== 'sempre') {
+        if (state.tab === 'minigames' && ['animespot', 'pullspot', 'cripsumdle'].includes(state.sub) && state.period !== 'sempre') {
             sp.set('period', state.period);
         }
         if (state.scope === 'friends') sp.set('scope', 'friends');
@@ -201,7 +203,7 @@
     const renderSubbar = (meta) => {
         const cfg = TABS_CONFIG[state.tab];
         const hasSubs = cfg.subs.length > 0;
-        const hasPeriod = state.tab === 'minigames' && (state.sub === 'animespot' || state.sub === 'pullspot');
+        const hasPeriod = state.tab === 'minigames' && ['animespot', 'pullspot', 'cripsumdle'].includes(state.sub);
         const hasCount = meta && typeof meta.total_players === 'number' && meta.total_players > 0;
         const hasSeason = state.tab === 'duels' && state.sub === 'season' && meta?.active_season;
         const hasDaily = state.tab === 'duels' && state.sub === 'daily' && meta?.daily_title;
