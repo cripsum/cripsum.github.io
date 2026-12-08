@@ -13,7 +13,7 @@
  * resta finche' serve a qualcuno.
  */
 
-const ADMIN_MEDIA_FOLDERS = ['negozio', 'merch', 'download', 'gacha', 'personaggi', 'esports', 'team', 'edits', 'news', 'cosmetici'];
+const ADMIN_MEDIA_FOLDERS = ['negozio', 'merch', 'download', 'gacha', 'personaggi', 'esports', 'team', 'edits', 'news', 'cosmetici', 'emojis'];
 
 /**
  * Cartelle di audio/ in cui carica il pannello (la musica dei player del
@@ -52,7 +52,7 @@ function admin_media_relative(?string $value): ?string
     }
 
     $folders = implode('|', ADMIN_MEDIA_FOLDERS);
-    $pattern = '~^(?:' . $folders . ')(?:/[a-z0-9](?:[a-z0-9-]{0,58}[a-z0-9])?)?/[A-Za-z0-9_.-]{1,160}\.(?:jpe?g|png|gif|webp|svg)$~i';
+    $pattern = '~^(?:' . $folders . ')(?:/[a-z0-9](?:[a-z0-9-]{0,58}[a-z0-9])?)?/[A-Za-z0-9_.-]{1,160}\.(?:jpe?g|png|apng|gif|webp|svg)$~i';
 
     return preg_match($pattern, $value) && !str_contains($value, '..') ? $value : null;
 }
@@ -126,6 +126,7 @@ function admin_media_reference_columns(mysqli $mysqli): array
         'team_membri' => ['foto'],
         'edits' => ['copertina', 'video', 'gif_presence'],
         'cripsum_news' => ['immagine'],
+        'game_emojis' => ['url'],
         // La musica dell'ultimate scelta nel pannello Duelli sta dentro il kit.
         'game_kits' => ['kit_json'],
         'game_kit_versions' => ['kit_json'],

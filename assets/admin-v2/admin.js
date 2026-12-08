@@ -1067,6 +1067,9 @@
         news_update: ['fa-solid fa-newspaper', 'Novità modificata'],
         news_visible: ['fa-solid fa-eye', 'Visibilità di una novità'],
         news_delete: ['fa-solid fa-trash', 'Novità eliminata'],
+        emoji_create: ['fa-solid fa-face-grin-stars', 'Emoji custom creata'],
+        emoji_update: ['fa-solid fa-face-grin-stars', 'Emoji custom modificata'],
+        emoji_delete: ['fa-solid fa-trash', 'Emoji custom eliminata'],
         add_character_to_user: ['fa-solid fa-box-open', 'Personaggio dato'],
         remove_character_from_user: ['fa-solid fa-box-archive', 'Personaggio tolto'],
         add_achievement_to_user: ['fa-solid fa-trophy', 'Achievement assegnato'],
@@ -1130,7 +1133,7 @@
         data_creazione: 'registrazione', email_verificata: 'email verificata', is_premium: 'Premium',
         nsfw: 'NSFW', richpresence: 'Rich Presence', twofa_enabled: '2FA', soldi: 'Godos',
         premium_bonus_godos: 'bonus Godos', reason: 'motivo', duration: 'durata', banned_until: 'fino al',
-        until: 'riapertura prevista', allowed: 'utenti ammessi', news_id: 'novità #',
+        until: 'riapertura prevista', allowed: 'utenti ammessi', news_id: 'novità #', emoji_id: 'emoji #', code: 'codice', is_animated: 'animata',
         personaggio: 'personaggio', character_id: 'ID personaggio', achievement_id: 'ID achievement', quantity: 'copie', rimaste: 'rimaste',
         badge: 'badge', badge_id: 'badge #', message_id: 'messaggio #', title_it: 'titolo', target_type: 'destinatari',
         post_id: 'post #', title: 'titolo', comment_id: 'commento #', from: 'da', via: 'tramite', nome: 'nome', titolo: 'titolo', member_id: 'membro #', candidatura_id: 'candidatura #', edit_id: 'edit #', category_id: 'categoria #', visibile: 'visibile', stato: 'stato', nascosti: 'nascosti',
@@ -1138,7 +1141,7 @@
         giorno: 'giorno', legame: 'legame', nuovo: 'nuovo',
         stagione: 'stagione', fine: 'fine', giorni: 'giorni', vittoria_del_giorno: 'prima vittoria del giorno', partita: 'partita #', modalita: 'modalità',
     };
-    const LOG_FLAGS = ['email_verificata', 'is_premium', 'nsfw', 'richpresence', 'twofa_enabled', 'limitato', 'in_pool_standard'];
+    const LOG_FLAGS = ['email_verificata', 'is_premium', 'nsfw', 'richpresence', 'twofa_enabled', 'limitato', 'in_pool_standard', 'is_animated'];
     const CURRENCY_IMAGES = { Godos: '/img/godos.png', 'Godo Shards': '/img/godoshards.png', Frammenti: '/img/frammento.svg' };
     const LOG_DURATIONS = { '1h': '1 ora', '1d': '1 giorno', '3d': '3 giorni', '7d': '7 giorni', '30d': '30 giorni', permanent: 'per sempre', custom: 'data scelta' };
     const logValue = (key, value) => {
@@ -1183,7 +1186,7 @@
         const a = String(action || '');
         if (cat === 'moderation') return /^(warn_|revoke_warn|add_staff_note|ban_|unban_|update_report|approve_|unapprove_|delete_shitpost|delete_toprimasti|community_settings)/.test(a);
         if (cat === 'users') return /^(update_user|lookup_user|adjust_balance|add_character|remove_character|add_achievement|remove_achievement|add_badge|remove_badge|export_users|create_message)/.test(a);
-        if (cat === 'content') return /^(news_|chisiamo_|edits_|esports_|save_home_slide|delete_home_slide|reorder_home_slides|create_achievement|update_achievement|delete_achievement)/.test(a);
+        if (cat === 'content') return /^(news_|emoji_|chisiamo_|edits_|esports_|save_home_slide|delete_home_slide|reorder_home_slides|create_achievement|update_achievement|delete_achievement)/.test(a);
         if (cat === 'games') return /^(duel_|gacha_|shop_|create_character|update_character|delete_character)/.test(a);
         if (cat === 'system') return /^(maintenance_|api_app_|upload_media|discard_media)/.test(a);
         return true;

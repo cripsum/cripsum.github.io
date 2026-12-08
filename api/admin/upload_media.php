@@ -108,6 +108,21 @@ function admin_is_apng(string $path): bool
     return $found;
 }
 
+function admin_is_animated_webp(string $path): bool
+{
+    $head = @file_get_contents($path, false, null, 0, 4096);
+    if (!is_string($head) || strlen($head) < 21) {
+        return false;
+    }
+    if (substr($head, 0, 4) !== 'RIFF' || substr($head, 8, 4) !== 'WEBP') {
+        return false;
+    }
+    if (substr($head, 12, 4) === 'VP8X' && (ord($head[20]) & 0x02) !== 0) {
+        return true;
+    }
+    return str_contains($head, 'ANIM');
+}
+
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     admin_fail('Metodo non consentito.', 405);
 }
@@ -161,15 +176,28 @@ $ext = strtolower(pathinfo($origName, PATHINFO_EXTENSION));
 
 // I cosmetici su misura dello Shop Godos (R8) girano su profili, chat e
 // classifiche: file piccoli e solo formati che ogni browser legge.
+$isAnimImg = $type === 'image' && (
+    $ext === 'gif'
+    || $ext === 'apng'
+    || ($ext === 'png' && admin_is_apng($file['tmp_name']))
+    || ($ext === 'webp' && admin_is_animated_webp($file['tmp_name']))
+);
 $cosmetic = $subFolder === 'cosmetici/';
 if ($cosmetic) {
     if ($type === 'video') {
         $allowedExtensions = ['mp4', 'webm'];
     }
-    $isAnimImg = $ext === 'gif' || $ext === 'apng' || ($ext === 'png' && admin_is_apng($file['tmp_name']));
     $cosmeticMax = $type === 'video' ? 8 : ($isAnimImg ? 4 : 2);
     if ($type === 'audio' || $file['size'] > $cosmeticMax * 1024 * 1024) {
         admin_fail($type === 'video' ? 'Video dei cosmetici: al massimo 8 MB.' : ($isAnimImg ? 'GIF/APNG dei cosmetici: al massimo 4 MB.' : 'Immagini dei cosmetici: al massimo 2 MB.'));
+    }
+}
+
+// Le emoji custom finiscono nelle chat e nelle reazioni: GIF/animate fino a 5 MB, statiche fino a 3 MB.
+if ($subFolder === 'emojis/') {
+    $emojiMax = $isAnimImg ? 5 : 3;
+    if ($type !== 'image' || $file['size'] > $emojiMax * 1024 * 1024) {
+        admin_fail($isAnimImg ? 'GIF/immagini animate per le emoji: al massimo 5 MB.' : 'Immagini statiche per le emoji: al massimo 3 MB.');
     }
 }
 
@@ -255,4 +283,5 @@ admin_ok([
     'message' => 'File caricato con successo.',
     'filename' => $subFolder . $finalFilename,
     'url' => $baseUrl . $subFolder . $finalFilename,
+    'is_animated' => $isAnimImg,
 ]);

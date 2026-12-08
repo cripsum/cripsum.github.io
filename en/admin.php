@@ -104,6 +104,7 @@ if (admin_table_exists($mysqli, 'cripsumpedia_revisions') && ($pendingResult = $
                 <button type="button" data-section="shitposts"><i class="fa-solid fa-image"></i><span>Shitpost</span></button>
                 <button type="button" data-section="toprimasti"><i class="fa-solid fa-ranking-star"></i><span>Top Rimasti</span></button>
                 <button type="button" data-section="cripsumpedia"><i class="fa-solid fa-book-open"></i><span>Cripsumpedia</span><?php if ($cripsumpediaPending > 0): ?><em class="cmod-navcount" title="<?php echo (int)$cripsumpediaPending; ?> to approve"><?php echo $cripsumpediaPending > 99 ? '99+' : (int)$cripsumpediaPending; ?></em><?php endif; ?></button>
+                <button type="button" data-section="emojis"><i class="fa-solid fa-face-grin-stars"></i><span>Custom Emojis</span></button>
                 <button type="button" data-section="reports"><i class="fa-solid fa-flag"></i><span>Segnalazioni</span><em class="cmod-navcount" data-nav-count="reports" hidden>0</em></button>
                 <button type="button" data-section="appeals"><i class="fa-solid fa-scale-balanced"></i><span>Appeals</span><?php if ($appealsPending > 0): ?><em class="cmod-navcount" title="<?php echo (int)$appealsPending; ?> pending"><?php echo $appealsPending > 99 ? '99+' : (int)$appealsPending; ?></em><?php endif; ?></button>
                 <button type="button" data-section="logs"><i class="fa-solid fa-clock-rotate-left"></i><span>Log</span></button>
@@ -516,6 +517,24 @@ if (admin_table_exists($mysqli, 'cripsumpedia_revisions') && ($pendingResult = $
                 <div class="admin-table-card" data-cripsumpedia-admin></div>
             </section>
 
+            <section class="admin-section" id="section-emojis" data-section-panel="emojis">
+                <div class="admin-toolbar">
+                    <div>
+                        <strong>Custom Emojis</strong>
+                        <small id="emojisSummary">Custom images and GIFs used across global, private, and group chats and reactions. Type them as :code:.</small>
+                    </div>
+                    <div class="admin-toolbar-actions">
+                        <select id="emojisTypeFilter" class="admin-input" aria-label="Filter emoji type">
+                            <option value="all">All</option>
+                            <option value="static">Images only</option>
+                            <option value="animated">GIFs / animated only</option>
+                        </select>
+                        <button type="button" class="admin-btn admin-btn--primary" id="createEmojiBtn"><i class="fa-solid fa-plus"></i> New emoji</button>
+                    </div>
+                </div>
+                <div class="admin-table-card" data-emojis-admin></div>
+            </section>
+
             <section class="admin-section" id="section-reports" data-section-panel="reports">
                 <div class="admin-toolbar">
                     <div>
@@ -680,6 +699,7 @@ if (admin_table_exists($mysqli, 'cripsumpedia_revisions') && ($pendingResult = $
     <script src="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin-maintenance.js')); ?>"></script>
     <script src="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin-api.js')); ?>"></script>
     <script src="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin-news.js')); ?>"></script>
+    <script src="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin-emojis.js')); ?>"></script>
     <script src="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin-duels.js')); ?>"></script>
     <script src="<?php echo admin_h(cripsum_asset('/assets/cosmetics/cosmetics.js')); ?>"></script>
     <script src="<?php echo admin_h(cripsum_asset('/assets/cosmetics/fx.js')); ?>"></script>
