@@ -26,7 +26,7 @@
             id: 'moderazione',
             label: IS_EN ? 'Moderation' : 'Moderazione',
             icon: 'fa-solid fa-shield-halved',
-            sections: ['reports', 'appeals', 'logs'],
+            sections: ['reports', 'appeals', 'alts', 'logs'],
         },
         {
             id: 'shopgodos',
@@ -74,6 +74,7 @@
         tickets: 'supporto assistenza richieste aiuto',
         reports: 'segnalazioni chat anticheat contenuti profili abusi',
         appeals: 'ricorsi sban contestazioni ban',
+        alts: 'alt multi account ip condivisi ban evasion doppi account rilevamenti',
         logs: 'audit cronologia azioni admin eventi',
         'cosm-catalogo': 'cosmetici cornici frame banner colori effetti apng esclusivi nascosti shop godos',
         'cosm-set': 'bundle collezioni pacchetti cosmetici',
@@ -378,8 +379,20 @@
 
         const wrap = document.createElement('div');
         wrap.className = 'adm-dd';
-        if (select.closest('.admin-toolbar-actions') && !select.closest('.admin-field')) {
+        const inInlineBar = Boolean(select.closest(
+            '.admin-toolbar-actions, .pages-admin-filters, .char-admin-filters, .cadm-bar, .cadm-bar-end, .shop-admin-bar, .dz-bar-top, .dz-actions, .dz-vhead, .dz-rule, .cpa-bar, td'
+        ));
+        const inFormField = Boolean(select.closest('.admin-field, .dz-f, .cpa-field, .admin-form-grid'));
+        const inFlexFill = Boolean(select.closest('.cadm-emblem-pick, .admin-input-group'));
+        if (inFlexFill) {
+            wrap.classList.add('adm-dd--fill');
+        } else if (inFormField && !inInlineBar) {
+            wrap.classList.add('adm-dd--block');
+        } else {
             wrap.classList.add('adm-dd--inline');
+        }
+        if (select.closest('td')) {
+            wrap.classList.add('adm-dd--compact');
         }
         if (select.classList.contains('admin-input')) {
             wrap.classList.add('adm-dd--input');

@@ -108,6 +108,7 @@ if (admin_table_exists($mysqli, 'cripsumpedia_revisions') && ($pendingResult = $
                 <button type="button" data-section="stickers"><i class="fa-solid fa-note-sticky"></i><span>Stickers</span></button>
                 <button type="button" data-section="reports"><i class="fa-solid fa-flag"></i><span>Segnalazioni</span><em class="cmod-navcount" data-nav-count="reports" hidden>0</em></button>
                 <button type="button" data-section="appeals"><i class="fa-solid fa-scale-balanced"></i><span>Ricorsi</span><?php if ($appealsPending > 0): ?><em class="cmod-navcount" title="<?php echo (int)$appealsPending; ?> in attesa"><?php echo $appealsPending > 99 ? '99+' : (int)$appealsPending; ?></em><?php endif; ?></button>
+                <button type="button" data-section="alts"><i class="fa-solid fa-users-viewfinder"></i><span>Possibili alt</span><em class="cmod-navcount" data-nav-count="alts" hidden>0</em></button>
                 <button type="button" data-section="logs"><i class="fa-solid fa-clock-rotate-left"></i><span>Log</span></button>
                 <span class="admin-nav-label">Sito</span>
                 <button type="button" data-section="news"><i class="fa-solid fa-newspaper"></i><span>Novità</span></button>
@@ -594,6 +595,34 @@ if (admin_table_exists($mysqli, 'cripsumpedia_revisions') && ($pendingResult = $
                 <div data-appeals-admin></div>
             </section>
 
+            <section class="admin-section" id="section-alts" data-section-panel="alts">
+                <div class="admin-toolbar">
+                    <div>
+                        <strong>Possibili alt / multi-account</strong>
+                        <small>Account che hanno condiviso lo stesso IP in sessioni o accessi riusciti recenti. Clicca un account per aprire la scheda completa.</small>
+                    </div>
+                    <div class="admin-toolbar-actions">
+                        <select id="altsDaysFilter" class="admin-input" aria-label="Finestra temporale">
+                            <option value="7">Ultimi 7 giorni</option>
+                            <option value="30">Ultimi 30 giorni</option>
+                            <option value="60" selected>Ultimi 60 giorni</option>
+                            <option value="90">Ultimi 90 giorni</option>
+                            <option value="180">Ultimi 180 giorni</option>
+                        </select>
+                        <select id="altsSourceFilter" class="admin-input" aria-label="Fonte IP">
+                            <option value="all" selected>Sessioni e login</option>
+                            <option value="sessions">Solo sessioni</option>
+                            <option value="logins">Solo login</option>
+                        </select>
+                        <button type="button" class="admin-btn admin-alt-filter-toggle" id="altsOnlyBannedBtn" aria-pressed="false">
+                            <i class="fa-solid fa-ban"></i> Solo con bannati
+                        </button>
+                    </div>
+                </div>
+                <div class="admin-alts-kpis" id="altsKpis"></div>
+                <div id="altsTable" class="admin-table-card"></div>
+            </section>
+
             <section class="admin-section" id="section-logs" data-section-panel="logs">
                 <div class="admin-toolbar">
                     <div><strong>Log admin</strong><small>Azioni recenti del pannello.</small></div>
@@ -720,6 +749,7 @@ if (admin_table_exists($mysqli, 'cripsumpedia_revisions') && ($pendingResult = $
     <script src="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin-community.js')); ?>"></script>
     <script src="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin-cripsumpedia.js')); ?>"></script>
     <script src="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin-appeals.js')); ?>"></script>
+    <script src="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin-alts.js')); ?>"></script>
     <script src="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin-maintenance.js')); ?>"></script>
     <script src="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin-api.js')); ?>"></script>
     <script src="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin-news.js')); ?>"></script>
