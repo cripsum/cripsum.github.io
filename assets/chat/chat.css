@@ -430,8 +430,12 @@ body.pc-page {
 }
 
 .pc-head:has(.cosm-host) {
-    padding-top: 16px;
+    padding-top: 26px;
     padding-bottom: 12px;
+}
+
+.pc-head__who:has(.cosm-host) {
+    padding-left: 10px;
 }
 
 .pc-head__back {
