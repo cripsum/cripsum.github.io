@@ -360,27 +360,28 @@ html:root .sg-body .sg-shards .shop-grid { margin-bottom: 1.5rem; }
 
 /* ── Telefono (piano § 7.7) ─────────────────────────────────────────── */
 @media (max-width: 720px) {
-    .sg { margin-top: 6rem; padding: 0 16px 72px; }
-    .sg-head { grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px; }
+    .sg { margin-top: 8.5rem; padding: 0 16px 72px; }
+    .sg-head { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px 10px; }
     .sg-head-title p { display: none; }
-    .sg-head h1 { font-size: 30px; }
+    .sg-head h1 { font-size: 28px; }
     .sg-hist { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .sg-wallet { gap: 2px; }
-    .sg-godos { font-size: 22px; gap: 7px; }
+    .sg-godos { font-size: 21px; gap: 7px; }
     .sg-godos img { width: 20px; height: 20px; }
     .sg-wallet-sub { gap: 10px; font-size: 11.5px; }
     .sg-audio { grid-column: 1 / -1; grid-row: 2; }
     .sg-pill { height: 32px; padding: 0 12px 0 10px; font-size: 12px; }
     .sg-sound .sg-pill-l { font-size: 0; }
     .sg-sound .sg-pill-l::before { content: attr(data-short); font-size: 12px; }
-    .sg-tabbar { display: block; margin-top: 18px; border-bottom: 0; }
-    .sg-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; border-bottom: 1px solid var(--sg-line); }
-    .sg-tab { flex-direction: column; gap: 5px; padding: 10px 2px 11px; font-size: 11px; }
+    .sg-tabbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 12px; margin-top: 18px; border-bottom: 0; }
+    .sg-tabs { flex: 1 0 100%; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0; border-bottom: 1px solid var(--sg-line); }
+    .sg-tab { flex-direction: column; justify-content: center; gap: 5px; padding: 10px 4px 12px; font-size: 11.5px; }
     .sg-tab i { font-size: 15px; }
     .sg-tab-long { display: none; }
     .sg-tab-short { display: inline; }
     .sg-tab[aria-selected="true"]::after { left: 18%; right: 18%; }
-    .sg-clock { padding-top: 12px; font-size: 12px; }
+    .sg-editlook { margin-left: 0; padding: 8px 14px; font-size: 12.5px; }
+    .sg-clock { padding-top: 0; font-size: 12px; }
     .sg-panel { padding-top: 18px; }
     .sg-stage { border-radius: 24px; }
     .sg-stage-look { min-height: 380px; }
@@ -424,8 +425,16 @@ html:root .sg-body .sg-shards .shop-grid { margin-bottom: 1.5rem; }
     .sg-limcard-body .sg-desc { display: none; }
     .sg-setgrid { grid-template-columns: minmax(0, 1fr); }
     .sg-settile-stage { height: 230px; }
-    .sg-dd { min-width: 0; flex: 1 1 0; }
+    .sg-filters { gap: 12px; margin-bottom: 18px; }
+    .sg-chipbar { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; margin: 0 -16px; padding: 2px 16px; gap: 7px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    .sg-chipbar::-webkit-scrollbar { display: none; }
+    .sg-fchip { flex: 0 0 auto; white-space: nowrap; padding: 7px 13px; font-size: 12.5px; }
+    .sg-frow { gap: 12px 14px; }
+    .sg-dd { flex: 1 1 calc(50% - 7px); min-width: 140px; max-width: 100%; }
+    .sg-dd-btn { height: 38px; padding: 0 12px; font-size: 13px; gap: 8px; }
+    .sg-dd-menu { min-width: 100%; max-width: calc(100vw - 32px); }
     .sg-dd:nth-of-type(2) .sg-dd-menu { left: auto; right: 0; transform-origin: top right; }
+    .sg-frow .nx-switch { font-size: 13px; }
     .sg-fcount { width: 100%; margin-left: 0; }
     /* Finestra a tutto schermo, acquisto sempre a portata di pollice. */
     .sg-dialog { padding: 0; place-items: end stretch; }
