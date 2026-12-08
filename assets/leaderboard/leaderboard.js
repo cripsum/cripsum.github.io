@@ -49,6 +49,7 @@
         minigames: {
             subs: [
                 { id: 'subway',    label: 'Subway Surfers' },
+                { id: 'pullspot',  label: 'Pullspot' },
                 { id: 'animespot', label: 'Animespot' },
                 { id: 'goon',      label: 'Goon Generator' },
             ],
@@ -74,6 +75,7 @@
     };
 
     const SUB_CTA = {
+        'minigames:pullspot':  { href: `/${LANG}/pullspot`, label: IS_EN ? 'Play Pullspot' : 'Gioca a Pullspot' },
         'minigames:animespot': { href: `/${LANG}/animespot`, label: IS_EN ? 'Play Animespot' : 'Gioca ad Animespot' },
         'minigames:goon':      { href: `/${LANG}/goonland/goon-generator`, label: IS_EN ? 'Open Goon Generator' : 'Apri Goon Generator' },
     };
@@ -140,7 +142,7 @@
         if (state.tab !== 'collection') sp.set('tab', state.tab);
         const cfg = TABS_CONFIG[state.tab];
         if (cfg.subs.length && state.sub && state.sub !== cfg.subs[0].id) sp.set('sub', state.sub);
-        if (state.tab === 'minigames' && state.sub === 'animespot' && state.period !== 'sempre') {
+        if (state.tab === 'minigames' && (state.sub === 'animespot' || state.sub === 'pullspot') && state.period !== 'sempre') {
             sp.set('period', state.period);
         }
         if (state.scope === 'friends') sp.set('scope', 'friends');
@@ -199,12 +201,12 @@
     const renderSubbar = (meta) => {
         const cfg = TABS_CONFIG[state.tab];
         const hasSubs = cfg.subs.length > 0;
-        const isAnime = state.tab === 'minigames' && state.sub === 'animespot';
+        const hasPeriod = state.tab === 'minigames' && (state.sub === 'animespot' || state.sub === 'pullspot');
         const hasCount = meta && typeof meta.total_players === 'number' && meta.total_players > 0;
         const hasSeason = state.tab === 'duels' && state.sub === 'season' && meta?.active_season;
         const hasDaily = state.tab === 'duels' && state.sub === 'daily' && meta?.daily_title;
 
-        if (!hasSubs && !isAnime && !hasCount) {
+        if (!hasSubs && !hasPeriod && !hasCount) {
             subbarEl.hidden = true;
             return;
         }
@@ -227,7 +229,7 @@
         });
 
         const rightParts = [];
-        if (isAnime) {
+        if (hasPeriod) {
             const periods = [
                 ['sempre', IS_EN ? 'All-time' : 'Sempre'],
                 ['mese', IS_EN ? 'Month' : 'Mese'],

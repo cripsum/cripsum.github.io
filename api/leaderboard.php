@@ -530,9 +530,9 @@ try {
         }
     }
 
-    /* ── 5. MINIGIOCHI (Subway Surfers / Animespot / Goon Generator) ──── */
+    /* ── 5. MINIGIOCHI (Subway Surfers / Pullspot / Animespot / Goon) ─── */
     elseif ($tab === 'minigames') {
-        if (!in_array($sub, ['subway', 'animespot', 'goon'], true)) {
+        if (!in_array($sub, ['subway', 'pullspot', 'animespot', 'goon'], true)) {
             $sub = 'subway';
         }
         $meta['sub'] = $sub;
@@ -559,6 +559,63 @@ try {
                     $map = ucfirst((string)($r['map_slug'] ?? 'london'));
                     $allRows[] = $normalizeEntry($r, $idx + 1, $fmtTimeMs($ms), [
                         'sub_text' => ($isEn ? 'Map: ' : 'Mappa: ') . $map,
+                    ]);
+                }
+            }
+        } elseif ($sub === 'pullspot') {
+            $meta['period'] = $period;
+            $meta['unit'] = $isEn ? 'guessed' : 'indovinati';
+            $table = 'pullspot_partite';
+
+            if (!$hasTable($mysqli, $table)) {
+                $meta['available'] = false;
+            } else {
+                $tsCol = $hasCol($mysqli, $table, 'creato_il')
+                    ? 'creato_il'
+                    : ($hasCol($mysqli, $table, 'created_at') ? 'created_at' : null);
+
+                $wherePeriod = '';
+                $pTypes = '';
+                $pParams = [];
+                if ($tsCol !== null && $period !== 'sempre') {
+                    $since = $period === 'settimana'
+                        ? date('Y-m-d H:i:s', time() - 7 * 86400)
+                        : date('Y-m-d H:i:s', time() - 30 * 86400);
+                    $wherePeriod = "p.`$tsCol` >= ? AND ";
+                    $pTypes = 's';
+                    $pParams[] = $since;
+                }
+
+                $rows = $fetchAll(
+                    $mysqli,
+                    "SELECT u.id, MAX(u.username) AS username, $displaySelect, MAX(COALESCE(u.is_premium, 0)) AS is_premium,
+                            SUM(p.esito = 'vinto') AS value,
+                            COUNT(*) AS giocate,
+                            AVG(CASE WHEN p.esito = 'vinto' THEN p.tentativi_usati END) AS avg_att
+                     FROM `$table` p
+                     JOIN utenti u ON u.id = p.utente_id
+                     WHERE {$wherePeriod}{$notBanned} $scSql
+                     GROUP BY u.id
+                     HAVING value > 0
+                     ORDER BY value DESC, avg_att ASC, u.id ASC
+                     LIMIT 1500",
+                    $pTypes . $scTypes,
+                    array_merge($pParams, $scParams)
+                );
+                foreach ($rows as $idx => $r) {
+                    $val = (int)$r['value'];
+                    $played = max(1, (int)$r['giocate']);
+                    $wr = (int)round(($val / $played) * 100);
+                    $avg = $r['avg_att'] !== null ? number_format((float)$r['avg_att'], 1, $isEn ? '.' : ',', '') : '';
+                    $subParts = [
+                        "{$wr}%",
+                        $fmtNum($played) . ($isEn ? ' games' : ' partite'),
+                    ];
+                    if ($avg !== '') {
+                        $subParts[] = ($isEn ? 'avg ' : 'media ') . $avg . ($isEn ? ' tries' : ' tent.');
+                    }
+                    $allRows[] = $normalizeEntry($r, $idx + 1, $fmtNum($val) . ' ' . ($isEn ? 'wins' : 'vinte'), [
+                        'sub_text' => implode(' · ', $subParts),
                     ]);
                 }
             }
