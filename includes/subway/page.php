@@ -10,6 +10,10 @@
 require_once __DIR__ . '/catalog.php';
 require_once __DIR__ . '/../theme.php';
 
+if (!headers_sent()) {
+    header('X-Robots-Tag: noindex, nofollow');
+}
+
 $subwayLang = ($subwayLang ?? 'it') === 'en' ? 'en' : 'it';
 $swT = static fn(string $it, string $en): string => $subwayLang === 'it' ? $it : $en;
 $swE = static fn($value): string => htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');

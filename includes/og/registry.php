@@ -223,6 +223,7 @@ return [
     ],
     'subway' => [
         'login' => true,
+        'robots' => $private,
         'it' => ['Subway Surfers', 'Gioca a Subway Surfers su Cripsum: 25 città World Tour, No-Coin Challenge con classifica, modalità allenamento e controlli configurabili.'],
         'en' => ['Subway Surfers', 'Play Subway Surfers on Cripsum: 25 World Tour cities, a ranked No-Coin Challenge, training mode and configurable controls.'],
     ],
