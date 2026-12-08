@@ -234,7 +234,7 @@ if (!function_exists('nav_lang')) {
                 ['type' => 'link', 'id' => 'gl-gen',   'icon' => 'fa-gears',           'label' => $t['goon_gen'],     'href' => "/$lang/goonland/goon-generator"],
                 ['type' => 'link', 'id' => 'gl-quiz',  'icon' => 'fa-circle-question', 'label' => $t['waifu_quiz'],   'href' => "/$lang/goonland/anime-girl-quiz"],
                 ['type' => 'link', 'id' => 'gl-smash', 'icon' => 'fa-heart',           'label' => $t['smash_pass'],   'href' => "/$lang/goonland/smash-or-pass"],
-                ['type' => 'link', 'id' => 'gl-soon',  'icon' => 'fa-clock',           'label' => $t['coming_soon'],  'href' => '#', 'disabled' => true],
+                ['type' => 'link', 'id' => 'gl-arena', 'icon' => 'fa-trophy',          'label' => 'Waifu Arena',       'href' => "/$lang/goonland/waifu-arena"],
             ];
         }
 
