@@ -16,8 +16,17 @@
         paypalCreateError: 'Unable to create the PayPal order.',
         paypalCaptureError: 'Unable to complete the PayPal payment.',
         insufficient: function (rate) { return 'You need at least ' + rate + ' Godos to convert them into Shards.'; },
+        insufficientShards: 'You need at least 1 Godo Shard to convert it into Godos.',
         conversionError: 'Conversion failed. Please try again.',
         conversionSuccess: function (shards, godos) { return 'Converted ' + godos + ' Godos into ' + shards + ' Godo Shards.'; },
+        reverseConversionSuccess: function (shards, godos) { return 'Converted ' + shards + ' Godo Shards into ' + godos + ' Godos.'; },
+        kickerG2S: function (rate) { return rate + ' Godos = 1 Shard'; },
+        kickerS2G: function (rate) { return '1 Shard = ' + rate + ' Godos'; },
+        modalG2S: 'Convert Godos',
+        modalS2G: 'Convert Shards',
+        totalCostG2S: 'Total cost',
+        totalCostS2G: 'Shards used',
+        fromShards: function (n) { return 'from ' + n + (n === 1 ? ' Godo Shard' : ' Godo Shards'); },
         processing: 'Converting…',
         confirm: 'Confirm conversion',
         purchaseProcessing: 'Processing...',
@@ -49,8 +58,17 @@
         paypalCreateError: 'Impossibile creare l’ordine PayPal.',
         paypalCaptureError: 'Impossibile completare il pagamento PayPal.',
         insufficient: function (rate) { return 'Servono almeno ' + rate + ' Godos per convertirli in Shards.'; },
+        insufficientShards: 'Serve almeno 1 Godo Shard per convertirla in Godos.',
         conversionError: 'Conversione non riuscita. Riprova.',
         conversionSuccess: function (shards, godos) { return 'Convertiti ' + godos + ' Godos in ' + shards + ' Godo Shards.'; },
+        reverseConversionSuccess: function (shards, godos) { return 'Convertite ' + shards + ' Godo Shards in ' + godos + ' Godos.'; },
+        kickerG2S: function (rate) { return rate + ' Godos = 1 Shard'; },
+        kickerS2G: function (rate) { return '1 Shard = ' + rate + ' Godos'; },
+        modalG2S: 'Converti Godos',
+        modalS2G: 'Converti Shards',
+        totalCostG2S: 'Costo totale',
+        totalCostS2G: 'Shards convertite',
+        fromShards: function (n) { return 'da ' + n + (n === 1 ? ' Godo Shard' : ' Godo Shards'); },
         processing: 'Conversione…',
         confirm: 'Conferma conversione',
         purchaseProcessing: 'Elaborazione...',
@@ -89,6 +107,13 @@
     var sliderCost = document.getElementById('slider-godos-cost');
     var sliderPulls = document.getElementById('slider-pulls-val');
     var sliderMax = document.getElementById('slider-max-label');
+    var sliderTargetIcon = document.getElementById('slider-target-icon');
+    var sliderTargetUnit = document.getElementById('slider-target-unit');
+    var sliderTotalLabel = document.getElementById('slider-total-label');
+    var sliderCostUnit = document.getElementById('slider-cost-unit');
+    var convKicker = document.getElementById('godosConversionKicker');
+    var convTitle = document.getElementById('godosConversionTitle');
+    var conversionDir = 'godos_to_shards';
     var formError = document.querySelector('[data-shop-form-error]');
     var currentPackageId = '';
     var waiverCheck = document.getElementById('waiverCheck');
@@ -150,7 +175,7 @@
         if (!window.location.hash) return;
         var hash = window.location.hash.replace('#', '');
         // Chiudendo un modale si resta sulla scheda in cui si era.
-        if (hash === 'converti' || hash === 'godosConversionModal') {
+        if (hash === 'converti' || hash === 'converti-shards' || hash === 'godosConversionModal') {
             setHash('godos');
         } else if (hash !== 'shards' && hash !== 'godos') {
             setHash('');
@@ -163,7 +188,7 @@
         if (!window.history || !window.history.replaceState) return;
         var params = new URLSearchParams(window.location.search);
         var changed = false;
-        ['payment', 'package_id', 'session_id', 'conversion', 'shards', 'error'].forEach(function (key) {
+        ['payment', 'package_id', 'session_id', 'conversion', 'shards', 'godos', 'error'].forEach(function (key) {
             if (params.has(key)) {
                 params.delete(key);
                 changed = true;
@@ -363,10 +388,12 @@
         syncWaiver();
     }
 
-    /* ── Convertitore Godos -> Shards ───────────────────────────────── */
+    /* ── Convertitore bidirezionale Godos <-> Shards ────────────────── */
 
-    function maxConvertible() {
-        return Math.floor(userGodos / godosPerShard);
+    function maxConvertible(dir) {
+        var mode = dir || conversionDir;
+        if (mode === 'shards_to_godos') return Math.max(0, Math.floor(userShards));
+        return Math.max(0, Math.floor(userGodos / godosPerShard));
     }
 
     function setQuantity(value) {
@@ -375,9 +402,17 @@
         var quantity = Math.min(max, Math.max(1, parseInt(value, 10) || 1));
         slider.value = String(quantity);
         if (qtyInput && qtyInput !== document.activeElement) qtyInput.value = String(quantity);
-        if (sliderValue) sliderValue.textContent = formatNumber(quantity);
-        if (sliderCost) sliderCost.textContent = formatNumber(quantity * godosPerShard);
-        if (sliderPulls) sliderPulls.textContent = '= ' + copy.pulls(quantity);
+
+        if (conversionDir === 'shards_to_godos') {
+            var godosOut = quantity * godosPerShard;
+            if (sliderValue) sliderValue.textContent = formatNumber(godosOut);
+            if (sliderCost) sliderCost.textContent = formatNumber(quantity);
+            if (sliderPulls) sliderPulls.textContent = copy.fromShards(quantity);
+        } else {
+            if (sliderValue) sliderValue.textContent = formatNumber(quantity);
+            if (sliderCost) sliderCost.textContent = formatNumber(quantity * godosPerShard);
+            if (sliderPulls) sliderPulls.textContent = '= ' + copy.pulls(quantity);
+        }
         return quantity;
     }
 
@@ -387,17 +422,69 @@
         if (qtyInput) qtyInput.value = slider.value;
     }
 
-    function prepareConversion() {
-        var maxBuyable = maxConvertible();
-        if (maxBuyable < 1) {
-            showToast(copy.insufficient(formatNumber(godosPerShard)), true);
+    function syncDirectionUI(dir) {
+        conversionDir = dir === 'shards_to_godos' ? 'shards_to_godos' : 'godos_to_shards';
+        var isReverse = conversionDir === 'shards_to_godos';
+
+        if (conversionForm) {
+            conversionForm.action = isReverse ? '/api/convert_shards_to_godos.php' : '/api/convert_godos_to_shards.php';
+        }
+        if (convKicker) {
+            convKicker.textContent = isReverse ? copy.kickerS2G(formatNumber(godosPerShard)) : copy.kickerG2S(formatNumber(godosPerShard));
+        }
+        if (convTitle) {
+            convTitle.textContent = isReverse ? copy.modalS2G : copy.modalG2S;
+        }
+        if (sliderTargetIcon) {
+            sliderTargetIcon.src = isReverse ? '/img/godos.png' : '/img/godoshards.png';
+        }
+        if (sliderTargetUnit) {
+            sliderTargetUnit.textContent = isReverse ? 'Godos' : 'Godo Shards';
+        }
+        if (sliderTotalLabel) {
+            sliderTotalLabel.textContent = isReverse ? copy.totalCostS2G : copy.totalCostG2S;
+        }
+        if (sliderCostUnit) {
+            sliderCostUnit.textContent = isReverse ? 'Godo Shards' : 'Godos';
+        }
+        document.querySelectorAll('[data-conv-dir]').forEach(function (btn) {
+            var on = btn.getAttribute('data-conv-dir') === conversionDir;
+            btn.classList.toggle('is-active', on);
+            btn.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+    }
+
+    function prepareConversion(dir, allowEmpty) {
+        var nextDir = dir === 'shards_to_godos' ? 'shards_to_godos' : 'godos_to_shards';
+        var maxBuyable = maxConvertible(nextDir);
+        if (maxBuyable < 1 && !allowEmpty) {
+            showToast(nextDir === 'shards_to_godos' ? copy.insufficientShards : copy.insufficient(formatNumber(godosPerShard)), true);
             return false;
         }
+        syncDirectionUI(nextDir);
+        var confirmBtn = document.getElementById('btn-confirm-godos-buy');
+        if (maxBuyable < 1) {
+            if (slider) { slider.max = '1'; slider.value = '1'; slider.disabled = true; }
+            if (qtyInput) { qtyInput.max = '1'; qtyInput.value = '1'; qtyInput.disabled = true; }
+            if (sliderMax) sliderMax.textContent = 'Max: 0';
+            if (confirmBtn) confirmBtn.disabled = true;
+            if (formError) {
+                formError.textContent = nextDir === 'shards_to_godos' ? copy.insufficientShards : copy.insufficient(formatNumber(godosPerShard));
+                formError.hidden = false;
+            }
+            updateSlider();
+            return true;
+        }
         if (slider) {
+            slider.disabled = false;
             slider.max = String(maxBuyable);
             slider.value = String(Math.min(10, maxBuyable));
         }
-        if (qtyInput) qtyInput.max = String(maxBuyable);
+        if (qtyInput) {
+            qtyInput.disabled = false;
+            qtyInput.max = String(maxBuyable);
+        }
+        if (confirmBtn) confirmBtn.disabled = false;
         if (sliderMax) sliderMax.textContent = 'Max: ' + formatNumber(maxBuyable);
         if (formError) {
             formError.hidden = true;
@@ -526,22 +613,31 @@
         if (convertLink && conversionModal) {
             event.preventDefault();
             event.stopPropagation();
-            if (prepareConversion()) {
+            var dir = convertLink.getAttribute('data-shop-convert') === 'shards_to_godos' ? 'shards_to_godos' : 'godos_to_shards';
+            if (prepareConversion(dir, false)) {
                 openModal(conversionModal, convertLink);
-                setHash('converti');
+                setHash(dir === 'shards_to_godos' ? 'converti-shards' : 'converti');
             }
             return;
         }
 
+        var dirBtn = target.closest('[data-conv-dir]');
+        if (dirBtn && conversionModal) {
+            event.preventDefault();
+            var nextDir = dirBtn.getAttribute('data-conv-dir') === 'shards_to_godos' ? 'shards_to_godos' : 'godos_to_shards';
+            prepareConversion(nextDir, true);
+            return;
+        }
+
         var step = target.closest('[data-conv-step]');
-        if (step && slider) {
+        if (step && slider && !slider.disabled) {
             event.preventDefault();
             setQuantity((parseInt(slider.value, 10) || 1) + parseInt(step.getAttribute('data-conv-step'), 10));
             if (qtyInput) qtyInput.value = slider.value;
             return;
         }
 
-        if (target.closest('[data-conv-max]') && slider) {
+        if (target.closest('[data-conv-max]') && slider && !slider.disabled) {
             event.preventDefault();
             setQuantity(slider.max);
             if (qtyInput) qtyInput.value = slider.value;
@@ -712,14 +808,21 @@
             event.preventDefault();
             var quantity = Math.max(1, parseInt(slider ? slider.value : '1', 10) || 1);
             var button = document.getElementById('btn-confirm-godos-buy');
-            if (quantity * godosPerShard > userGodos) {
+            var isReverse = conversionDir === 'shards_to_godos';
+
+            if (isReverse && quantity > userShards) {
+                if (formError) { formError.textContent = copy.insufficientShards; formError.hidden = false; }
+                return;
+            }
+            if (!isReverse && quantity * godosPerShard > userGodos) {
                 if (formError) { formError.textContent = copy.insufficient(formatNumber(godosPerShard)); formError.hidden = false; }
                 return;
             }
             if (button) { button.disabled = true; button.textContent = copy.processing; }
             if (formError) formError.hidden = true;
 
-            fetchJson(conversionForm.action, {
+            var endpoint = isReverse ? '/api/convert_shards_to_godos.php' : '/api/convert_godos_to_shards.php';
+            fetchJson(endpoint, {
                 method: 'POST',
                 credentials: 'same-origin',
                 headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-Token': csrfToken },
@@ -728,7 +831,11 @@
                 if (data.status !== 'success') throw new Error(data.message || copy.conversionError);
                 updateBalances(data);
                 closeModal(conversionModal);
-                showToast(copy.conversionSuccess(quantity, formatNumber(data.costo_punti)), false);
+                if (isReverse) {
+                    showToast(copy.reverseConversionSuccess(formatNumber(quantity), formatNumber(data.godos_ricevuti)), false);
+                } else {
+                    showToast(copy.conversionSuccess(formatNumber(quantity), formatNumber(data.costo_punti)), false);
+                }
             }).catch(function (error) {
                 if (formError) { formError.textContent = error.message || copy.conversionError; formError.hidden = false; }
             }).finally(function () {
@@ -832,20 +939,23 @@
     // senza ricaricare: lo si applica comunque.
     window.addEventListener('hashchange', function () {
         var hash = window.location.hash.replace('#', '');
-        if (hash === 'godos' || hash === 'converti' || hash === 'godosConversionModal') {
+        if (hash === 'godos' || hash === 'converti' || hash === 'converti-shards' || hash === 'godosConversionModal') {
             showTab(document.querySelector('.shop-tab-btn[data-tab-hash="godos"]'), false);
         } else if (hash === 'shards') {
             showTab(document.querySelector('.shop-tab-btn[data-tab-hash="shards"]'), false);
         }
-        if ((hash === 'converti' || hash === 'godosConversionModal') && !activeModal && prepareConversion()) {
-            openModal(conversionModal, document.querySelector('[data-shop-convert]'));
+        if ((hash === 'converti' || hash === 'converti-shards' || hash === 'godosConversionModal') && !activeModal) {
+            var hDir = hash === 'converti-shards' ? 'shards_to_godos' : 'godos_to_shards';
+            if (prepareConversion(hDir, false)) {
+                openModal(conversionModal, document.querySelector('[data-shop-convert="' + hDir + '"]') || document.querySelector('[data-shop-convert]'));
+            }
         }
     });
 
-    // Scheda iniziale: dall'hash (#godos, #converti) o la prima.
+    // Scheda iniziale: dall'hash (#godos, #converti, #converti-shards) o la prima.
     var initialHash = window.location.hash.replace('#', '');
     var initialTab = null;
-    if (initialHash === 'godos' || initialHash === 'converti' || initialHash === 'godosConversionModal') {
+    if (initialHash === 'godos' || initialHash === 'converti' || initialHash === 'converti-shards' || initialHash === 'godosConversionModal') {
         initialTab = document.querySelector('.shop-tab-btn[data-tab-hash="godos"]');
     }
 
@@ -868,7 +978,10 @@
         });
     }
 
-    if ((initialHash === 'converti' || initialHash === 'godosConversionModal') && prepareConversion()) {
-        openModal(conversionModal, document.querySelector('[data-shop-convert]'));
+    if (initialHash === 'converti' || initialHash === 'converti-shards' || initialHash === 'godosConversionModal') {
+        var initDir = initialHash === 'converti-shards' ? 'shards_to_godos' : 'godos_to_shards';
+        if (prepareConversion(initDir, false)) {
+            openModal(conversionModal, document.querySelector('[data-shop-convert="' + initDir + '"]') || document.querySelector('[data-shop-convert]'));
+        }
     }
 }());

@@ -72,8 +72,8 @@ $T = $en ? [
     'clock' => 'New showcase in',
     'loading' => 'Loading the shop…',
     'shards_title' => 'Godo Shards',
-    'shards_sub' => 'The currency for pulls: buy packs or convert your Godos.',
-    'convert_title' => 'Convert your Godos',
+    'shards_sub' => 'Buy packs or convert between Godos and Godo Shards at the same rate.',
+    'convert_title' => 'Currency exchange',
     'nojs' => 'The Godos Shop needs JavaScript.',
 ] : [
     'title' => 'Shop Godos',
@@ -91,8 +91,8 @@ $T = $en ? [
     'clock' => 'Nuova vetrina tra',
     'loading' => 'Carico lo shop…',
     'shards_title' => 'Godo Shards',
-    'shards_sub' => 'La valuta dei pull: compra i pacchetti o converti i tuoi Godos.',
-    'convert_title' => 'Converti i tuoi Godos',
+    'shards_sub' => 'Compra pacchetti oppure converti tra Godos e Godo Shards allo stesso tasso.',
+    'convert_title' => 'Conversione valute',
     'nojs' => 'Lo Shop Godos ha bisogno di JavaScript.',
 ];
 $cosmTabIcons = ['vetrina' => 'fa-store', 'catalogo' => 'fa-table-cells-large', 'set' => 'fa-layer-group', 'shards' => 'fa-gem'];

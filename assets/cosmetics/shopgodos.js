@@ -1068,14 +1068,15 @@
         });
     }
 
-    /* Una conversione in Shards cambia il saldo: tessere e prezzi da ridisegnare. */
+    /* Una conversione Godos <-> Shards cambia il saldo: tessere e prezzi da ridisegnare. */
     new MutationObserver(() => {
         S.balance.godos = balance();
+        S.balance.shards = parseInt(document.body.dataset.userShards || '0', 10) || 0;
         Object.keys(dirty).forEach((k) => { if (k !== current) dirty[k] = true; });
-    }).observe(document.body, { attributes: true, attributeFilter: ['data-user-godos'] });
+    }).observe(document.body, { attributes: true, attributeFilter: ['data-user-godos', 'data-user-shards'] });
 
     /* ── Avvio ─────────────────────────────────────────────────────────── */
-    const hashTab = { godos: 'shards', converti: 'shards', godosConversionModal: 'shards' };
+    const hashTab = { godos: 'shards', converti: 'shards', 'converti-shards': 'shards', godosConversionModal: 'shards' };
     // Il guardaroba e' nell'editor del profilo: i vecchi indirizzi #guardaroba portano li'.
     if (location.hash === '#guardaroba') { location.replace('/' + lang + '/edit-profile#cosmetics'); return; }
     const start = () => {

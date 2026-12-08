@@ -35,6 +35,11 @@ $G = $en ? [
     'convert_title' => 'Convert Godos to Shards',
     'convert_cost' => 'Cost: %s Godos / each',
     'convert_btn' => 'Convert Godos',
+    'reverse_rate_badge' => '1 Shard = %s Godos',
+    'reverse_convert_title' => 'Convert Shards to Godos',
+    'reverse_convert_sub' => 'Cosmetics & Shop',
+    'reverse_convert_yield' => 'Yield: %s Godos / Shard',
+    'reverse_convert_btn' => 'Convert Shards',
     'gacha_pulls' => 'Gacha Pulls',
     'left' => 'Only %d left!',
     'sold_out' => 'Sold out',
@@ -70,7 +75,12 @@ $G = $en ? [
     'paypal_loading' => 'Loading PayPal…',
     'convert_kicker' => '%s Godos = 1 Shard',
     'convert_modal' => 'Convert Godos',
+    'reverse_convert_kicker' => '1 Shard = %s Godos',
+    'reverse_convert_modal' => 'Convert Shards',
     'total_cost' => 'Total cost',
+    'total_shards_used' => 'Shards used',
+    'dir_g2s' => 'Godos → Shards',
+    'dir_s2g' => 'Shards → Godos',
     'cancel' => 'Cancel',
     'confirm_conversion' => 'Confirm conversion',
     'confirm_kicker' => 'Confirm Purchase',
@@ -108,6 +118,11 @@ $G = $en ? [
     'convert_title' => 'Converti Godos in Shards',
     'convert_cost' => 'Costo: %s Godos / cad',
     'convert_btn' => 'Converti Godos',
+    'reverse_rate_badge' => '1 Shard = %s Godos',
+    'reverse_convert_title' => 'Converti Shards in Godos',
+    'reverse_convert_sub' => 'Cosmetici e Shop',
+    'reverse_convert_yield' => 'Ricevi: %s Godos / Shard',
+    'reverse_convert_btn' => 'Converti Shards',
     'gacha_pulls' => 'Gacha Pulls',
     'left' => 'Solo %d rimasti!',
     'sold_out' => 'Esaurito',
@@ -143,7 +158,12 @@ $G = $en ? [
     'paypal_loading' => 'Caricamento PayPal…',
     'convert_kicker' => '%s Godos = 1 Shard',
     'convert_modal' => 'Converti Godos',
+    'reverse_convert_kicker' => '1 Shard = %s Godos',
+    'reverse_convert_modal' => 'Converti Shards',
     'total_cost' => 'Costo totale',
+    'total_shards_used' => 'Shards convertite',
+    'dir_g2s' => 'Godos → Shards',
+    'dir_s2g' => 'Shards → Godos',
     'cancel' => 'Annulla',
     'confirm_conversion' => 'Conferma conversione',
     'confirm_kicker' => 'Conferma Acquisto',
@@ -221,6 +241,7 @@ $rate = gacha_godos_per_shard($mysqli);
 $paymentStatus = (string)($_GET['payment'] ?? '');
 $conversionStatus = (string)($_GET['conversion'] ?? '');
 $convertedShards = max(0, (int)($_GET['shards'] ?? 0));
+$convertedGodos = max(0, (int)($_GET['godos'] ?? 0));
 $invalidPackage = ($_GET['error'] ?? '') === 'invalid_package';
 $waiverMissing = ($_GET['error'] ?? '') === 'waiver';
 

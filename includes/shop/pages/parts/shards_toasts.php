@@ -34,7 +34,7 @@
     <?php if ($conversionStatus === 'success'): ?>
         <div class="shop-toast" id="conversion-toast" role="status">
             <i class="fa-solid fa-circle-check"></i>
-            <span><?php echo shop_h($G['conv_success'] . ($convertedShards > 0 ? ': +' . $num($convertedShards) . ' Godo Shards' : '') . '.'); ?></span>
+            <span><?php echo shop_h($G['conv_success'] . ($convertedShards > 0 ? ': +' . $num($convertedShards) . ' Godo Shards' : ($convertedGodos > 0 ? ': +' . $num($convertedGodos) . ' Godos' : '')) . '.'); ?></span>
         </div>
     <?php elseif ($conversionStatus === 'error'): ?>
         <div class="shop-toast is-error" id="conversion-toast" role="status">
