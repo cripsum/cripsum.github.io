@@ -49,7 +49,10 @@ body.lb-body {
     display: flex;
     align-items: center;
     gap: .65rem;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+}
+.lb-scope {
+    flex: none;
 }
 
 /* Switch Globale | Amici */
@@ -1051,6 +1054,7 @@ body.lb-body {
     }
     .lb-hero__controls {
         width: 100%;
+        flex-wrap: wrap;
     }
     .lb-search {
         flex: 1 1 200px;

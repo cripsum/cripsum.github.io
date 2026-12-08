@@ -27,6 +27,8 @@ require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/functions.php';
 require_once __DIR__ . '/../includes/cosmetics/public.php';
 
+mysqli_report(MYSQLI_REPORT_OFF);
+
 header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
 header('Cache-Control: no-store, private');
@@ -69,35 +71,48 @@ $hasTable = static function (mysqli $m, string $table) use (&$tableCache): bool 
     if (array_key_exists($table, $tableCache)) {
         return $tableCache[$table];
     }
-    $stmt = $m->prepare('SHOW TABLES LIKE ?');
-    if (!$stmt) {
+    if (!preg_match('/^[a-zA-Z0-9_]+$/', $table)) {
         return $tableCache[$table] = false;
     }
-    $stmt->bind_param('s', $table);
-    $stmt->execute();
-    $ok = (bool)$stmt->get_result()->fetch_row();
-    $stmt->close();
-    return $tableCache[$table] = $ok;
+    try {
+        $stmt = $m->prepare('SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? LIMIT 1');
+        if (!$stmt) {
+            return $tableCache[$table] = false;
+        }
+        $stmt->bind_param('s', $table);
+        $stmt->execute();
+        $res = $stmt->get_result();
+        $ok = (bool)($res && $res->fetch_row());
+        $stmt->close();
+        return $tableCache[$table] = $ok;
+    } catch (Throwable $e) {
+        return $tableCache[$table] = false;
+    }
 };
 
 $colCache = [];
-$hasCol = static function (mysqli $m, string $table, string $col) use (&$colCache, $hasTable): bool {
+$hasCol = static function (mysqli $m, string $table, string $col) use (&$colCache): bool {
     $k = $table . '.' . $col;
     if (array_key_exists($k, $colCache)) {
         return $colCache[$k];
     }
-    if (!$hasTable($m, $table)) {
+    if (!preg_match('/^[a-zA-Z0-9_]+$/', $table) || !preg_match('/^[a-zA-Z0-9_]+$/', $col)) {
         return $colCache[$k] = false;
     }
-    $stmt = $m->prepare("SHOW COLUMNS FROM `$table` LIKE ?");
-    if (!$stmt) {
+    try {
+        $stmt = $m->prepare('SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ? LIMIT 1');
+        if (!$stmt) {
+            return $colCache[$k] = false;
+        }
+        $stmt->bind_param('ss', $table, $col);
+        $stmt->execute();
+        $res = $stmt->get_result();
+        $ok = (bool)($res && $res->fetch_row());
+        $stmt->close();
+        return $colCache[$k] = $ok;
+    } catch (Throwable $e) {
         return $colCache[$k] = false;
     }
-    $stmt->bind_param('s', $col);
-    $stmt->execute();
-    $ok = (bool)$stmt->get_result()->fetch_row();
-    $stmt->close();
-    return $colCache[$k] = $ok;
 };
 
 $fetchAll = static function (mysqli $m, string $sql, string $types = '', array $params = []): array {
@@ -112,7 +127,8 @@ $fetchAll = static function (mysqli $m, string $sql, string $types = '', array $
         $stmt->close();
         return [];
     }
-    $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+    $res = $stmt->get_result();
+    $rows = $res ? $res->fetch_all(MYSQLI_ASSOC) : [];
     $stmt->close();
     return $rows;
 };
@@ -120,33 +136,6 @@ $fetchAll = static function (mysqli $m, string $sql, string $types = '', array $
 $fetchOne = static function (mysqli $m, string $sql, string $types = '', array $params = []) use ($fetchAll): ?array {
     $rows = $fetchAll($m, $sql, $types, $params);
     return $rows[0] ?? null;
-};
-
-$friendIds = null;
-if ($scope === 'friends' && $userId > 0) {
-    $ids = [$userId];
-    if ($hasTable($mysqli, 'friendships')) {
-        foreach ($fetchAll(
-            $mysqli,
-            'SELECT IF(user_one_id = ?, user_two_id, user_one_id) AS fid FROM friendships WHERE user_one_id = ? OR user_two_id = ? LIMIT 400',
-            'iii',
-            [$userId, $userId, $userId]
-        ) as $fr) {
-            $fid = (int)($fr['fid'] ?? 0);
-            if ($fid > 0) {
-                $ids[] = $fid;
-            }
-        }
-    }
-    $friendIds = array_values(array_unique($ids));
-}
-
-$scopeClause = static function (string $alias = 'u') use ($friendIds): array {
-    if ($friendIds === null) {
-        return ['', '', []];
-    }
-    $ph = implode(',', array_fill(0, count($friendIds), '?'));
-    return [" AND {$alias}.id IN ($ph)", str_repeat('i', count($friendIds)), $friendIds];
 };
 
 $duelRank = static function (int $rating) use ($isEn): array {
@@ -165,10 +154,6 @@ $duelRank = static function (int $rating) use ($isEn): array {
     }
     return ['key' => 'bronzo', 'label' => $isEn ? 'Bronze' : 'Bronzo'];
 };
-
-$hasDisplayName = $hasCol($mysqli, 'utenti', 'display_name');
-$displaySelect = $hasDisplayName ? 'MAX(u.display_name) AS display_name' : 'NULL AS display_name';
-$displaySelectFlat = $hasDisplayName ? 'u.display_name' : 'NULL AS display_name';
 
 $normalizeEntry = static function (array $r, int $position, string $displayVal, array $extra = []): array {
     $uid = (int)$r['id'];
@@ -204,6 +189,37 @@ try {
         throw new RuntimeException('Database unavailable');
     }
     @$mysqli->set_charset('utf8mb4');
+
+    $friendIds = null;
+    if ($scope === 'friends' && $userId > 0) {
+        $ids = [$userId];
+        if ($hasTable($mysqli, 'friendships')) {
+            foreach ($fetchAll(
+                $mysqli,
+                'SELECT IF(user_one_id = ?, user_two_id, user_one_id) AS fid FROM friendships WHERE user_one_id = ? OR user_two_id = ? LIMIT 400',
+                'iii',
+                [$userId, $userId, $userId]
+            ) as $fr) {
+                $fid = (int)($fr['fid'] ?? 0);
+                if ($fid > 0) {
+                    $ids[] = $fid;
+                }
+            }
+        }
+        $friendIds = array_values(array_unique($ids));
+    }
+
+    $scopeClause = static function (string $alias = 'u') use ($friendIds): array {
+        if ($friendIds === null) {
+            return ['', '', []];
+        }
+        $ph = implode(',', array_fill(0, count($friendIds), '?'));
+        return [" AND {$alias}.id IN ($ph)", str_repeat('i', count($friendIds)), $friendIds];
+    };
+
+    $hasDisplayName = $hasCol($mysqli, 'utenti', 'display_name');
+    $displaySelect = $hasDisplayName ? 'MAX(u.display_name) AS display_name' : 'NULL AS display_name';
+    $displaySelectFlat = $hasDisplayName ? 'u.display_name' : 'NULL AS display_name';
 
     $allRows = [];
     $meta = [
