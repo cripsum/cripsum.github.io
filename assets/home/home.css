@@ -14,6 +14,13 @@
    alla volta.
    ============================================================ */
 
+/* La navbar e' position: fixed: farle animare opacity in parallelo all'ingresso
+   dell'hero stressa il compositor di Chrome Android appena si apre la pagina. */
+.home-next-body .navbarutenti.fadein {
+    opacity: 1;
+    transition: none;
+}
+
 .home-next {
     /* Larghezza del contenuto: sugli schermi molto larghi si allarga un poco,
        cosi' non resta una colonnina in mezzo al vuoto. */
@@ -295,8 +302,6 @@ body.home-splash-active > :not(#homeSplash) {
 
 .home-word > span {
     display: inline-block;
-    animation: homeWord 1100ms var(--nx-ease) both;
-    animation-delay: calc(var(--i) * 55ms + 100ms);
 }
 
 .home-hero__lead {
@@ -308,7 +313,6 @@ body.home-splash-active > :not(#homeSplash) {
     line-height: 1.45;
     letter-spacing: -0.01em;
     text-wrap: balance;
-    animation: homeRise 900ms var(--nx-ease) 480ms both;
 }
 
 .home-hero__question {
@@ -317,7 +321,6 @@ body.home-splash-active > :not(#homeSplash) {
     color: var(--nx-text);
     font-style: italic;
     font-weight: 500;
-    animation: homeRise 900ms var(--nx-ease) 560ms both;
 }
 
 .home-actions {
@@ -333,21 +336,18 @@ body.home-splash-active > :not(#homeSplash) {
     grid-area: 5 / 1;
     justify-content: flex-start;
     margin-top: 1.9rem;
-    animation: homeRise 900ms var(--nx-ease) 640ms both;
 }
 
 .home-hero__media {
     grid-area: 1 / 2 / -1 / 3;
     align-self: center;
     margin: 0;
-    animation: homeFocus 1300ms var(--nx-ease) 740ms both;
 }
 
 /* La foto originale ha una riga piu' chiara sul bordo alto: un filo di
    ingrandimento la taglia via. */
 .home-hero__media img {
     scale: 1.015;
-    animation: homeSettle 1500ms var(--nx-ease) 740ms both;
 }
 
 @keyframes homeWord {
@@ -358,7 +358,14 @@ body.home-splash-active > :not(#homeSplash) {
     from { opacity: 0; transform: translateY(22px); }
 }
 
+/* Su telefono/touch animare filter: blur() manda in crisi il compositor GPU di
+   Chrome Android (sfarfallio e sparizione dei layer). Qui si animano solo
+   opacity e transform; il blur resta su desktop con mouse. */
 @keyframes homeFocus {
+    from { opacity: 0; transform: translateY(18px) scale(0.975); }
+}
+
+@keyframes homeFocusDesktop {
     from { opacity: 0; filter: blur(14px); transform: translateY(18px) scale(0.975); }
 }
 
@@ -366,16 +373,54 @@ body.home-splash-active > :not(#homeSplash) {
     from { scale: 1.06; }
 }
 
-/* Finche' il carattere non e' arrivato l'ingresso resta fermo al suo inizio: lo
-   dice .home-wait, che uno script in testa alla pagina mette e toglie. Senza,
-   il titolo cambiava righe mentre le parole stavano salendo. */
-.home-wait .home-word > span,
-.home-wait .home-hero__lead,
-.home-wait .home-hero__question,
-.home-wait .home-hero .home-actions,
-.home-wait .home-hero__media,
-.home-wait .home-hero__media img {
-    animation-play-state: paused;
+/* Finche' il carattere non e' arrivato gli elementi restano fermi nello stato
+   iniziale senza animazioni in pausa sul compositor: lo sblocco da
+   animation-play-state: paused creava glitch su Chrome Android. Appena
+   .home-wait viene tolta le animazioni partono con fill-mode: backwards e
+   rilasciano il layer appena finiscono. */
+html.home-wait .home-word > span {
+    transform: translateY(108%);
+}
+
+html.home-wait .home-hero__lead,
+html.home-wait .home-hero__question,
+html.home-wait .home-hero .home-actions {
+    opacity: 0;
+    transform: translateY(22px);
+}
+
+html.home-wait .home-hero__media {
+    opacity: 0;
+    transform: translateY(18px) scale(0.975);
+}
+
+html.home-wait .home-hero__media img {
+    scale: 1.06;
+}
+
+html:not(.home-wait) .home-word > span {
+    animation: homeWord 1100ms var(--nx-ease) backwards;
+    animation-delay: calc(var(--i) * 55ms + 100ms);
+}
+
+html:not(.home-wait) .home-hero__lead {
+    animation: homeRise 900ms var(--nx-ease) 480ms backwards;
+}
+
+html:not(.home-wait) .home-hero__question {
+    animation: homeRise 900ms var(--nx-ease) 560ms backwards;
+}
+
+html:not(.home-wait) .home-hero .home-actions {
+    animation: homeRise 900ms var(--nx-ease) 640ms backwards;
+}
+
+html:not(.home-wait) .home-hero__media {
+    animation: homeFocus 1300ms var(--nx-ease) 740ms backwards;
+}
+
+html:not(.home-wait) .home-hero__media img {
+    animation: homeSettle 1500ms var(--nx-ease) 740ms backwards;
 }
 
 /* ── Comparsa allo scorrimento ────────────────────────────────
@@ -400,17 +445,34 @@ html:not(.home-wait) .home-reveal.is-visible {
 }
 
 .home-tile.home-reveal {
-    filter: blur(14px);
     transform: translateY(18px) scale(0.975);
-    transition: opacity 900ms var(--nx-ease), filter 1100ms var(--nx-ease), transform 1300ms var(--nx-ease);
+    transition: opacity 900ms var(--nx-ease), transform 1300ms var(--nx-ease);
     transition-delay: calc(var(--d, 0) * 1ms);
 }
 
-/* A fine comparsa il filtro si toglie del tutto: blur(0) non si vede, ma resta
-   un filtro acceso su ogni riquadro, che il telefono ridisegna mentre si scorre. */
 html:not(.home-wait) .home-tile.home-reveal.is-visible {
-    filter: none;
     transform: none;
+}
+
+/* Su desktop con puntatore preciso le immagini entrano anche con la messa a
+   fuoco (filter: blur). A fine comparsa il filtro si toglie del tutto. */
+@media (hover: hover) and (pointer: fine) {
+    html.home-wait .home-hero__media {
+        filter: blur(14px);
+    }
+
+    html:not(.home-wait) .home-hero__media {
+        animation-name: homeFocusDesktop;
+    }
+
+    .home-tile.home-reveal {
+        filter: blur(14px);
+        transition: opacity 900ms var(--nx-ease), filter 1100ms var(--nx-ease), transform 1300ms var(--nx-ease);
+    }
+
+    html:not(.home-wait) .home-tile.home-reveal.is-visible {
+        filter: none;
+    }
 }
 
 /* ── Mood ─────────────────────────────────────────────────── */
@@ -637,7 +699,17 @@ html:not(.home-wait) .home-tile.home-reveal.is-visible {
 }
 
 @keyframes homeStageIn {
+    from { opacity: 0; scale: 1.05; }
+}
+
+@keyframes homeStageInDesktop {
     from { opacity: 0; filter: blur(12px); scale: 1.05; }
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .home-stage__media img.is-entering {
+        animation-name: homeStageInDesktop;
+    }
 }
 
 /* Le miniature si dividono la larghezza in parti uguali; se sono poche non
@@ -1054,7 +1126,8 @@ html:not(.home-wait) .home-tile.home-reveal.is-visible {
     animation: homeMarquee 38s linear infinite;
 }
 
-.home-joke:hover .home-joke__track {
+.home-joke:hover .home-joke__track,
+.home-joke.is-offscreen .home-joke__track {
     animation-play-state: paused;
 }
 
@@ -1250,12 +1323,26 @@ html:not(.home-wait) .home-tile.home-reveal.is-visible {
    in questo caso non scorre da sola: lo script non le da' .is-live. */
 
 @media (prefers-reduced-motion: reduce) {
-    .home-word > span,
-    .home-hero__lead,
-    .home-hero__question,
-    .home-hero .home-actions,
-    .home-hero__media,
-    .home-hero__media img,
+    html.home-wait .home-word > span,
+    html.home-wait .home-hero__lead,
+    html.home-wait .home-hero__question,
+    html.home-wait .home-hero .home-actions,
+    html.home-wait .home-hero__media {
+        opacity: 1;
+        filter: none;
+        transform: none;
+    }
+
+    html.home-wait .home-hero__media img {
+        scale: 1.015;
+    }
+
+    html:not(.home-wait) .home-word > span,
+    html:not(.home-wait) .home-hero__lead,
+    html:not(.home-wait) .home-hero__question,
+    html:not(.home-wait) .home-hero .home-actions,
+    html:not(.home-wait) .home-hero__media,
+    html:not(.home-wait) .home-hero__media img,
     .home-stage__copy.is-swapping > :not(.home-stage__count),
     .home-stage__media img.is-entering,
     .home-joke__track {

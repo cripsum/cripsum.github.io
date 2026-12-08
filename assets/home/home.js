@@ -395,10 +395,28 @@
         })();
     };
 
+    /**
+     * Ferma la fascia scorrevole in fondo finche' non entra nello schermo:
+     * evita un'animazione infinita attiva sul compositor mentre si e' in cima
+     * alla pagina.
+     */
+    const initMarquee = () => {
+        const joke = document.querySelector('.home-joke');
+        if (!joke || !('IntersectionObserver' in window)) return;
+
+        joke.classList.add('is-offscreen');
+        new IntersectionObserver((entries) => {
+            entries.forEach((entry) => {
+                joke.classList.toggle('is-offscreen', !entry.isIntersecting);
+            });
+        }, { rootMargin: '120px 0px' }).observe(joke);
+    };
+
     const initHomepage = () => {
         initReveal();
         initDiscordCount();
         initShowcase();
+        initMarquee();
     };
 
     document.addEventListener('DOMContentLoaded', () => {

@@ -408,7 +408,7 @@ $hxFooter = __DIR__ . ($hxIsEn ? '/footer-en.php' : '/footer.php');
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
     <?php if ($hxHasSupporters): ?>
-        <script src="/js/home-supporters.js?v=2.0" defer></script>
+        <script src="<?= home_h(cripsum_asset('/js/home-supporters.js')) ?>" defer></script>
     <?php endif; ?>
 </body>
 

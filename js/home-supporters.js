@@ -170,7 +170,13 @@ document.addEventListener('DOMContentLoaded', () => {
     // still be dragged, swiped and wheeled, it just does not move on its own.
     const reducedMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
 
+    let isInView = true;
+    let scrollRafId = 0;
+
     function scrollLoop() {
+        scrollRafId = 0;
+        if (!isInView) return;
+
         if (autoScrollActive && !isDown && !momentumActive && !(reducedMotion && reducedMotion.matches)) {
             isAutoScrolling = true;
             currentScrollLeft += speed;
@@ -183,11 +189,33 @@ document.addEventListener('DOMContentLoaded', () => {
             // Keep accumulator in sync with manual scrolls (wheel, drag, touch)
             currentScrollLeft = container.scrollLeft;
         }
-        requestAnimationFrame(scrollLoop);
+        scrollRafId = requestAnimationFrame(scrollLoop);
     }
 
-    // Start auto-scroll
-    requestAnimationFrame(scrollLoop);
+    function startScrollLoop() {
+        if (!scrollRafId && isInView) {
+            scrollRafId = requestAnimationFrame(scrollLoop);
+        }
+    }
+
+    // Pause the per-frame scroll loop while the strip is offscreen to avoid
+    // keeping mobile GPU compositors busy above the fold.
+    if ('IntersectionObserver' in window) {
+        isInView = false;
+        new IntersectionObserver((entries) => {
+            const visible = entries.some((entry) => entry.isIntersecting);
+            isInView = visible;
+            if (visible) {
+                currentScrollLeft = container.scrollLeft;
+                startScrollLoop();
+            } else if (scrollRafId) {
+                cancelAnimationFrame(scrollRafId);
+                scrollRafId = 0;
+            }
+        }, { rootMargin: '120px 0px' }).observe(container);
+    } else {
+        startScrollLoop();
+    }
 
     // Pause auto-scroll on interaction and resume after 3 seconds of absolute stillness
     function pauseAutoScroll() {

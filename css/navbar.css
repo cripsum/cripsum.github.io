@@ -1952,6 +1952,7 @@ html:root .navbarutenti {
     box-shadow: none;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+    transition: opacity 0.3s ease;
 }
 
 html:root .navbarutenti:hover {
