@@ -329,6 +329,7 @@ function cosm_item_public(array $item, array $sets, array $owned, array $rotatio
         // Varianti di colore: il gruppo (id del principale) e la tinta per i modelli con i colori fissi.
         'group' => cosm_variant_lead($item),
         'tint' => (string)$item['template'] !== COSM_DESIGN_TEMPLATE ? cosm_tint_clean($item['tint'] ?? null) : null,
+        'created_at' => !empty($item['created_at']) ? (strtotime((string)$item['created_at']) ?: 0) : 0,
         'offer' => $offer,
     ];
 }

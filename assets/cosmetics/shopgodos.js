@@ -43,7 +43,7 @@
         spend: (n, what) => `Spend <b>${n}</b> Godos on <b>${what}</b>?`, need: (n) => `You need ${n} more Godos`, price: 'Price', setPrice: (p) => `The whole Set, −${p}%`, setYou: 'Price for you',
         stShowcase: (d) => `In the showcase until ${d}`, stAlways: 'Always on sale', stBack: 'Back soon', stLast: (d) => `last time in the showcase ${d}`, stUntil: (d) => `Only until ${d}`, stLeft: (l, t) => `${l} of ${t} left`,
         stEarned: 'Not for sale: it has to be earned', stExclusive: 'Exclusive · not for sale', stOwned: 'It is yours: change your look from the profile editor', partOf: (s) => `Part of the ${s} Set`, openIt: 'Open the Set',
-        all: 'All', allRar: 'All rarities', sortRar: 'Rarest first', sortLow: 'Price: low to high', sortHigh: 'Price: high to low', sortName: 'Name', onlyShow: 'Only in the showcase', notMine: 'Not owned', count: (n) => n === 1 ? '1 item' : `${n} items`, noMatch: 'Nothing with these filters.', filters: 'Filters', type: 'Type', rarity: 'Rarity', sort: 'Sort',
+        all: 'All', allRar: 'All rarities', sortRar: 'Rarest first', sortNew: 'Newest first', sortOld: 'Oldest first', sortLow: 'Price: low to high', sortHigh: 'Price: high to low', sortName: 'Name', onlyShow: 'Only in the showcase', notMine: 'Not owned', count: (n) => n === 1 ? '1 item' : `${n} items`, noMatch: 'Nothing with these filters.', filters: 'Filters', type: 'Type', rarity: 'Rarity', sort: 'Sort',
         watch: 'Watch', added: 'is now yours', setSub: (n) => `${n} pieces · Set badge included`, setDoneLabel: 'Set complete', equipNow: 'Equip now', keepLooking: 'Keep browsing', skip: 'Click to skip',
         badgeShow: 'Show next to my name', badgeHide: 'Remove from my name', badgeFull: (n) => `You already show ${n} badges next to your name: change them in the profile editor.`,
         newWeek: 'The new showcase is here', bought: 'Purchase done', network: 'Connection problem. Try again.', empty: 'The showcase is empty this week.', worn: 'You are wearing it', notMineDlg: 'Not yours yet',
@@ -67,7 +67,7 @@
         spend: (n, what) => `Spendi <b>${n}</b> Godos per <b>${what}</b>?`, need: (n) => `Ti mancano ${n} Godos`, price: 'Prezzo', setPrice: (p) => `Il Set completo, −${p}%`, setYou: 'Prezzo per te',
         stShowcase: (d) => `In vetrina fino a ${d}`, stAlways: 'Sempre in vendita', stBack: 'Torna presto', stLast: (d) => `ultima volta in vetrina il ${d}`, stUntil: (d) => `Solo fino al ${d}`, stLeft: (l, t) => `${l} su ${t} rimasti`,
         stEarned: 'Non si compra: si guadagna', stExclusive: 'Esclusivo · non in vendita', stOwned: 'È tuo: il look lo cambi dall\'editor del profilo', partOf: (s) => `Fa parte del Set ${s}`, openIt: 'Apri il Set',
-        all: 'Tutti', allRar: 'Tutte le rarità', sortRar: 'Prima i più rari', sortLow: 'Prezzo: dal più basso', sortHigh: 'Prezzo: dal più alto', sortName: 'Nome', onlyShow: 'Solo in vetrina', notMine: 'Non li ho', count: (n) => n === 1 ? '1 pezzo' : `${n} pezzi`, noMatch: 'Niente con questi filtri.', filters: 'Filtri', type: 'Tipo', rarity: 'Rarità', sort: 'Ordina',
+        all: 'Tutti', allRar: 'Tutte le rarità', sortRar: 'Prima i più rari', sortNew: 'Più recenti', sortOld: 'Meno recenti', sortLow: 'Prezzo: dal più basso', sortHigh: 'Prezzo: dal più alto', sortName: 'Nome', onlyShow: 'Solo in vetrina', notMine: 'Non li ho', count: (n) => n === 1 ? '1 pezzo' : `${n} pezzi`, noMatch: 'Niente con questi filtri.', filters: 'Filtri', type: 'Tipo', rarity: 'Rarità', sort: 'Ordina',
         watch: 'Guarda', added: 'ora è tuo', setSub: (n) => `${n} pezzi · badge del Set incluso`, setDoneLabel: 'Set completo', equipNow: 'Equipaggia subito', keepLooking: 'Continua a guardare', skip: 'Clic per saltare',
         badgeShow: 'Mostralo accanto al nome', badgeHide: 'Toglilo dal nome', badgeFull: (n) => `Hai già ${n} badge accanto al nome: cambiali nell\'editor del profilo.`,
         newWeek: 'È arrivata la nuova vetrina', bought: 'Acquisto fatto', network: 'Problema di connessione. Riprova.', empty: 'Questa settimana la vetrina è vuota.', worn: 'Lo stai indossando', notMineDlg: 'Non è ancora tuo',
@@ -403,6 +403,73 @@
 
     /* ── Catalogo ──────────────────────────────────────────────────────── */
     const F = { slot: 'all', rarity: 'all', sort: 'rar', show: false, mine: false };
+    const dropdowns = [];
+    const closeDropdowns = (except) => dropdowns.forEach((d) => { if (d !== except) d.close(); });
+    function makeDropdown(host, { label, options, value, onChange }) {
+        const id = 'sgdd-' + Math.random().toString(36).slice(2, 8);
+        const leadOf = (o) => (o.rarity ? `<span class="sg-dot" data-r="${esc(o.rarity)}" aria-hidden="true"></span>` : `<i class="sg-dd-ico ${esc(o.icon || 'fa-solid fa-sliders')}" aria-hidden="true"></i>`);
+        host.classList.add('sg-dd');
+        host.innerHTML = `<button type="button" class="sg-dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="${esc(label)}">
+                <span class="sg-dd-lead" aria-hidden="true"></span><span class="sg-dd-val" id="${id}-v"></span><i class="fa-solid fa-chevron-down sg-dd-chev" aria-hidden="true"></i>
+            </button>
+            <ul class="sg-dd-menu" role="listbox" tabindex="-1" aria-label="${esc(label)}">
+                ${options.map((o, i) => `<li role="option" class="sg-dd-opt" data-value="${esc(o.value)}" style="--i:${i}" tabindex="-1">${leadOf(o)}<span class="sg-dd-txt">${esc(o.label)}</span><i class="fa-solid fa-check sg-dd-check" aria-hidden="true"></i></li>`).join('')}
+            </ul>`;
+        const btn = host.querySelector('.sg-dd-btn');
+        const lead = host.querySelector('.sg-dd-lead');
+        const valNode = host.querySelector('.sg-dd-val');
+        const menu = host.querySelector('.sg-dd-menu');
+        const opts = [...host.querySelectorAll('.sg-dd-opt')];
+        let cur = value;
+        const set = (v, emit) => {
+            cur = v;
+            const o = options.find((x) => x.value === v) || options[0];
+            lead.innerHTML = leadOf(o);
+            valNode.textContent = o.label;
+            opts.forEach((el) => el.setAttribute('aria-selected', String(el.dataset.value === o.value)));
+            if (emit) onChange(o.value);
+        };
+        const open = () => {
+            closeDropdowns(api);
+            host.classList.add('is-open');
+            btn.setAttribute('aria-expanded', 'true');
+            (opts.find((el) => el.dataset.value === cur) || opts[0])?.focus({ preventScroll: true });
+        };
+        const close = (focusBtn) => {
+            if (!host.classList.contains('is-open')) return;
+            host.classList.remove('is-open');
+            btn.setAttribute('aria-expanded', 'false');
+            if (focusBtn) btn.focus({ preventScroll: true });
+        };
+        const api = { host, set, open, close };
+        btn.addEventListener('click', () => (host.classList.contains('is-open') ? close(false) : open()));
+        btn.addEventListener('keydown', (e) => {
+            if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(e.key)) { e.preventDefault(); open(); }
+        });
+        menu.addEventListener('click', (e) => {
+            const opt = e.target.closest('.sg-dd-opt');
+            if (!opt) return;
+            set(opt.dataset.value, true);
+            close(true);
+        });
+        menu.addEventListener('keydown', (e) => {
+            const idx = opts.indexOf(document.activeElement);
+            if (e.key === 'ArrowDown') { e.preventDefault(); opts[Math.min(opts.length - 1, idx + 1)]?.focus(); }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); opts[Math.max(0, idx - 1)]?.focus(); }
+            else if (e.key === 'Home') { e.preventDefault(); opts[0]?.focus(); }
+            else if (e.key === 'End') { e.preventDefault(); opts[opts.length - 1]?.focus(); }
+            else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (idx >= 0) { set(opts[idx].dataset.value, true); close(true); } }
+            else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(true); }
+            else if (e.key === 'Tab') close(false);
+        });
+        set(value, false);
+        dropdowns.push(api);
+        return api;
+    }
+    document.addEventListener('click', (e) => {
+        dropdowns.forEach((d) => { if (!d.host.contains(e.target)) d.close(false); });
+    });
+
     function inShowcase(it) { return it.offer.via === 'vetrina' || it.offer.via === 'set'; }
     function renderCatalog() {
         const panel = document.getElementById('sg-catalogo');
@@ -411,12 +478,31 @@
             panel.innerHTML = `<div class="sg-filters" role="group" aria-label="${esc(L.filters)}">
                 <div class="sg-chipbar" role="radiogroup" aria-label="${esc(L.type)}">${['all', ...SLOTS].map((s) => `<button type="button" class="sg-fchip" data-sg-fslot="${s}" role="radio" aria-checked="${F.slot === s}">${s === 'all' ? esc(L.all) : `<i class="${ICON[s]}" aria-hidden="true"></i>${esc(L.slot[s][1])}`}</button>`).join('')}</div>
                 <div class="sg-frow">
-                    <select class="nx-select" data-sg-frar aria-label="${esc(L.rarity)}"><option value="all">${esc(L.allRar)}</option>${Object.keys(RANK).map((r) => `<option value="${r}">${esc(L.rar[r])}</option>`).join('')}</select>
-                    <select class="nx-select" data-sg-fsort aria-label="${esc(L.sort)}"><option value="rar">${esc(L.sortRar)}</option><option value="low">${esc(L.sortLow)}</option><option value="high">${esc(L.sortHigh)}</option><option value="name">${esc(L.sortName)}</option></select>
+                    <div data-sg-frar></div>
+                    <div data-sg-fsort></div>
                     <label class="nx-switch"><input type="checkbox" data-sg-fshow><i></i>${esc(L.onlyShow)}</label>
                     <label class="nx-switch"><input type="checkbox" data-sg-fmine><i></i>${esc(L.notMine)}</label>
                     <span class="sg-fcount" id="sgCatCount" aria-live="polite"></span>
                 </div></div><div class="sg-grid" id="sgCatGrid"></div>`;
+            makeDropdown(panel.querySelector('[data-sg-frar]'), {
+                label: L.rarity,
+                value: F.rarity,
+                options: [{ value: 'all', label: L.allRar, icon: 'fa-solid fa-layer-group' }, ...Object.keys(RANK).map((r) => ({ value: r, label: L.rar[r], rarity: r }))],
+                onChange: (v) => { F.rarity = v; renderCatalog(); },
+            });
+            makeDropdown(panel.querySelector('[data-sg-fsort]'), {
+                label: L.sort,
+                value: F.sort,
+                options: [
+                    { value: 'rar', label: L.sortRar, icon: 'fa-solid fa-gem' },
+                    { value: 'new', label: L.sortNew, icon: 'fa-regular fa-clock' },
+                    { value: 'old', label: L.sortOld, icon: 'fa-solid fa-clock-rotate-left' },
+                    { value: 'low', label: L.sortLow, icon: 'fa-solid fa-arrow-up-short-wide' },
+                    { value: 'high', label: L.sortHigh, icon: 'fa-solid fa-arrow-down-wide-short' },
+                    { value: 'name', label: L.sortName, icon: 'fa-solid fa-arrow-down-a-z' },
+                ],
+                onChange: (v) => { F.sort = v; renderCatalog(); },
+            });
         }
         stopLive();
         clearFx(panel);
@@ -428,6 +514,8 @@
             .filter((it) => !F.mine || !it.owned);
         const cmp = {
             rar: (a, b) => (RANK[b.rarity] - RANK[a.rarity]) || (b.offer.list - a.offer.list) || a.name.localeCompare(b.name),
+            new: (a, b) => ((b.created_at || 0) - (a.created_at || 0)) || (b.id - a.id),
+            old: (a, b) => ((a.created_at || 0) - (b.created_at || 0)) || (a.id - b.id),
             low: (a, b) => (a.offer.price - b.offer.price) || a.name.localeCompare(b.name),
             high: (a, b) => (b.offer.price - a.offer.price) || a.name.localeCompare(b.name),
             name: (a, b) => a.name.localeCompare(b.name),
@@ -477,7 +565,7 @@
     let current = null;
     function showTab(id, focusPanel) {
         if (!TABS.includes(id)) id = 'vetrina';
-        if (current !== id) stopLive();
+        if (current !== id) { stopLive(); closeDropdowns(); }
         current = id;
         TABS.forEach((t) => {
             const btn = document.getElementById('sgTab-' + t);
@@ -514,9 +602,7 @@
     });
     root.addEventListener('change', (e) => {
         const t = e.target;
-        if (t.matches('[data-sg-frar]')) F.rarity = t.value;
-        else if (t.matches('[data-sg-fsort]')) F.sort = t.value;
-        else if (t.matches('[data-sg-fshow]')) F.show = t.checked;
+        if (t.matches('[data-sg-fshow]')) F.show = t.checked;
         else if (t.matches('[data-sg-fmine]')) F.mine = t.checked;
         else return;
         renderCatalog();
