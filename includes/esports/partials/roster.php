@@ -1,28 +1,61 @@
 <?php
 /**
- * Pagina del team: testata, line-up, panchina e staff, palmares, ex player
- * e (solo per lo staff) i nascosti.
+ * Pagina di una divisione / gioco (/it/ohpy/{divisione}) o fallback legacy.
+ * Mantiene il design pulito di Cripsum™ e lo switcher rapido tra le divisioni.
  *
- * Variabili: $esTeam, $esGroups, $esOrdered, $S.
+ * Variabili: $esTeam, $esDivision (?array), $esVisibleDivisions, $esDivisionMatches,
+ *            $esGroups, $esOrdered, $S.
  */
+
+$esIsDiv = is_array($esDivision);
+$esHeadTitle = $esIsDiv ? $esDivision['name'] : $esTeam['name'];
+$esHeadTagline = $esIsDiv ? $esDivision['tagline'] : $esTeam['tagline'];
+$esHeadDesc = $esIsDiv ? $esDivision['description'] : $esTeam['description'];
+$esHeadCover = $esIsDiv ? ($esDivision['cover'] ?: $esTeam['cover']) : $esTeam['cover'];
+$esHeadLogo = $esIsDiv ? $esDivision['logo'] : $esTeam['logo'];
+$esPalmares = $esIsDiv ? $esDivision['palmares'] : $esTeam['palmares'];
 ?>
 <main class="es-shell" id="es-main" data-es-page="team">
-    <section class="es-hero<?php echo $esTeam['cover'] !== '' ? ' has-cover' : ''; ?>" aria-labelledby="es-team-title">
-        <?php if ($esTeam['cover'] !== ''): ?>
-            <img class="es-hero__cover" src="<?php echo shop_h($esTeam['cover']); ?>" alt="" fetchpriority="high" decoding="async">
+    <?php if ($esIsDiv): ?>
+        <div class="es-div-bar">
+            <a class="es-back" href="<?php echo shop_h($esTeam['url']); ?>" data-es-link>
+                <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> <?php echo shop_h($esTeam['label']); ?>
+            </a>
+            <?php if (count($esVisibleDivisions) > 1): ?>
+                <nav class="es-div-tabs" aria-label="<?php echo shop_h($S['divisions']); ?>">
+                    <?php foreach ($esVisibleDivisions as $vd): ?>
+                        <a class="es-div-tab<?php echo $vd['id'] === $esDivision['id'] ? ' is-active' : ''; ?>"
+                           href="<?php echo shop_h($vd['url']); ?>"
+                           data-es-link
+                           aria-current="<?php echo $vd['id'] === $esDivision['id'] ? 'page' : 'false'; ?>">
+                            <?php echo shop_h($vd['name']); ?>
+                        </a>
+                    <?php endforeach; ?>
+                </nav>
+            <?php endif; ?>
+        </div>
+
+        <?php if ($esDivision['state'] === 'nascosta'): ?>
+            <p class="es-preview"><i class="fa-solid fa-eye-slash" aria-hidden="true"></i> <?php echo shop_h($S['division_preview_banner']); ?></p>
+        <?php endif; ?>
+    <?php endif; ?>
+
+    <section class="es-hero<?php echo $esHeadCover !== '' ? ' has-cover' : ''; ?>" aria-labelledby="es-team-title">
+        <?php if ($esHeadCover !== ''): ?>
+            <img class="es-hero__cover" src="<?php echo shop_h($esHeadCover); ?>" alt="" fetchpriority="high" decoding="async">
         <?php endif; ?>
         <div class="es-hero__grid" aria-hidden="true"></div>
 
         <div class="es-hero__content">
-            <?php if ($esTeam['logo'] !== ''): ?>
-                <img class="es-hero__logo" src="<?php echo shop_h($esTeam['logo']); ?>" alt="<?php echo shop_h('Logo ' . $esTeam['name']); ?>" width="96" height="96" decoding="async">
+            <?php if ($esHeadLogo !== ''): ?>
+                <img class="es-hero__logo" src="<?php echo shop_h($esHeadLogo); ?>" alt="<?php echo shop_h($esHeadTitle); ?>" width="84" height="84" decoding="async">
             <?php endif; ?>
-            <h1 class="es-hero__title" id="es-team-title" tabindex="-1"><?php echo shop_h($esTeam['name']); ?></h1>
-            <?php if ($esTeam['tagline'] !== ''): ?>
-                <p class="es-hero__lead"><?php echo shop_h($esTeam['tagline']); ?></p>
+            <h1 class="es-hero__title" id="es-team-title" tabindex="-1"><?php echo shop_h($esHeadTitle); ?></h1>
+            <?php if ($esHeadTagline !== ''): ?>
+                <p class="es-hero__lead"><?php echo shop_h($esHeadTagline); ?></p>
             <?php endif; ?>
-            <?php if ($esTeam['description'] !== ''): ?>
-                <p class="es-hero__text"><?php echo shop_linkify($esTeam['description']); ?></p>
+            <?php if ($esHeadDesc !== ''): ?>
+                <p class="es-hero__text"><?php echo shop_linkify($esHeadDesc); ?></p>
             <?php endif; ?>
 
             <?php if (($esTeam['link_url'] !== '' && $esTeam['link_text'] !== '') || $esTeam['socials']): ?>
@@ -47,7 +80,7 @@
 
     <?php if (!$esOrdered): ?>
         <section class="es-panel es-empty">
-            <i class="fa-solid fa-crosshairs" aria-hidden="true"></i>
+            <i class="<?php echo shop_h($esIsDiv ? $esDivision['icon'] : 'fa-solid fa-crosshairs'); ?>" aria-hidden="true"></i>
             <h2><?php echo shop_h($S['empty_title']); ?></h2>
             <p><?php echo shop_h($S['empty_text']); ?></p>
         </section>
@@ -75,11 +108,18 @@
         </section>
     <?php endif; ?>
 
-    <?php if ($esTeam['palmares']): ?>
+    <?php if (!empty($esDivisionMatches)): ?>
+        <section class="es-section" aria-labelledby="es-div-matches-title">
+            <h2 class="es-section__title" id="es-div-matches-title"><?php echo shop_h($S['matches']); ?></h2>
+            <?php $esMatchList = $esDivisionMatches; $esShowMatchDiv = false; include __DIR__ . '/matches.php'; ?>
+        </section>
+    <?php endif; ?>
+
+    <?php if ($esPalmares): ?>
         <section class="es-section" aria-labelledby="es-palmares-title">
             <h2 class="es-section__title" id="es-palmares-title"><?php echo shop_h($S['palmares']); ?></h2>
             <ol class="es-palmares" role="list">
-                <?php foreach ($esTeam['palmares'] as $esEntry): ?>
+                <?php foreach ($esPalmares as $esEntry): ?>
                     <li class="es-palmares__item<?php echo $esEntry['medal'] ? ' is-' . $esEntry['medal'] : ''; ?>">
                         <span class="es-palmares__medal" aria-hidden="true"><i class="fa-solid <?php echo $esEntry['medal'] ? 'fa-trophy' : 'fa-flag-checkered'; ?>"></i></span>
                         <span class="es-palmares__body">

@@ -38,6 +38,10 @@ $esInitial = mb_strtoupper(mb_substr($p['nickname'], 0, 1, 'UTF-8'), 'UTF-8');
                 <span class="es-premier es-premier--mini" style="--tier: <?php echo shop_h($p['premier']['color']); ?>" title="<?php echo shop_h($S['rating_premier']); ?>">
                     <b><?php echo shop_h($p['premier']['big']); ?></b><small><?php echo shop_h($p['premier']['small']); ?></small>
                 </span>
+            <?php elseif (!empty($p['custom_rank'])): ?>
+                <span class="es-premier es-premier--mini es-custom-rank" style="--tier: <?php echo shop_h($p['custom_rank']['color']); ?>" title="<?php echo shop_h($S['rating_rank']); ?>">
+                    <b><?php echo shop_h($p['custom_rank']['label']); ?></b>
+                </span>
             <?php endif; ?>
         </span>
 

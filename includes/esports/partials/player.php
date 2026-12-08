@@ -25,9 +25,14 @@ $esHasMain = $esStats || $p['fact_cards'] || $p['fact_list'] || $p['bio'] !== ''
 $esHasSide = $p['crosshair'] !== '' || $p['setup'] || $p['socials'] || $p['profile_url'] !== '';
 ?>
 <main class="es-shell es-player" id="es-main" data-es-page="player" data-es-slug="<?php echo shop_h($p['slug']); ?>">
-    <a class="es-back" href="<?php echo shop_h($esTeam['url']); ?>" data-es-link>
-        <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> <?php echo shop_h($esTeam['label']); ?>
-    </a>
+    <div class="es-div-bar">
+        <a class="es-back" href="<?php echo shop_h(!empty($esDivision) ? $esDivision['url'] : $esTeam['url']); ?>" data-es-link>
+            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> <?php echo shop_h(!empty($esDivision) ? $esDivision['name'] : $esTeam['label']); ?>
+        </a>
+        <?php if (!empty($esDivision)): ?>
+            <a class="es-crumb-home" href="<?php echo shop_h($esTeam['url']); ?>" data-es-link><?php echo shop_h($esTeam['label']); ?></a>
+        <?php endif; ?>
+    </div>
 
     <?php if ($p['state'] === 'nascosto'): ?>
         <p class="es-preview"><i class="fa-solid fa-eye-slash" aria-hidden="true"></i> <?php echo shop_h($S['preview_banner']); ?></p>
@@ -65,7 +70,7 @@ $esHasSide = $p['crosshair'] !== '' || $p['setup'] || $p['socials'] || $p['profi
                 <p class="es-phero__quote"><?php echo shop_h($p['tagline']); ?></p>
             <?php endif; ?>
 
-            <?php if ($p['premier'] || $p['faceit']): ?>
+            <?php if ($p['premier'] || $p['faceit'] || !empty($p['custom_rank'])): ?>
                 <div class="es-ranks">
                     <?php if ($p['premier']): ?>
                         <div class="es-rank">
@@ -88,7 +93,30 @@ $esHasSide = $p['crosshair'] !== '' || $p['setup'] || $p['socials'] || $p['profi
                             </span>
                         </div>
                     <?php endif; ?>
+                    <?php if (!empty($p['custom_rank'])): ?>
+                        <div class="es-rank">
+                            <span class="es-premier es-custom-rank" style="--tier: <?php echo shop_h($p['custom_rank']['color']); ?>">
+                                <b><?php echo shop_h($p['custom_rank']['label']); ?></b>
+                            </span>
+                            <span class="es-rank__label">
+                                <?php echo shop_h($S['rating_rank']); ?>
+                                <?php if ($p['custom_rank']['value'] !== ''): ?>
+                                    <strong><?php echo shop_h($p['custom_rank']['value']); ?></strong>
+                                <?php endif; ?>
+                            </span>
+                        </div>
+                    <?php endif; ?>
                 </div>
+            <?php endif; ?>
+
+            <?php if (!empty($esOtherDivisions)): ?>
+                <p class="es-also">
+                    <span><?php echo shop_h($S['also_plays']); ?>:</span>
+                    <?php foreach ($esOtherDivisions as $oi => $od): ?>
+                        <?php if ($oi > 0): ?><span class="es-dot" aria-hidden="true">·</span><?php endif; ?>
+                        <a href="<?php echo shop_h($od['url']); ?>" data-es-link><?php echo shop_h($od['name']); ?></a>
+                    <?php endforeach; ?>
+                </p>
             <?php endif; ?>
 
             <?php if ($esMusic): ?>

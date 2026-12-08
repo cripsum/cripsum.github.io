@@ -122,6 +122,7 @@ function admin_media_reference_columns(mysqli $mysqli): array
         'gacha_banner' => ['banner_img_url', 'thumb_url', 'arte_url'],
         'gacha_live_events' => ['image'],
         'esports_team' => ['logo', 'copertina'],
+        'esports_divisioni' => ['logo_gioco', 'copertina'],
         'esports_giocatori' => ['foto', 'sfondo', 'musica_cover', 'musica_audio', 'clips'],
         'team_membri' => ['foto'],
         'edits' => ['copertina', 'video', 'gif_presence'],

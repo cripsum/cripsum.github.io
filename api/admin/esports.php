@@ -4,18 +4,18 @@ require_once __DIR__ . '/../../includes/admin/admin_shop_helpers.php';
 require_once __DIR__ . '/../../includes/esports/esports.php';
 
 /**
- * Team esports dal pannello (Esports > Team OHPY).
+ * Team OHPY 2.0 dal pannello admin (Esports › Team OHPY).
  *
- * GET  ?action=list          team, player e liste che servono ai form
- * GET  ?action=music_kits    catalogo dei music kit di CS2 (cache di 7 giorni)
- * POST action = save_team | save_player | set_state | reorder | delete_player | import_cover
- *
- * I testi a righe del pannello ("Etichetta: valore", palmares con le
- * barre) diventano JSON qui, e tornano testo nella lista: il pannello non
- * vede mai il JSON.
+ * GET  ?action=list          team, divisioni, player, match e liste form
+ * GET  ?action=music_kits    catalogo dei music kit di CS2 (cache 7 giorni)
+ * POST action =
+ *   save_team
+ *   save_division | set_division_state | reorder_divisions | delete_division
+ *   save_player   | set_state          | reorder           | delete_player
+ *   save_match    | delete_match
+ *   import_cover
  */
 
-/** Catalogo pubblico dei music kit (nome, artista, immagine ufficiale). */
 const ESPORTS_KITS_URL = 'https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/api/en/music_kits.json';
 const ESPORTS_KITS_CACHE = __DIR__ . '/../../scratch/esports/music_kits.json';
 const ESPORTS_KITS_TTL = 7 * 86400;
@@ -25,17 +25,13 @@ $adminId = (int)$adminUser['id'];
 
 if (!admin_table_exists($mysqli, 'esports_team') || !admin_table_exists($mysqli, 'esports_giocatori')) {
     if ($action === 'list') {
-        admin_ok(['ready' => false, 'message' => 'Tabelle del team mancanti: applica migrations/2026_09_27_esports_ohpy.sql e ricarica.']);
+        admin_ok(['ready' => false, 'message' => 'Tabelle del team mancanti: applica migrations/2026_09_27_esports_ohpy.sql e 2026_12_14_ohpy_multigame.sql, poi ricarica.']);
     }
-    admin_fail('Tabelle del team mancanti: applica la migrazione 2026_09_27_esports_ohpy.sql.', 409);
+    admin_fail('Tabelle del team mancanti: applica le migrazioni esports.', 409);
 }
 
 /* ── Conversioni testo <-> JSON ─────────────────────────────────────── */
 
-/**
- * Un numero intero facoltativo. Accetta anche "18.452" o "18,452", come si
- * scrive il Premier rating.
- */
 function esports_admin_optional_int(array $input, string $key, string $label, int $min, int $max): ?int
 {
     $raw = trim(str_replace(['.', ',', ' ', "'"], '', (string)($input[$key] ?? '')));
@@ -56,10 +52,6 @@ function esports_admin_optional_int(array $input, string $key, string $label, in
     return $value;
 }
 
-/**
- * I social: un campo per rete (social_twitch, social_steam...). Un link
- * scritto senza https:// lo prende da solo.
- */
 function esports_admin_socials(array $input, array $keys): ?string
 {
     $networks = esports_social_networks();
@@ -97,11 +89,6 @@ function esports_admin_socials_fields(?string $json): array
     return $fields;
 }
 
-/**
- * Curiosita': "Etichetta: valore" diventa una scheda, "- frase" (o una frase
- * senza due punti) un punto dell'elenco. I due punti di un link (https://)
- * non contano.
- */
 function esports_admin_facts(?string $text, string $label): array
 {
     $facts = [];
@@ -147,12 +134,6 @@ function esports_admin_facts_text(?string $json, string $lang): string
     return implode("\n", $lines);
 }
 
-/**
- * Palmares, un risultato per riga:
- *   2026-05-12 | Torneo X | 1° | https://...
- * Data e link sono facoltativi; la data si puo' scrivere anche 12/05/2026,
- * 05/2026 o solo l'anno.
- */
 function esports_admin_palmares(?string $text): ?string
 {
     $entries = [];
@@ -238,10 +219,6 @@ function esports_admin_palmares_text(?string $json): string
     return implode("\n", $lines);
 }
 
-/**
- * Il brano: un file caricato (dentro /audio/) che esista davvero, oppure un
- * link https.
- */
 function esports_admin_audio(array $input): ?string
 {
     $value = trim((string)($input['musica_audio'] ?? ''));
@@ -281,13 +258,6 @@ function esports_admin_audio(array $input): ?string
     return $path;
 }
 
-/**
- * Le clip in game dal form: campi clip1_* e clip2_* (video, copertina,
- * titolo IT/EN, larghezza e altezza lette dal pannello). Una clip senza
- * video non si salva; il video deve essere un file caricato che esiste.
- * Il JSON si scrive con le barre non escapate: la pulizia dei file cerca i
- * percorsi nel testo della colonna.
- */
 function esports_admin_clips(array $input): ?string
 {
     $clips = [];
@@ -334,7 +304,6 @@ function esports_admin_clips(array $input): ?string
     return $clips ? json_encode($clips, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : null;
 }
 
-/** I file di tutte le clip (video e copertine), per ripulirli dopo un salvataggio. */
 function esports_admin_clip_files(?string $json): array
 {
     $files = [];
@@ -365,7 +334,6 @@ function esports_admin_http_get(string $url, int $maxBytes): ?string
         CURLOPT_CONNECTTIMEOUT => 6,
         CURLOPT_FOLLOWLOCATION => false,
         CURLOPT_USERAGENT => 'Cripsum-Esports/1.0 (+https://cripsum.com)',
-        // Si interrompe se il file supera il limite, invece di scaricarlo tutto.
         CURLOPT_NOPROGRESS => false,
         CURLOPT_PROGRESSFUNCTION => static fn($handle, $total, $downloaded): int => $downloaded > $maxBytes ? 1 : 0,
     ]);
@@ -377,7 +345,6 @@ function esports_admin_http_get(string $url, int $maxBytes): ?string
     return is_string($body) && $body !== '' && $status === 200 && strlen($body) <= $maxBytes ? $body : null;
 }
 
-/** Immagini dei kit: solo dal CDN di Steam, in https. */
 function esports_admin_kit_image_ok(string $url): bool
 {
     $parts = parse_url($url);
@@ -402,8 +369,6 @@ function esports_admin_parse_kits(string $raw): array
         if (!is_array($item)) {
             continue;
         }
-
-        // "Music Kit | Artista, Titolo"; le versioni StatTrak sono doppioni.
         $name = trim((string)($item['name'] ?? ''));
         if ($name === '' || stripos($name, 'StatTrak') !== false) {
             continue;
@@ -461,27 +426,40 @@ function esports_admin_music_kits(): array
         return $kits;
     }
 
-    // Il catalogo non risponde: meglio la copia vecchia che niente.
     return $read();
 }
 
-/* ── Team ───────────────────────────────────────────────────────────── */
+/* ── Team & Feature flags migrazione ────────────────────────────────── */
 
 $team = admin_shop_row($mysqli, 'SELECT * FROM esports_team WHERE slug = ? LIMIT 1', 's', [ESPORTS_TEAM_SLUG]);
 if (!$team) {
-    // La migrazione crea il team; se la riga manca (cancellata a mano) la
-    // si ricrea vuota invece di lasciare il pannello inutilizzabile.
     admin_shop_exec($mysqli, 'INSERT INTO esports_team (slug, nome) VALUES (?, ?)', 'ss', [ESPORTS_TEAM_SLUG, 'OHPY'], 'Non riesco a creare il team.')->close();
     $team = admin_shop_row($mysqli, 'SELECT * FROM esports_team WHERE slug = ? LIMIT 1', 's', [ESPORTS_TEAM_SLUG]);
 }
 $teamId = (int)$team['id'];
 
-// Le clip arrivano con migrations/2026_09_28_esports_clip.sql: prima di
-// allora il pannello nasconde la sezione e il salvataggio non la tocca.
 $clipsReady = admin_column_exists($mysqli, 'esports_giocatori', 'clips');
+$divisionsReady = admin_table_exists($mysqli, 'esports_divisioni') && admin_column_exists($mysqli, 'esports_giocatori', 'divisione_id');
+$matchesReady = $divisionsReady && admin_table_exists($mysqli, 'esports_match');
+$rankColsReady = admin_column_exists($mysqli, 'esports_giocatori', 'rank_etichetta');
+$teamVisibilityReady = admin_column_exists($mysqli, 'esports_team', 'mostra_match');
 
 try {
     if ($action === 'list') {
+        $divisions = [];
+        if ($divisionsReady) {
+            $divisions = admin_shop_rows(
+                $mysqli,
+                'SELECT * FROM esports_divisioni WHERE team_id = ? ORDER BY posizione ASC, id ASC',
+                'i',
+                [$teamId]
+            );
+            foreach ($divisions as &$div) {
+                $div['palmares_testo'] = esports_admin_palmares_text($div['palmares'] ?? null);
+            }
+            unset($div);
+        }
+
         $players = admin_shop_rows(
             $mysqli,
             'SELECT g.*, u.username AS utente
@@ -506,7 +484,6 @@ try {
             $player += esports_admin_socials_fields($player['social']);
             $player['audio_url'] = esports_audio_url($player['musica_audio']);
 
-            // Le clip tornano campi del form: clip1_video, clip1_titolo...
             $clipList = array_values(array_filter(esports_json($player['clips'] ?? null), 'is_array'));
             $player['clip_count'] = count($clipList);
             for ($i = 1; $i <= ESPORTS_MAX_CLIPS; $i++) {
@@ -517,6 +494,25 @@ try {
             }
         }
         unset($player);
+
+        $matches = [];
+        if ($matchesReady) {
+            $matches = admin_shop_rows(
+                $mysqli,
+                'SELECT m.*, d.nome AS divisione_nome, d.slug AS divisione_slug, d.colore_accento AS divisione_colore
+                 FROM esports_match m
+                 INNER JOIN esports_divisioni d ON d.id = m.divisione_id
+                 WHERE m.team_id = ?
+                 ORDER BY (m.esito = \'upcoming\') DESC, COALESCE(m.data_match, m.created_at) DESC, m.id DESC
+                 LIMIT 80',
+                'i',
+                [$teamId]
+            );
+            foreach ($matches as &$m) {
+                $m['data_input'] = !empty($m['data_match']) ? date('Y-m-d\TH:i', strtotime((string)$m['data_match'])) : '';
+            }
+            unset($m);
+        }
 
         $team['palmares_testo'] = esports_admin_palmares_text($team['palmares']);
         $team += esports_admin_socials_fields($team['social']);
@@ -533,8 +529,14 @@ try {
 
         admin_ok([
             'ready' => true,
+            'divisions_ready' => $divisionsReady,
+            'matches_ready' => $matchesReady,
+            'rank_cols_ready' => $rankColsReady,
             'team' => $team,
+            'divisions' => $divisions,
             'players' => $players,
+            'matches' => $matches,
+            'game_presets' => esports_game_presets(),
             'roles' => $roles,
             'countries' => $countries,
             'team_socials' => array_map(static fn(string $k): array => ['key' => $k] + $networks[$k], ESPORTS_TEAM_SOCIALS),
@@ -560,7 +562,7 @@ try {
         case 'save_team':
             $fields = [
                 'nome' => admin_shop_text($input, 'nome', 'Nome del team', 80, true),
-                'gioco' => admin_shop_text($input, 'gioco', 'Gioco', 60) ?? 'Counter-Strike 2',
+                'gioco' => admin_shop_text($input, 'gioco', 'Sottotitolo / ambito', 60) ?? 'Esports',
                 'frase' => admin_shop_text($input, 'frase', 'Frase (IT)', 200),
                 'frase_en' => admin_shop_text($input, 'frase_en', 'Frase (EN)', 200),
                 'descrizione' => admin_shop_text($input, 'descrizione', 'Descrizione (IT)', 3000),
@@ -568,8 +570,8 @@ try {
                 'logo' => admin_shop_image($input, 'logo', 'Logo'),
                 'copertina' => admin_shop_image($input, 'copertina', 'Copertina'),
                 'colore_accento' => admin_shop_color($input, 'colore_accento', 'Colore principale', '#f5a524'),
-                'colore_sfondo' => admin_shop_color($input, 'colore_sfondo', 'Sfondo 1', '#07080c'),
-                'colore_sfondo_2' => admin_shop_color($input, 'colore_sfondo_2', 'Sfondo 2', '#1c1307'),
+                'colore_sfondo' => admin_shop_color($input, 'colore_sfondo', 'Sfondo 1', '#0a0a0b'),
+                'colore_sfondo_2' => admin_shop_color($input, 'colore_sfondo_2', 'Sfondo 2', '#161617'),
                 'social' => esports_admin_socials($input, ESPORTS_TEAM_SOCIALS),
                 'link_testo' => admin_shop_text($input, 'link_testo', 'Testo del bottone (IT)', 60),
                 'link_testo_en' => admin_shop_text($input, 'link_testo_en', 'Testo del bottone (EN)', 60),
@@ -577,6 +579,10 @@ try {
                 'palmares' => esports_admin_palmares($input['palmares'] ?? ''),
                 'mostra_ex' => admin_shop_bool($input, 'mostra_ex'),
             ];
+            if ($teamVisibilityReady) {
+                $fields['mostra_match'] = admin_shop_bool($input, 'mostra_match');
+                $fields['mostra_palmares'] = admin_shop_bool($input, 'mostra_palmares');
+            }
 
             if (($fields['link_testo'] === null) !== ($fields['link_url'] === null)) {
                 admin_fail('Bottone della testata: servono sia il testo sia il link (o nessuno dei due).');
@@ -584,11 +590,140 @@ try {
 
             $set = implode(', ', array_map(static fn(string $c): string => "`$c` = ?", array_keys($fields)));
             $types = implode('', array_map(static fn($v): string => is_int($v) ? 'i' : 's', $fields)) . 'i';
-            admin_shop_exec($mysqli, "UPDATE esports_team SET $set WHERE id = ? LIMIT 1", $types, array_merge(array_values($fields), [$teamId]), 'Non sono riuscito a salvare il team.')->close();
+            admin_shop_exec($mysqli, "UPDATE esports_team SET $set WHERE id = ? LIMIT 1", $types, array_merge(array_values($fields), [$teamId]), 'Non sono riuscito a salvare l\'organizzazione.')->close();
 
             admin_media_cleanup($mysqli, [$team['logo'] ?? null, $team['copertina'] ?? null], $adminId);
             admin_log($mysqli, $adminId, 'esports_update_team', null, ['team' => ESPORTS_TEAM_SLUG]);
-            admin_ok(['message' => 'Team salvato.']);
+            admin_ok(['message' => 'Organizzazione salvata.']);
+
+        /* ── Divisioni / Giochi ──────────────────────────────────────── */
+
+        case 'save_division':
+            if (!$divisionsReady) {
+                admin_fail('Applica prima la migrazione migrations/2026_12_14_ohpy_multigame.sql.', 409);
+            }
+            $id = (int)($input['id'] ?? 0);
+            $existing = $id > 0
+                ? admin_shop_row($mysqli, 'SELECT * FROM esports_divisioni WHERE id = ? AND team_id = ? LIMIT 1', 'ii', [$id, $teamId])
+                : null;
+            if ($id > 0 && !$existing) {
+                admin_fail('Divisione non trovata.', 404);
+            }
+
+            $presets = esports_game_presets();
+            $gameType = admin_shop_enum($input, 'gioco_tipo', 'Tipo gioco', array_keys($presets), 'custom');
+            $preset = $presets[$gameType];
+
+            $nome = admin_shop_text($input, 'nome', 'Nome del gioco', 80, true);
+            $slug = admin_shop_slug($input, 'slug', $nome, 40);
+            $iconRaw = trim((string)($input['icona'] ?? ''));
+            if ($iconRaw !== '' && !preg_match('/^fa-(?:solid|regular|brands)\s+fa-[a-z0-9-]+$/i', $iconRaw)) {
+                admin_fail('Icona: usa una classe FontAwesome valida (es. fa-solid fa-crosshairs).');
+            }
+
+            $fields = [
+                'slug' => $slug,
+                'nome' => $nome,
+                'nome_corto' => admin_shop_text($input, 'nome_corto', 'Sigla breve', 20) ?? $preset['short'],
+                'gioco_tipo' => $gameType,
+                'stato' => admin_shop_enum($input, 'stato', 'Stato', ESPORTS_DIVISION_STATES, 'attiva'),
+                'frase' => admin_shop_text($input, 'frase', 'Frase (IT)', 200),
+                'frase_en' => admin_shop_text($input, 'frase_en', 'Frase (EN)', 200),
+                'descrizione' => admin_shop_text($input, 'descrizione', 'Descrizione (IT)', 3000),
+                'descrizione_en' => admin_shop_text($input, 'descrizione_en', 'Descrizione (EN)', 3000),
+                'icona' => $iconRaw !== '' ? $iconRaw : $preset['icon'],
+                'logo_gioco' => admin_shop_image($input, 'logo_gioco', 'Logo gioco'),
+                'copertina' => admin_shop_image($input, 'copertina', 'Copertina divisione'),
+                'colore_accento' => admin_shop_color($input, 'colore_accento', 'Colore principale', $preset['accent']),
+                'colore_sfondo' => admin_shop_color($input, 'colore_sfondo', 'Sfondo 1', '#0a0a0b'),
+                'colore_sfondo_2' => admin_shop_color($input, 'colore_sfondo_2', 'Sfondo 2', '#161617'),
+                'palmares' => esports_admin_palmares($input['palmares'] ?? ''),
+                'mostra_ex' => admin_shop_bool($input, 'mostra_ex'),
+            ];
+
+            $columns = array_keys($fields);
+            $values = array_values($fields);
+            $types = implode('', array_map(static fn($v): string => is_int($v) ? 'i' : 's', $values));
+
+            if ($existing) {
+                $set = implode(', ', array_map(static fn(string $c): string => "`$c` = ?", $columns));
+                admin_shop_exec($mysqli, "UPDATE esports_divisioni SET $set WHERE id = ? LIMIT 1", $types . 'i', array_merge($values, [$id]), 'Non sono riuscito a salvare la divisione (slug forse già usato).')->close();
+                admin_media_cleanup($mysqli, [$existing['logo_gioco'] ?? null, $existing['copertina'] ?? null], $adminId);
+                admin_log($mysqli, $adminId, 'esports_update_division', null, ['division_id' => $id, 'slug' => $slug]);
+                admin_ok(['message' => 'Divisione salvata.', 'id' => $id, 'slug' => $slug]);
+            }
+
+            $columns[] = 'team_id';
+            $values[] = $teamId;
+            $columns[] = 'posizione';
+            $values[] = admin_shop_next_position($mysqli, 'SELECT COALESCE(MAX(posizione), 0) FROM esports_divisioni WHERE team_id = ?', 'i', [$teamId]);
+            $types .= 'ii';
+
+            $stmt = admin_shop_exec(
+                $mysqli,
+                'INSERT INTO esports_divisioni (`' . implode('`, `', $columns) . '`) VALUES (' . implode(', ', array_fill(0, count($columns), '?')) . ')',
+                $types,
+                $values,
+                'Non sono riuscito a creare la divisione (slug forse già usato).'
+            );
+            $newId = (int)$stmt->insert_id;
+            $stmt->close();
+
+            admin_log($mysqli, $adminId, 'esports_create_division', null, ['division_id' => $newId, 'slug' => $slug]);
+            admin_ok(['message' => 'Divisione creata.', 'id' => $newId, 'slug' => $slug]);
+
+        case 'set_division_state':
+            if (!$divisionsReady) {
+                admin_fail('Migrazione divisioni non applicata.', 409);
+            }
+            $id = (int)($input['id'] ?? 0);
+            $stato = admin_shop_enum($input, 'stato', 'Stato', ESPORTS_DIVISION_STATES, 'attiva');
+            $div = admin_shop_row($mysqli, 'SELECT id FROM esports_divisioni WHERE id = ? AND team_id = ? LIMIT 1', 'ii', [$id, $teamId]);
+            if (!$div) {
+                admin_fail('Divisione non trovata.', 404);
+            }
+            admin_shop_exec($mysqli, 'UPDATE esports_divisioni SET stato = ? WHERE id = ? LIMIT 1', 'si', [$stato, $id], 'Aggiornamento non riuscito.')->close();
+            admin_log($mysqli, $adminId, 'esports_state_division', null, ['division_id' => $id, 'stato' => $stato]);
+            admin_ok(['message' => 'Stato divisione aggiornato.']);
+
+        case 'reorder_divisions':
+            if (!$divisionsReady) {
+                admin_fail('Migrazione divisioni non applicata.', 409);
+            }
+            $ids = admin_shop_ids($input);
+            $own = array_map('intval', array_column(
+                admin_shop_rows($mysqli, 'SELECT id FROM esports_divisioni WHERE team_id = ?', 'i', [$teamId]),
+                'id'
+            ));
+            if (array_diff($ids, $own)) {
+                admin_fail('Ordine non valido: ricarica la pagina.');
+            }
+            admin_shop_reorder($mysqli, 'esports_divisioni', 'posizione', $ids);
+            admin_log($mysqli, $adminId, 'esports_reorder_divisions');
+            admin_ok(['message' => 'Ordine divisioni aggiornato.']);
+
+        case 'delete_division':
+            if (!$divisionsReady) {
+                admin_fail('Migrazione divisioni non applicata.', 409);
+            }
+            $id = (int)($input['id'] ?? 0);
+            $div = admin_shop_row($mysqli, 'SELECT * FROM esports_divisioni WHERE id = ? AND team_id = ? LIMIT 1', 'ii', [$id, $teamId]);
+            if (!$div) {
+                admin_fail('Divisione non trovata.', 404);
+            }
+            $pRows = admin_shop_rows($mysqli, 'SELECT foto, sfondo, musica_cover, musica_audio, clips FROM esports_giocatori WHERE divisione_id = ?', 'i', [$id]);
+            admin_shop_exec($mysqli, 'DELETE FROM esports_giocatori WHERE divisione_id = ?', 'i', [$id], 'Rimozione roster non riuscita.')->close();
+            admin_shop_exec($mysqli, 'DELETE FROM esports_divisioni WHERE id = ? LIMIT 1', 'i', [$id], 'Eliminazione non riuscita.')->close();
+
+            $mediaToClean = [$div['logo_gioco'] ?? null, $div['copertina'] ?? null];
+            foreach ($pRows as $pr) {
+                $mediaToClean = array_merge($mediaToClean, [$pr['foto'], $pr['sfondo'], $pr['musica_cover'], $pr['musica_audio']], esports_admin_clip_files($pr['clips'] ?? null));
+            }
+            admin_media_cleanup($mysqli, $mediaToClean, $adminId);
+            admin_log($mysqli, $adminId, 'esports_delete_division', null, ['slug' => $div['slug'], 'nome' => $div['nome']]);
+            admin_ok(['message' => 'Divisione eliminata.']);
+
+        /* ── Player ─────────────────────────────────────────────────── */
 
         case 'save_player':
             $id = (int)($input['id'] ?? 0);
@@ -599,6 +734,20 @@ try {
                 admin_fail('Player non trovato.', 404);
             }
 
+            $divisionId = null;
+            $gameType = 'cs2';
+            if ($divisionsReady) {
+                $reqDiv = (int)($input['divisione_id'] ?? ($existing['divisione_id'] ?? 0));
+                $divRow = $reqDiv > 0
+                    ? admin_shop_row($mysqli, 'SELECT id, gioco_tipo FROM esports_divisioni WHERE id = ? AND team_id = ? LIMIT 1', 'ii', [$reqDiv, $teamId])
+                    : admin_shop_row($mysqli, 'SELECT id, gioco_tipo FROM esports_divisioni WHERE team_id = ? ORDER BY posizione ASC, id ASC LIMIT 1', 'i', [$teamId]);
+                if (!$divRow) {
+                    admin_fail('Crea prima almeno una divisione.');
+                }
+                $divisionId = (int)$divRow['id'];
+                $gameType = (string)($divRow['gioco_tipo'] ?? 'cs2');
+            }
+
             $nickname = admin_shop_text($input, 'nickname', 'Nickname', 40, true);
             $country = strtoupper(trim((string)($input['nazionalita'] ?? '')));
             if ($country !== '' && !preg_match('/^[A-Z]{2}$/', $country)) {
@@ -607,9 +756,13 @@ try {
 
             $crosshair = trim((string)($input['crosshair'] ?? ''));
             if ($crosshair !== '') {
-                $crosshair = preg_replace('/^csgo-/i', 'CSGO-', $crosshair) ?? $crosshair;
-                if (!preg_match(ESPORTS_CROSSHAIR_PATTERN, $crosshair)) {
-                    admin_fail('Codice mirino: deve essere come CSGO-xxxxx-xxxxx-xxxxx-xxxxx-xxxxx (lo copi da CS2, Impostazioni > Mirino > Condividi).');
+                if ($gameType === 'cs2') {
+                    $crosshair = preg_replace('/^csgo-/i', 'CSGO-', $crosshair) ?? $crosshair;
+                    if (!preg_match(ESPORTS_CROSSHAIR_PATTERN, $crosshair)) {
+                        admin_fail('Codice mirino CS2: deve essere come CSGO-xxxxx-xxxxx-xxxxx-xxxxx-xxxxx.');
+                    }
+                } elseif (mb_strlen($crosshair) > 64) {
+                    admin_fail('Codice mirino: massimo 64 caratteri.');
                 }
             }
 
@@ -655,9 +808,9 @@ try {
                 'bio' => admin_shop_text($input, 'bio', 'Bio (IT)', 3000),
                 'bio_en' => admin_shop_text($input, 'bio_en', 'Bio (EN)', 3000),
                 'utente_id' => $utenteId,
-                'premier_rating' => esports_admin_optional_int($input, 'premier_rating', 'Premier rating', 1, 50000),
-                'faceit_livello' => esports_admin_optional_int($input, 'faceit_livello', 'Livello FACEIT', 1, 10),
-                'faceit_elo' => esports_admin_optional_int($input, 'faceit_elo', 'ELO FACEIT', 100, 6000),
+                'premier_rating' => $gameType === 'cs2' ? esports_admin_optional_int($input, 'premier_rating', 'Premier rating', 1, 50000) : null,
+                'faceit_livello' => $gameType === 'cs2' ? esports_admin_optional_int($input, 'faceit_livello', 'Livello FACEIT', 1, 10) : null,
+                'faceit_elo' => $gameType === 'cs2' ? esports_admin_optional_int($input, 'faceit_elo', 'ELO FACEIT', 100, 6000) : null,
                 'statistiche' => $stats ? json_encode($stats, JSON_UNESCAPED_UNICODE) : null,
                 'setup' => ($setup['it'] || $setup['en']) ? json_encode($setup, JSON_UNESCAPED_UNICODE) : null,
                 'crosshair' => $crosshair !== '' ? $crosshair : null,
@@ -670,6 +823,18 @@ try {
                 'musica_inizio' => admin_shop_int($input, 'musica_inizio', 'Parti da (secondi)', 0, 3600, 0),
                 'musica_volume' => admin_shop_int($input, 'musica_volume', 'Volume', 0, 100, 60),
             ];
+            if ($divisionsReady) {
+                $fields['divisione_id'] = $divisionId;
+            }
+            if ($rankColsReady) {
+                $rankLabel = admin_shop_text($input, 'rank_etichetta', 'Rank (titolo)', 48);
+                $rankVal = admin_shop_text($input, 'rank_valore', 'Rank (punti / dettagli)', 48);
+                $fields['rank_etichetta'] = $rankLabel;
+                $fields['rank_valore'] = $rankVal;
+                $fields['rank_colore'] = ($rankLabel !== null || $rankVal !== null)
+                    ? admin_shop_color($input, 'rank_colore', 'Colore rank', '#f5a524')
+                    : null;
+            }
             if ($clipsReady) {
                 $fields['clips'] = esports_admin_clips($input);
             }
@@ -681,9 +846,7 @@ try {
 
             if ($existing) {
                 $set = implode(', ', array_map(static fn(string $c): string => "`$c` = ?", $columns));
-                admin_shop_exec($mysqli, "UPDATE esports_giocatori SET $set WHERE id = ? LIMIT 1", $types . 'i', array_merge($values, [$id]), 'Non sono riuscito a salvare il player.')->close();
-                // Foto, brano, video e copertine sostituiti o tolti: via dal
-                // disco, se nessun'altra riga li usa.
+                admin_shop_exec($mysqli, "UPDATE esports_giocatori SET $set WHERE id = ? LIMIT 1", $types . 'i', array_merge($values, [$id]), 'Non sono riuscito a salvare il player (slug già presente in questa divisione?).')->close();
                 admin_media_cleanup($mysqli, array_merge(
                     array_map(static fn(string $c) => $existing[$c] ?? null, $media),
                     $clipsReady ? esports_admin_clip_files($existing['clips'] ?? null) : []
@@ -695,7 +858,9 @@ try {
             $columns[] = 'team_id';
             $values[] = $teamId;
             $columns[] = 'posizione';
-            $values[] = admin_shop_next_position($mysqli, 'SELECT COALESCE(MAX(posizione), 0) FROM esports_giocatori WHERE team_id = ?', 'i', [$teamId]);
+            $values[] = $divisionsReady
+                ? admin_shop_next_position($mysqli, 'SELECT COALESCE(MAX(posizione), 0) FROM esports_giocatori WHERE divisione_id = ?', 'i', [$divisionId])
+                : admin_shop_next_position($mysqli, 'SELECT COALESCE(MAX(posizione), 0) FROM esports_giocatori WHERE team_id = ?', 'i', [$teamId]);
             $types .= 'ii';
 
             $stmt = admin_shop_exec(
@@ -703,7 +868,7 @@ try {
                 'INSERT INTO esports_giocatori (`' . implode('`, `', $columns) . '`) VALUES (' . implode(', ', array_fill(0, count($columns), '?')) . ')',
                 $types,
                 $values,
-                'Non sono riuscito a creare il player.'
+                'Non sono riuscito a creare il player (slug già usato in questa divisione?).'
             );
             $newId = (int)$stmt->insert_id;
             $stmt->close();
@@ -749,17 +914,103 @@ try {
             admin_log($mysqli, $adminId, 'esports_delete_player', null, ['slug' => $player['slug'], 'nickname' => $player['nickname']]);
             admin_ok(['message' => 'Player eliminato.']);
 
+        /* ── Match & Risultati ──────────────────────────────────────── */
+
+        case 'save_match':
+            if (!$matchesReady) {
+                admin_fail('Applica prima la migrazione migrations/2026_12_14_ohpy_multigame.sql.', 409);
+            }
+            $id = (int)($input['id'] ?? 0);
+            $existing = $id > 0
+                ? admin_shop_row($mysqli, 'SELECT id FROM esports_match WHERE id = ? AND team_id = ? LIMIT 1', 'ii', [$id, $teamId])
+                : null;
+            if ($id > 0 && !$existing) {
+                admin_fail('Match non trovato.', 404);
+            }
+
+            $divId = (int)($input['divisione_id'] ?? 0);
+            $divRow = admin_shop_row($mysqli, 'SELECT id FROM esports_divisioni WHERE id = ? AND team_id = ? LIMIT 1', 'ii', [$divId, $teamId]);
+            if (!$divRow) {
+                admin_fail('Seleziona una divisione valida.');
+            }
+
+            $dateRaw = trim((string)($input['data_match'] ?? ''));
+            $dateSql = null;
+            if ($dateRaw !== '') {
+                $ts = strtotime(str_replace('T', ' ', $dateRaw));
+                if ($ts === false) {
+                    admin_fail('Data match non valida.');
+                }
+                $dateSql = date('Y-m-d H:i:s', $ts);
+            }
+
+            $link = trim((string)($input['link_url'] ?? ''));
+            if ($link !== '') {
+                if (!preg_match('~^[a-z][a-z0-9+.-]*://~i', $link)) {
+                    $link = 'https://' . ltrim($link, '/');
+                }
+                if (!preg_match('~^https://~i', $link) || !filter_var($link, FILTER_VALIDATE_URL) || strlen($link) > 255) {
+                    admin_fail('Link VOD/Torneo: inserisci un indirizzo https valido.');
+                }
+            }
+
+            $esito = admin_shop_enum($input, 'esito', 'Esito', ESPORTS_MATCH_OUTCOMES, 'upcoming');
+            $pUs = esports_admin_optional_int($input, 'punti_noi', 'Punteggio OHPY', 0, 999);
+            $pThem = esports_admin_optional_int($input, 'punti_loro', 'Punteggio avversario', 0, 999);
+
+            $fields = [
+                'divisione_id' => $divId,
+                'torneo' => admin_shop_text($input, 'torneo', 'Torneo / Evento', 120, true),
+                'avversario' => admin_shop_text($input, 'avversario', 'Avversario', 80, true),
+                'formato' => admin_shop_text($input, 'formato', 'Formato / Mappa', 40),
+                'punti_noi' => $esito === 'upcoming' ? null : $pUs,
+                'punti_loro' => $esito === 'upcoming' ? null : $pThem,
+                'esito' => $esito,
+                'data_match' => $dateSql,
+                'link_url' => $link !== '' ? $link : null,
+            ];
+
+            $columns = array_keys($fields);
+            $values = array_values($fields);
+            $types = implode('', array_map(static fn($v): string => is_int($v) ? 'i' : 's', $values));
+
+            if ($existing) {
+                $set = implode(', ', array_map(static fn(string $c): string => "`$c` = ?", $columns));
+                admin_shop_exec($mysqli, "UPDATE esports_match SET $set WHERE id = ? LIMIT 1", $types . 'i', array_merge($values, [$id]), 'Salvataggio match non riuscito.')->close();
+                admin_log($mysqli, $adminId, 'esports_update_match', null, ['match_id' => $id]);
+                admin_ok(['message' => 'Match aggiornato.', 'id' => $id]);
+            }
+
+            $columns[] = 'team_id';
+            $values[] = $teamId;
+            $types .= 'i';
+            $stmt = admin_shop_exec(
+                $mysqli,
+                'INSERT INTO esports_match (`' . implode('`, `', $columns) . '`) VALUES (' . implode(', ', array_fill(0, count($columns), '?')) . ')',
+                $types,
+                $values,
+                'Creazione match non riuscita.'
+            );
+            $newId = (int)$stmt->insert_id;
+            $stmt->close();
+
+            admin_log($mysqli, $adminId, 'esports_create_match', null, ['match_id' => $newId]);
+            admin_ok(['message' => 'Match aggiunto.', 'id' => $newId]);
+
+        case 'delete_match':
+            if (!$matchesReady) {
+                admin_fail('Migrazione match non applicata.', 409);
+            }
+            $id = (int)($input['id'] ?? 0);
+            admin_shop_exec($mysqli, 'DELETE FROM esports_match WHERE id = ? AND team_id = ? LIMIT 1', 'ii', [$id, $teamId], 'Eliminazione non riuscita.')->close();
+            admin_log($mysqli, $adminId, 'esports_delete_match', null, ['match_id' => $id]);
+            admin_ok(['message' => 'Match eliminato.']);
+
         case 'import_cover':
-            // La copertina del kit scelto dal catalogo si copia sul sito:
-            // la pagina non dipende da Steam e la si puo' ripulire come le
-            // altre immagini del pannello.
             $url = trim((string)($input['image'] ?? ''));
             if (!esports_admin_kit_image_ok($url)) {
                 admin_fail('Copertina: indirizzo non valido.');
             }
-
-            // Il file prende il nome del kit (danielsadowski_01.png): gli
-            // indirizzi di Steam sono hash lunghi centinaia di caratteri.
             $kit = strtolower(trim((string)($input['kit'] ?? '')));
             $base = preg_match('/^[a-z0-9_-]{1,60}$/', $kit) ? $kit : 'kit-' . substr(sha1($url), 0, 12);
 

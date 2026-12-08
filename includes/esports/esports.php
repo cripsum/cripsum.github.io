@@ -1,12 +1,15 @@
 <?php
 
 /**
- * Team esports (OHPY, Counter-Strike 2): lettura dal database e dati pronti
- * per la pagina /it/ohpy e per le pagine dei player.
+ * Team OHPY 2.0 — Hub Esports Multi-Gioco.
+ * Lettura dal database e view model per:
+ *  - Homepage Organizzazione (/it/ohpy)
+ *  - Divisione / Gioco (/it/ohpy/{divisione})
+ *  - Player nella divisione (/it/ohpy/{divisione}/{player})
  *
- * Riusa i pezzi comuni dello shop (escape, testi che ricadono
- * sull'italiano, percorsi delle immagini, colori del tema): stesse regole
- * e stesse garanzie, niente HTML dal database.
+ * Piena retrocompatibilita': se migrations/2026_12_14_ohpy_multigame.sql
+ * non e' ancora stata applicata, il sistema continua a funzionare sulla
+ * singola vista legacy CS2 senza errori.
  */
 
 require_once __DIR__ . '/../shop/shop_common.php';
@@ -14,6 +17,8 @@ require_once __DIR__ . '/../shop/shop_common.php';
 const ESPORTS_TEAM_SLUG = 'ohpy';
 
 const ESPORTS_STATES = ['titolare', 'riserva', 'staff', 'ex', 'nascosto'];
+const ESPORTS_DIVISION_STATES = ['attiva', 'in_arrivo', 'archiviata', 'nascosta'];
+const ESPORTS_MATCH_OUTCOMES = ['win', 'loss', 'draw', 'upcoming'];
 
 /** Formati audio accettati per la musica dei player. */
 const ESPORTS_AUDIO_EXTENSIONS = ['mp3', 'ogg', 'm4a', 'aac', 'wav', 'webm'];
@@ -24,9 +29,9 @@ const ESPORTS_MAX_CLIPS = 2;
 
 /** Social mostrati nella testata del team e nelle pagine dei player, in quest'ordine. */
 const ESPORTS_TEAM_SOCIALS = ['discord', 'twitch', 'instagram', 'tiktok', 'youtube', 'x', 'faceit'];
-const ESPORTS_PLAYER_SOCIALS = ['steam', 'faceit', 'leetify', 'twitch', 'instagram', 'tiktok', 'youtube', 'x'];
+const ESPORTS_PLAYER_SOCIALS = ['steam', 'faceit', 'leetify', 'tracker', 'twitch', 'instagram', 'tiktok', 'youtube', 'x'];
 
-/** Codice mirino di CS2: CSGO-xxxxx-xxxxx-xxxxx-xxxxx-xxxxx. */
+/** Codice mirino CS2: CSGO-xxxxx-xxxxx-xxxxx-xxxxx-xxxxx. */
 const ESPORTS_CROSSHAIR_PATTERN = '/^CSGO(-[A-Za-z0-9]{5}){5}$/';
 
 function esports_ready(?mysqli $mysqli): bool
@@ -34,41 +39,148 @@ function esports_ready(?mysqli $mysqli): bool
     return shop_tables_ready($mysqli, ['esports_team', 'esports_giocatori']);
 }
 
+function esports_divisions_ready(?mysqli $mysqli): bool
+{
+    return shop_tables_ready($mysqli, ['esports_team', 'esports_divisioni', 'esports_giocatori']);
+}
+
+function esports_matches_ready(?mysqli $mysqli): bool
+{
+    return shop_tables_ready($mysqli, ['esports_divisioni', 'esports_match']);
+}
+
+/**
+ * Preset ufficiali dei giochi supportati dal pannello e dalle pagine.
+ * Ogni preset definisce colori, icona, slug suggerito e ruoli consigliati.
+ */
+function esports_game_presets(): array
+{
+    return [
+        'cs2' => [
+            'label' => 'Counter-Strike 2',
+            'short' => 'CS2',
+            'slug' => 'cs2',
+            'icon' => 'fa-solid fa-crosshairs',
+            'accent' => '#f5a524',
+            'bg' => '#0a0a0b',
+            'bg2' => '#161617',
+            'has_cs2_ranks' => true,
+            'has_crosshair' => true,
+            'roles' => ['igl', 'awper', 'entry', 'rifler', 'support', 'lurker', 'coach', 'analyst', 'manager', 'creator'],
+        ],
+        'valorant' => [
+            'label' => 'Valorant',
+            'short' => 'VAL',
+            'slug' => 'valorant',
+            'icon' => 'fa-solid fa-bolt',
+            'accent' => '#ff4655',
+            'bg' => '#0a0a0b',
+            'bg2' => '#161617',
+            'has_cs2_ranks' => false,
+            'has_crosshair' => true,
+            'roles' => ['duelist', 'initiator', 'controller', 'sentinel', 'flex', 'igl', 'coach', 'analyst', 'manager', 'creator'],
+        ],
+        'marvel_rivals' => [
+            'label' => 'Marvel Rivals',
+            'short' => 'MR',
+            'slug' => 'marvel-rivals',
+            'icon' => 'fa-solid fa-shield-halved',
+            'accent' => '#e5a93c',
+            'bg' => '#0a0a0b',
+            'bg2' => '#161617',
+            'has_cs2_ranks' => false,
+            'has_crosshair' => false,
+            'roles' => ['vanguard', 'duelist', 'strategist', 'flex', 'captain', 'coach', 'analyst', 'manager', 'creator'],
+        ],
+        'fortnite' => [
+            'label' => 'Fortnite',
+            'short' => 'FN',
+            'slug' => 'fortnite',
+            'icon' => 'fa-solid fa-parachute-box',
+            'accent' => '#38bdf8',
+            'bg' => '#0a0a0b',
+            'bg2' => '#161617',
+            'has_cs2_ranks' => false,
+            'has_crosshair' => false,
+            'roles' => ['fragger', 'igl', 'tarper', 'support', 'flex', 'coach', 'manager', 'creator'],
+        ],
+        'rocket_league' => [
+            'label' => 'Rocket League',
+            'short' => 'RL',
+            'slug' => 'rocket-league',
+            'icon' => 'fa-solid fa-car-burst',
+            'accent' => '#00a8ff',
+            'bg' => '#0a0a0b',
+            'bg2' => '#161617',
+            'has_cs2_ranks' => false,
+            'has_crosshair' => false,
+            'roles' => ['striker', 'playmaker', 'defender', 'flex', 'captain', 'coach', 'manager', 'creator'],
+        ],
+        'custom' => [
+            'label' => 'Altro gioco',
+            'short' => 'GAME',
+            'slug' => '',
+            'icon' => 'fa-solid fa-gamepad',
+            'accent' => '#f5f5f7',
+            'bg' => '#0a0a0b',
+            'bg2' => '#161617',
+            'has_cs2_ranks' => false,
+            'has_crosshair' => false,
+            'roles' => ['captain', 'flex', 'igl', 'fragger', 'support', 'coach', 'analyst', 'manager', 'creator'],
+        ],
+    ];
+}
+
 function esports_roles(): array
 {
     return [
-        'igl'     => ['icon' => 'fa-solid fa-chess-king',      'it' => 'IGL',             'en' => 'IGL'],
-        'awper'   => ['icon' => 'fa-solid fa-crosshairs',      'it' => 'AWPer',           'en' => 'AWPer'],
-        'entry'   => ['icon' => 'fa-solid fa-bolt',            'it' => 'Entry fragger',   'en' => 'Entry fragger'],
-        'rifler'  => ['icon' => 'fa-solid fa-gun',             'it' => 'Rifler',          'en' => 'Rifler'],
-        'support' => ['icon' => 'fa-solid fa-shield-halved',   'it' => 'Support',         'en' => 'Support'],
-        'lurker'  => ['icon' => 'fa-solid fa-user-ninja',      'it' => 'Lurker',          'en' => 'Lurker'],
-        'coach'   => ['icon' => 'fa-solid fa-chalkboard-user', 'it' => 'Coach',           'en' => 'Coach'],
-        'analyst' => ['icon' => 'fa-solid fa-chart-line',      'it' => 'Analista',        'en' => 'Analyst'],
-        'manager' => ['icon' => 'fa-solid fa-briefcase',       'it' => 'Manager',         'en' => 'Manager'],
-        'creator' => ['icon' => 'fa-solid fa-video',           'it' => 'Content creator', 'en' => 'Content creator'],
+        // CS2
+        'igl'        => ['icon' => 'fa-solid fa-chess-king',      'it' => 'IGL',             'en' => 'IGL'],
+        'awper'      => ['icon' => 'fa-solid fa-crosshairs',      'it' => 'AWPer',           'en' => 'AWPer'],
+        'entry'      => ['icon' => 'fa-solid fa-bolt',            'it' => 'Entry fragger',   'en' => 'Entry fragger'],
+        'rifler'     => ['icon' => 'fa-solid fa-gun',             'it' => 'Rifler',          'en' => 'Rifler'],
+        'support'    => ['icon' => 'fa-solid fa-shield-halved',   'it' => 'Support',         'en' => 'Support'],
+        'lurker'     => ['icon' => 'fa-solid fa-user-ninja',      'it' => 'Lurker',          'en' => 'Lurker'],
+        // Valorant & Marvel Rivals
+        'duelist'    => ['icon' => 'fa-solid fa-fire',            'it' => 'Duelist',         'en' => 'Duelist'],
+        'initiator'  => ['icon' => 'fa-solid fa-eye',             'it' => 'Initiator',       'en' => 'Initiator'],
+        'controller' => ['icon' => 'fa-solid fa-smog',            'it' => 'Controller',      'en' => 'Controller'],
+        'sentinel'   => ['icon' => 'fa-solid fa-tower-observation','it' => 'Sentinel',       'en' => 'Sentinel'],
+        'vanguard'   => ['icon' => 'fa-solid fa-shield',          'it' => 'Vanguard',        'en' => 'Vanguard'],
+        'strategist' => ['icon' => 'fa-solid fa-heart-pulse',     'it' => 'Strategist',      'en' => 'Strategist'],
+        // Fortnite
+        'fragger'    => ['icon' => 'fa-solid fa-burst',           'it' => 'Fragger',         'en' => 'Fragger'],
+        'tarper'     => ['icon' => 'fa-solid fa-cubes',           'it' => 'Tarper',          'en' => 'Tarper'],
+        // Rocket League
+        'striker'    => ['icon' => 'fa-solid fa-bullseye',        'it' => 'Striker',         'en' => 'Striker'],
+        'playmaker'  => ['icon' => 'fa-solid fa-wand-sparkles',   'it' => 'Playmaker',       'en' => 'Playmaker'],
+        'defender'   => ['icon' => 'fa-solid fa-shield-halved',   'it' => 'Defender',        'en' => 'Defender'],
+        // Universali & Staff
+        'flex'       => ['icon' => 'fa-solid fa-shuffle',         'it' => 'Flex',            'en' => 'Flex'],
+        'captain'    => ['icon' => 'fa-solid fa-crown',           'it' => 'Capitano',        'en' => 'Captain'],
+        'coach'      => ['icon' => 'fa-solid fa-chalkboard-user', 'it' => 'Coach',           'en' => 'Coach'],
+        'analyst'    => ['icon' => 'fa-solid fa-chart-line',      'it' => 'Analista',        'en' => 'Analyst'],
+        'manager'    => ['icon' => 'fa-solid fa-briefcase',       'it' => 'Manager',         'en' => 'Manager'],
+        'creator'    => ['icon' => 'fa-solid fa-video',           'it' => 'Content creator', 'en' => 'Content creator'],
     ];
 }
 
 function esports_social_networks(): array
 {
     return [
-        'discord'   => ['label' => 'Discord',   'icon' => 'fa-brands fa-discord'],
-        'steam'     => ['label' => 'Steam',     'icon' => 'fa-brands fa-steam'],
-        'faceit'    => ['label' => 'FACEIT',    'icon' => 'fa-solid fa-f'],
-        'leetify'   => ['label' => 'Leetify',   'icon' => 'fa-solid fa-chart-simple'],
-        'twitch'    => ['label' => 'Twitch',    'icon' => 'fa-brands fa-twitch'],
-        'instagram' => ['label' => 'Instagram', 'icon' => 'fa-brands fa-instagram'],
-        'tiktok'    => ['label' => 'TikTok',    'icon' => 'fa-brands fa-tiktok'],
-        'youtube'   => ['label' => 'YouTube',   'icon' => 'fa-brands fa-youtube'],
-        'x'         => ['label' => 'X',         'icon' => 'fa-brands fa-x-twitter'],
+        'discord'   => ['label' => 'Discord',    'icon' => 'fa-brands fa-discord'],
+        'steam'     => ['label' => 'Steam',      'icon' => 'fa-brands fa-steam'],
+        'faceit'    => ['label' => 'FACEIT',     'icon' => 'fa-solid fa-f'],
+        'leetify'   => ['label' => 'Leetify',    'icon' => 'fa-solid fa-chart-simple'],
+        'tracker'   => ['label' => 'Tracker.gg', 'icon' => 'fa-solid fa-chart-line'],
+        'twitch'    => ['label' => 'Twitch',     'icon' => 'fa-brands fa-twitch'],
+        'instagram' => ['label' => 'Instagram',  'icon' => 'fa-brands fa-instagram'],
+        'tiktok'    => ['label' => 'TikTok',     'icon' => 'fa-brands fa-tiktok'],
+        'youtube'   => ['label' => 'YouTube',    'icon' => 'fa-brands fa-youtube'],
+        'x'         => ['label' => 'X',          'icon' => 'fa-brands fa-x-twitter'],
     ];
 }
 
-/**
- * Paesi proposti nel pannello. Il server accetta qualunque codice ISO di
- * due lettere: questa lista serve solo alla tendina e al nome sul tooltip.
- */
 function esports_countries(): array
 {
     return [
@@ -100,11 +212,6 @@ function esports_country_name(string $code, string $lang): string
     return isset($countries[$code]) ? $countries[$code][$lang === 'en' ? 1 : 0] : $code;
 }
 
-/**
- * Premier rating con il colore della sua fascia, come nel gioco: le
- * migliaia grandi e le ultime tre cifre piccole ("18,452"). CS2 usa la
- * virgola in ogni lingua, e qui si fa lo stesso.
- */
 function esports_premier(?int $rating): ?array
 {
     if ($rating === null || $rating <= 0) {
@@ -137,10 +244,6 @@ function esports_premier(?int $rating): ?array
     ];
 }
 
-/**
- * Livello FACEIT con il suo colore. Se nel pannello c'e' solo l'ELO, il
- * livello si ricava dalle soglie di FACEIT.
- */
 function esports_faceit(?int $level, ?int $elo, string $lang): ?array
 {
     $level = $level !== null && $level >= 1 && $level <= 10 ? $level : null;
@@ -176,15 +279,27 @@ function esports_faceit(?int $level, ?int $elo, string $lang): ?array
     ];
 }
 
+function esports_custom_rank(?string $label, ?string $value, ?string $color): ?array
+{
+    $label = trim((string)$label);
+    $value = trim((string)$value);
+    if ($label === '' && $value === '') {
+        return null;
+    }
+    $hex = preg_match('/^#[0-9a-fA-F]{6}$/', (string)$color) ? strtolower((string)$color) : '#f5a524';
+    return [
+        'label' => $label !== '' ? $label : $value,
+        'value' => $label !== '' ? $value : '',
+        'color' => $hex,
+    ];
+}
+
 function esports_json(?string $json): array
 {
     $decoded = json_decode((string)$json, true);
     return is_array($decoded) ? $decoded : [];
 }
 
-/**
- * Link dei social: solo indirizzi https, nell'ordine della lista.
- */
 function esports_socials(?string $json, array $keys): array
 {
     $data = esports_json($json);
@@ -202,10 +317,6 @@ function esports_socials(?string $json, array $keys): array
     return $links;
 }
 
-/**
- * Statistiche: coppie etichetta/valore in una lingua sola (K/D, ADR, HS%
- * si scrivono uguali ovunque). Un valore in percentuale prende la barra.
- */
 function esports_stats(?string $json): array
 {
     $stats = [];
@@ -236,11 +347,6 @@ function esports_stats(?string $json): array
     return $stats;
 }
 
-/**
- * Curiosita': {"it": [["Mappa che odia", "Vertigo"], "punto elenco"], "en": [...]}.
- * Le coppie diventano schede, le frasi un elenco. Una lingua vuota ricade
- * sull'italiano.
- */
 function esports_facts(?string $json, string $lang): array
 {
     $data = esports_json($json);
@@ -267,17 +373,13 @@ function esports_facts(?string $json, string $lang): array
     return $facts;
 }
 
-/**
- * Data del palmares scritta come la scrive chi legge: "12 mag 2026",
- * "mag 2026" o solo l'anno, secondo quanto e' stato inserito.
- */
 function esports_format_date(string $value, string $lang): string
 {
     $months = $lang === 'en'
         ? ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
         : ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
 
-    if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $value, $m) && checkdate((int)$m[2], (int)$m[3], (int)$m[1])) {
+    if (preg_match('/^(\d{4})-(\d{2})-(\d{2})/', $value, $m) && checkdate((int)$m[2], (int)$m[3], (int)$m[1])) {
         return $lang === 'en'
             ? $months[(int)$m[2] - 1] . ' ' . (int)$m[3] . ', ' . $m[1]
             : (int)$m[3] . ' ' . $months[(int)$m[2] - 1] . ' ' . $m[1];
@@ -290,7 +392,7 @@ function esports_format_date(string $value, string $lang): string
     return $value;
 }
 
-function esports_palmares(?string $json, string $lang): array
+function esports_palmares(?string $json, string $lang, ?array $divisionMeta = null): array
 {
     $entries = [];
 
@@ -308,8 +410,6 @@ function esports_palmares(?string $json, string $lang): array
         $date = trim((string)($item['data'] ?? ''));
         $link = trim((string)($item['link'] ?? ''));
 
-        // Oro, argento e bronzo per chi arriva sul podio: basta che il
-        // piazzamento cominci con 1, 2 o 3 ("1°", "2nd", "3 posto").
         $medal = null;
         if (preg_match('/^\s*([123])(?!\d)/', $placement, $m)) {
             $medal = ['1' => 'gold', '2' => 'silver', '3' => 'bronze'][$m[1]];
@@ -321,18 +421,17 @@ function esports_palmares(?string $json, string $lang): array
             'medal' => $medal,
             'date' => $date !== '' ? esports_format_date($date, $lang) : '',
             'date_iso' => preg_match('/^\d{4}(-\d{2}){0,2}$/', $date) ? $date : '',
+            'sort_key' => preg_match('/^\d{4}/', $date) ? $date : '0000',
             'link' => $link !== '' && preg_match('~^https://~i', $link) && filter_var($link, FILTER_VALIDATE_URL) ? $link : '',
+            'division_slug' => $divisionMeta['slug'] ?? '',
+            'division_name' => $divisionMeta['name'] ?? '',
+            'division_short' => $divisionMeta['short'] ?? '',
         ];
     }
 
     return $entries;
 }
 
-/**
- * Indirizzo del brano pronto per <audio>: un file dentro /audio/ (con i
- * pezzi del percorso codificati, perche' i nomi storici hanno spazi e
- * virgole) oppure un link https. Qualunque altra cosa diventa ''.
- */
 function esports_audio_url(?string $value): string
 {
     $value = trim((string)$value);
@@ -352,10 +451,6 @@ function esports_audio_url(?string $value): string
     return implode('/', array_map('rawurlencode', explode('/', $path)));
 }
 
-/**
- * Indirizzo di una clip pronto per <video>: solo file caricati dentro /vid/,
- * con i pezzi del percorso codificati come per l'audio.
- */
 function esports_video_url(?string $value): string
 {
     $path = rawurldecode(trim((string)$value));
@@ -369,12 +464,6 @@ function esports_video_url(?string $value): string
     return implode('/', array_map('rawurlencode', explode('/', $path)));
 }
 
-/**
- * Le clip in game di un player, al massimo due, nell'ordine del pannello:
- *   [{"video", "copertina", "titolo", "titolo_en", "larghezza", "altezza"}]
- * Le proporzioni arrivano dal video (le legge il pannello al caricamento):
- * la pagina riserva lo spazio giusto prima che il video si carichi.
- */
 function esports_clips(?string $json, string $lang): array
 {
     $clips = [];
@@ -405,10 +494,6 @@ function esports_clips(?string $json, string $lang): array
     return $clips;
 }
 
-/**
- * Le variabili CSS del colore principale. Il testo sopra l'accento
- * diventa scuro quando l'accento e' chiaro, come nelle vetrine dello shop.
- */
 function esports_accent_vars(string $accent): array
 {
     return [
@@ -428,17 +513,47 @@ function esports_style(array $vars): string
     return trim($css);
 }
 
+/* ── Query DB: Team, Divisioni, Player, Match ──────────────────────────── */
+
 function esports_team_row(mysqli $mysqli, string $slug = ESPORTS_TEAM_SLUG): ?array
 {
     return shop_fetch_one($mysqli, 'SELECT * FROM esports_team WHERE slug = ? LIMIT 1', 's', [$slug]);
 }
 
-/**
- * Tutti i player del team, anche i nascosti: chi decide cosa mostrare e'
- * la pagina, che sa se chi guarda e' dello staff.
- */
-function esports_player_rows(mysqli $mysqli, int $teamId): array
+function esports_division_rows(mysqli $mysqli, int $teamId): array
 {
+    if (!esports_divisions_ready($mysqli)) {
+        return [];
+    }
+    return shop_fetch_all(
+        $mysqli,
+        'SELECT * FROM esports_divisioni WHERE team_id = ? ORDER BY posizione ASC, id ASC',
+        'i',
+        [$teamId]
+    );
+}
+
+function esports_player_rows(mysqli $mysqli, int $teamId, ?int $divisionId = null): array
+{
+    if ($divisionId !== null && esports_divisions_ready($mysqli)) {
+        $rows = shop_fetch_all(
+            $mysqli,
+            'SELECT g.*, u.username AS utente_username
+             FROM esports_giocatori g
+             LEFT JOIN utenti u ON u.id = g.utente_id
+             WHERE g.team_id = ? AND g.divisione_id = ?
+             ORDER BY g.posizione ASC, g.id ASC',
+            'ii',
+            [$teamId, $divisionId]
+        );
+        return $rows ?: shop_fetch_all(
+            $mysqli,
+            'SELECT * FROM esports_giocatori WHERE team_id = ? AND divisione_id = ? ORDER BY posizione ASC, id ASC',
+            'ii',
+            [$teamId, $divisionId]
+        );
+    }
+
     $rows = shop_fetch_all(
         $mysqli,
         'SELECT g.*, u.username AS utente_username
@@ -450,8 +565,6 @@ function esports_player_rows(mysqli $mysqli, int $teamId): array
         [$teamId]
     );
 
-    // Senza la tabella utenti (un database di prova) la pagina non deve
-    // restare vuota: si riprova senza il profilo collegato.
     return $rows ?: shop_fetch_all(
         $mysqli,
         'SELECT * FROM esports_giocatori WHERE team_id = ? ORDER BY posizione ASC, id ASC',
@@ -460,11 +573,69 @@ function esports_player_rows(mysqli $mysqli, int $teamId): array
     );
 }
 
+function esports_match_rows(mysqli $mysqli, int $teamId, ?int $divisionId = null, int $limit = 12): array
+{
+    if (!esports_matches_ready($mysqli)) {
+        return [];
+    }
+    $limit = max(1, min(50, $limit));
+    if ($divisionId !== null) {
+        return shop_fetch_all(
+            $mysqli,
+            "SELECT m.*, d.slug AS divisione_slug, d.nome AS divisione_nome, d.nome_corto AS divisione_corto, d.colore_accento AS divisione_colore
+             FROM esports_match m
+             INNER JOIN esports_divisioni d ON d.id = m.divisione_id
+             WHERE m.team_id = ? AND m.divisione_id = ?
+             ORDER BY (m.esito = 'upcoming') DESC, COALESCE(m.data_match, m.created_at) DESC, m.id DESC
+             LIMIT {$limit}",
+            'ii',
+            [$teamId, $divisionId]
+        );
+    }
+
+    return shop_fetch_all(
+        $mysqli,
+        "SELECT m.*, d.slug AS divisione_slug, d.nome AS divisione_nome, d.nome_corto AS divisione_corto, d.colore_accento AS divisione_colore
+         FROM esports_match m
+         INNER JOIN esports_divisioni d ON d.id = m.divisione_id
+         WHERE m.team_id = ? AND d.stato <> 'nascosta'
+         ORDER BY (m.esito = 'upcoming') DESC, COALESCE(m.data_match, m.created_at) DESC, m.id DESC
+         LIMIT {$limit}",
+        'i',
+        [$teamId]
+    );
+}
+
 /**
- * Il nome del team come lo si legge fuori dalla testata (tasto indietro,
- * titolo della scheda del browser, Rich Presence): "OHPY" diventa
- * "Team OHPY", un nome che comincia gia' con "Team" resta com'e'.
+ * Altre divisioni in cui gioca lo stesso utente (multi-gioco via utente_id).
  */
+function esports_player_other_divisions(mysqli $mysqli, int $teamId, int $currentDivId, int $userId, string $lang, bool $isStaff): array
+{
+    if ($userId <= 0 || !esports_divisions_ready($mysqli)) {
+        return [];
+    }
+    $stateFilter = $isStaff ? '' : "AND d.stato <> 'nascosta' AND g.stato IN ('titolare', 'riserva', 'staff')";
+    $rows = shop_fetch_all(
+        $mysqli,
+        "SELECT g.slug AS player_slug, d.slug AS div_slug, d.nome AS div_nome, d.colore_accento
+         FROM esports_giocatori g
+         INNER JOIN esports_divisioni d ON d.id = g.divisione_id
+         WHERE g.team_id = ? AND g.utente_id = ? AND g.divisione_id <> ? {$stateFilter}
+         ORDER BY d.posizione ASC",
+        'iii',
+        [$teamId, $userId, $currentDivId]
+    );
+
+    return array_map(static fn(array $r): array => [
+        'name' => trim((string)$r['div_nome']),
+        'slug' => (string)$r['div_slug'],
+        'accent' => shop_hex($r['colore_accento'] ?? null, '#f5a524'),
+        'url' => '/' . $lang . '/ohpy/' . rawurlencode((string)$r['div_slug']) . '/' . rawurlencode((string)$r['player_slug']),
+    ], $rows);
+}
+
+/* ── View Model ────────────────────────────────────────────────────────── */
+
 function esports_team_label(string $name): string
 {
     return preg_match('/^team\b/iu', $name) ? $name : 'Team ' . $name;
@@ -475,8 +646,8 @@ function esports_team_view(array $row, string $lang): array
     $accent = shop_hex($row['colore_accento'] ?? null, '#f5a524');
     $link = trim((string)($row['link_url'] ?? ''));
     $vars = esports_accent_vars($accent) + [
-        '--es-bg' => shop_hex($row['colore_sfondo'] ?? null, '#07080c'),
-        '--es-bg-2' => shop_hex($row['colore_sfondo_2'] ?? null, '#1c1307'),
+        '--es-bg' => shop_hex($row['colore_sfondo'] ?? null, '#0a0a0b'),
+        '--es-bg-2' => shop_hex($row['colore_sfondo_2'] ?? null, '#161617'),
     ];
 
     return [
@@ -484,7 +655,7 @@ function esports_team_view(array $row, string $lang): array
         'slug' => (string)$row['slug'],
         'name' => trim((string)$row['nome']),
         'label' => esports_team_label(trim((string)$row['nome'])),
-        'game' => trim((string)($row['gioco'] ?? '')) ?: 'Counter-Strike 2',
+        'game' => trim((string)($row['gioco'] ?? '')) ?: 'Esports',
         'tagline' => shop_pick($row, 'frase', $lang),
         'description' => shop_pick($row, 'descrizione', $lang),
         'logo' => shop_asset_url($row['logo'] ?? ''),
@@ -497,7 +668,88 @@ function esports_team_view(array $row, string $lang): array
         'link_url' => $link !== '' && shop_valid_link($link) ? shop_localize_link($link, $lang) : '',
         'palmares' => esports_palmares($row['palmares'] ?? null, $lang),
         'show_ex' => (int)($row['mostra_ex'] ?? 1) === 1,
+        'show_matches' => (int)($row['mostra_match'] ?? 1) === 1,
+        'show_palmares' => (int)($row['mostra_palmares'] ?? 1) === 1,
         'url' => '/' . $lang . '/ohpy',
+    ];
+}
+
+function esports_division_view(array $row, string $lang): array
+{
+    $presets = esports_game_presets();
+    $gameType = isset($presets[$row['gioco_tipo'] ?? '']) ? (string)$row['gioco_tipo'] : 'custom';
+    $preset = $presets[$gameType];
+
+    $accent = shop_hex($row['colore_accento'] ?? null, $preset['accent']);
+    $vars = esports_accent_vars($accent) + [
+        '--es-bg' => shop_hex($row['colore_sfondo'] ?? null, '#0a0a0b'),
+        '--es-bg-2' => shop_hex($row['colore_sfondo_2'] ?? null, '#161617'),
+    ];
+
+    $slug = (string)$row['slug'];
+    $name = trim((string)$row['nome']);
+    $short = trim((string)($row['nome_corto'] ?? '')) ?: $preset['short'];
+    $icon = trim((string)($row['icona'] ?? '')) ?: $preset['icon'];
+    $state = in_array($row['stato'] ?? '', ESPORTS_DIVISION_STATES, true) ? (string)$row['stato'] : 'attiva';
+
+    $meta = ['slug' => $slug, 'name' => $name, 'short' => $short];
+
+    return [
+        'id' => (int)$row['id'],
+        'slug' => $slug,
+        'name' => $name,
+        'short' => $short,
+        'game_type' => $gameType,
+        'preset' => $preset,
+        'state' => $state,
+        'icon' => $icon,
+        'logo' => shop_asset_url($row['logo_gioco'] ?? ''),
+        'cover' => shop_asset_url($row['copertina'] ?? ''),
+        'tagline' => shop_pick($row, 'frase', $lang),
+        'description' => shop_pick($row, 'descrizione', $lang),
+        'accent' => $accent,
+        'vars' => $vars,
+        'style' => esports_style($vars),
+        'palmares' => esports_palmares($row['palmares'] ?? null, $lang, $meta),
+        'show_ex' => (int)($row['mostra_ex'] ?? 1) === 1,
+        'url' => '/' . $lang . '/ohpy/' . rawurlencode($slug),
+    ];
+}
+
+function esports_match_view(array $row, string $lang): array
+{
+    $outcome = in_array($row['esito'] ?? '', ESPORTS_MATCH_OUTCOMES, true) ? (string)$row['esito'] : 'upcoming';
+    $pUs = isset($row['punti_noi']) && $row['punti_noi'] !== '' ? (int)$row['punti_noi'] : null;
+    $pThem = isset($row['punti_loro']) && $row['punti_loro'] !== '' ? (int)$row['punti_loro'] : null;
+    $dateRaw = trim((string)($row['data_match'] ?? ''));
+    $dateLabel = '';
+    if ($dateRaw !== '') {
+        $ts = strtotime($dateRaw);
+        if ($ts !== false) {
+            $datePart = esports_format_date(date('Y-m-d', $ts), $lang);
+            $timePart = date('H:i', $ts);
+            $dateLabel = ($timePart !== '00:00') ? ($datePart . ' · ' . $timePart) : $datePart;
+        }
+    }
+    $link = trim((string)($row['link_url'] ?? ''));
+    $validLink = ($link !== '' && preg_match('~^https://~i', $link) && filter_var($link, FILTER_VALIDATE_URL)) ? $link : '';
+
+    return [
+        'id' => (int)$row['id'],
+        'division_id' => (int)$row['divisione_id'],
+        'division_slug' => (string)($row['divisione_slug'] ?? ''),
+        'division_name' => (string)($row['divisione_nome'] ?? ''),
+        'division_short' => (string)($row['divisione_corto'] ?? ''),
+        'division_accent' => shop_hex($row['divisione_colore'] ?? null, '#f5a524'),
+        'tournament' => trim((string)$row['torneo']),
+        'opponent' => trim((string)$row['avversario']),
+        'format' => trim((string)($row['formato'] ?? '')),
+        'score_us' => $pUs,
+        'score_them' => $pThem,
+        'has_score' => $pUs !== null && $pThem !== null,
+        'outcome' => $outcome,
+        'date' => $dateLabel,
+        'link' => $validLink,
     ];
 }
 
@@ -518,11 +770,6 @@ function esports_music_view(array $row): ?array
     ];
 }
 
-/**
- * Il brano di un player come JSON per l'attributo data-es-music dei link
- * che portano alla sua pagina: esports.js lo fa partire nello stesso clic,
- * prima ancora di aver caricato la pagina.
- */
 function esports_music_data(?array $music, string $nickname): string
 {
     if (!$music) {
@@ -540,7 +787,7 @@ function esports_music_data(?array $music, string $nickname): string
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 }
 
-function esports_player_view(array $row, string $lang): array
+function esports_player_view(array $row, string $lang, ?string $divisionSlug = null, string $gameType = 'cs2'): array
 {
     $roles = esports_roles();
     $roleKey = isset($roles[$row['ruolo'] ?? '']) ? (string)$row['ruolo'] : 'rifler';
@@ -551,19 +798,26 @@ function esports_player_view(array $row, string $lang): array
     $userId = (int)($row['utente_id'] ?? 0);
     $username = trim((string)($row['utente_username'] ?? ''));
 
-    // Senza foto caricata si usa l'avatar del profilo collegato, se c'e'.
     $photo = shop_asset_url($row['foto'] ?? '');
     if ($photo === '' && $userId > 0 && $username !== '') {
         $photo = '/includes/get_pfp.php?id=' . $userId;
     }
 
     $facts = esports_facts($row['curiosita'] ?? null, $lang);
-    $crosshair = trim((string)($row['crosshair'] ?? ''));
+    $crosshairRaw = trim((string)($row['crosshair'] ?? ''));
+    $crosshair = $gameType === 'cs2'
+        ? (preg_match(ESPORTS_CROSSHAIR_PATTERN, $crosshairRaw) ? $crosshairRaw : '')
+        : ($crosshairRaw !== '' && mb_strlen($crosshairRaw) <= 64 ? $crosshairRaw : '');
+
     $music = esports_music_view($row);
     $slug = (string)$row['slug'];
+    $baseUrl = '/' . $lang . '/ohpy' . ($divisionSlug ? '/' . rawurlencode($divisionSlug) : '');
 
     return [
         'id' => (int)$row['id'],
+        'division_id' => isset($row['divisione_id']) ? (int)$row['divisione_id'] : null,
+        'division_slug' => $divisionSlug,
+        'game_type' => $gameType,
         'slug' => $slug,
         'nickname' => trim((string)$row['nickname']),
         'real_name' => trim((string)($row['nome_reale'] ?? '')),
@@ -573,8 +827,6 @@ function esports_player_view(array $row, string $lang): array
         'state' => in_array($row['stato'] ?? '', ESPORTS_STATES, true) ? $row['stato'] : 'nascosto',
         'country' => $country,
         'country_name' => $country !== '' ? esports_country_name($country, $lang) : '',
-        // Classe di flag-icons (fi fi-it): le emoji delle bandiere su
-        // Windows non si vedono, le SVG si' e pesano pochi byte l'una.
         'flag' => strtolower($country),
         'photo' => $photo,
         'background' => shop_asset_url($row['sfondo'] ?? ''),
@@ -582,31 +834,29 @@ function esports_player_view(array $row, string $lang): array
         'style' => $accent ? esports_style(esports_accent_vars($accent)) : '',
         'tagline' => shop_pick($row, 'frase', $lang),
         'bio' => shop_pick($row, 'bio', $lang),
-        'premier' => esports_premier(isset($row['premier_rating']) ? (int)$row['premier_rating'] : null),
-        'faceit' => esports_faceit(
+        'premier' => $gameType === 'cs2' ? esports_premier(isset($row['premier_rating']) ? (int)$row['premier_rating'] : null) : null,
+        'faceit' => $gameType === 'cs2' ? esports_faceit(
             isset($row['faceit_livello']) ? (int)$row['faceit_livello'] : null,
             isset($row['faceit_elo']) ? (int)$row['faceit_elo'] : null,
             $lang
-        ),
+        ) : null,
+        'custom_rank' => esports_custom_rank($row['rank_etichetta'] ?? null, $row['rank_valore'] ?? null, $row['rank_colore'] ?? null),
         'stats' => esports_stats($row['statistiche'] ?? null),
         'setup' => shop_localized_pairs($row['setup'] ?? null, $lang),
-        'crosshair' => preg_match(ESPORTS_CROSSHAIR_PATTERN, $crosshair) ? $crosshair : '',
+        'crosshair' => $crosshair,
         'fact_cards' => array_values(array_filter($facts, static fn(array $f): bool => $f['label'] !== null)),
         'fact_list' => array_values(array_filter($facts, static fn(array $f): bool => $f['label'] === null)),
         'socials' => esports_socials($row['social'] ?? null, ESPORTS_PLAYER_SOCIALS),
+        'user_id' => $userId,
         'profile_url' => $username !== '' ? '/u/' . rawurlencode($username) : '',
         'username' => $username,
         'music' => $music,
         'music_data' => esports_music_data($music, trim((string)$row['nickname'])),
         'clips' => esports_clips($row['clips'] ?? null, $lang),
-        'url' => '/' . $lang . '/ohpy/' . rawurlencode($slug),
+        'url' => $baseUrl . '/' . rawurlencode($slug),
     ];
 }
 
-/**
- * I player divisi come li mostra la pagina: line-up, panchina (riserve e
- * staff), ex e, solo per lo staff, i nascosti.
- */
 function esports_group_players(array $players, bool $showEx, bool $isStaff): array
 {
     $groups = ['lineup' => [], 'bench' => [], 'former' => [], 'hidden' => []];
