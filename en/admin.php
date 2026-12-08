@@ -54,7 +54,7 @@ if (admin_table_exists($mysqli, 'cripsumpedia_revisions') && ($pendingResult = $
     <main class="admin-shell">
         <aside class="admin-sidebar" id="adminSidebar" aria-label="Navigazione admin">
             <div class="admin-brand-card">
-                <span class="admin-brand-mark"><i class="fa-solid fa-shield-halved"></i></span>
+                <img class="admin-brand-avatar" src="<?php echo admin_h(admin_avatar_url((int)$currentAdmin['id'])); ?>" alt="<?php echo admin_h($currentAdmin['username']); ?>" width="42" height="42">
                 <div style="min-width:0;flex:1;">
                     <strong>Admin Panel</strong>
                     <small><?php echo admin_h($currentAdmin['username']); ?> · <?php echo admin_h($currentAdmin['ruolo']); ?></small>
@@ -143,6 +143,7 @@ if (admin_table_exists($mysqli, 'cripsumpedia_revisions') && ($pendingResult = $
             </header>
 
             <section class="admin-section is-active" id="section-dashboard" data-section-panel="dashboard">
+                <div class="admin-queue-grid" id="adminActionQueue" hidden></div>
                 <div class="admin-stats-grid" id="adminStatsGrid">
                     <article class="admin-stat-card is-loading"></article>
                     <article class="admin-stat-card is-loading"></article>
@@ -708,6 +709,7 @@ if (admin_table_exists($mysqli, 'cripsumpedia_revisions') && ($pendingResult = $
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
     <script src="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin.js')); ?>"></script>
+    <script src="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin-shell.js')); ?>"></script>
     <script src="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin-users.js')); ?>"></script>
     <script src="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin-shop.js')); ?>"></script>
     <script src="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin-gacha.js')); ?>"></script>

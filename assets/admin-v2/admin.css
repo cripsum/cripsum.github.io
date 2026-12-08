@@ -3771,3 +3771,1097 @@ body.cst-dragging, body.cst-dragging [data-cst-prev] .cosm-f > .cosm-fd { cursor
     align-items: center;
     gap: 4px;
 }
+
+
+/* ==========================================================================
+   ADMIN SHELL v2 — 9 aree, sub-tab con glider, Ctrl+K, dropdown custom, alt
+   Stile fedele al tema Cripsum (#0a0a0b / #161617 / #1f1f21 / #2a2a2d / #f5f5f7)
+   ========================================================================== */
+
+html:root body.admin-v2-body {
+    --adm-ease: var(--nx-ease, cubic-bezier(0.16, 1, 0.3, 1));
+}
+
+/* ── Brand Avatar (al posto dello scudo) ─────────────────────────────────── */
+html:root .admin-brand-card {
+    padding: .75rem .8rem;
+    border-radius: 18px;
+    margin-bottom: .75rem;
+}
+html:root .admin-brand-avatar {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: var(--nx-surface-3, #2a2a2d);
+    flex: none;
+    display: block;
+    border: 1px solid var(--nx-line, #2a2a2d);
+}
+html:root .admin-brand-card strong {
+    font-size: .95rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+}
+html:root .admin-brand-card small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* ── Sidebar compatta (zero scroll, 9 aree + Fissati + Ctrl K) ───────────── */
+html:root .admin-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: .25rem;
+    padding: .65rem .55rem;
+}
+html:root .admin-side-body {
+    display: flex;
+    flex-direction: column;
+    gap: .85rem;
+    flex: 1 1 auto;
+}
+html:root .admin-pal-trigger {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+    width: 100%;
+    min-height: 2.5rem;
+    padding: .55rem .75rem;
+    border: 1px solid var(--nx-line, #2a2a2d);
+    border-radius: 14px;
+    background: var(--nx-surface, #161617);
+    color: var(--nx-text-2, #a1a1a6);
+    font-size: .84rem;
+    font-weight: 500;
+    cursor: pointer;
+    text-align: left;
+    transition: background 180ms var(--adm-ease), border-color 180ms var(--adm-ease), color 180ms var(--adm-ease);
+}
+html:root .admin-pal-trigger:hover {
+    background: var(--nx-surface-2, #1f1f21);
+    border-color: var(--nx-text-3, #6e6e73);
+    color: var(--nx-text, #f5f5f7);
+}
+html:root .admin-pal-trigger i {
+    color: var(--nx-text-3, #6e6e73);
+    font-size: .82rem;
+}
+html:root .admin-pal-trigger span {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+html:root .admin-pal-trigger kbd {
+    padding: .15rem .42rem;
+    border-radius: 7px;
+    background: var(--nx-surface-2, #1f1f21);
+    border: 1px solid var(--nx-line, #2a2a2d);
+    color: var(--nx-text-2, #a1a1a6);
+    font-family: inherit;
+    font-size: .7rem;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+html:root .admin-side-cap {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    padding: 0 .65rem .35rem;
+    font-size: .72rem;
+    font-weight: 600;
+    color: var(--nx-text-3, #6e6e73);
+    letter-spacing: .01em;
+}
+html:root .admin-side-cap i {
+    font-size: .66rem;
+    color: #ffd60a;
+}
+
+/* Fissati */
+html:root .admin-pins-block[hidden] { display: none !important; }
+html:root .admin-pins-list {
+    display: grid;
+    gap: 2px;
+}
+html:root .admin-pin-item {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    width: 100%;
+    min-height: 2.15rem;
+    padding: .42rem .65rem;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--nx-text-2, #a1a1a6);
+    font-size: .84rem;
+    font-weight: 500;
+    cursor: pointer;
+    text-align: left;
+    transition: background 180ms var(--adm-ease), color 180ms var(--adm-ease), transform 160ms var(--adm-ease);
+}
+html:root .admin-pin-item i {
+    width: 1.05rem;
+    text-align: center;
+    font-size: .8rem;
+    color: var(--nx-text-3, #6e6e73);
+    transition: color 180ms var(--adm-ease);
+}
+html:root .admin-pin-item span {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+html:root .admin-pin-item:hover {
+    background: var(--nx-surface, #161617);
+    color: var(--nx-text, #f5f5f7);
+}
+html:root .admin-pin-item.is-active {
+    background: var(--nx-surface-2, #1f1f21);
+    color: var(--nx-text, #f5f5f7);
+}
+html:root .admin-pin-item.is-active i {
+    color: var(--nx-text, #f5f5f7);
+}
+
+/* 9 Aree con pill scorrevole */
+html:root .admin-areas {
+    position: relative;
+    display: grid;
+    gap: 2px;
+}
+html:root .admin-areas-pill {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    border-radius: 13px;
+    background: var(--nx-surface-2, #1f1f21);
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0;
+    transition: transform 260ms var(--adm-ease), height 260ms var(--adm-ease), opacity 180ms ease;
+    will-change: transform, height;
+}
+html:root .admin-area-btn {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+    width: 100%;
+    min-height: 2.45rem;
+    padding: .5rem .7rem;
+    border: 0;
+    border-radius: 13px;
+    background: transparent;
+    color: var(--nx-text-2, #a1a1a6);
+    font-size: .88rem;
+    font-weight: 500;
+    cursor: pointer;
+    text-align: left;
+    transition: color 180ms var(--adm-ease), background 180ms var(--adm-ease);
+}
+html:root .admin-area-btn i {
+    width: 1.15rem;
+    text-align: center;
+    font-size: .86rem;
+    color: var(--nx-text-3, #6e6e73);
+    transition: color 180ms var(--adm-ease), transform 220ms var(--adm-ease);
+}
+html:root .admin-area-btn:hover:not(.is-active) {
+    background: var(--nx-surface, #161617);
+    color: var(--nx-text, #f5f5f7);
+}
+html:root .admin-area-btn:hover i {
+    color: var(--nx-text-2, #a1a1a6);
+}
+html:root .admin-area-btn.is-active {
+    color: var(--nx-text, #f5f5f7);
+    font-weight: 600;
+}
+html:root .admin-area-btn.is-active i {
+    color: var(--nx-text, #f5f5f7);
+}
+html:root .admin-area-label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+html:root .admin-area-ind {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+}
+html:root .admin-area-count {
+    font-style: normal;
+    min-width: 1.35rem;
+    height: 1.3rem;
+    padding: 0 .38rem;
+    border-radius: 999px;
+    background: var(--nx-surface-3, #2a2a2d);
+    color: var(--nx-text, #f5f5f7);
+    font-size: .72rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+}
+html:root .admin-area-btn.is-active .admin-area-count {
+    background: var(--nx-text, #f5f5f7);
+    color: #0a0a0b;
+}
+html:root .admin-area-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+}
+html:root .admin-area-dot--live {
+    background: var(--nx-danger, #ff453a);
+    animation: adminLivePulse 1.8s ease-in-out infinite;
+}
+html:root .admin-area-dot--warn {
+    background: #ff9f0a;
+}
+@keyframes adminLivePulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.28); opacity: .55; }
+}
+
+html:root .admin-side-link {
+    margin-top: .75rem;
+    min-height: 2.4rem;
+    padding: .5rem .75rem;
+    border-radius: 13px;
+    font-size: .84rem;
+    background: var(--nx-surface, #161617);
+    border: 1px solid var(--nx-line, #2a2a2d);
+    color: var(--nx-text-2, #a1a1a6);
+}
+html:root .admin-side-link:hover {
+    background: var(--nx-surface-2, #1f1f21);
+    border-color: var(--nx-text-3, #6e6e73);
+    color: var(--nx-text, #f5f5f7);
+    transform: none;
+}
+
+/* ── Header: Breadcrumb + Titolo + Fissa ─────────────────────────────────── */
+html:root .admin-header {
+    padding: .5rem 0 .25rem;
+}
+html:root .admin-heading-stack {
+    display: grid;
+    gap: .22rem;
+    min-width: 0;
+}
+html:root .admin-breadcrumb {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    font-size: .78rem;
+    font-weight: 500;
+    color: var(--nx-text-3, #6e6e73);
+}
+html:root .admin-breadcrumb[hidden] { display: none !important; }
+html:root .admin-breadcrumb i { font-size: .62rem; opacity: .7; }
+html:root .admin-breadcrumb span:last-child { color: var(--nx-text-2, #a1a1a6); }
+
+html:root .admin-title-row {
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+    flex-wrap: wrap;
+}
+html:root .admin-title-row h1 {
+    font-size: clamp(1.45rem, 2.5vw, 2.05rem);
+    line-height: 1.1;
+}
+html:root .admin-pin-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: .38rem;
+    min-height: 1.95rem;
+    padding: .25rem .7rem;
+    border: 1px solid var(--nx-line, #2a2a2d);
+    border-radius: 999px;
+    background: var(--nx-surface, #161617);
+    color: var(--nx-text-2, #a1a1a6);
+    font-size: .78rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 180ms var(--adm-ease), border-color 180ms var(--adm-ease), color 180ms var(--adm-ease), transform 160ms var(--adm-ease);
+}
+html:root .admin-pin-btn[hidden] { display: none !important; }
+html:root .admin-pin-btn:hover {
+    background: var(--nx-surface-2, #1f1f21);
+    border-color: var(--nx-text-3, #6e6e73);
+    color: var(--nx-text, #f5f5f7);
+}
+html:root .admin-pin-btn.is-pinned {
+    border-color: rgba(255, 214, 10, .35);
+    background: rgba(255, 214, 10, .08);
+    color: var(--nx-text, #f5f5f7);
+}
+html:root .admin-pin-btn.is-pinned i {
+    color: #ffd60a;
+}
+html:root .admin-pin-btn.is-pop i {
+    animation: adminStarPop 340ms var(--adm-ease);
+}
+@keyframes adminStarPop {
+    0% { transform: scale(1); }
+    45% { transform: scale(1.42) rotate(-14deg); }
+    100% { transform: scale(1) rotate(0deg); }
+}
+
+/* ── Sub-tab orizzontali con glider bianco ───────────────────────────────── */
+html:root .admin-tabs-outer {
+    width: 100%;
+    min-width: 0;
+}
+html:root .admin-tabs-outer[hidden] { display: none !important; }
+
+html:root .admin-nav.admin-tabs-nav {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0;
+    padding: 5px;
+    border-radius: 18px;
+    background: var(--nx-surface, #161617);
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    max-width: 100%;
+}
+html:root .admin-nav.admin-tabs-nav::-webkit-scrollbar { display: none; }
+
+html:root .admin-tabs-glider {
+    position: absolute;
+    top: 5px;
+    bottom: 5px;
+    left: 0;
+    border-radius: 13px;
+    background: var(--nx-text, #f5f5f7);
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0;
+    transition: transform 280ms var(--adm-ease), width 280ms var(--adm-ease), opacity 180ms ease;
+    will-change: transform, width;
+}
+
+html:root .admin-tabgroup {
+    display: none;
+    align-items: center;
+    gap: 4px;
+    position: static;
+    flex-wrap: nowrap;
+}
+html:root .admin-tabgroup.is-active {
+    display: flex;
+}
+
+html:root .admin-nav.admin-tabs-nav button {
+    position: relative;
+    z-index: 1;
+    width: auto;
+    min-height: 2.25rem;
+    padding: .45rem .88rem;
+    border: 0;
+    border-radius: 13px;
+    background: transparent;
+    color: var(--nx-text-2, #a1a1a6);
+    font-size: .85rem;
+    font-weight: 500;
+    white-space: nowrap;
+    flex: 0 0 auto;
+    transform: none;
+    transition: color 200ms var(--adm-ease), background 180ms var(--adm-ease);
+}
+html:root .admin-nav.admin-tabs-nav button i {
+    width: auto;
+    font-size: .82rem;
+    color: var(--nx-text-3, #6e6e73);
+    transition: color 200ms var(--adm-ease);
+}
+html:root .admin-nav.admin-tabs-nav button:hover:not(.is-active) {
+    background: var(--nx-surface-2, #1f1f21);
+    color: var(--nx-text, #f5f5f7);
+    transform: none;
+}
+html:root .admin-nav.admin-tabs-nav button:hover:not(.is-active) i {
+    color: var(--nx-text-2, #a1a1a6);
+}
+html:root .admin-nav.admin-tabs-nav button.is-active {
+    background: transparent !important;
+    color: #0a0a0b;
+    font-weight: 600;
+    transform: none;
+}
+html:root .admin-nav.admin-tabs-nav button.is-active i {
+    color: #0a0a0b;
+}
+html:root .admin-nav.admin-tabs-nav button .cmod-navcount {
+    margin-left: .2rem;
+    position: static;
+}
+html:root .admin-nav.admin-tabs-nav button.is-active .cmod-navcount:not([data-nav-live]) {
+    background: #1d1d1f;
+    color: #f5f5f7;
+}
+html:root .admin-nav.admin-tabs-nav button.has-alert::after {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #ff9f0a;
+    margin-left: .15rem;
+    flex-shrink: 0;
+}
+
+/* ── Dashboard: Coda «Da gestire ora» ────────────────────────────────────── */
+html:root .admin-queue-grid[hidden] { display: none !important; }
+html:root .admin-queue-grid {
+    display: grid;
+    gap: .55rem;
+}
+html:root .admin-queue-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: .78rem;
+    font-weight: 600;
+    color: var(--nx-text-2, #a1a1a6);
+    padding: 0 .15rem;
+}
+html:root .admin-queue-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: .75rem;
+}
+html:root .admin-queue-card {
+    display: flex;
+    align-items: center;
+    gap: .8rem;
+    width: 100%;
+    padding: .85rem 1rem;
+    border: 1px solid var(--nx-line, #2a2a2d);
+    border-radius: 18px;
+    background: var(--nx-surface, #161617);
+    color: var(--nx-text, #f5f5f7);
+    text-align: left;
+    cursor: pointer;
+    transition: background 200ms var(--adm-ease), border-color 200ms var(--adm-ease), transform 200ms var(--adm-ease);
+}
+html:root .admin-queue-card:hover {
+    background: var(--nx-surface-2, #1f1f21);
+    border-color: var(--nx-text-3, #6e6e73);
+    transform: translateY(-2px);
+}
+html:root .admin-queue-card:active {
+    transform: translateY(0) scale(.99);
+}
+html:root .admin-queue-ico {
+    width: 2.35rem;
+    height: 2.35rem;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    background: var(--nx-surface-2, #1f1f21);
+    color: var(--nx-text, #f5f5f7);
+    flex: none;
+}
+html:root .admin-queue-card--red .admin-queue-ico {
+    background: rgba(255, 69, 58, .14);
+    color: var(--nx-danger, #ff453a);
+}
+html:root .admin-queue-card--amber .admin-queue-ico {
+    background: rgba(255, 159, 10, .14);
+    color: #ff9f0a;
+}
+html:root .admin-queue-meta {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+}
+html:root .admin-queue-meta strong {
+    font-size: 1.15rem;
+    font-weight: 600;
+    line-height: 1.1;
+}
+html:root .admin-queue-meta small {
+    color: var(--nx-text-2, #a1a1a6);
+    font-size: .8rem;
+    margin-top: .12rem;
+}
+html:root .admin-queue-go {
+    color: var(--nx-text-3, #6e6e73);
+    font-size: .78rem;
+    transition: transform 200ms var(--adm-ease), color 200ms var(--adm-ease);
+}
+html:root .admin-queue-card:hover .admin-queue-go {
+    color: var(--nx-text, #f5f5f7);
+    transform: translateX(3px);
+}
+
+/* ── Command Palette (Ctrl+K) ────────────────────────────────────────────── */
+.admin-pal-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 2400;
+    display: grid;
+    place-items: start center;
+    padding: min(14vh, 110px) 16px 24px;
+    background: rgba(0, 0, 0, .72);
+    opacity: 0;
+    transition: opacity 180ms var(--adm-ease);
+}
+.admin-pal-bg[hidden] { display: none !important; }
+.admin-pal-bg.is-open { opacity: 1; }
+
+.admin-pal-box {
+    width: min(580px, 100%);
+    background: var(--nx-surface, #161617);
+    border: 1px solid var(--nx-line, #2a2a2d);
+    border-radius: 22px;
+    overflow: hidden;
+    box-shadow: 0 28px 70px rgba(0, 0, 0, .65);
+    transform: translateY(-10px) scale(.98);
+    transition: transform 220ms var(--adm-ease);
+}
+.admin-pal-bg.is-open .admin-pal-box {
+    transform: translateY(0) scale(1);
+}
+
+.admin-pal-head {
+    display: flex;
+    align-items: center;
+    gap: .7rem;
+    padding: .9rem 1.05rem;
+    border-bottom: 1px solid var(--nx-line, #2a2a2d);
+}
+.admin-pal-head i {
+    color: var(--nx-text-3, #6e6e73);
+    font-size: .95rem;
+}
+.admin-pal-head input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: var(--nx-text, #f5f5f7);
+    font-size: .96rem;
+    outline: none;
+}
+.admin-pal-head input::placeholder {
+    color: var(--nx-text-3, #6e6e73);
+}
+.admin-pal-head kbd,
+.admin-pal-foot kbd,
+.admin-pal-right kbd {
+    padding: .15rem .42rem;
+    border-radius: 6px;
+    background: var(--nx-surface-2, #1f1f21);
+    border: 1px solid var(--nx-line, #2a2a2d);
+    color: var(--nx-text-2, #a1a1a6);
+    font-family: inherit;
+    font-size: .72rem;
+    font-weight: 600;
+}
+
+.admin-pal-list {
+    max-height: min(56vh, 420px);
+    overflow-y: auto;
+    padding: .45rem;
+    display: grid;
+    gap: 2px;
+}
+.admin-pal-group {
+    padding: .5rem .65rem .25rem;
+    font-size: .72rem;
+    font-weight: 600;
+    color: var(--nx-text-3, #6e6e73);
+}
+.admin-pal-item {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    width: 100%;
+    padding: .58rem .7rem;
+    border: 0;
+    border-radius: 13px;
+    background: transparent;
+    color: var(--nx-text, #f5f5f7);
+    text-align: left;
+    cursor: pointer;
+    transition: background 140ms var(--adm-ease);
+}
+.admin-pal-item.is-focus,
+.admin-pal-item:hover {
+    background: var(--nx-surface-2, #1f1f21);
+}
+.admin-pal-ico {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    background: var(--nx-surface-2, #1f1f21);
+    color: var(--nx-text-2, #a1a1a6);
+    font-size: .85rem;
+    flex: none;
+    transition: background 140ms var(--adm-ease), color 140ms var(--adm-ease);
+}
+.admin-pal-item.is-focus .admin-pal-ico {
+    background: var(--nx-surface-3, #2a2a2d);
+    color: var(--nx-text, #f5f5f7);
+}
+.admin-pal-txt {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+}
+.admin-pal-txt strong {
+    font-size: .88rem;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.admin-pal-txt small {
+    font-size: .76rem;
+    color: var(--nx-text-3, #6e6e73);
+}
+.admin-pal-right {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+}
+.admin-pal-star {
+    color: #ffd60a;
+    font-size: .78rem;
+}
+.admin-pal-foot {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: .6rem 1.05rem;
+    border-top: 1px solid var(--nx-line, #2a2a2d);
+    font-size: .75rem;
+    color: var(--nx-text-3, #6e6e73);
+}
+.admin-pal-foot span {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+}
+
+/* ── Global Custom Dropdowns (.adm-dd) — zero menu nativi del browser ────── */
+.adm-dd {
+    position: relative;
+    display: block;
+    width: 100%;
+    min-width: 0;
+}
+.adm-dd--inline {
+    display: inline-block;
+    width: auto;
+    min-width: 145px;
+    max-width: 260px;
+}
+.adm-dd-native {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 1px !important;
+    height: 1px !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    margin: auto !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    border: 0 !important;
+    overflow: hidden !important;
+}
+.adm-dd-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .65rem;
+    width: 100%;
+    min-height: 2.65rem;
+    padding: .58rem .85rem;
+    border: 1px solid transparent;
+    border-radius: 14px;
+    background: var(--nx-surface-2, #1f1f21);
+    color: var(--nx-text, #f5f5f7);
+    font-family: inherit;
+    font-size: .88rem;
+    font-weight: 500;
+    line-height: 1.25;
+    text-align: left;
+    cursor: pointer;
+    transition: background 180ms var(--adm-ease), border-color 180ms var(--adm-ease), color 180ms var(--adm-ease);
+}
+.adm-dd--inline .adm-dd-btn {
+    border-radius: 999px;
+    padding: .52rem .9rem;
+    border-color: var(--nx-line, #2a2a2d);
+}
+.admin-field .adm-dd-btn {
+    min-height: 2.75rem;
+    padding: .68rem .85rem;
+}
+.adm-dd-btn:hover:not(:disabled) {
+    background: var(--nx-surface-3, #2a2a2d);
+}
+.adm-dd.is-open .adm-dd-btn,
+.adm-dd-btn:focus-visible {
+    outline: none;
+    border-color: var(--nx-text, #f5f5f7);
+    background: var(--nx-surface-2, #1f1f21);
+}
+.adm-dd-btn:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+}
+.adm-dd-label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.adm-dd-chev {
+    flex: none;
+    font-size: .72rem;
+    color: var(--nx-text-3, #6e6e73);
+    transition: transform 220ms var(--adm-ease), color 180ms var(--adm-ease);
+}
+.adm-dd.is-open .adm-dd-chev {
+    transform: rotate(180deg);
+    color: var(--nx-text, #f5f5f7);
+}
+
+.adm-dd-menu {
+    position: fixed;
+    z-index: 2200;
+    display: flex;
+    flex-direction: column;
+    background: var(--nx-surface, #161617);
+    border: 1px solid var(--nx-line, #2a2a2d);
+    border-radius: 16px;
+    padding: 5px;
+    box-shadow: 0 20px 48px rgba(0, 0, 0, .62);
+    opacity: 0;
+    transform: translateY(-6px) scale(.97);
+    transform-origin: top center;
+    transition: opacity 160ms var(--adm-ease), transform 200ms var(--adm-ease);
+    overflow: hidden;
+}
+.adm-dd-menu.is-up {
+    transform: translateY(6px) scale(.97);
+    transform-origin: bottom center;
+}
+.adm-dd-menu.is-open {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+}
+.adm-dd-search {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .42rem .65rem;
+    margin: 2px 2px 5px;
+    border-radius: 10px;
+    background: var(--nx-surface-2, #1f1f21);
+    border: 1px solid var(--nx-line, #2a2a2d);
+    flex-shrink: 0;
+}
+.adm-dd-search i {
+    font-size: .76rem;
+    color: var(--nx-text-3, #6e6e73);
+}
+.adm-dd-search input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: var(--nx-text, #f5f5f7);
+    font-size: .82rem;
+    outline: none;
+}
+.adm-dd-search input::placeholder {
+    color: var(--nx-text-3, #6e6e73);
+}
+.adm-dd-list {
+    overflow-y: auto;
+    display: grid;
+    gap: 2px;
+    flex: 1 1 auto;
+}
+.adm-dd-group {
+    display: grid;
+    gap: 2px;
+}
+.adm-dd-group + .adm-dd-group {
+    margin-top: 4px;
+    padding-top: 4px;
+    border-top: 1px solid var(--nx-line, #2a2a2d);
+}
+.adm-dd-group-label {
+    padding: .35rem .6rem .18rem;
+    font-size: .7rem;
+    font-weight: 600;
+    color: var(--nx-text-3, #6e6e73);
+}
+.adm-dd-opt {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .6rem;
+    width: 100%;
+    padding: .5rem .68rem;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--nx-text-2, #a1a1a6);
+    font-family: inherit;
+    font-size: .85rem;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    transition: background 120ms var(--adm-ease), color 120ms var(--adm-ease);
+}
+.adm-dd-opt:hover:not(:disabled),
+.adm-dd-opt.is-focus:not(:disabled) {
+    background: var(--nx-surface-2, #1f1f21);
+    color: var(--nx-text, #f5f5f7);
+}
+.adm-dd-opt.is-selected {
+    color: var(--nx-text, #f5f5f7);
+    font-weight: 600;
+}
+.adm-dd-opt.is-disabled {
+    opacity: .42;
+    cursor: not-allowed;
+}
+.adm-dd-opt-txt {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.adm-dd-check {
+    flex: none;
+    font-size: .78rem;
+    color: var(--nx-ok, #30d158);
+    opacity: 0;
+    transform: scale(.7);
+    transition: opacity 140ms var(--adm-ease), transform 180ms var(--adm-ease);
+}
+.adm-dd-opt.is-selected .adm-dd-check {
+    opacity: 1;
+    transform: scale(1);
+}
+.adm-dd-empty {
+    padding: .9rem .75rem;
+    text-align: center;
+    font-size: .82rem;
+    color: var(--nx-text-3, #6e6e73);
+}
+
+/* ── Rilevatore passivo alt / multi-account nella scheda utente ──────────── */
+.admin-user-alts {
+    display: grid;
+    gap: .75rem;
+    padding: .9rem 1rem;
+    border: 1px solid var(--nx-line, #2a2a2d);
+    border-radius: 16px;
+    background: var(--nx-surface-2, #1f1f21);
+}
+.admin-user-alts.has-matches {
+    border-color: rgba(255, 159, 10, .38);
+    background: rgba(255, 159, 10, .055);
+}
+.admin-user-alts__head {
+    display: flex;
+    align-items: flex-start;
+    gap: .75rem;
+}
+.admin-user-alts__head > i {
+    font-size: 1.15rem;
+    margin-top: .12rem;
+    color: var(--nx-text-3, #6e6e73);
+}
+.admin-user-alts.has-matches .admin-user-alts__head > i {
+    color: #ff9f0a;
+}
+.admin-user-alts__head > div {
+    flex: 1;
+    min-width: 0;
+}
+.admin-user-alts__head strong {
+    display: block;
+    font-size: .92rem;
+    font-weight: 600;
+    color: var(--nx-text, #f5f5f7);
+}
+.admin-user-alts__head small {
+    display: block;
+    margin-top: .12rem;
+    color: var(--nx-text-2, #a1a1a6);
+    font-size: .79rem;
+    line-height: 1.4;
+}
+.admin-alt-list {
+    display: grid;
+    gap: .5rem;
+}
+.admin-alt-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: .65rem .75rem;
+    border-radius: 13px;
+    background: var(--nx-surface, #161617);
+    border: 1px solid var(--nx-line, #2a2a2d);
+    transition: border-color 180ms var(--adm-ease), background 180ms var(--adm-ease);
+}
+.admin-alt-row:hover {
+    border-color: var(--nx-text-3, #6e6e73);
+}
+.admin-alt-who {
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+    min-width: 0;
+    flex: 1;
+}
+.admin-alt-row .admin-row-title {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    flex-wrap: wrap;
+    white-space: normal;
+}
+.admin-alt-row .admin-row-sub {
+    white-space: normal;
+    line-height: 1.45;
+}
+.admin-link-btn {
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: var(--nx-text, #f5f5f7);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: var(--nx-text-3, #6e6e73);
+    transition: text-decoration-color 160ms var(--adm-ease);
+}
+.admin-link-btn:hover {
+    text-decoration-color: var(--nx-text, #f5f5f7);
+}
+.admin-alt-ip {
+    display: inline-block;
+    padding: .08rem .38rem;
+    border-radius: 6px;
+    background: var(--nx-surface-3, #2a2a2d);
+    color: var(--nx-text, #f5f5f7);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: .74rem;
+}
+.admin-alt-ips {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .35rem;
+    font-size: .76rem;
+    color: var(--nx-text-3, #6e6e73);
+    padding-top: .2rem;
+    border-top: 1px solid var(--nx-line, #2a2a2d);
+}
+.admin-alt-empty {
+    margin: 0;
+    font-size: .82rem;
+    color: var(--nx-text-2, #a1a1a6);
+}
+
+/* ── Transizioni e micro-interazioni curate ──────────────────────────────── */
+html:root .admin-section.is-active {
+    animation: adminSectionReveal 260ms var(--adm-ease);
+}
+@keyframes adminSectionReveal {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+html:root .admin-stat-card.is-clickable {
+    cursor: pointer;
+    transition: background 200ms var(--adm-ease), transform 200ms var(--adm-ease);
+}
+html:root .admin-stat-card.is-clickable:hover {
+    background: var(--nx-surface-2, #1f1f21);
+    transform: translateY(-2px);
+}
+html:root :is(.admin-btn, .admin-icon-btn):active:not(:disabled) {
+    transform: scale(.97);
+}
+
+/* ── Responsive ──────────────────────────────────────────────────────────── */
+@media (max-width: 1180px) {
+    html:root .admin-sidebar {
+        background: var(--nx-bg, #0a0a0b);
+        border-right: 1px solid var(--nx-line, #2a2a2d);
+        padding: 1rem .85rem 1.4rem;
+    }
+}
+@media (max-width: 960px) {
+    html:root .admin-nav.admin-tabs-nav {
+        border-radius: 14px;
+    }
+    html:root .admin-alt-row {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    html:root .admin-alt-row > .admin-btn {
+        align-self: flex-end;
+    }
+}
+@media (max-width: 760px) {
+    .admin-toolbar-actions .adm-dd--inline {
+        flex: 1 1 140px;
+        max-width: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html:root .admin-areas-pill,
+    html:root .admin-tabs-glider,
+    html:root .admin-section.is-active,
+    html:root .admin-pin-btn.is-pop i,
+    html:root .admin-area-dot--live,
+    .adm-dd-menu,
+    .adm-dd-chev,
+    .admin-pal-bg,
+    .admin-pal-box {
+        animation: none !important;
+        transition: none !important;
+    }
+}

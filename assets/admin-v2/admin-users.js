@@ -466,11 +466,15 @@
     };
 
     const sideHtml = () => {
-        const { user: u, currencies, moderation } = sheet.data;
+        const { user: u, currencies, moderation, alt_check: altCheck } = sheet.data;
         const activeWarns = Number(moderation?.active_warnings_count || 0);
         const activePts = Number(moderation?.active_points || 0);
         const warnBadge = activeWarns > 0
             ? `<span class="admin-badge ${moderation?.standing?.escalation ? 'admin-badge--danger' : 'admin-badge--warning'}"><i class="fa-solid fa-triangle-exclamation"></i>${activeWarns} warn · ${activePts} pt</span>`
+            : '';
+        const altCount = Array.isArray(altCheck?.matches) ? altCheck.matches.length : 0;
+        const altBadge = altCount > 0
+            ? `<span class="admin-badge admin-badge--warning" title="Altri account visti sugli stessi IP negli ultimi ${Number(altCheck.window_days || 60)} giorni"><i class="fa-solid fa-users-viewfinder"></i>${altCount} ${altCount === 1 ? 'possibile alt' : 'possibili alt'}</span>`
             : '';
         return `
             <div class="admin-user-id">
@@ -481,7 +485,7 @@
                 </div>
             </div>
             <div class="admin-user-tags">
-                ${roleBadge(u.ruolo)}${banBadge(u)}${warnBadge}${premiumBadge(u)}${onlineBadge(u)}
+                ${roleBadge(u.ruolo)}${banBadge(u)}${warnBadge}${altBadge}${premiumBadge(u)}${onlineBadge(u)}
                 ${'email_verificata' in u ? (flag(u.email_verificata)
                     ? '<span class="admin-badge admin-badge--info"><i class="fa-solid fa-envelope-circle-check"></i>Verificato</span>'
                     : '<span class="admin-badge"><i class="fa-solid fa-envelope"></i>Non verificato</span>') : ''}
@@ -525,6 +529,51 @@
             <span><strong>${label}</strong><small>${help}</small></span>
             <span class="shop-admin-switch"><input type="checkbox" name="${name}" ${checked ? 'checked' : ''} ${lockAttr()}><span></span></span>
         </label>`;
+
+    const altCheckHtml = (alt) => {
+        if (!alt || alt.available === false) return '';
+        const matches = Array.isArray(alt.matches) ? alt.matches : [];
+        const days = Number(alt.window_days || 60);
+        const ipsChecked = Number(alt.ips_checked || 0);
+        const srcLabels = { session: 'sessione', login: 'login' };
+        const ipChips = (ips) => (ips || []).map((ip) => `<code class="admin-alt-ip">${e(ip)}</code>`).join(' ');
+        const rows = matches.length
+            ? `<div class="admin-alt-list">${matches.map((m) => `
+                <div class="admin-alt-row">
+                    <div class="admin-alt-who">
+                        <img class="admin-avatar" src="${e(m.avatar_url)}" alt="" loading="lazy">
+                        <div class="admin-cell-text">
+                            <div class="admin-row-title">
+                                <button type="button" class="admin-link-btn" data-open-user="${Number(m.id)}">@${e(m.username)}</button>
+                                ${roleBadge(m.ruolo)}${banBadge(m)}
+                            </div>
+                            <div class="admin-row-sub">
+                                IP: ${ipChips(m.shared_ips)} · ${(m.sources || []).map((s) => srcLabels[s] || s).join(' + ')} · visto ${fmtStamp(m.last_shared_at)}
+                            </div>
+                        </div>
+                    </div>
+                    <button type="button" class="admin-btn admin-btn--small" data-open-user="${Number(m.id)}"><i class="fa-solid fa-arrow-up-right-from-square"></i> Apri</button>
+                </div>`).join('')}</div>`
+            : `<p class="admin-alt-empty">${ipsChecked > 0
+                ? 'Nessun altro account ha usato gli stessi IP recenti.'
+                : `Nessun IP registrato nelle sessioni o nei login degli ultimi ${days} giorni.`}</p>`;
+        const recent = ipsChecked > 0 && Array.isArray(alt.recent_ips) && alt.recent_ips.length
+            ? `<div class="admin-alt-ips"><span>IP recenti controllati (${ipsChecked}):</span> ${ipChips(alt.recent_ips)}</div>`
+            : '';
+        return `
+            <div class="admin-user-alts${matches.length ? ' has-matches' : ''}">
+                <div class="admin-user-alts__head">
+                    <i class="fa-solid fa-users-viewfinder"></i>
+                    <div>
+                        <strong>Possibili alt / multi-account</strong>
+                        <small>Controllo passivo sugli IP degli ultimi ${days} giorni (sessioni e accessi riusciti). Un IP condiviso può anche indicare stessa rete Wi-Fi o operatore mobile.</small>
+                    </div>
+                    ${matches.length ? `<span class="admin-badge admin-badge--warning">${matches.length} ${matches.length === 1 ? 'account' : 'account'}</span>` : '<span class="admin-badge admin-badge--success">Pulito</span>'}
+                </div>
+                ${rows}
+                ${recent}
+            </div>`;
+    };
 
     const renderAccount = () => {
         const box = panel('account');
@@ -578,6 +627,8 @@
                     </div>
                     ${twofaOn && canManage() ? '<button type="button" class="admin-btn admin-btn--small admin-btn--danger" data-twofa-reset><i class="fa-solid fa-power-off"></i> Disattiva</button>' : ''}
                 </div>
+
+                ${altCheckHtml(sheet.data.alt_check)}
 
                 ${canManage() ? `
                 <div class="admin-user-savebar" data-savebar>

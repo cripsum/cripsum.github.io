@@ -546,6 +546,48 @@
                 + Number(stats.chat_reports_open || 0)
                 + Number(stats.profile_reports_open || 0)
                 + Number(stats.anticheat_reports_open || 0);
+
+            const queueBox = $('#adminActionQueue');
+            if (queueBox) {
+                const readNavBadge = (sec) => {
+                    const el = $(`[data-admin-nav] [data-section="${sec}"] .cmod-navcount:not([hidden]):not([data-nav-live])`);
+                    if (!el) return 0;
+                    const n = parseInt(String(el.textContent || '').replace(/\D+/g, ''), 10);
+                    return Number.isFinite(n) ? n : 0;
+                };
+                const queueItems = [
+                    { sec: 'tickets', icon: 'fa-solid fa-headset', label: 'Ticket aperti', count: Number(stats.tickets_open || 0), tone: 'amber' },
+                    { sec: 'reports', icon: 'fa-solid fa-flag', label: 'Segnalazioni', count: openReportsTotal, tone: 'red' },
+                    { sec: 'appeals', icon: 'fa-solid fa-scale-balanced', label: 'Ricorsi in attesa', count: readNavBadge('appeals'), tone: 'amber' },
+                    { sec: 'cripsumpedia', icon: 'fa-solid fa-book-open', label: 'Proposte Wiki', count: readNavBadge('cripsumpedia'), tone: 'neutral' },
+                ].filter((it) => it.count > 0);
+                if (queueItems.length) {
+                    queueBox.hidden = false;
+                    queueBox.innerHTML = `
+                        <div class="admin-queue-head">
+                            <span>Da gestire ora</span>
+                        </div>
+                        <div class="admin-queue-cards">
+                            ${queueItems.map((it) => `
+                                <button type="button" class="admin-queue-card admin-queue-card--${it.tone}" data-queue-jump="${it.sec}">
+                                    <span class="admin-queue-ico"><i class="${it.icon}"></i></span>
+                                    <span class="admin-queue-meta">
+                                        <strong>${it.count > 99 ? '99+' : it.count}</strong>
+                                        <small>${escapeHtml(it.label)}</small>
+                                    </span>
+                                    <i class="fa-solid fa-chevron-right admin-queue-go"></i>
+                                </button>
+                            `).join('')}
+                        </div>`;
+                    $$('[data-queue-jump]', queueBox).forEach((btn) => {
+                        btn.addEventListener('click', () => switchSection(btn.dataset.queueJump));
+                    });
+                } else {
+                    queueBox.hidden = true;
+                    queueBox.innerHTML = '';
+                }
+            }
+
             $('#adminStatsGrid').innerHTML = [
                 ['fa-solid fa-users', stats.users, 'Utenti totali', 'users'],
                 ['fa-solid fa-triangle-exclamation', stats.active_warns, 'Warn attivi', 'users'],
@@ -1991,6 +2033,13 @@
         uploadVideo,
         markModalClean: () => leaveGuard.markClean(),
         getQuery: () => state.q,
+        setQuery: (q) => {
+            state.q = String(q || '').trim();
+            const inp = $('#adminGlobalSearch');
+            if (inp) inp.value = state.q;
+        },
+        getSection: () => state.section,
+        switchSection: (name) => switchSection(name),
         describeLog,
         openMessageForm,
         openEmailPreviewModal,
@@ -2013,10 +2062,12 @@
     };
 
     const switchSection = (section) => {
+        if (!section || !$(`[data-section-panel="${section}"]`)) section = 'dashboard';
         state.section = section;
         setDrawerOpen(false);
         $$('[data-admin-nav] button').forEach((b) => b.classList.toggle('is-active', b.dataset.section === section));
         $$('[data-section-panel]').forEach((panel) => panel.classList.toggle('is-active', panel.dataset.sectionPanel === section));
+        document.dispatchEvent(new CustomEvent('admin:section', { detail: { section } }));
         if (externalSections[section]) externalSections[section]();
         if (section === 'dashboard') loadDashboard();
         if (section === 'achievements') loadAchievements();
@@ -2082,7 +2133,14 @@
                 else reloadCurrent();
             }, 300));
 
-            loadDashboard();
+            const hashSec = (window.location.hash || '').replace(/^#/, '').trim();
+            if (hashSec && hashSec !== 'dashboard' && $(`[data-section-panel="${hashSec}"]`)) {
+                switchSection(hashSec);
+                api('get_stats.php').then((d) => updateSidebarCounts(d.stats || {})).catch(() => {});
+            } else {
+                document.dispatchEvent(new CustomEvent('admin:section', { detail: { section: 'dashboard' } }));
+                loadDashboard();
+            }
         } catch (error) {
             console.error('Admin init error:', error);
             const grid = $('#adminStatsGrid');
