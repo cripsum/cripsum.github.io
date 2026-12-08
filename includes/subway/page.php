@@ -18,11 +18,11 @@ $subwayLang = ($subwayLang ?? 'it') === 'en' ? 'en' : 'it';
 $swT = static fn(string $it, string $en): string => $subwayLang === 'it' ? $it : $en;
 $swE = static fn($value): string => htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
-$assetVersion = ['css' => '25.0', 'js' => '29.1', 'profile' => '2.0'];
+$assetVersion = ['css' => '25.0', 'js' => '29.2', 'profile' => '2.0'];
 
-// Il catalogo passa a subway.js cosi' com'e', piu' la base delle build e
-// l'immagine della card per le mappe che ce l'hanno in img/subway/ (vedi
-// scripts/subway/city-images.php); la data del file fa da versione.
+// Il catalogo passa a subway.js cosi' com'e', piu' l'immagine della card per
+// le mappe che ce l'hanno in img/subway/ (vedi scripts/subway/city-images.php);
+// la data del file fa da versione.
 $subwayMaps = array_map(static function (array $map): array {
     $file = __DIR__ . '/../../img/subway/' . $map['slug'] . '.webp';
     if (is_file($file)) {
@@ -30,15 +30,10 @@ $subwayMaps = array_map(static function (array $map): array {
     }
     return $map;
 }, subway_catalog_active());
-$subwayHasTraining = (bool)array_filter($subwayMaps, static fn(array $map): bool => !empty($map['training']));
-$subwayMb = $subwayMaps ? (int)round(array_sum(array_column($subwayMaps, 'mb')) / count($subwayMaps)) : 20;
+$subwayMb = $subwayMaps ? (int)round(array_sum(array_column($subwayMaps, 'mb')) / count($subwayMaps)) : 53;
 
 $catalogJson = json_encode([
-    'base' => SUBWAY_BUILDS_BASE,
-    'legacyOnly' => !SUBWAY_NEW_BUILDS,
-    'trainingModes' => array_keys(SUBWAY_TRAINING_MODES),
     'maps' => $subwayMaps,
-    'sizes' => require __DIR__ . '/build_sizes.php',
 ], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP);
 
 $regions = [
@@ -49,19 +44,12 @@ $regions = [
     'africa' => $swT('Africa', 'Africa'),
     'event' => $swT('Eventi', 'Events'),
 ];
-// Solo le regioni che hanno almeno una mappa (con le sole build vecchie
-// l'Africa resterebbe vuota).
+// Solo le regioni che hanno almeno una mappa.
 $regions = array_filter(
     $regions,
     static fn(string $key): bool => $key === 'all' || in_array($key, array_column($subwayMaps, 'region'), true),
     ARRAY_FILTER_USE_KEY
 );
-
-$trainingModes = [
-    'training' => [$swT('Standard', 'Standard'), $swT('Percorsi di allenamento', 'Training patterns')],
-    'training3rows' => [$swT('3 file', '3 rows'), $swT('Solo schemi a tre file', 'Three-row patterns only')],
-    'trainingobstacles' => [$swT('Ostacoli', 'Obstacles'), $swT('Ostacoli su una sola fila', 'Single-row obstacles')],
-];
 
 /*
  * Controlli degli overlay. Ogni widget ha dei gruppi; ogni controllo e'
@@ -171,7 +159,7 @@ $keybinds = [
     <title>Cripsum™ Subway Surfers</title>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 
-    <!-- Loader Unity e modulo di compatibilita' vengono ancora da jsDelivr; le build dal nostro server. -->
+    <!-- Build e loader Unity vengono caricati direttamente da jsDelivr CDN. -->
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 
     <link rel="stylesheet" href="/assets/css/subway.css?v=<?= $assetVersion['css'] ?>">
@@ -239,31 +227,7 @@ $keybinds = [
                             "About {$subwayMb} MB per map: from the second time on it opens much faster."
                         ) ?></p>
                     </div>
-                    <?php if ($subwayHasTraining): ?>
-                    <div class="sw-mode" role="radiogroup" aria-label="<?= $swT('Modalità', 'Mode') ?>">
-                        <button type="button" role="radio" aria-checked="true" class="is-active" data-mode="original">
-                            <i class="fa-solid fa-trophy"></i> <?= $swT('Classifica', 'Ranked') ?>
-                        </button>
-                        <button type="button" role="radio" aria-checked="false" data-mode="training">
-                            <i class="fa-solid fa-dumbbell"></i> <?= $swT('Allenamento', 'Training') ?>
-                        </button>
-                    </div>
-                    <?php endif; ?>
                 </div>
-
-                <?php if ($subwayHasTraining): ?>
-                <div class="sw-training-bar" id="subwayTrainingBar" hidden>
-                    <div class="sw-chips" role="radiogroup" aria-label="<?= $swT('Tipo di allenamento', 'Training type') ?>">
-                        <?php foreach ($trainingModes as $key => [$label, $desc]): ?>
-                            <button type="button" role="radio" class="sw-chip<?= $key === 'training' ? ' is-active' : '' ?>" aria-checked="<?= $key === 'training' ? 'true' : 'false' ?>" data-training="<?= $swE($key) ?>" title="<?= $swE($desc) ?>"><?= $swE($label) ?></button>
-                        <?php endforeach; ?>
-                    </div>
-                    <p><i class="fa-solid fa-circle-info"></i> <?= $swT(
-                        'Le run di allenamento non entrano in classifica. Disponibile sulle mappe con il badge.',
-                        'Training runs do not count for the leaderboard. Available on maps with the badge.'
-                    ) ?></p>
-                </div>
-                <?php endif; ?>
 
                 <div class="sw-toolbar">
                     <label class="sw-search">
@@ -317,8 +281,6 @@ $keybinds = [
                 <button class="game-btn game-btn-special sw-exit" id="exitGameBtn" type="button">
                     <i class="fa-solid fa-arrow-left"></i> <?= $swT('Torna alle mappe', 'Back to maps') ?>
                 </button>
-
-                <div class="sw-mode-badge" id="subwayModeBadge" hidden></div>
 
                 <div class="subway-start-hint" id="subwayStartHint">
                     <kbd><?= $swT('SPAZIO', 'SPACE') ?></kbd>

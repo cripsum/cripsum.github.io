@@ -146,8 +146,8 @@ function cripsum_reserved_names(): array
     return [
         // Cartelle e file del sito
         'api', 'assets', 'audio', 'auth', 'config', 'css', 'data', 'db', 'en', 'fonts', 'img', 'includes', 'it', 'js',
-        'mc', 'migrations', 'scripts', 'secure', 'uploads', 'user', 'vid', 'presence-bot', 'subway-builds',
-        'subway-builds-br', 'index', '404', 'aura', 'discord', 'logout', 'maintenance', 'manifest', 'robots',
+        'mc', 'migrations', 'scripts', 'secure', 'uploads', 'user', 'vid', 'presence-bot',
+        'index', '404', 'aura', 'discord', 'logout', 'maintenance', 'manifest', 'robots',
         'sitemap', 'favicon', 'sw', 'status', 'uwu', 'www', 'oauth', 'developers',
         // Pagine del sito
         'u', 'admin', 'profile', 'profilo', 'bio', 'gaming', 'game', 'negozio', 'shop', 'privacy', 'tos', 'terms',

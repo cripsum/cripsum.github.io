@@ -4,24 +4,13 @@
     'use strict';
 
     const CDN = 'https://cdn.jsdelivr.net/npm/';
-    // Loader Unity 2019 (versione "4399") per le build nuove. Il suo 4399.js
-    // NON si carica: e' il framework di London, e il loader lo userebbe al
-    // posto di quello della build (vedi patchUnityLoader).
-    const RUNTIME_PKG = 'subwaylondon@1.0.0';
-    const RUNTIME_LOADER = 'UnityLoader.2019.2.js';
 
     // Catalogo delle mappe: arriva dalla pagina (includes/subway/catalog.php).
-    let buildsBase = '/subway-builds-br/';
     let maps = [];
-    let buildSizes = {};
-    let legacyOnly = false;
     function loadCatalog() {
         try {
             const data = JSON.parse(document.getElementById('subwayCatalog')?.textContent || '{}');
-            if (typeof data.base === 'string' && data.base) buildsBase = data.base;
             if (Array.isArray(data.maps)) maps = data.maps;
-            if (data.sizes && typeof data.sizes === 'object') buildSizes = data.sizes;
-            legacyOnly = data.legacyOnly === true;
         } catch (_) {
             maps = [];
         }
@@ -105,7 +94,6 @@
         scoreSubmittedForRun: false,
         userBestTimeMs: 0,
         run: null,
-        runMode: 'original',
         userId: 0,
         autoBoost: false,
         unity: null,
@@ -216,7 +204,7 @@
             'subwayPersonalBestCard', 'subwayPersonalBestTime', 'subwayPersonalBestRank',
             'subwayPersonalBestMap', 'subwayLeaderboardTable', 'subwayLeaderboardBody',
             'subwayLeaderboardEmpty', 'subwayLeaderboardRefresh',
-            'subwayBootMap', 'subwayBootMode', 'subwayBootBytes', 'subwayModeBadge',
+            'subwayBootMap', 'subwayBootMode', 'subwayBootBytes',
             'subwayRunCard', 'subwaySavedBadge'
         ].forEach(id => { dom[id] = document.getElementById(id); });
     }
@@ -393,51 +381,33 @@
     }
 
     /*
-     * Selezione della mappa. Modalita' (classifica / allenamento), tipo di
-     * allenamento, ricerca e regione vengono ricordati nel browser; le card
-     * senza la variante di allenamento restano visibili ma disattivate.
+     * Selezione della mappa. Regione e ultima mappa giocata vengono ricordate
+     * nel browser.
      */
     const lobbyKey = 'cripsum-subway-lobby-v1';
-    const lobby = { mode: 'original', training: 'training', region: 'all', query: '', last: null };
+    const lobby = { region: 'all', query: '', last: null };
     const regionLabels = {
         europe: ['Europa', 'Europe'], america: ['America', 'America'], asia: ['Asia', 'Asia'],
         africa: ['Africa', 'Africa'], event: ['Evento', 'Event']
-    };
-    const trainingLabels = {
-        training: ['Allenamento', 'Training'],
-        training3rows: ['Allenamento · 3 file', 'Training · 3 rows'],
-        trainingobstacles: ['Allenamento · ostacoli', 'Training · obstacles']
     };
 
     function loadLobbyState() {
         try {
             const saved = JSON.parse(localStorage.getItem(lobbyKey) || '{}');
-            if (saved.mode === 'training') lobby.mode = 'training';
-            if (trainingLabels[saved.training]) lobby.training = saved.training;
             if (saved.region === 'all' || regionLabels[saved.region]) lobby.region = saved.region;
-            if (saved.last && typeof saved.last.slug === 'string') lobby.last = saved.last;
+            if (saved.last && typeof saved.last.slug === 'string') lobby.last = { slug: saved.last.slug };
         } catch (_) { /* storage bloccato: valori predefiniti */ }
     }
 
     function saveLobbyState() {
         try {
-            localStorage.setItem(lobbyKey, JSON.stringify({ mode: lobby.mode, training: lobby.training, region: lobby.region, last: lobby.last }));
+            localStorage.setItem(lobbyKey, JSON.stringify({ region: lobby.region, last: lobby.last }));
         } catch (_) {}
     }
 
     function regionName(region) {
         const label = regionLabels[region];
         return label ? t(label[0], label[1]) : region;
-    }
-
-    function modeLabel(mode) {
-        if (mode === 'original') return t('Classifica', 'Ranked');
-        const label = trainingLabels[mode] || trainingLabels.training;
-        return t(label[0], label[1]);
-    }
-
-    function selectedMode() {
-        return lobby.mode === 'training' ? lobby.training : 'original';
     }
 
     function createCard(map) {
@@ -484,32 +454,13 @@
         meta.textContent = `${regionName(map.region)} · ${map.mb} MB`;
         body.append(name, meta);
 
-        const badges = document.createElement('span');
-        badges.className = 'sw-card-badges';
-        if (map.training) {
-            const badge = document.createElement('span');
-            badge.className = 'sw-badge sw-badge-training';
-            badge.title = t('Allenamento disponibile', 'Training available');
-            badge.innerHTML = '<i class="fa-solid fa-dumbbell"></i>';
-            badges.append(badge);
-        }
-        if (map.beta) {
-            const badge = document.createElement('span');
-            badge.className = 'sw-badge sw-badge-beta';
-            badge.textContent = 'Beta';
-            badges.append(badge);
-        }
-
         const play = document.createElement('span');
         play.className = 'sw-card-play';
         play.setAttribute('aria-hidden', 'true');
         play.innerHTML = '<i class="fa-solid fa-play"></i>';
 
-        card.append(art, body, badges, play);
-        card.addEventListener('click', () => {
-            if (card.getAttribute('aria-disabled') === 'true') return;
-            launchMap(map, selectedMode());
-        });
+        card.append(art, body, play);
+        card.addEventListener('click', () => launchMap(map));
         return card;
     }
 
@@ -518,29 +469,6 @@
         if (!grid) return;
         grid.replaceChildren(...maps.map(createCard));
         applyMapFilters();
-    }
-
-    /*
-     * In allenamento, quali varianti sono gia' sul server? Una HEAD sul .json
-     * per mappa, solo quando serve e una volta per variante: cosi' mentre le
-     * build si caricano a pezzi le card mancanti restano disattivate invece
-     * di dare errore dopo il clic.
-     */
-    const trainingOnline = {};
-    async function checkTrainingAvailability() {
-        const variant = lobby.training;
-        if (lobby.mode !== 'training' || trainingOnline[variant]) return;
-        trainingOnline[variant] = {};
-        await Promise.all(maps.filter(map => map.training).map(async map => {
-            const status = await buildStatus(buildConfigUrl(map, variant));
-            trainingOnline[variant][map.slug] = status === 200 || status === 0;
-        }));
-        applyMapFilters();
-    }
-
-    function trainingMissing(map) {
-        const known = trainingOnline[lobby.training];
-        return Boolean(known && known[map.slug] === false);
     }
 
     function applyMapFilters() {
@@ -553,19 +481,8 @@
             if (!map) return;
             const matches = (lobby.region === 'all' || map.region === lobby.region)
                 && (!query || map.name.toLowerCase().includes(query));
-            const missing = lobby.mode === 'training' && map.training && trainingMissing(map);
-            const unavailable = lobby.mode === 'training' && (!map.training || missing);
             card.hidden = !matches;
-            card.setAttribute('aria-disabled', unavailable ? 'true' : 'false');
-            const meta = card.querySelector('.sw-card-meta');
-            if (meta) {
-                meta.textContent = missing
-                    ? t('Non ancora online', 'Not online yet')
-                    : `${regionName(map.region)} · ${map.mb} MB`;
-            }
-            card.setAttribute('aria-label', unavailable
-                ? t(`${map.name}: allenamento non disponibile`, `${map.name}: training not available`)
-                : t(`Gioca a ${map.name} (${modeLabel(selectedMode())})`, `Play ${map.name} (${modeLabel(selectedMode())})`));
+            card.setAttribute('aria-label', t(`Gioca a ${map.name}`, `Play ${map.name}`));
             if (matches) visible += 1;
         });
         const empty = document.getElementById('subwayMapEmpty');
@@ -573,42 +490,25 @@
     }
 
     function syncLobbyControls() {
-        document.querySelectorAll('[data-mode]').forEach(button => {
-            const active = button.dataset.mode === lobby.mode;
-            button.classList.toggle('is-active', active);
-            button.setAttribute('aria-checked', active ? 'true' : 'false');
-        });
-        document.querySelectorAll('[data-training]').forEach(button => {
-            const active = button.dataset.training === lobby.training;
-            button.classList.toggle('is-active', active);
-            button.setAttribute('aria-checked', active ? 'true' : 'false');
-        });
         document.querySelectorAll('[data-region]').forEach(button => {
             const active = button.dataset.region === lobby.region;
             button.classList.toggle('is-active', active);
             button.setAttribute('aria-checked', active ? 'true' : 'false');
         });
-        const bar = document.getElementById('subwayTrainingBar');
-        if (bar) bar.hidden = lobby.mode !== 'training';
-        document.getElementById('subwayMapGrid')?.classList.toggle('is-training', lobby.mode === 'training');
         syncQuickPlay();
-        checkTrainingAvailability();
     }
 
     function syncQuickPlay() {
         const button = document.getElementById('subwayQuickPlay');
         if (!button) return;
         const map = lobby.last && maps.find(m => m.slug === lobby.last.slug);
-        const mode = lobby.last?.mode || 'original';
-        if (!map || (mode !== 'original' && !map.training)) {
+        if (!map) {
             button.hidden = true;
             return;
         }
         button.hidden = false;
-        button.querySelector('span').textContent = mode === 'original'
-            ? t(`Gioca di nuovo: ${map.name}`, `Play again: ${map.name}`)
-            : t(`Di nuovo: ${map.name} (${modeLabel(mode)})`, `Again: ${map.name} (${modeLabel(mode)})`);
-        button.onclick = () => launchMap(map, mode);
+        button.querySelector('span').textContent = t(`Gioca di nuovo: ${map.name}`, `Play again: ${map.name}`);
+        button.onclick = () => launchMap(map);
     }
 
     // Radio group con le frecce, come da ARIA: una sola voce tabulabile.
@@ -629,23 +529,6 @@
 
     function bindLobby() {
         loadLobbyState();
-        // Senza mappe di allenamento la modalita' salvata non ha senso.
-        if (!maps.some(map => map.training)) {
-            lobby.mode = 'original';
-            if (lobby.last && lobby.last.mode !== 'original') lobby.last = null;
-        }
-        bindRadioGroup('[data-mode]', button => {
-            lobby.mode = button.dataset.mode === 'training' ? 'training' : 'original';
-            saveLobbyState();
-            syncLobbyControls();
-            applyMapFilters();
-        });
-        bindRadioGroup('[data-training]', button => {
-            lobby.training = button.dataset.training;
-            saveLobbyState();
-            syncLobbyControls();
-            applyMapFilters();
-        });
         bindRadioGroup('[data-region]', button => {
             lobby.region = button.dataset.region;
             saveLobbyState();
@@ -1846,7 +1729,7 @@
             id: newRunId(),
             map: state.activeMap?.slug || 'london',
             startPerf: state.startTime,
-            mode: state.runMode === 'original' ? 'original' : 'training',
+            mode: 'original',
             fromInput
         };
         hideRunCard();
@@ -2025,9 +1908,7 @@
         card.querySelector('[data-run-time]').textContent = formatTime(state.elapsed);
         const save = card.querySelector('[data-run-save]');
         save.dataset.state = 'pending';
-        save.textContent = state.run?.mode === 'training'
-            ? t('Allenamento: fuori classifica', 'Training: not ranked')
-            : t('Salvataggio…', 'Saving…');
+        save.textContent = t('Salvataggio…', 'Saving…');
         card.hidden = false;
     }
 
@@ -2871,52 +2752,15 @@
         });
     }
 
-    // URL della configurazione della build sul nostro server.
-    function buildConfigUrl(map, mode) {
-        const variant = mode === 'original' ? 'alt' : mode;
-        return `${buildsBase}${map.slug}/${map.slug}.${variant}.json`;
-    }
-
-    // La build c'e' sul server? Una richiesta leggera sul .json, con timeout.
-    // Ritorna lo status HTTP (0 = rete o timeout).
-    async function buildStatus(url) {
-        const controller = typeof AbortController === 'function' ? new AbortController() : null;
-        const timer = setTimeout(() => controller?.abort(), 6000);
-        try {
-            const response = await fetch(url, { cache: 'no-cache', signal: controller?.signal });
-            return response.status;
-        } catch (_) {
-            return 0;
-        } finally {
-            clearTimeout(timer);
-        }
-    }
-
-    /*
-     * Il loader Unity 2019 (versione 4399), quando un file arriva senza
-     * Content-Length, cerca "/Build/" nell'URL per ricavare il nome del file e
-     * va in errore a ogni evento di download, anche su quello finale: cosi' la
-     * mappa non partiva mai. Succede con le nostre build, perche' Cloudflare
-     * le ricomprime al volo e toglie Content-Length. Qui l'evento viene
-     * ripassato al loader come se la lunghezza fosse nota, usando la
-     * dimensione decompressa del file dal catalogo.
-     */
-    function patchUnityLoader(map, legacyBuild) {
+    function patchUnityLoader(map) {
         const loader = window.UnityLoader;
         const progress = loader?.Progress;
         if (progress && !progress.__cripsumPatched) {
             const originalUpdate = progress.update;
-            const isFirefox = navigator.userAgent.toLowerCase().includes('firefox');
             progress.update = function (instance, id, event) {
                 let e = event;
                 if (e && typeof e === 'object' && !e.lengthComputable) {
-                    const url = String(e.target?.responseURL || '');
-                    const file = url.split('?')[0].split('/').pop();
-                    const sizes = buildSizes[state.activeMap?.slug] || {};
-                    const size = sizes[file] || Object.values(buildSizes).find(other => other?.[file])?.[file] || 0;
-                    // Firefox conta i byte compressi, Chrome quelli decompressi.
-                    let total = size * (isFirefox ? 0.4 : 1);
-                    if (e.type === 'load' || !total) total = Math.max(e.loaded || 0, 1);
+                    const total = Math.max(e.loaded || 0, 1);
                     e = { type: e.type, target: e.target, lengthComputable: true, loaded: Math.min(e.loaded || 0, total), total };
                 }
                 try {
@@ -2928,38 +2772,15 @@
             };
             Object.defineProperty(progress, '__cripsumPatched', { value: true });
         }
-        /*
-         * Le build nuove si caricano con il loro framework. Questo loader,
-         * per le build Unity 2019 ("modularizzate"), prende il framework da
-         * my4399UnityModule invece che dal file scaricato: qui quel nome
-         * punta a UnityModule, che e' proprio il framework della build appena
-         * eseguito. Le vecchie build di jsDelivr caricano invece il loro 4399.js.
-         */
-        if (!legacyBuild && !('my4399UnityModule' in window)) {
-            Object.defineProperty(window, 'my4399UnityModule', {
-                configurable: true,
-                get() { return window.UnityModule; }
-            });
-        }
 
         // Il loader scarica il wasm solo se l'URL finisce in ".unityweb":
-        // con un "?v=..." in fondo (i .json di alcune mappe) lo lasciava al
-        // framework, che lo cercava in un percorso sbagliato (/it/shared/...).
+        // rimuove eventuali query string aggiunte nei .json.
         if (loader?.loadModule && !loader.loadModule.__cripsumPatched) {
             const originalLoadModule = loader.loadModule;
             loader.loadModule = function (module, ...rest) {
                 ['dataUrl', 'wasmCodeUrl', 'wasmFrameworkUrl', 'asmCodeUrl', 'asmFrameworkUrl', 'asmMemoryUrl'].forEach(key => {
                     if (typeof module?.[key] === 'string') module[key] = module[key].split('?')[0];
                 });
-                // Il framework compilato con il wasm di questa mappa (vedi
-                // catalog.php): quello indicato nel .json spesso non combacia.
-                const framework = state.activeFramework;
-                if (framework && module) {
-                    module.wasmFrameworkUrl = /^https?:\/\//.test(framework)
-                        ? framework
-                        : new URL(buildsBase + framework, location.origin).href;
-                    diag('framework', { file: module.wasmFrameworkUrl.split('/').pop() });
-                }
                 return originalLoadModule.call(this, module, ...rest);
             };
             Object.defineProperty(loader.loadModule, '__cripsumPatched', { value: true });
@@ -2976,65 +2797,38 @@
         return `${(bytes / 1048576).toFixed(1)} MB`;
     }
 
-    async function launchMap(map, mode = 'original') {
+    async function launchMap(map) {
         if (state.loading || state.activeMap) return;
-        if (mode !== 'original' && !map.training) mode = 'original';
         state.loading = true;
         state.activeMap = map;
-        state.runMode = mode;
-        lobby.last = { slug: map.slug, mode };
+        lobby.last = { slug: map.slug };
         saveLobbyState();
         resetTimer();
         dom.subwayBootConsole?.replaceChildren();
         dom.subwayBootSplash?.classList.remove('hidden');
         if (dom.subwayBootMap) dom.subwayBootMap.textContent = map.name;
-        if (dom.subwayBootMode) dom.subwayBootMode.textContent = modeLabel(mode);
+        if (dom.subwayBootMode) dom.subwayBootMode.textContent = t('Classifica', 'Ranked');
         if (dom.subwayBootBytes) dom.subwayBootBytes.textContent = '';
         setBootProgress(0.02, t(`Caricamento di ${map.name}`, `Loading ${map.name}`), t('Preparazione del player...', 'Preparing the player...'));
-        diag('launch', { map: map.slug, mode });
+        diag('launch', { map: map.slug });
 
         try {
-            let configUrl = buildConfigUrl(map, mode);
-            let runtimePkg = RUNTIME_PKG;
-            let loader = RUNTIME_LOADER;
-            let bootstrap = null;
-            let legacyBuild = false;
-            // Build nuove spente (catalog.php): si va dritti alla vecchia build.
-            const status = legacyOnly ? 0 : await buildStatus(configUrl);
-            if (legacyOnly || status !== 200) {
-                if (status === 404 && mode !== 'original') {
-                    throw new Error(t(
-                        `L'allenamento su ${map.name} non è ancora disponibile. Prova la modalità Classifica o un'altra mappa.`,
-                        `Training on ${map.name} is not available yet. Try Ranked mode or another map.`
-                    ));
-                }
-                if (mode !== 'original' || !map.legacy) {
-                    throw new Error(status === 404
-                        ? t(`${map.name} non è ancora disponibile. Riprova più tardi.`, `${map.name} is not available yet. Try again later.`)
-                        : t('Il server delle build non risponde. Riprova tra poco.', 'The build server is not responding. Try again shortly.'));
-                }
-                // Vecchia build su jsDelivr: piu' pesante, ma sempre raggiungibile.
-                configUrl = packageUrl(map.legacy.pkg, map.legacy.build);
-                runtimePkg = map.legacy.pkg;
-                loader = map.legacy.loader;
-                bootstrap = map.legacy.bootstrap;
-                legacyBuild = true;
-                if (!legacyOnly) bootLog(t('Server delle build non raggiungibile: uso la copia di riserva.', 'Build server unreachable: using the backup copy.'));
-                diag('launch_fallback', { map: map.slug, status });
+            if (!map.pkg || !map.build || !map.loader) {
+                throw new Error(t(`${map.name} non è disponibile. Riprova più tardi.`, `${map.name} is not available. Try again later.`));
             }
-            bootLog(`${map.name} · ${modeLabel(mode)}`);
+            const configUrl = packageUrl(map.pkg, map.build);
+            bootLog(`${map.name} · ${t('Classifica', 'Ranked')}`);
 
             createPokiCompatibilityLayer();
             installAudioDetector();
             setBootProgress(0.05, t('Avvio del motore', 'Starting the engine'), t('Caricamento del runtime Unity...', 'Loading the Unity runtime...'));
-            if (bootstrap) {
-                await loadScript(packageUrl(runtimePkg, bootstrap));
+            if (map.bootstrap) {
+                await loadScript(packageUrl(map.pkg, map.bootstrap));
                 installAudioDetector();
             }
-            await loadScript(packageUrl(runtimePkg, loader));
+            await loadScript(packageUrl(map.pkg, map.loader));
             if (!window.UnityLoader?.instantiate) throw new Error('UnityLoader non inizializzato');
-            state.activeFramework = legacyBuild ? null : (map.framework || null);
-            patchUnityLoader(map, legacyBuild);
+            patchUnityLoader(map);
 
             if (!window.CripsumSubwayProfile) throw new Error('Profilo Subway non disponibile');
             const preparedProfile = await window.CripsumSubwayProfile.prepare();
@@ -3044,10 +2838,6 @@
             document.body.classList.add('subway-fullscreen-active');
             dom.subwayLobby.style.display = 'none';
             dom.subwayGameArea.style.display = 'block';
-            if (dom.subwayModeBadge) {
-                dom.subwayModeBadge.hidden = mode === 'original';
-                dom.subwayModeBadge.textContent = modeLabel(mode);
-            }
             requestAnimationFrame(restoreOverlayPositions);
             startGameLoop();
             dom.subwayGameContainer.replaceChildren();

@@ -39,7 +39,5 @@ Disallow: /it/banned
 Disallow: /en/banned
 Disallow: /it/subway
 Disallow: /en/subway
-Disallow: /subway-builds/
-Disallow: /subway-builds-br/
 
 Sitemap: https://cripsum.com/sitemap.xml
