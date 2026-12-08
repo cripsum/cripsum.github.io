@@ -1157,7 +1157,7 @@ html:root [data-cfl="brina"] .cosm-fl-bubble.cosm-fl-bubble { background: var(--
 .cosm-f[data-cf="su_misura"] { --r0: calc(71.4% + var(--fgp, 2) * .6%); --r1: calc(var(--r0) + var(--fth, 4) * .8%); }
 /* immagine o GIF: grande quanto la foto per --fsc, sopra o sotto la foto */
 .cosm-f[data-cf="su_misura"][data-fm="img"] > i > img { position: absolute; left: 50%; top: 50%; width: calc(71.43% * var(--fsc, 1.3)); height: calc(71.43% * var(--fsc, 1.3));
-    translate: -50% -50%; object-fit: contain; pointer-events: none; }
+    translate: -50% -50%; object-fit: contain; pointer-events: none; border-radius: 0; background: none; border: 0; box-shadow: none; }
 .cosm-f[data-cf="su_misura"][data-fm="img"][data-mo="slow"] > i > img { animation: cosmSpin 40s linear infinite; }
 .cosm-f[data-cf="su_misura"][data-fm="img"][data-mo="spin"] > i > img { animation: cosmSpin 12s linear infinite; }
 .cosm-f[data-cf="su_misura"][data-fm="img"][data-mo="pulse"] > i > img { animation: cosmSmPulse 2.4s ease-in-out infinite alternate; }
@@ -1201,7 +1201,7 @@ html:root [data-cfl="brina"] .cosm-fl-bubble.cosm-fl-bubble { background: var(--
 .cosm-f > .cosm-fd { position: absolute; left: calc(50% + var(--dx, 0) * .7143%); top: calc(50% + var(--dy, 0) * .7143%); width: calc(var(--ds, 50) * .7143%);
     aspect-ratio: 1; z-index: 3; pointer-events: none; transform: translate(-50%, -50%) rotate(var(--dr, 0deg)); }
 .cosm-f > .cosm-fd[data-z="back"] { z-index: 0; }
-.cosm-f > .cosm-fd > img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.cosm-f > .cosm-fd > img { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 0; background: none; border: 0; box-shadow: none; }
 .cosm-f > .cosm-fd[data-fl] > img { scale: -1 1; }
 .cosm-fd[data-mo="float"] > img { animation: cosmFdFloat 3.4s ease-in-out infinite alternate; }
 .cosm-fd[data-mo="sway"] > img { transform-origin: 50% 85%; animation: cosmFdSway 2.8s ease-in-out infinite alternate; }

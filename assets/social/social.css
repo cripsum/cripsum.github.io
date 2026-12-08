@@ -319,7 +319,7 @@
     display: block;
 }
 
-.sp-avatar img {
+.sp-avatar > img {
     width: 100%;
     height: 100%;
     border-radius: 50%;
@@ -335,7 +335,7 @@
 .sp-cosm { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; vertical-align: middle; }
 .sp-cosm .cosm-bs { font-size: 13px; }
 
-.sp-card__who:hover .sp-avatar img {
+.sp-card__who:hover .sp-avatar > img {
     transform: scale(1.05);
 }
 

@@ -1037,7 +1037,7 @@ select.ck-input option {
     background: var(--ck-surface-2);
 }
 
-.ck-msg__avatar img {
+.ck-msg__avatar > img {
     width: 100%;
     height: 100%;
     object-fit: cover;
@@ -2382,7 +2382,7 @@ select.ck-input option {
     display: block;
 }
 
-.ck-ucard__avatar img {
+.ck-ucard__avatar > img {
     width: 100%;
     height: 100%;
     border-radius: 50%;
