@@ -1,7 +1,8 @@
 /**
  * Cripsum™ — GoonLand 2.0: Goon Generator JS
- * Pre-fetch queue multi-provider, filmstrip sessione, lightbox, download proxy,
- * Top Gooners live con cosmetici Shop Godos e cooldown anti-spam.
+ * Switch SFW/NSFW con glider rosa + dropdown custom categorie,
+ * pre-fetch queue multi-provider, filmstrip sessione, lightbox, download proxy,
+ * Top Gooners live con cosmetici Shop Godos.
  */
 (function () {
     'use strict';
@@ -16,8 +17,6 @@
         noItems: 'No images available right now. Try again in a moment.',
         copied: 'Image link copied!',
         copyErr: 'Could not copy link.',
-        sourcePrefix: 'Source',
-        clicks: 'clicks',
         emptyRank: 'No clicks recorded yet.',
     } : {
         generate: 'Genera immagine',
@@ -26,13 +25,17 @@
         noItems: 'Nessuna immagine disponibile ora. Riprova tra un attimo.',
         copied: 'Link immagine copiato!',
         copyErr: 'Impossibile copiare il link.',
-        sourcePrefix: 'Fonte',
-        clicks: 'click',
         emptyRank: 'Nessun click registrato.',
     };
 
     const $ = (id) => document.getElementById(id);
-    const catBar = $('glCatBar');
+    const toolbar = $('glGenToolbar');
+    const modeSeg = $('glModeSeg');
+    const ddWrap = $('glCatDropdown');
+    const ddBtn = $('glCatBtn');
+    const ddBtnIco = $('glCatBtnIco');
+    const ddBtnLbl = $('glCatBtnLbl');
+    const ddMenu = $('glCatMenu');
     const stage = $('glStage');
     const placeholder = $('glPlaceholder');
     const genImg = $('glGenImg');
@@ -48,14 +51,21 @@
     const lightboxImg = $('glLightboxImg');
     const toastEl = $('glToast');
 
-    if (!catBar || !genBtn || !stage) return;
+    if (!toolbar || !genBtn || !stage) return;
 
-    const COOLDOWN_MS = 1500;
+    let allCats = [];
+    try {
+        allCats = JSON.parse(toolbar.dataset.cats || '[]');
+    } catch (_) {}
+    if (!allCats.length) return;
+
+    const COOLDOWN_MS = 1400;
     const queues = Object.create(null);
     const fetching = Object.create(null);
     const history = [];
 
-    let currentCat = (catBar.querySelector('[data-gl-cat].is-active') || catBar.querySelector('[data-gl-cat]'))?.dataset.glCat || 'sfw_waifu';
+    let currentRating = 'sfw';
+    let currentCat = (allCats.find((c) => !c.nsfw) || allCats[0]).id;
     let currentItem = null;
     let activeHistoryIdx = -1;
     let cooldownUntil = 0;
@@ -81,11 +91,63 @@
         }[c]));
     }
 
+    function positionGlider(seg) {
+        if (!seg) return;
+        const glider = seg.querySelector('.gl2-glider');
+        const active = seg.querySelector('.gl2-seg-btn.is-active');
+        if (!glider || !active) return;
+        glider.style.width = `${active.offsetWidth}px`;
+        glider.style.transform = `translate3d(${active.offsetLeft}px, 0, 0)`;
+        glider.style.opacity = '1';
+    }
+
+    function itemImg(it) {
+        return (it && (it.image || it.url)) || '';
+    }
+    function itemFull(it) {
+        return (it && (it.full_image || it.full_url || it.image || it.url)) || '';
+    }
+    function itemProv(it) {
+        return (it && (it.provider || it.source)) || 'GoonLand';
+    }
+
     function preloadImg(url) {
         if (!url) return;
         const im = new Image();
+        im.referrerPolicy = 'no-referrer';
         im.decoding = 'async';
         im.src = url;
+    }
+
+    function setDropdownOpen(open) {
+        if (!ddWrap || !ddMenu || !ddBtn) return;
+        ddWrap.classList.toggle('is-open', open);
+        ddMenu.hidden = !open;
+        ddBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    function renderDropdown() {
+        const filtered = allCats.filter((c) => (currentRating === 'nsfw' ? c.nsfw : !c.nsfw));
+        let active = filtered.find((c) => c.id === currentCat);
+        if (!active) {
+            active = filtered[0] || allCats[0];
+            currentCat = active.id;
+        }
+
+        if (ddBtnIco) ddBtnIco.innerHTML = `<i class="fa-solid ${esc(active.icon)}"></i>`;
+        if (ddBtnLbl) ddBtnLbl.textContent = active.label;
+
+        if (!ddMenu) return;
+        ddMenu.innerHTML = filtered.map((c) => `
+            <button type="button" class="gl2-dd__item${c.id === currentCat ? ' is-active' : ''}" data-cat-pick="${esc(c.id)}" role="option" aria-selected="${c.id === currentCat ? 'true' : 'false'}">
+                <span class="gl2-dd__item-ico"><i class="fa-solid ${esc(c.icon)}"></i></span>
+                <span class="gl2-dd__item-body">
+                    <strong>${esc(c.label)}</strong>
+                    ${c.desc ? `<small>${esc(c.desc)}</small>` : ''}
+                </span>
+                ${c.id === currentCat ? '<i class="fa-solid fa-check gl2-dd__check"></i>' : ''}
+            </button>
+        `).join('');
     }
 
     async function refillQueue(cat, count) {
@@ -101,14 +163,15 @@
                     return [];
                 }
                 if (!queues[cat]) queues[cat] = [];
-                const seen = new Set(queues[cat].map((x) => x.image));
+                const seen = new Set(queues[cat].map((x) => itemImg(x)));
                 for (const it of data.items) {
-                    if (it && it.image && !seen.has(it.image)) {
-                        seen.add(it.image);
+                    const img = itemImg(it);
+                    if (img && !seen.has(img)) {
+                        seen.add(img);
                         queues[cat].push(it);
                     }
                 }
-                queues[cat].slice(0, 3).forEach((it) => preloadImg(it.image));
+                queues[cat].slice(0, 3).forEach((it) => preloadImg(itemImg(it)));
                 return data.items;
             } catch (_) {
                 return [];
@@ -179,7 +242,8 @@
     }
 
     function displayItem(item, histIdx) {
-        if (!item || !item.image) return;
+        const targetUrl = itemImg(item);
+        if (!targetUrl) return;
         currentItem = item;
         activeHistoryIdx = histIdx;
 
@@ -187,29 +251,29 @@
         genImg.hidden = false;
         if (placeholder) placeholder.hidden = true;
 
-        const targetUrl = item.image;
         genImg.onload = () => {
-            if (currentItem && currentItem.image === targetUrl) {
+            if (currentItem && itemImg(currentItem) === targetUrl) {
                 genImg.classList.add('is-ready');
             }
         };
         genImg.onerror = () => {
-            if (currentItem && currentItem.image === targetUrl && item.full_image && item.full_image !== targetUrl) {
-                genImg.src = item.full_image;
+            const full = itemFull(item);
+            if (full && genImg.src !== full && /^https?:\/\//i.test(full)) {
+                genImg.src = `/api/goonland/img.php?url=${encodeURIComponent(full)}`;
             }
         };
         genImg.src = targetUrl;
-        genImg.alt = item.provider ? `GoonLand — ${item.provider}` : 'GoonLand artwork';
+        genImg.alt = `GoonLand — ${itemProv(item)}`;
 
         if (sourceBadge) {
             const ratingLabel = item.rating ? String(item.rating).toUpperCase() : '';
-            sourceBadge.textContent = [item.provider || 'GoonLand', ratingLabel].filter(Boolean).join(' · ');
+            sourceBadge.textContent = [itemProv(item), ratingLabel].filter(Boolean).join(' · ');
             sourceBadge.hidden = false;
         }
         if (downloadBtn) downloadBtn.hidden = false;
         if (copyBtn) copyBtn.hidden = false;
         if (postBtn) {
-            const srcUrl = item.post_url || item.source || '';
+            const srcUrl = item.post_url || '';
             if (srcUrl && /^https?:\/\//i.test(srcUrl)) {
                 postBtn.href = srcUrl;
                 postBtn.hidden = false;
@@ -232,9 +296,10 @@
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'gl2-film-thumb' + (idx === activeHistoryIdx ? ' is-active' : '');
-            btn.title = it.provider || 'Artwork';
+            btn.title = itemProv(it);
             const im = document.createElement('img');
-            im.src = it.image;
+            im.src = itemImg(it);
+            im.referrerPolicy = 'no-referrer';
             im.alt = '';
             im.loading = 'lazy';
             btn.appendChild(im);
@@ -314,55 +379,79 @@
         if (q.length <= 2) {
             refillQueue(cat, 6);
         } else {
-            preloadImg(q[0].image);
+            preloadImg(itemImg(q[0]));
         }
     }
 
-    // Eventi categorie
-    catBar.addEventListener('click', (e) => {
-        const btn = e.target.closest('[data-gl-cat]');
+    // Eventi Switch SFW / NSFW
+    modeSeg?.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-gen-rating]');
         if (!btn) return;
-        const cat = btn.dataset.glCat;
-        if (!cat || cat === currentCat) return;
-        currentCat = cat;
-        catBar.querySelectorAll('[data-gl-cat]').forEach((b) => {
+        const r = btn.dataset.genRating;
+        if (!r || r === currentRating) return;
+        currentRating = r;
+        modeSeg.querySelectorAll('.gl2-seg-btn').forEach((b) => {
             const on = b === btn;
             b.classList.toggle('is-active', on);
-            b.setAttribute('aria-checked', on ? 'true' : 'false');
+            b.setAttribute('aria-selected', on ? 'true' : 'false');
         });
-        if (!queues[cat] || queues[cat].length < 2) {
-            refillQueue(cat, 6);
+        positionGlider(modeSeg);
+        setDropdownOpen(false);
+        renderDropdown();
+        if (!queues[currentCat] || queues[currentCat].length < 2) {
+            refillQueue(currentCat, 6);
+        }
+    });
+
+    // Eventi Dropdown custom categorie
+    ddBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setDropdownOpen(ddMenu.hidden);
+    });
+
+    ddMenu?.addEventListener('click', (e) => {
+        const item = e.target.closest('[data-cat-pick]');
+        if (!item) return;
+        const cid = item.dataset.catPick;
+        if (cid) {
+            currentCat = cid;
+            renderDropdown();
+            setDropdownOpen(false);
+            if (!queues[currentCat] || queues[currentCat].length < 2) {
+                refillQueue(currentCat, 6);
+            }
+        }
+    });
+
+    document.addEventListener('click', (e) => {
+        if (ddWrap && !ddWrap.contains(e.target)) {
+            setDropdownOpen(false);
         }
     });
 
     genBtn.addEventListener('click', generateNext);
 
-    if (downloadBtn) {
-        downloadBtn.addEventListener('click', () => {
-            if (!currentItem) return;
-            const u = currentItem.full_image || currentItem.image;
-            window.location.href = `/api/goonland/generate.php?action=download&url=${encodeURIComponent(u)}`;
-        });
-    }
+    downloadBtn?.addEventListener('click', () => {
+        if (!currentItem) return;
+        const u = itemFull(currentItem);
+        window.location.href = `/api/goonland/generate.php?action=download&url=${encodeURIComponent(u)}`;
+    });
 
-    if (copyBtn) {
-        copyBtn.addEventListener('click', async () => {
-            if (!currentItem) return;
-            const u = currentItem.full_image || currentItem.image;
-            try {
-                await navigator.clipboard.writeText(u);
-                showToast(T.copied);
-            } catch (_) {
-                showToast(T.copyErr, true);
-            }
-        });
-    }
+    copyBtn?.addEventListener('click', async () => {
+        if (!currentItem) return;
+        const u = itemFull(currentItem);
+        try {
+            await navigator.clipboard.writeText(u);
+            showToast(T.copied);
+        } catch (_) {
+            showToast(T.copyErr, true);
+        }
+    });
 
-    // Lightbox zoom
     if (genImg && lightbox && lightboxImg) {
         genImg.addEventListener('click', () => {
             if (!currentItem) return;
-            lightboxImg.src = currentItem.full_image || currentItem.image;
+            lightboxImg.src = itemImg(currentItem);
             lightbox.hidden = false;
         });
         lightbox.addEventListener('click', () => {
@@ -372,9 +461,12 @@
     }
 
     document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && lightbox && !lightbox.hidden) {
-            lightbox.hidden = true;
-            if (lightboxImg) lightboxImg.src = '';
+        if (e.key === 'Escape') {
+            setDropdownOpen(false);
+            if (lightbox && !lightbox.hidden) {
+                lightbox.hidden = true;
+                if (lightboxImg) lightboxImg.src = '';
+            }
             return;
         }
         if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
@@ -400,21 +492,21 @@
         }
     } catch (_) {}
 
-    // Boot Top Gooners + pre-fetch silenzioso della categoria iniziale
+    if (typeof ResizeObserver !== 'undefined' && modeSeg) {
+        new ResizeObserver(() => positionGlider(modeSeg)).observe(modeSeg);
+    }
+    window.addEventListener('resize', () => positionGlider(modeSeg));
+
     let initialTop = [];
     try {
         initialTop = JSON.parse(topListEl?.dataset.initialTop || '[]');
     } catch (_) {}
 
-    function bootTop() {
-        renderTopGooners(initialTop);
-    }
-    if (window.CripsumCosm) {
-        bootTop();
-    } else {
-        bootTop();
-        window.addEventListener('load', bootTop, { once: true });
-    }
+    function bootTop() { renderTopGooners(initialTop); }
+    bootTop();
+    if (!window.CripsumCosm) window.addEventListener('load', bootTop, { once: true });
 
+    renderDropdown();
+    requestAnimationFrame(() => positionGlider(modeSeg));
     refillQueue(currentCat, 6);
 })();

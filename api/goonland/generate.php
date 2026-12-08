@@ -24,14 +24,35 @@ if ($action === 'download') {
         cripsum_release_session();
     }
     $url = trim((string)($_GET['url'] ?? ''));
+    if (preg_match('#^/api/goonland/img\.php\?u=([A-Za-z0-9_-]+)$#', $url, $m)) {
+        $b64 = strtr($m[1], '-_', '+/');
+        $pad = strlen($b64) % 4;
+        if ($pad > 0) {
+            $b64 .= str_repeat('=', 4 - $pad);
+        }
+        $dec = base64_decode($b64, true);
+        if (is_string($dec)) {
+            $url = trim($dec);
+        }
+    }
     if ($url === '' || !gl_host_allowed($url)) {
         http_response_code(403);
         exit('Invalid image host');
     }
 
+    $dlHost = strtolower((string)(parse_url($url, PHP_URL_HOST) ?: ''));
+    $dlHeaders = ['Accept: image/*,*/*;q=0.8'];
+    if (str_contains($dlHost, 'yande.re')) {
+        $dlHeaders[] = 'Referer: https://yande.re/';
+    } elseif (str_contains($dlHost, 'konachan.')) {
+        $dlHeaders[] = 'Referer: https://konachan.com/';
+    } elseif (str_contains($dlHost, 'donmai.us')) {
+        $dlHeaders[] = 'Referer: https://danbooru.donmai.us/';
+    }
+
     $res = gl_http_request($url, [
         'timeout' => 14,
-        'headers' => ['Accept: image/*,*/*;q=0.8'],
+        'headers' => $dlHeaders,
     ]);
     if (!$res['ok'] || $res['body'] === '' || strlen($res['body']) > 16 * 1024 * 1024) {
         http_response_code(404);

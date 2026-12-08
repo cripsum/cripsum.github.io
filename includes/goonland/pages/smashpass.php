@@ -33,8 +33,7 @@ $modes = [
     <main class="gl2-page">
         <header class="gl2-hero">
             <div>
-                <span class="gl2-kicker"><i class="fa-solid fa-fire"></i> Smash or Pass 2.0</span>
-                <h1>Smash or Pass</h1>
+                <h1 style="margin-top:0;">Smash or Pass</h1>
                 <p><?= $glEn
                     ? 'Swipe right for Smash, left for Pass (or use ← / → keys). Pre-loaded queue for zero-wait swiping.'
                     : 'Trascina a destra per Smash, a sinistra per Pass (o usa ← / →). Carte pre-caricate per swipe istantanei.' ?></p>

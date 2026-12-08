@@ -1,6 +1,6 @@
 <?php
 /**
- * Cripsum™ — GoonLand 2.0: Waifu Arena (Nuova 4ª Pagina — Torneo 1v1 Bracket 8/16).
+ * Cripsum™ — GoonLand 2.0: Waifu Arena (Torneo 1v1 Bracket 8 / 16 / 32 / 64 / 128).
  */
 
 require_once __DIR__ . '/../bootstrap.php';
@@ -10,11 +10,13 @@ $glEn = $glLang === 'en';
 $glUserId = gl_require_access($mysqli, false, $glLang);
 
 $pools = [
-    ['id' => 'waifu_sfw',    'icon' => 'fa-heart', 'label' => 'Waifu Anime'],
-    ['id' => 'husbando_sfw', 'icon' => 'fa-bolt',  'label' => 'Husbando Anime'],
-    ['id' => 'cripsum',      'icon' => 'fa-star',  'label' => $glEn ? 'Cripsum Cast' : 'Personaggi Cripsum'],
-    ['id' => 'waifu_nsfw',   'icon' => 'fa-fire',  'label' => 'Waifu NSFW'],
+    ['id' => 'waifu_sfw',     'icon' => 'fa-heart',             'label' => 'Waifu Anime'],
+    ['id' => 'husbando_sfw',  'icon' => 'fa-bolt',              'label' => 'Husbando Anime'],
+    ['id' => 'cripsum',       'icon' => 'fa-star',              'label' => $glEn ? 'Cripsum Cast' : 'Personaggi Cripsum'],
+    ['id' => 'waifu_nsfw',    'icon' => 'fa-fire',              'label' => 'Waifu NSFW'],
+    ['id' => 'husbando_nsfw', 'icon' => 'fa-fire-flame-curved', 'label' => 'Husbando NSFW'],
 ];
+$sizes = [8, 16, 32, 64, 128];
 ?>
 <!DOCTYPE html>
 <html lang="<?= $glLang ?>"<?= cripsum_theme_html_attr() ?>>
@@ -32,11 +34,10 @@ $pools = [
     <main class="gl2-page">
         <header class="gl2-hero">
             <div>
-                <span class="gl2-kicker"><i class="fa-solid fa-trophy"></i> Waifu Arena</span>
-                <h1>Waifu Arena</h1>
+                <h1 style="margin-top:0;">Waifu Arena</h1>
                 <p><?= $glEn
-                    ? '1v1 knockout tournament: pick your favorite in every matchup until only one champion remains.'
-                    : 'Torneo 1v1 a eliminazione diretta: scegli la tua preferita in ogni scontro fino a incoronare la campionessa.' ?></p>
+                    ? '1v1 knockout tournament up to 128 contestants: pick your favorite in every matchup until one champion remains.'
+                    : 'Torneo 1v1 a eliminazione diretta fino a 128 sfidanti: scegli la tua preferita in ogni scontro fino a incoronare il campione.' ?></p>
             </div>
         </header>
 
@@ -52,10 +53,11 @@ $pools = [
             </div>
 
             <div class="gl2-actions" style="margin-top:0;">
-                <div class="gl2-seg gl2-seg--pill" id="glArenaSize" role="group">
+                <div class="gl2-seg gl2-seg--pill" id="glArenaSize" role="group" aria-label="Bracket size">
                     <span class="gl2-glider" aria-hidden="true"></span>
-                    <button type="button" class="gl2-seg-btn is-active" data-arena-size="8">8</button>
-                    <button type="button" class="gl2-seg-btn" data-arena-size="16">16</button>
+                    <?php foreach ($sizes as $idx => $sz): ?>
+                        <button type="button" class="gl2-seg-btn<?= $sz === 16 ? ' is-active' : '' ?>" data-arena-size="<?= $sz ?>"><?= $sz ?></button>
+                    <?php endforeach; ?>
                 </div>
                 <button type="button" class="gl2-btn gl2-btn--pink" id="glArenaStart">
                     <i class="fa-solid fa-play"></i>

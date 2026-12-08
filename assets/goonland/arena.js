@@ -1,7 +1,8 @@
 /**
  * Cripsum™ — GoonLand 2.0: Waifu Arena JS
- * Torneo 1v1 a eliminazione diretta (8 o 16 sfidanti), pre-caricamento istantaneo,
- * scorciatoie tastiera (←/→ o 1/2), podio finale, share Chat Globale e classifica Community.
+ * Torneo 1v1 a eliminazione diretta (8 / 16 / 32 / 64 / 128 sfidanti),
+ * preload progressivo (6 match avanti per prestazioni fluide anche a 128!),
+ * scorciatoie tastiera (←/→ o 1/2), podio Top 4, share Chat Globale e classifica Community.
  */
 (function () {
     'use strict';
@@ -20,17 +21,19 @@
     if (!poolSeg || !sizeSeg || !stageEl) return;
 
     let currentPool = poolSeg.querySelector('.gl2-seg-btn.is-active')?.dataset.arenaPool || 'waifu_sfw';
-    let currentSize = Number(sizeSeg.querySelector('.gl2-seg-btn.is-active')?.dataset.arenaSize || 8);
+    let currentSize = Number(sizeSeg.querySelector('.gl2-seg-btn.is-active')?.dataset.arenaSize || 16);
 
-    let bracketSize = 8;
+    let bracketSize = 16;
     let currentRound = [];
     let nextRound = [];
     let pairIndex = 0;
     let matchesLog = [];
     let runnerUp = null;
+    let semifinalists = [];
     let isLocked = false;
     let finished = false;
     let toastTimer = null;
+    const preloadedUrls = new Set();
 
     function showToast(msg, isErr) {
         if (!toastEl) return;
@@ -61,7 +64,25 @@
         if (remaining <= 2) return isEn ? 'Grand Final' : 'Finale';
         if (remaining === 4) return isEn ? 'Semifinals' : 'Semifinali';
         if (remaining === 8) return isEn ? 'Quarterfinals' : 'Quarti di finale';
-        return isEn ? `Round of ${remaining}` : `Ottavi di finale (${remaining})`;
+        if (remaining === 16) return isEn ? 'Round of 16' : 'Ottavi di finale';
+        if (remaining === 32) return isEn ? 'Round of 32' : 'Sedicesimi di finale';
+        if (remaining === 64) return isEn ? 'Round of 64' : 'Trentaduesimi di finale';
+        return isEn ? `Round of ${remaining}` : `Sessantaquattresimi (${remaining})`;
+    }
+
+    function preloadUpcoming() {
+        // Pre-carica i prossimi 6 scontri (12 immagini) senza intasare la rete nei tornei da 128
+        const start = pairIndex * 2;
+        const slice = currentRound.slice(start, start + 12);
+        for (const c of slice) {
+            if (c && c.image && !preloadedUrls.has(c.image)) {
+                preloadedUrls.add(c.image);
+                const im = new Image();
+                im.referrerPolicy = 'no-referrer';
+                im.decoding = 'async';
+                im.src = c.image;
+            }
+        }
     }
 
     function renderTop(rows) {
@@ -73,7 +94,7 @@
         topEl.innerHTML = rows.slice(0, 8).map((r, i) => `
             <div class="gl2-arena-top-item">
                 <span class="gl2-rank-pos" style="min-width:1.4rem;">#${i + 1}</span>
-                <img src="${esc(r.image)}" alt="" loading="lazy">
+                <img src="${esc(r.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">
                 <div>
                     <strong>${esc(r.name)}</strong>
                     <small>${r.tournaments_won} 🏆 · ${r.wins}W (${r.win_rate}%)</small>
@@ -87,6 +108,8 @@
         const b = currentRound[pairIndex * 2 + 1];
         if (!a || !b) return;
 
+        preloadUpcoming();
+
         const totalPairs = currentRound.length / 2;
         const totalMatches = bracketSize - 1;
         const doneMatches = matchesLog.length;
@@ -95,14 +118,14 @@
         stageEl.innerHTML = `
             <div class="gl2-card" style="display:grid;gap:1rem;">
                 <div class="gl2-arena-match-head">
-                    <span class="gl2-arena-round"><i class="fa-solid fa-swords" style="color:var(--gl-pink-hi);margin-right:6px;"></i>${esc(roundLabel(currentRound.length))}</span>
+                    <span class="gl2-arena-round"><i class="fa-solid fa-trophy" style="color:var(--gl-pink-hi);margin-right:7px;"></i>${esc(roundLabel(currentRound.length))}</span>
                     <span class="gl2-stat-chip">${isEn ? 'Match' : 'Scontro'} <b>${pairIndex + 1} / ${totalPairs}</b> · ${doneMatches}/${totalMatches}</span>
                 </div>
                 <div class="gl2-progress"><i style="width:${pct}%"></i></div>
                 <div class="gl2-arena-duel">
                     <button type="button" class="gl2-fighter" data-side="0">
                         <div class="gl2-fighter__img">
-                            <img src="${esc(a.image)}" alt="${esc(a.name)}" draggable="false">
+                            <img src="${esc(a.image)}" alt="${esc(a.name)}" draggable="false" referrerpolicy="no-referrer">
                         </div>
                         <div class="gl2-fighter__info">
                             <strong>${esc(a.name)}</strong>
@@ -114,7 +137,7 @@
 
                     <button type="button" class="gl2-fighter" data-side="1">
                         <div class="gl2-fighter__img">
-                            <img src="${esc(b.image)}" alt="${esc(b.name)}" draggable="false">
+                            <img src="${esc(b.image)}" alt="${esc(b.name)}" draggable="false" referrerpolicy="no-referrer">
                         </div>
                         <div class="gl2-fighter__info">
                             <strong>${esc(b.name)}</strong>
@@ -156,7 +179,9 @@
         });
         nextRound.push(winner);
 
-        if (currentRound.length === 2) {
+        if (currentRound.length === 4) {
+            semifinalists.push(loser);
+        } else if (currentRound.length === 2) {
             runnerUp = loser;
         }
 
@@ -175,24 +200,28 @@
             }
             isLocked = false;
             renderMatch();
-        }, 270);
+        }, 250);
     }
 
     async function crownChampion(champ) {
         const roundsWon = Math.round(Math.log2(bracketSize));
+        const semiChips = semifinalists.map((sf) => `<span class="gl2-stat-chip">3°/4°: <b>${esc(sf.name)}</b></span>`).join('');
+
         stageEl.innerHTML = `
             <div class="gl2-arena-champ">
                 <div class="gl2-arena-champ__img">
-                    <img src="${esc(champ.image)}" alt="${esc(champ.name)}">
+                    <img src="${esc(champ.image)}" alt="${esc(champ.name)}" referrerpolicy="no-referrer">
                 </div>
                 <div>
-                    <span class="gl2-kicker"><i class="fa-solid fa-crown"></i> ${isEn ? 'Arena Champion' : 'Campione dell’Arena'}</span>
-                    <h2 style="margin:.65rem 0 .25rem;font-size:clamp(1.6rem,3.4vw,2.2rem);font-weight:700;">${esc(champ.name)}</h2>
+                    <h2 style="margin:0 0 .25rem;font-size:clamp(1.65rem,3.4vw,2.25rem);font-weight:700;">
+                        <i class="fa-solid fa-crown" style="color:var(--gl-gold);margin-right:8px;"></i>${esc(champ.name)}
+                    </h2>
                     ${champ.series ? `<p style="margin:0;color:var(--gl-text-2);font-size:.95rem;">${esc(champ.series)}</p>` : ''}
 
                     <div class="gl2-home-stats" style="margin-top:.95rem;">
-                        <span class="gl2-stat-chip"><i class="fa-solid fa-trophy"></i> <b>${roundsWon}W - 0L</b> (${bracketSize}-${isEn ? 'bracket' : 'torneo'})</span>
+                        <span class="gl2-stat-chip"><i class="fa-solid fa-trophy"></i> <b>${roundsWon}W - 0L</b> (${bracketSize} ${isEn ? 'bracket' : 'sfidanti'})</span>
                         ${runnerUp ? `<span class="gl2-stat-chip"><i class="fa-solid fa-medal"></i> 2°: <b>${esc(runnerUp.name)}</b></span>` : ''}
+                        ${semiChips}
                     </div>
 
                     <div class="gl2-actions" style="margin-top:1.25rem;">
@@ -250,7 +279,6 @@
             }
         });
 
-        // Salva torneo e aggiorna classifica Community
         try {
             const res = await fetch('/api/goonland/arena.php?action=finish', {
                 method: 'POST',
@@ -277,12 +305,14 @@
         nextRound = [];
         pairIndex = 0;
         runnerUp = null;
+        semifinalists = [];
+        preloadedUrls.clear();
 
         stageEl.innerHTML = `
             <div class="gl2-card">
                 <div class="gl2-stage__ph" style="min-height:320px;">
                     <i class="fa-solid fa-trophy fa-spin"></i>
-                    <strong>${isEn ? 'Drafting bracket contestants…' : 'Preparazione del tabellone in corso…'}</strong>
+                    <strong>${isEn ? `Drafting ${currentSize}-contestant bracket…` : `Preparazione torneo da ${currentSize} sfidanti…`}</strong>
                 </div>
             </div>
         `;
@@ -299,15 +329,9 @@
             bracketSize = data.size || data.contestants.length;
             currentRound = data.contestants;
             if (Array.isArray(data.top)) renderTop(data.top);
-
-            // Preload immagini del bracket per transizioni a 0ms
-            currentRound.forEach((c) => {
-                if (c.image) {
-                    const im = new Image();
-                    im.decoding = 'async';
-                    im.src = c.image;
-                }
-            });
+            if (data.requested_size && bracketSize < data.requested_size) {
+                showToast(isEn ? `Loaded ${bracketSize} available contestants.` : `Caricati ${bracketSize} sfidanti disponibili.`);
+            }
 
             renderMatch();
         } catch (err) {

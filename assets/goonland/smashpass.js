@@ -120,7 +120,7 @@
             topEl.innerHTML = data.rows.slice(0, 8).map((r, i) => `
                 <div class="gl2-rank-row">
                     <span class="gl2-rank-pos">#${i + 1}</span>
-                    <span class="gl2-rank-ava"><img src="${esc(r.image)}" alt="" loading="lazy"></span>
+                    <span class="gl2-rank-ava"><img src="${esc(r.image)}" alt="" loading="lazy" referrerpolicy="no-referrer"></span>
                     <span class="gl2-rank-who" style="display:grid;gap:1px;">
                         <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(r.name)}</span>
                         ${r.series ? `<small style="color:var(--gl-text-3);font-size:.73rem;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(r.series)}</small>` : ''}
@@ -145,7 +145,7 @@
         el.dataset.key = card.item_key;
         el.innerHTML = `
             <div class="gl2-sp-card__img">
-                <img src="${esc(card.image)}" alt="${esc(card.name)}" draggable="false">
+                <img src="${esc(card.image)}" alt="${esc(card.name)}" draggable="false" referrerpolicy="no-referrer">
                 <span class="gl2-sp-stamp gl2-sp-stamp--smash">SMASH</span>
                 <span class="gl2-sp-stamp gl2-sp-stamp--pass">PASS</span>
                 ${card.rating ? `<span class="gl2-stage__badge">${esc(card.rating)}</span>` : ''}

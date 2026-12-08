@@ -1,7 +1,16 @@
 /**
- * Cripsum™ — GoonLand 2.0: Waifu Quiz JS
- * 10 domande multi-tratto, 5 assi di personalità, 14 archetipi,
- * matching preciso multi-tag, reroll posa, share Chat Globale e link copiabile.
+ * Cripsum™ — GoonLand 2.0: Waifu Quiz v2.5 JS
+ * Esperienza personalizzata a 10 step variati:
+ *  1. Target (Waifu/Husbando/Qualsiasi) + Intensità (SFW -> NSFW)
+ *  2. Multi-selezione fino a 3 tratti iconici (12 archetipi)
+ *  3. 3 Slider interattivi di chimica (Dolce↔Dominante, Calma↔Caotica, Romantica↔Teasing)
+ *  4. Palette colori capelli (8 swatch reali)
+ *  5. Palette colori occhi (6 swatch reali)
+ *  6. Acconciatura (6 scelte)
+ *  7. Silhouette & presenza (6 scelte)
+ *  8. Outfit (6 scelte)
+ *  9. Scenario ideale (6 scelte)
+ * 10. Green Flag decisiva (6 scelte)
  */
 (function () {
     'use strict';
@@ -18,186 +27,178 @@
     const prevBtn = $('glPrevBtn');
     const nextBtn = $('glNextBtn');
     const resultBox = $('glQuizResult');
+    const lightbox = $('glLightbox');
+    const lightboxImg = $('glLightboxImg');
     const toastEl = $('glToast');
 
     if (!quizStage || !questionBox || !resultBox) return;
 
-    const QUESTIONS = [
-        {
-            key: 'type',
-            it: { q: 'Che energia cerchi prima di tutto?', h: 'La prima impressione che ti cattura subito.' },
-            en: { q: 'What energy pulls you in first?', h: 'The instant aura that catches your eye.' },
-            opts: [
-                { v: 'sweet',      ico: 'fa-heart',       it: ['Dolce e affettuosa', 'Calorosa, rassicurante, piena di attenzioni'], en: ['Sweet & warm', 'Caring, cozy, full of affection'] },
-                { v: 'dominant',   ico: 'fa-crown',       it: ['Dominante e sicura', 'Sguardo magnetico, comando naturale'], en: ['Dominant & bold', 'Magnetic gaze, effortless command'] },
-                { v: 'chaotic',    ico: 'fa-bolt',        it: ['Caotica e imprevedibile', 'Zero noia, energia pura'], en: ['Chaotic & wild', 'Zero boredom, pure sparks'] },
-                { v: 'mysterious', ico: 'fa-moon',        it: ['Misteriosa e glaciale', 'Elegante, riservata, tutta da scoprire'], en: ['Mysterious & cool', 'Poised, enigmatic, magnetic'] },
-            ],
-        },
-        {
-            key: 'control',
-            it: { q: 'Che dinamica preferisci tra voi due?', h: 'Chi guida il ritmo della conversazione.' },
-            en: { q: 'What dynamic do you prefer?', h: 'Who sets the pace between you two.' },
-            opts: [
-                { v: 'lead',   ico: 'fa-compass',        it: ['Prendo io l’iniziativa', 'Mi piace guidare e proteggere'], en: ['I take the lead', 'I like guiding and protecting'] },
-                { v: 'follow', ico: 'fa-wand-sparkles',  it: ['Lascio fare a lei', 'Adoro quando detta le regole'], en: ['She takes charge', 'Love when she sets the rules'] },
-                { v: 'equal',  ico: 'fa-scale-balanced', it: ['Alla pari', 'Complicità e sintonia perfetta'], en: ['Equal partners', 'Balanced chemistry and rhythm'] },
-                { v: 'tease',  ico: 'fa-face-grin-wink', it: ['Sfida e provocazione', 'Botta e risposta costante'], en: ['Playful teasing', 'Constant banter and mind games'] },
-            ],
-        },
-        {
-            key: 'personality',
-            it: { q: 'Quale classico archetipo anime ti conquista?', h: 'Quello a cui cedi ogni volta.' },
-            en: { q: 'Which classic anime archetype wins you over?', h: 'The one you fall for every single time.' },
-            opts: [
-                { v: 'caring',   ico: 'fa-sun',          it: ['Deredere / Protettiva', 'Sempre presente e luminosa'], en: ['Deredere / Caring', 'Warm, supportive and radiant'] },
-                { v: 'tsundere', ico: 'fa-fire',         it: ['Tsundere', 'Finta dura fuori, tenera dentro'], en: ['Tsundere', 'Spiky outside, soft inside'] },
-                { v: 'yandere',  ico: 'fa-heart-crack',  it: ['Yandere', 'Ossessiva, intensa, tutta per te'], en: ['Yandere', 'Obsessive, intense, all yours'] },
-                { v: 'kuudere',  ico: 'fa-snowflake',    it: ['Kuudere', 'Calma, lucida, rara nel mostrare emozioni'], en: ['Kuudere', 'Composed, calm, rare smiles'] },
-            ],
-        },
-        {
-            key: 'vibe',
-            it: { q: 'Quale atmosfera visiva ti attrae di più?', h: 'Luci, colori e mood generale.' },
-            en: { q: 'Which visual atmosphere draws you in?', h: 'Lighting, palette, and overall mood.' },
-            opts: [
-                { v: 'cute',    ico: 'fa-sparkles',      it: ['Pastello e kawaii', 'Morbida, luminosa, irresistibile'], en: ['Pastel & kawaii', 'Soft, bright, adorable'] },
-                { v: 'dark',    ico: 'fa-skull',         it: ['Dark e notturna', 'Ombre, contrasto, fascino gotico'], en: ['Dark & nocturnal', 'Shadows, contrast, gothic allure'] },
-                { v: 'elegant', ico: 'fa-gem',           it: ['Elegante e regale', 'Classe assoluta, dettagli curati'], en: ['Elegant & regal', 'Pure poise and refined details'] },
-                { v: 'chaotic', ico: 'fa-champagne-glasses', it: ['Pop e ribelle', 'Espressiva, sfacciata, vivace'], en: ['Pop & rebellious', 'Expressive, bold, electric'] },
-            ],
-        },
-        {
-            key: 'relationship',
-            it: { q: 'Come vorresti che ti trattasse?', h: 'Il suo modo di dimostrare interesse.' },
-            en: { q: 'How should she treat you?', h: 'Her signature way of showing affection.' },
-            opts: [
-                { v: 'devoted', ico: 'fa-hand-holding-heart', it: ['Devota e fedele', 'Sei sempre la sua priorità'], en: ['Devoted & loyal', 'You are always her priority'] },
-                { v: 'playful', ico: 'fa-dice',               it: ['Giocosa e ironica', 'Ride, stuzzica e ti sorprende'], en: ['Playful & witty', 'Teases, jokes and surprises you'] },
-                { v: 'intense', ico: 'fa-flame',              it: ['Intensa e possessiva', 'Sguardi fissi, zero mezze misure'], en: ['Intense & possessive', 'All-in passion, no half measures'] },
-                { v: 'distant', ico: 'fa-feather',            it: ['Sottile e raffinata', 'Pochi gesti, ma indimenticabili'], en: ['Subtle & refined', 'Rare gestures that hit deep'] },
-            ],
-        },
-        {
-            key: 'style',
-            it: { q: 'Scegli l’estetica che preferisci:', h: 'Influenza direttamente il match dell’artwork.' },
-            en: { q: 'Pick your favorite aesthetic:', h: 'Directly shapes your matched artwork.' },
-            opts: [
-                { v: 'maid',    ico: 'fa-mug-hot',       it: ['Maid / Classica', 'Fiocchi, grembiule e fascino timeless'], en: ['Maid / Classic', 'Frills, ribbons and timeless charm'] },
-                { v: 'goth',    ico: 'fa-crow',          it: ['Goth / Lolita Dark', 'Nero profondo, pizzi e mistero'], en: ['Goth / Dark Lolita', 'Deep black, lace and allure'] },
-                { v: 'gyaru',   ico: 'fa-star',          it: ['Gyaru / Trendy', 'Stile audace, sicurezza e glamour'], en: ['Gyaru / Trendy', 'Bold fashion, confidence and glam'] },
-                { v: 'fantasy', ico: 'fa-dragon',        it: ['Fantasy / Demon / Elf', 'Corna, ali, orecchie e magia'], en: ['Fantasy / Demon / Elf', 'Horns, wings, ears and magic'] },
-            ],
-        },
-        {
-            key: 'body',
-            it: { q: 'Quale silhouette preferisci?', h: 'Un dettaglio chiave del design del personaggio.' },
-            en: { q: 'Which character silhouette do you prefer?', h: 'A key detail in character design.' },
-            opts: [
-                { v: 'tall',        ico: 'fa-up-long',        it: ['Alta e slanciata', 'Presenza scenica da onee-san'], en: ['Tall & poised', 'Commanding onee-san presence'] },
-                { v: 'short_adult', ico: 'fa-heart',          it: ['Minuta ed espressiva', 'Linee delicate e sguardo dolce'], en: ['Petite & expressive', 'Delicate lines and sweet vibe'] },
-                { v: 'curvy',       ico: 'fa-fire-flame-curved', it: ['Formosa e sensuale', 'Curve morbide e impatto visivo'], en: ['Curvy & alluring', 'Soft curves and striking appeal'] },
-                { v: 'athletic',    ico: 'fa-person-running', it: ['Atletica e dinamica', 'Tonica, agile, sempre pronta'], en: ['Athletic & dynamic', 'Toned, agile, full of energy'] },
-            ],
-        },
-        {
-            key: 'hair',
-            it: { q: 'Colore di capelli ideale?', h: 'Il tratto più riconoscibile dell’immagine.' },
-            en: { q: 'Ideal hair color?', h: 'One of the strongest visual match signals.' },
-            opts: [
-                { v: 'black_hair',   ico: 'fa-circle',   it: ['Neri corvini', 'Eleganti, lucidi, magnetici'], en: ['Jet black', 'Sleek, glossy, magnetic'] },
-                { v: 'blonde_hair',  ico: 'fa-sun',      it: ['Biondi / Dorati', 'Luminosi e impossibili da ignorare'], en: ['Blonde / Golden', 'Bright and impossible to miss'] },
-                { v: 'white_hair',   ico: 'fa-snowflake', it: ['Bianchi / Argento', 'Eterei, rari e iconici'], en: ['White / Silver', 'Ethereal, rare and iconic'] },
-                { v: 'colored_hair', ico: 'fa-palette',  it: ['Rosa / Colorati', 'Stile anime puro, vibrante'], en: ['Pink / Vibrant', 'Pure anime pop palette'] },
-            ],
-        },
-        {
-            key: 'outfit',
-            it: { q: 'Che outfit ti fa girare subito?', h: 'Lo stile dell’abbigliamento nell’artwork.' },
-            en: { q: 'Which outfit catches your eye instantly?', h: 'Guides the clothing tags on your match.' },
-            opts: [
-                { v: 'uniform',     ico: 'fa-user-tie',  it: ['Uniforme / Tailleur', 'Linee pulite e stile iconico'], en: ['Uniform / Suit', 'Crisp lines and iconic styling'] },
-                { v: 'dress',       ico: 'fa-vest',      it: ['Abito elegante', 'Seta, nastri e femminilità'], en: ['Elegant dress', 'Silk, ribbons and grace'] },
-                { v: 'dark_outfit', ico: 'fa-hat-wizard', it: ['Total Black / Calze alte', 'Stile dark irresistibile'], en: ['Total Black / Thighhighs', 'Irresistible dark styling'] },
-                { v: 'provocative', ico: 'fa-fire',      it: ['Audace / Provocante', 'Lingerie, bikini o bunny suit'], en: ['Bold / Provocative', 'Lingerie, bikini or bunny suit'] },
-            ],
-        },
-        {
-            key: 'intensity',
-            it: { q: 'Livello di intensità del risultato?', h: 'Scegli quanto spinto dev’essere l’artwork finale.' },
-            en: { q: 'Result intensity level?', h: 'Choose how spicy the final matched artwork should be.' },
-            opts: [
-                { v: 'safe',       ico: 'fa-shield-heart', it: ['SFW Pulito', 'Estetica pura e sicura'], en: ['Clean SFW', 'Pure aesthetics, fully safe'] },
-                { v: 'suggestive', ico: 'fa-sparkles',     it: ['Ecchi Soft', 'Sensuale ma raffinato'], en: ['Soft Ecchi', 'Sensual yet tasteful'] },
-                { v: 'nsfw_soft',  ico: 'fa-pepper-hot',   it: ['Spicy / Questionable', 'Decisamente provocante'], en: ['Spicy / Questionable', 'Bold and suggestive'] },
-                { v: 'explicit',   ico: 'fa-fire',         it: ['NSFW Explicit', 'Senza filtri (18+)'], en: ['Explicit NSFW', 'Unfiltered (18+)'] },
-            ],
-        },
+    const state = {
+        target: 'waifu',
+        intensity: 'safe',
+        traits: [],
+        sliders: { dom: 50, chaos: 45, tease: 55 },
+        hair: '',
+        eyes: '',
+        hairstyle: '',
+        body: '',
+        outfit: '',
+        setting: '',
+        greenflag: '',
+    };
+
+    const TRAITS = [
+        { v: 'tsundere',   ico: 'fa-fire',        it: 'Tsundere',          en: 'Tsundere' },
+        { v: 'yandere',    ico: 'fa-heart-crack', it: 'Yandere',           en: 'Yandere' },
+        { v: 'kuudere',    ico: 'fa-snowflake',   it: 'Kuudere',           en: 'Kuudere' },
+        { v: 'oneesan',    ico: 'fa-crown',       it: 'Onee-san / Matura', en: 'Onee-san / Mature' },
+        { v: 'tomboy',     ico: 'fa-bolt',        it: 'Tomboy',            en: 'Tomboy' },
+        { v: 'goth',       ico: 'fa-moon',        it: 'Goth / Dark',       en: 'Goth / Dark' },
+        { v: 'maid',       ico: 'fa-mug-hot',     it: 'Maid',              en: 'Maid' },
+        { v: 'kemonomimi', ico: 'fa-cat',         it: 'Neko / Kitsune',    en: 'Neko / Kitsune' },
+        { v: 'demon',      ico: 'fa-dragon',      it: 'Demon / Succubus',  en: 'Demon / Succubus' },
+        { v: 'elf',        ico: 'fa-wand-sparkles', it: 'Elf / Fantasy',   en: 'Elf / Fantasy' },
+        { v: 'gyaru',      ico: 'fa-star',        it: 'Gyaru',             en: 'Gyaru' },
+        { v: 'vampire',    ico: 'fa-droplet',     it: 'Vampire',           en: 'Vampire' },
+    ];
+
+    const HAIR_SWATCHES = [
+        { v: 'black_hair',  hex: 'linear-gradient(135deg,#1d1d26,#09090d)', it: 'Nero corvino',     en: 'Jet Black' },
+        { v: 'blonde_hair', hex: 'linear-gradient(135deg,#ffe27a,#e6a825)', it: 'Biondo oro',       en: 'Golden Blonde' },
+        { v: 'white_hair',  hex: 'linear-gradient(135deg,#ffffff,#c8d2e0)', it: 'Bianco / Argento', en: 'White / Silver' },
+        { v: 'pink_hair',   hex: 'linear-gradient(135deg,#ff8cc6,#ff2d8d)', it: 'Rosa anime',       en: 'Anime Pink' },
+        { v: 'red_hair',    hex: 'linear-gradient(135deg,#ff5252,#a80f24)', it: 'Rosso cremisi',    en: 'Crimson Red' },
+        { v: 'blue_hair',   hex: 'linear-gradient(135deg,#56b4ff,#1d4ed8)', it: 'Blu notte',        en: 'Midnight Blue' },
+        { v: 'purple_hair', hex: 'linear-gradient(135deg,#c084fc,#6d28d9)', it: 'Viola mistico',    en: 'Mystic Purple' },
+        { v: 'brown_hair',  hex: 'linear-gradient(135deg,#a97142,#5c3317)', it: 'Castano caldo',    en: 'Warm Brown' },
+    ];
+
+    const EYE_SWATCHES = [
+        { v: 'red_eyes',      hex: 'linear-gradient(135deg,#ff3b5c,#990024)', it: 'Rosso rubino',  en: 'Ruby Red' },
+        { v: 'blue_eyes',     hex: 'linear-gradient(135deg,#38bdf8,#1e40af)', it: 'Blu zaffiro',   en: 'Sapphire Blue' },
+        { v: 'green_eyes',    hex: 'linear-gradient(135deg,#4ade80,#15803d)', it: 'Smeraldo',      en: 'Emerald Green' },
+        { v: 'yellow_eyes',   hex: 'linear-gradient(135deg,#fde047,#d97706)', it: 'Oro / Ambra',   en: 'Amber Gold' },
+        { v: 'purple_eyes',   hex: 'linear-gradient(135deg,#d8b4fe,#7e22ce)', it: 'Viola ametista',en: 'Amethyst' },
+        { v: 'heterochromia', hex: 'linear-gradient(135deg,#ff2d8d 50%,#38bdf8 50%)', it: 'Eterocromia', en: 'Heterochromia' },
+    ];
+
+    const STEPS = [
+        { id: 'setup',     type: 'setup' },
+        { id: 'traits',    type: 'traits' },
+        { id: 'sliders',   type: 'sliders' },
+        { id: 'hair',      type: 'swatch', items: HAIR_SWATCHES,
+          it: { q: 'Quale colore di capelli ti conquista subito?', h: 'Usato direttamente per il match visivo dell’artwork.' },
+          en: { q: 'Which hair color catches your eye first?', h: 'Directly weighted in your matched artwork.' } },
+        { id: 'eyes',      type: 'swatch', items: EYE_SWATCHES,
+          it: { q: 'Scegli lo sguardo e il colore degli occhi:', h: 'Il dettaglio che rende indimenticabile il design.' },
+          en: { q: 'Pick the eye color and gaze:', h: 'The signature detail that makes a design unforgettable.' } },
+        { id: 'hairstyle', type: 'grid3',
+          it: { q: 'Acconciatura ideale?', h: 'Come preferisci il taglio dei capelli.' },
+          en: { q: 'Ideal hairstyle?', h: 'Pick the hair styling you like most.' },
+          opts: [
+              { v: 'long_hair',  ico: 'fa-wind',      it: ['Lunghi e fluenti', 'Eleganti e scenografici'], en: ['Long & flowing', 'Graceful and iconic'] },
+              { v: 'short_hair', ico: 'fa-scissors',  it: ['Corti / Bob', 'Sbarazzini e moderni'], en: ['Short / Bob', 'Sharp and modern'] },
+              { v: 'twintails',  ico: 'fa-sparkles',  it: ['Twintails', 'Classico anime irresistibile'], en: ['Twintails', 'Irresistible anime classic'] },
+              { v: 'ponytail',   ico: 'fa-bolt',      it: ['Coda alta', 'Dinamica e magnetica'], en: ['High ponytail', 'Dynamic and sporty'] },
+              { v: 'braid',      ico: 'fa-feather',   it: ['Trecce / Ondulati', 'Raffinati e morbidi'], en: ['Braids / Wavy', 'Soft and refined'] },
+              { v: 'any',        ico: 'fa-shuffle',   it: ['Sorprendimi', 'Lascia scegliere al motore'], en: ['Surprise me', 'Let the matcher decide'] },
+          ] },
+        { id: 'body',      type: 'grid3',
+          it: { q: 'Che presenza fisica e silhouette preferisci?', h: 'Completa il profilo estetico del personaggio.' },
+          en: { q: 'Which silhouette and presence do you prefer?', h: 'Shapes the overall aesthetic of your match.' },
+          opts: [
+              { v: 'tall',        ico: 'fa-up-long',           it: ['Alta & Slanciata', 'Presenza da protagonista'], en: ['Tall & poised', 'Commanding presence'] },
+              { v: 'curvy',       ico: 'fa-fire-flame-curved', it: ['Formosa & Sensuale', 'Curve morbide e impatto'], en: ['Curvy & alluring', 'Bold visual allure'] },
+              { v: 'athletic',    ico: 'fa-person-running',    it: ['Atletica & Tonica', 'Agile, energica, decisa'], en: ['Athletic & toned', 'Agile and energetic'] },
+              { v: 'petite',      ico: 'fa-heart',             it: ['Minuta & Espressiva', 'Linee delicate e dolci'], en: ['Petite & expressive', 'Delicate, sweet lines'] },
+              { v: 'regal',       ico: 'fa-gem',               it: ['Elegante & Regale', 'Portamento impeccabile'], en: ['Regal & graceful', 'Impeccable posture'] },
+              { v: 'mysterious',  ico: 'fa-moon',              it: ['Sinuosa & Dark', 'Aura magnetica notturna'], en: ['Dark & hypnotic', 'Nocturnal magnetism'] },
+          ] },
+        { id: 'outfit',    type: 'grid3',
+          it: { q: 'Quale stile d’outfit ti fa voltare subito?', h: 'Guida la scelta dell’abbigliamento nel risultato.' },
+          en: { q: 'Which outfit style wins instantly?', h: 'Directly guides clothing tags on your match.' },
+          opts: [
+              { v: 'uniform',     ico: 'fa-user-tie',  it: ['Uniforme / Tailleur', 'Linee pulite e iconiche'], en: ['Uniform / Suit', 'Crisp iconic styling'] },
+              { v: 'dress',       ico: 'fa-vest',      it: ['Abito da sera', 'Seta, nastri e classe'], en: ['Evening dress', 'Silk, ribbons & class'] },
+              { v: 'dark_outfit', ico: 'fa-hat-wizard',it: ['Total Black / Calze', 'Choker, pizzo e contrasto'], en: ['Total Black / Lace', 'Choker, thighhighs & edge'] },
+              { v: 'maid_outfit', ico: 'fa-mug-hot',   it: ['Maid / Fiocchi', 'Dettagli classici e fascino'], en: ['Maid / Frills', 'Classic charm & ribbons'] },
+              { v: 'streetwear',  ico: 'fa-shirt',     it: ['Streetwear / Casual', 'Hoodie, giacche e stile'], en: ['Streetwear / Casual', 'Hoodies, jackets & vibe'] },
+              { v: 'provocative', ico: 'fa-fire',      it: ['Audace / Bikini', 'Lingerie, bunny o swimsuit'], en: ['Bold / Bikini', 'Lingerie, bunny or swimsuit'] },
+          ] },
+        { id: 'setting',   type: 'grid3',
+          it: { q: 'Dove vi incontrereste per la prima volta?', h: 'Definisce l’atmosfera e lo sfondo del tuo profilo.' },
+          en: { q: 'Where would you meet for the first time?', h: 'Sets the atmosphere and ideal date scenario.' },
+          opts: [
+              { v: 'neon_city',   ico: 'fa-city',            it: ['Tokyo sotto i neon', 'Pioggia, luci rosa e adrenalina'], en: ['Neon Tokyo night', 'Rain, pink lights & sparks'] },
+              { v: 'gothic_hall', ico: 'fa-chess-rook',      it: ['Castello a mezzanotte', 'Luna piena e mistero'], en: ['Midnight castle', 'Full moon & dark allure'] },
+              { v: 'rain_cafe',   ico: 'fa-mug-saucer',      it: ['Caffè sotto la pioggia', 'Musica lofi e complicità'], en: ['Rainy cozy café', 'Lofi beats & closeness'] },
+              { v: 'festival',    ico: 'fa-wand-sparkles',   it: ['Festival estivo', 'Yukata, lanterne e fuochi'], en: ['Summer festival', 'Yukata, lanterns & fireworks'] },
+              { v: 'academy',     ico: 'fa-book-open',       it: ['Biblioteca segreta', 'Silenzio e sguardi complici'], en: ['Secret library', 'Quiet whispers & glances'] },
+              { v: 'beach',       ico: 'fa-umbrella-beach',  it: ['Spiaggia al tramonto', 'Vento caldo e luce dorata'], en: ['Sunset beach', 'Warm breeze & golden light'] },
+          ] },
+        { id: 'greenflag', type: 'grid3',
+          it: { q: 'Qual è la green flag definitiva che ti fa cedere?', h: 'Ultimo passo prima di calcolare il tuo profilo.' },
+          en: { q: 'What is the ultimate green flag for you?', h: 'Final step before generating your custom profile.' },
+          opts: [
+              { v: 'rare_smile',  ico: 'fa-face-smile',       it: ['Sorriso solo per te', 'Fredda con tutti, dolce con te'], en: ['Smiles only for you', 'Cool to everyone, warm to you'] },
+              { v: 'mind_reader', ico: 'fa-eye',              it: ['Ti legge nel pensiero', 'Capisce tutto con uno sguardo'], en: ['Reads your mind', 'Understands with one glance'] },
+              { v: 'banter',      ico: 'fa-comments',         it: ['Botta e risposta', 'Ironia tagliente e sfide continue'], en: ['Razor banter', 'Sharp wit and playful rivalry'] },
+              { v: 'devotion',    ico: 'fa-hand-holding-heart', it: ['Devozione assoluta', 'Sei sempre la sua priorità #1'], en: ['Total devotion', 'Always their #1 priority'] },
+              { v: 'confidence',  ico: 'fa-crown',            it: ['Sicurezza magnetica', 'Prende in mano la situazione'], en: ['Magnetic confidence', 'Effortlessly takes charge'] },
+              { v: 'midnight',    ico: 'fa-bolt',             it: ['Follia alle 3 di notte', 'Zero filtri, avventure improvvise'], en: ['3AM chaos partner', 'Zero filters, pure adventure'] },
+          ] },
     ];
 
     const ARCHETYPES = {
-        velvet_empress: {
-            it: { title: 'Imperatrice di Velluto', desc: 'Carisma magnetico, controllo naturale ed eleganza notturna. Non alza mai la voce: le basta uno sguardo.' },
-            en: { title: 'Velvet Empress', desc: 'Magnetic poise, effortless control and nocturnal elegance. She never raises her voice — one glance is enough.' },
+        velvet_sovereign: {
+            it: { title: 'Sovrana di Velluto', desc: 'Carisma magnetico, controllo naturale e presenza scenica. Non insegue mai: attira con un solo sguardo.', green: 'Ti protegge e ti fa sentire scelto ogni giorno.', red: 'Pretende la tua attenzione esclusiva.' },
+            en: { title: 'Velvet Sovereign', desc: 'Magnetic poise, effortless command and commanding presence. Never chases — draws you in with a glance.', green: 'Fiercely protective and deeply loyal.', red: 'Expects your undivided attention.' },
         },
         crimson_yandere: {
-            it: { title: 'Ossessione Cremisi', desc: 'Amore totale, zero vie di mezzo. Ti osserva da vicino e brucerebbe il mondo pur di tenerti al suo fianco.' },
-            en: { title: 'Crimson Obsession', desc: 'All-consuming devotion with zero half measures. Intense, fiercely loyal, and completely fixated on you.' },
+            it: { title: 'Ossessione Cremisi', desc: 'Intensità assoluta e zero mezze misure. Ti osserva da vicino e farebbe follie pur di non lasciarti andare.', green: 'Devozione totale al 100%, non ti tradirebbe mai.', red: 'Controlla chi ti scrive alle 2 di notte.' },
+            en: { title: 'Crimson Obsession', desc: 'All-in passion with zero half measures. Watches closely and would burn the world to keep you close.', green: 'Unshakeable 100% devotion.', red: 'Definitely checks who texts you at 2AM.' },
         },
-        neon_tease: {
-            it: { title: 'Provocatrice Neon', desc: 'Botta e risposta fulminei, sorriso complice e stile audace. Ti sfida a starle dietro — e adori il gioco.' },
-            en: { title: 'Neon Tease', desc: 'Razor-sharp banter, playful smirk and bold fashion. She dares you to keep up — and you love every second.' },
-        },
-        pastel_angel: {
-            it: { title: 'Angelo Pastello', desc: 'Calore puro, premura costante e dolcezza contagiosa. Il rifugio perfetto dopo qualsiasi giornata caotica.' },
-            en: { title: 'Pastel Angel', desc: 'Pure warmth, genuine care and effortless sweetness. Your favorite safe haven after any chaotic day.' },
+        neon_provocateur: {
+            it: { title: 'Provocatrice Neon', desc: 'Ironia fulminea, stile audace e gioco di sguardi continuo. Ti sfida a starle dietro e trasforma tutto in adrenalina.', green: 'Zero noia, complicità elettrica.', red: 'Ti stuzzica fino a farti perdere la calma.' },
+            en: { title: 'Neon Provocateur', desc: 'Razor-sharp wit, bold fashion and relentless teasing. Turns every conversation into pure sparks.', green: 'Never a dull second together.', red: 'Loves pushing your buttons just to watch you blush.' },
         },
         midnight_goth: {
-            it: { title: 'Musa di Mezzanotte', desc: 'Pizzi neri, aura misteriosa e sensibilità nascosta. Dietro lo sguardo glaciale batte una passione intensa.' },
-            en: { title: 'Midnight Muse', desc: 'Dark lace, nocturnal aura and hidden depth. Beneath her composed gaze burns rare intensity.' },
+            it: { title: 'Musa di Mezzanotte', desc: 'Estetica dark, fascino gotico e profondità emotiva. Dietro l’aura notturna nasconde un lato sorprendentemente tenero.', green: 'Sincera, autentica, odia la superficialità.', red: 'Scompare nei suoi pensieri quando piove.' },
+            en: { title: 'Midnight Muse', desc: 'Gothic allure, crisp contrast and deep emotion. Beneath the nocturnal edge lies rare tenderness.', green: 'Deeply genuine and fiercely authentic.', red: 'Gets lost in midnight daydreams.' },
         },
-        celestial_kuudere: {
-            it: { title: 'Regina d’Argento', desc: 'Calma, lucida, imperturbabile — ma quando si scioglie solo per te, quel sorriso vale più di mille parole.' },
-            en: { title: 'Silver Sovereign', desc: 'Cool, lucid and composed — yet when she softens exclusively for you, one smile beats a thousand words.' },
-        },
-        spark_tsundere: {
-            it: { title: 'Scintilla Tsundere', desc: 'Orgogliosa e pungente a parole, dolcissima nei fatti. Ti fa impazzire prima di ammettere quanto tiene a te.' },
-            en: { title: 'Spark Tsundere', desc: 'Proud and sharp-tongued in words, endlessly sweet in deeds. Loves keeping you guessing before softening.' },
+        silver_kuudere: {
+            it: { title: 'Eclissi d’Argento', desc: 'Lucida, composta e quasi glaciale all’esterno — ma quando si apre solo con te, ogni gesto vale oro.', green: 'Calma, affidabile e zero drammi inutili.', red: 'Ci mette tempo a dire ad alta voce cosa prova.' },
+            en: { title: 'Silver Eclipse', desc: 'Lucid, calm and seemingly cool on the outside — yet when they soften just for you, it hits twice as hard.', green: 'Composed, reliable, zero drama.', red: 'Takes a while to say feelings out loud.' },
         },
         arcane_enchantress: {
-            it: { title: 'Incantatrice Arcana', desc: 'Fascino ultraterreno tra mito e fantasia. Elegante, magnetica e fuori dal comune.' },
-            en: { title: 'Arcane Enchantress', desc: 'Otherworldly charm straight out of myth and fantasy. Hypnotic, stylish and unforgettable.' },
+            it: { title: 'Incantatrice Arcana', desc: 'Fascino ultraterreno tra mito, magia e mistero. Sembra uscita da un altro mondo — ed è esattamente ciò che ti strega.', green: 'Ti porta fuori dalla routine ogni giorno.', red: 'Ha sempre un segreto in più da nascondere.' },
+            en: { title: 'Arcane Enchantress', desc: 'Otherworldly allure straight out of myth and fantasy. Hypnotic, stylish and utterly unforgettable.', green: 'Turns everyday life into an adventure.', red: 'Always keeps one mystery up their sleeve.' },
         },
-        royal_maid: {
-            it: { title: 'Dama Devota', desc: 'Precisione, classe e dedizione impeccabile. Sa esattamente cosa vuoi ancora prima che tu lo chieda.' },
-            en: { title: 'Devoted Dame', desc: 'Poise, elegance and impeccable devotion. Knows what you want before you even say a word.' },
+        spark_tsundere: {
+            it: { title: 'Scintilla Tsundere', desc: 'Orgogliosa e pungente a parole, dolcissima nei fatti. Fa finta di non curarsene ma ricorda ogni tuo piccolo dettaglio.', green: 'Cura maniacale nei piccoli gesti.', red: 'Negherà fino alla fine di aver arrossito.' },
+            en: { title: 'Spark Tsundere', desc: 'Proud and spiky in words, endlessly soft in actions. Pretends not to care while remembering every detail about you.', green: 'Thoughtful in all the little things.', red: 'Will deny blushing even while glowing red.' },
         },
-        chaos_gremlin: {
-            it: { title: 'Energia Caotica', desc: 'Imprevedibile, brillante e irresistibilmente folle. Ogni minuto insieme è una sorpresa.' },
-            en: { title: 'Chaotic Spark', desc: 'Unpredictable, vibrant and irresistibly wild. Every single minute together is pure adrenaline.' },
+        pastel_sanctuary: {
+            it: { title: 'Rifugio Pastello', desc: 'Calore puro, dolcezza contagiosa e premura costante. Il porto sicuro dove torni sempre con il sorriso.', green: 'Empatia rara e presenza costante.', red: 'Troppo buona per dirti di no.' },
+            en: { title: 'Pastel Sanctuary', desc: 'Pure warmth, effortless sweetness and genuine care. Your favorite safe haven after any chaotic day.', green: 'Rare empathy and constant warmth.', red: 'Way too sweet for their own good.' },
+        },
+        chaos_comet: {
+            it: { title: 'Cometa Caotica', desc: 'Imprevedibile, vibrante ed esplosiva. Con lei non sai mai cosa succederà tra 10 minuti — ed è la parte migliore.', green: 'Energia infinita e risate garantite.', red: 'Ti trascina in piani assurdi a mezzanotte.' },
+            en: { title: 'Chaos Comet', desc: 'Unpredictable, vibrant and electric. You never know what happens in the next 10 minutes — and you love it.', green: 'Boundless energy and nonstop laughs.', red: 'Drags you into wild midnight plans.' },
         },
     };
 
-    const AXIS_LABELS = isEn
-        ? [
-            ['sweetness', 'Sweetness'],
-            ['dominance', 'Dominance'],
-            ['chaos', 'Chaos'],
-            ['dark', 'Dark Vibe'],
-            ['teasing', 'Teasing'],
-        ]
-        : [
-            ['sweetness', 'Dolcezza'],
-            ['dominance', 'Dominanza'],
-            ['chaos', 'Caos'],
-            ['dark', 'Estetica Dark'],
-            ['teasing', 'Teasing'],
-        ];
+    const DATE_LABELS = {
+        neon_city:   { it: 'Passeggiata notturna sotto i neon di Tokyo', en: 'Late-night walk under Tokyo neon lights' },
+        gothic_hall: { it: 'Ballo segreto in un castello a mezzanotte', en: 'Midnight rendezvous in a gothic hall' },
+        rain_cafe:   { it: 'Caffè caldo ascoltando la pioggia', en: 'Warm coffee while listening to the rain' },
+        festival:    { it: 'Fuochi d’artificio al festival estivo', en: 'Fireworks at a summer lantern festival' },
+        academy:     { it: 'Sguardi complici nella biblioteca vuota', en: 'Quiet glances in a secret library' },
+        beach:       { it: 'Tramonto dorato in riva al mare', en: 'Golden sunset walk along the beach' },
+    };
 
-    const answers = {};
     let step = 0;
     let excludeKeys = [];
-    let lastResult = null;
     let lastProfile = null;
     let autoTimer = null;
     let toastTimer = null;
@@ -217,134 +218,213 @@
         }[c]));
     }
 
-    function computeProfile() {
-        const axes = { sweetness: 38, dominance: 35, chaos: 32, dark: 30, teasing: 35 };
-        const add = (k, v) => { axes[k] = Math.max(8, Math.min(98, axes[k] + v)); };
-
-        if (answers.type === 'sweet')      { add('sweetness', 34); add('dark', -12); }
-        if (answers.type === 'dominant')   { add('dominance', 36); add('teasing', 12); }
-        if (answers.type === 'chaotic')    { add('chaos', 38); add('teasing', 16); }
-        if (answers.type === 'mysterious') { add('dark', 32); add('dominance', 12); }
-
-        if (answers.control === 'follow')  { add('dominance', 24); }
-        if (answers.control === 'lead')    { add('sweetness', 14); add('dominance', -10); }
-        if (answers.control === 'tease')   { add('teasing', 28); add('chaos', 12); }
-        if (answers.control === 'equal')   { add('sweetness', 10); }
-
-        if (answers.personality === 'caring')   { add('sweetness', 26); }
-        if (answers.personality === 'tsundere') { add('teasing', 24); add('sweetness', 8); }
-        if (answers.personality === 'yandere')  { add('dark', 26); add('dominance', 20); add('chaos', 18); }
-        if (answers.personality === 'kuudere')  { add('dark', 16); add('chaos', -14); }
-
-        if (answers.vibe === 'cute')    { add('sweetness', 22); add('dark', -10); }
-        if (answers.vibe === 'dark')    { add('dark', 30); }
-        if (answers.vibe === 'elegant') { add('dominance', 14); add('chaos', -10); }
-        if (answers.vibe === 'chaotic') { add('chaos', 26); add('teasing', 14); }
-
-        if (answers.relationship === 'devoted') { add('sweetness', 18); }
-        if (answers.relationship === 'playful') { add('teasing', 20); add('chaos', 12); }
-        if (answers.relationship === 'intense') { add('dominance', 16); add('dark', 12); }
-        if (answers.relationship === 'distant') { add('dark', 14); add('sweetness', -8); }
-
-        if (answers.style === 'goth')    add('dark', 22);
-        if (answers.style === 'maid')    add('sweetness', 14);
-        if (answers.style === 'gyaru')   add('teasing', 18);
-        if (answers.style === 'fantasy') add('dark', 10);
-
-        // Scegli archetipo coerente
-        let key = 'pastel_angel';
-        if (answers.personality === 'yandere') {
-            key = 'crimson_yandere';
-        } else if (answers.style === 'fantasy' && (axes.dark >= 55 || answers.vibe === 'elegant')) {
-            key = 'arcane_enchantress';
-        } else if (answers.style === 'goth' || (axes.dark >= 74 && axes.dominance < 76)) {
-            key = 'midnight_goth';
-        } else if (axes.dominance >= 70) {
-            key = 'velvet_empress';
-        } else if (answers.personality === 'tsundere') {
-            key = 'spark_tsundere';
-        } else if (answers.personality === 'kuudere' || answers.hair === 'white_hair') {
-            key = 'celestial_kuudere';
-        } else if (axes.chaos >= 72) {
-            key = 'chaos_gremlin';
-        } else if (axes.teasing >= 68 || answers.style === 'gyaru') {
-            key = 'neon_tease';
-        } else if (answers.style === 'maid') {
-            key = 'royal_maid';
-        } else {
-            key = 'pastel_angel';
-        }
-
-        const meta = ARCHETYPES[key][isEn ? 'en' : 'it'];
-        const topAxis = Math.max(...Object.values(axes));
-        const matchPct = Math.min(99, Math.max(84, Math.round(78 + topAxis * 0.21)));
-
-        return { key, title: meta.title, desc: meta.desc, match: matchPct, axes };
+    function canProceed() {
+        const s = STEPS[step];
+        if (!s) return false;
+        if (s.type === 'setup' || s.type === 'sliders') return true;
+        if (s.type === 'traits') return state.traits.length >= 1;
+        return Boolean(state[s.id]);
     }
 
-    function renderQuestion() {
-        const q = QUESTIONS[step];
-        const total = QUESTIONS.length;
-        const pct = Math.round(((step + 1) / total) * 100);
-        if (stepLabel) stepLabel.textContent = `${step + 1} / ${total}`;
-        if (stepPct) stepPct.textContent = `${pct}%`;
-        if (progressBar) progressBar.style.width = `${pct}%`;
-
-        const txt = q[isEn ? 'en' : 'it'];
-        const picked = answers[q.key] || '';
-
-        questionBox.innerHTML = `
-            <div class="gl2-q-box" key="${step}">
-                <h2>${esc(txt.q)}</h2>
-                <p class="gl2-q-hint">${esc(txt.h)}</p>
-                <div class="gl2-answers">
-                    ${q.opts.map((o, idx) => {
-                        const pair = o[isEn ? 'en' : 'it'];
-                        return `
-                            <button type="button" class="gl2-ans${picked === o.v ? ' is-picked' : ''}" data-opt="${esc(o.v)}" data-idx="${idx}">
-                                <span class="gl2-ans__ico"><i class="fa-solid ${esc(o.ico)}"></i></span>
-                                <span>
-                                    <strong>${esc(pair[0])}</strong>
-                                    <small>${esc(pair[1])}</small>
-                                </span>
-                            </button>
-                        `;
-                    }).join('')}
-                </div>
-            </div>
-        `;
-
+    function updateNavButtons() {
         if (prevBtn) prevBtn.disabled = step === 0;
         if (nextBtn) {
-            nextBtn.disabled = !picked;
+            nextBtn.disabled = !canProceed();
             const span = nextBtn.querySelector('span');
             if (span) {
-                span.textContent = step === total - 1
-                    ? (isEn ? 'Reveal match' : 'Scopri il match')
+                span.textContent = step === STEPS.length - 1
+                    ? (isEn ? 'Reveal my match' : 'Scopri il mio match')
                     : (isEn ? 'Next' : 'Avanti');
             }
         }
     }
 
-    function selectOption(val, autoAdvance) {
-        const q = QUESTIONS[step];
-        answers[q.key] = val;
-        questionBox.querySelectorAll('.gl2-ans').forEach((b) => {
-            b.classList.toggle('is-picked', b.dataset.opt === val);
-        });
-        if (nextBtn) nextBtn.disabled = false;
+    function renderStep() {
+        const s = STEPS[step];
+        const total = STEPS.length;
+        const pct = Math.round(((step + 1) / total) * 100);
+        if (stepLabel) stepLabel.textContent = `${step + 1} / ${total}`;
+        if (stepPct) stepPct.textContent = `${pct}%`;
+        if (progressBar) progressBar.style.width = `${pct}%`;
 
-        if (autoAdvance) {
-            clearTimeout(autoTimer);
-            autoTimer = setTimeout(() => {
-                if (step < QUESTIONS.length - 1) {
-                    step++;
-                    renderQuestion();
-                } else {
-                    submitQuiz(false);
-                }
-            }, 210);
+        let html = '';
+
+        if (s.type === 'setup') {
+            const targets = [
+                { v: 'waifu',    ico: 'fa-heart',   it: ['Waifu', 'Match femminile'], en: ['Waifu', 'Female match'] },
+                { v: 'husbando', ico: 'fa-bolt',    it: ['Husbando', 'Match maschile'], en: ['Husbando', 'Male match'] },
+                { v: 'any',      ico: 'fa-shuffle', it: ['Sorprendimi', 'Qualsiasi genere'], en: ['Surprise me', 'Any gender'] },
+            ];
+            const ints = [
+                { v: 'safe',       ico: 'fa-shield-heart', it: ['SFW Pulito', 'Estetica pura'], en: ['Clean SFW', 'Pure aesthetics'] },
+                { v: 'suggestive', ico: 'fa-sparkles',     it: ['Ecchi Soft', 'Sensuale ma soft'], en: ['Soft Ecchi', 'Tastefully spicy'] },
+                { v: 'nsfw_soft',  ico: 'fa-pepper-hot',   it: ['Questionable', 'Decisamente spicy'], en: ['Questionable', 'Bold & spicy'] },
+                { v: 'explicit',   ico: 'fa-fire',         it: ['NSFW 18+', 'Senza filtri'], en: ['Explicit 18+', 'Unfiltered'] },
+            ];
+            html = `
+                <div class="gl2-q-box">
+                    <h2>${isEn ? 'Personalize your match' : 'Personalizza il tuo match'}</h2>
+                    <p class="gl2-q-hint">${isEn ? 'Choose who you want to match with and how spicy the final artwork should be.' : 'Scegli chi vuoi incontrare e il livello di intensità dell’artwork finale.'}</p>
+
+                    <div class="gl2-q-group">
+                        <span class="gl2-q-label">${isEn ? 'Target' : 'Target'}</span>
+                        <div class="gl2-answers gl2-answers--3">
+                            ${targets.map((o) => {
+                                const p = o[isEn ? 'en' : 'it'];
+                                return `<button type="button" class="gl2-ans${state.target === o.v ? ' is-picked' : ''}" data-setup-target="${o.v}">
+                                    <span class="gl2-ans__ico"><i class="fa-solid ${o.ico}"></i></span>
+                                    <span><strong>${esc(p[0])}</strong><small>${esc(p[1])}</small></span>
+                                </button>`;
+                            }).join('')}
+                        </div>
+                    </div>
+
+                    <div class="gl2-q-group">
+                        <span class="gl2-q-label">${isEn ? 'Artwork intensity' : 'Intensità risultato'}</span>
+                        <div class="gl2-answers">
+                            ${ints.map((o) => {
+                                const p = o[isEn ? 'en' : 'it'];
+                                return `<button type="button" class="gl2-ans${state.intensity === o.v ? ' is-picked' : ''}" data-setup-int="${o.v}">
+                                    <span class="gl2-ans__ico"><i class="fa-solid ${o.ico}"></i></span>
+                                    <span><strong>${esc(p[0])}</strong><small>${esc(p[1])}</small></span>
+                                </button>`;
+                            }).join('')}
+                        </div>
+                    </div>
+                </div>
+            `;
+        } else if (s.type === 'traits') {
+            html = `
+                <div class="gl2-q-box">
+                    <h2>${isEn ? 'Pick up to 3 signature traits' : 'Scegli fino a 3 tratti che ami di più'}</h2>
+                    <p class="gl2-q-hint">${isEn ? `Selected: ${state.traits.length} / 3 — combine archetypes to tailor your exact vibe.` : `Selezionati: ${state.traits.length} / 3 — combina gli archetipi per creare il tuo mix ideale.`}</p>
+                    <div class="gl2-trait-grid">
+                        ${TRAITS.map((t) => `
+                            <button type="button" class="gl2-trait-btn${state.traits.includes(t.v) ? ' is-picked' : ''}" data-trait="${t.v}">
+                                <i class="fa-solid ${t.ico}"></i>
+                                <span>${esc(t[isEn ? 'en' : 'it'])}</span>
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        } else if (s.type === 'sliders') {
+            const rows = [
+                { k: 'dom',   l: isEn ? 'Sweet & Caring' : 'Dolce & Protettiva', r: isEn ? 'Dominant & Bold' : 'Dominante & Audace' },
+                { k: 'chaos', l: isEn ? 'Calm & Composed' : 'Calma & Glaciale',  r: isEn ? 'Chaotic & Wild' : 'Caotica & Imprevedibile' },
+                { k: 'tease', l: isEn ? 'Romantic & Devoted' : 'Romantica & Devota', r: isEn ? 'Playful & Teasing' : 'Provocante & Teasing' },
+            ];
+            html = `
+                <div class="gl2-q-box">
+                    <h2>${isEn ? 'Tune your ideal chemistry' : 'Calibra la chimica ideale'}</h2>
+                    <p class="gl2-q-hint">${isEn ? 'Slide each axis to fine-tune personality balance.' : 'Sposta i 3 cursori per bilanciare esattamente il carattere che cerchi.'}</p>
+                    <div class="gl2-sliders">
+                        ${rows.map((r) => `
+                            <div class="gl2-slider-card">
+                                <div class="gl2-slider-ends">
+                                    <span>${esc(r.l)}</span>
+                                    <span id="glSlVal_${r.k}">${state.sliders[r.k]}%</span>
+                                    <span>${esc(r.r)}</span>
+                                </div>
+                                <input type="range" class="gl2-range" min="0" max="100" step="1" value="${state.sliders[r.k]}" data-slider="${r.k}">
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        } else if (s.type === 'swatch') {
+            const txt = s[isEn ? 'en' : 'it'];
+            const picked = state[s.id];
+            html = `
+                <div class="gl2-q-box">
+                    <h2>${esc(txt.q)}</h2>
+                    <p class="gl2-q-hint">${esc(txt.h)}</p>
+                    <div class="gl2-swatch-grid">
+                        ${s.items.map((it) => `
+                            <button type="button" class="gl2-swatch-btn${picked === it.v ? ' is-picked' : ''}" data-pick="${it.v}">
+                                <span class="gl2-swatch-dot" style="background:${it.hex};"></span>
+                                <span>${esc(it[isEn ? 'en' : 'it'])}</span>
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        } else {
+            const txt = s[isEn ? 'en' : 'it'];
+            const picked = state[s.id];
+            html = `
+                <div class="gl2-q-box">
+                    <h2>${esc(txt.q)}</h2>
+                    <p class="gl2-q-hint">${esc(txt.h)}</p>
+                    <div class="gl2-answers gl2-answers--3">
+                        ${s.opts.map((o) => {
+                            const p = o[isEn ? 'en' : 'it'];
+                            return `
+                                <button type="button" class="gl2-ans${picked === o.v ? ' is-picked' : ''}" data-pick="${o.v}">
+                                    <span class="gl2-ans__ico"><i class="fa-solid ${o.ico}"></i></span>
+                                    <span><strong>${esc(p[0])}</strong><small>${esc(p[1])}</small></span>
+                                </button>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+            `;
         }
+
+        questionBox.innerHTML = html;
+        updateNavButtons();
+    }
+
+    function computeProfile() {
+        const dom = state.sliders.dom;
+        const chaos = state.sliders.chaos;
+        const tease = state.sliders.tease;
+        const traits = new Set(state.traits);
+
+        let sweetness = Math.max(12, Math.min(98, Math.round(100 - dom * 0.65 + (traits.has('maid') ? 14 : 0) + (state.greenflag === 'devotion' ? 12 : 0))));
+        let dark = Math.max(12, Math.min(98, Math.round(
+            28
+            + (traits.has('goth') ? 28 : 0)
+            + (traits.has('yandere') ? 22 : 0)
+            + (traits.has('vampire') ? 24 : 0)
+            + (traits.has('demon') ? 20 : 0)
+            + (state.outfit === 'dark_outfit' ? 16 : 0)
+            + (state.setting === 'gothic_hall' ? 14 : 0)
+        )));
+        let intensityScore = state.intensity === 'explicit' ? 95 : (state.intensity === 'nsfw_soft' ? 82 : (state.intensity === 'suggestive' ? 68 : 44));
+
+        let key = 'pastel_sanctuary';
+        if (traits.has('yandere')) {
+            key = 'crimson_yandere';
+        } else if (traits.has('elf') || traits.has('demon') || traits.has('vampire')) {
+            key = 'arcane_enchantress';
+        } else if (traits.has('goth') || dark >= 72) {
+            key = 'midnight_goth';
+        } else if (traits.has('tsundere')) {
+            key = 'spark_tsundere';
+        } else if (traits.has('kuudere') || state.hair === 'white_hair') {
+            key = 'silver_kuudere';
+        } else if (dom >= 68 || traits.has('oneesan')) {
+            key = 'velvet_sovereign';
+        } else if (chaos >= 70) {
+            key = 'chaos_comet';
+        } else if (tease >= 66 || traits.has('gyaru')) {
+            key = 'neon_provocateur';
+        }
+
+        const meta = ARCHETYPES[key][isEn ? 'en' : 'it'];
+        const axes = {
+            sweetness,
+            dominance: dom,
+            chaos,
+            dark,
+            teasing: tease,
+            intensity: intensityScore,
+        };
+        const matchPct = Math.min(99, Math.max(86, Math.round(80 + Math.max(dom, chaos, tease, dark, sweetness) * 0.19)));
+        const dateIdea = (DATE_LABELS[state.setting] || DATE_LABELS.neon_city)[isEn ? 'en' : 'it'];
+
+        return { key, title: meta.title, desc: meta.desc, green: meta.green, red: meta.red, dateIdea, match: matchPct, axes };
     }
 
     async function submitQuiz(isReroll) {
@@ -355,12 +435,12 @@
             excludeKeys = [];
             lastProfile = computeProfile();
         }
-
         const profile = lastProfile || computeProfile();
+
         resultBox.innerHTML = `
             <div class="gl2-stage__ph" style="min-height:320px;">
                 <i class="fa-solid fa-wand-magic-sparkles fa-spin"></i>
-                <strong>${isEn ? 'Matching your ideal archetype…' : 'Cerchiamo il match perfetto per il tuo profilo…'}</strong>
+                <strong>${isEn ? 'Matching your personalized profile…' : 'Generazione del tuo match personalizzato…'}</strong>
                 <span>${esc(profile.title)}</span>
             </div>
         `;
@@ -370,13 +450,12 @@
                 method: 'POST',
                 credentials: 'same-origin',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ answers, exclude: excludeKeys, lang }),
+                body: JSON.stringify({ answers: state, exclude: excludeKeys, lang }),
             });
             const data = await res.json();
             if (!res.ok || !data.ok || !data.result) {
                 throw new Error(data.error || (isEn ? 'Match failed.' : 'Errore durante il match.'));
             }
-            lastResult = data.result;
             if (data.result.item_key) excludeKeys.push(data.result.item_key);
             renderResult(profile, data.result);
         } catch (err) {
@@ -398,15 +477,29 @@
             $('glQuizBackEditBtn')?.addEventListener('click', () => {
                 resultBox.hidden = true;
                 quizStage.hidden = false;
-                renderQuestion();
+                renderStep();
             });
         }
     }
 
     function renderResult(profile, res) {
-        const matchedTags = Array.isArray(res.matched_tags) && res.matched_tags.length
-            ? res.matched_tags.map((t) => `<span class="gl2-stat-chip">#${esc(t.replace(/_/g, ' '))}</span>`).join('')
-            : '';
+        const AXIS_LABELS = isEn
+            ? [
+                ['sweetness', 'Sweetness'],
+                ['dominance', 'Dominance'],
+                ['chaos', 'Chaos'],
+                ['dark', 'Dark Allure'],
+                ['teasing', 'Teasing'],
+                ['intensity', 'Intensity'],
+            ]
+            : [
+                ['sweetness', 'Dolcezza'],
+                ['dominance', 'Dominanza'],
+                ['chaos', 'Caos'],
+                ['dark', 'Fascino Dark'],
+                ['teasing', 'Teasing'],
+                ['intensity', 'Intensità'],
+            ];
 
         const axesHtml = AXIS_LABELS.map(([k, lbl]) => {
             const val = profile.axes[k] ?? 50;
@@ -419,29 +512,53 @@
             `;
         }).join('');
 
+        const traitChips = state.traits.map((tv) => {
+            const found = TRAITS.find((t) => t.v === tv);
+            return found ? `<span class="gl2-stat-chip"><i class="fa-solid ${found.ico}"></i> ${esc(found[isEn ? 'en' : 'it'])}</span>` : '';
+        }).join('');
+
+        const matchedTags = Array.isArray(res.matched_tags) && res.matched_tags.length
+            ? res.matched_tags.map((t) => `<span class="gl2-stat-chip">#${esc(t.replace(/_/g, ' '))}</span>`).join('')
+            : '';
+
         const dlUrl = `/api/goonland/generate.php?action=download&url=${encodeURIComponent(res.full_image || res.image)}`;
 
         resultBox.innerHTML = `
             <div class="gl2-qres">
                 <div class="gl2-qres__art">
-                    <img src="${esc(res.image)}" alt="${esc(profile.title)}" loading="eager">
+                    <img id="glQuizResImg" src="${esc(res.image)}" alt="${esc(profile.title)}" referrerpolicy="no-referrer" style="cursor:zoom-in;">
                     <span class="gl2-stage__badge">${esc(res.provider || 'GoonLand')} · ${esc(res.rating || 'S')}</span>
                 </div>
                 <div>
-                    <div style="display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;">
-                        <span class="gl2-kicker"><i class="fa-solid fa-sparkles"></i> ${isEn ? 'Your Archetype' : 'Il tuo Archetipo'}</span>
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;">
+                        <h2 style="margin:0;font-size:clamp(1.55rem,3vw,2.05rem);font-weight:700;">${esc(profile.title)}</h2>
                         <span class="gl2-stat-chip"><i class="fa-solid fa-heart"></i> <b>${profile.match}%</b> ${isEn ? 'match' : 'compatibilità'}</span>
                     </div>
-                    <h2 style="margin:.65rem 0 .35rem;font-size:clamp(1.5rem,3vw,2rem);font-weight:700;">${esc(profile.title)}</h2>
-                    <p style="margin:0;color:var(--gl-text-2);font-size:.92rem;line-height:1.55;">${esc(profile.desc)}</p>
+                    <p style="margin:.45rem 0 0;color:var(--gl-text-2);font-size:.92rem;line-height:1.55;">${esc(profile.desc)}</p>
 
                     <div class="gl2-axes">${axesHtml}</div>
 
-                    ${matchedTags ? `<div class="gl2-home-stats" style="margin:.4rem 0 0;">${matchedTags}</div>` : ''}
+                    <div class="gl2-flags">
+                        <div class="gl2-flag-box">
+                            <strong><i class="fa-solid fa-circle-check" style="color:var(--gl-ok);"></i> Green Flag</strong>
+                            ${esc(profile.green)}
+                        </div>
+                        <div class="gl2-flag-box">
+                            <strong><i class="fa-solid fa-triangle-exclamation" style="color:var(--gl-pink-hi);"></i> Red Flag</strong>
+                            ${esc(profile.red)}
+                        </div>
+                    </div>
+
+                    <div style="font-size:.82rem;color:var(--gl-text-2);margin-bottom:.7rem;">
+                        <i class="fa-solid fa-location-dot" style="color:var(--gl-pink-hi);margin-right:5px;"></i>
+                        <b style="color:var(--gl-text);">${isEn ? 'Ideal date:' : 'Appuntamento ideale:'}</b> ${esc(profile.dateIdea)}
+                    </div>
+
+                    ${(traitChips || matchedTags) ? `<div class="gl2-home-stats" style="margin:.35rem 0 0;">${traitChips}${matchedTags}</div>` : ''}
 
                     <div class="gl2-actions" style="margin-top:1.15rem;">
                         <button type="button" class="gl2-btn gl2-btn--pink" id="glQuizReroll">
-                            <i class="fa-solid fa-shuffle"></i> ${isEn ? 'Reroll artwork' : 'Altra immagine'}
+                            <i class="fa-solid fa-shuffle"></i> ${isEn ? 'Another artwork' : 'Altra immagine'}
                         </button>
                         <button type="button" class="gl2-btn" id="glQuizShareChat">
                             <i class="fa-solid fa-comments"></i> ${isEn ? 'Share in Chat' : 'Condividi in Chat'}
@@ -460,6 +577,14 @@
                 </div>
             </div>
         `;
+
+        const resImg = $('glQuizResImg');
+        if (resImg && lightbox && lightboxImg) {
+            resImg.addEventListener('click', () => {
+                lightboxImg.src = res.image;
+                lightbox.hidden = false;
+            });
+        }
 
         $('glQuizReroll')?.addEventListener('click', () => submitQuiz(true));
 
@@ -499,65 +624,128 @@
         });
 
         $('glQuizRestart')?.addEventListener('click', () => {
-            Object.keys(answers).forEach((k) => delete answers[k]);
+            state.traits = [];
+            state.hair = '';
+            state.eyes = '';
+            state.hairstyle = '';
+            state.body = '';
+            state.outfit = '';
+            state.setting = '';
+            state.greenflag = '';
             step = 0;
             excludeKeys = [];
-            lastResult = null;
             resultBox.hidden = true;
             quizStage.hidden = false;
-            renderQuestion();
+            renderStep();
         });
     }
 
-    // Click risposte
+    // Event delegation nel box domande
     questionBox.addEventListener('click', (e) => {
-        const btn = e.target.closest('.gl2-ans');
-        if (!btn) return;
-        selectOption(btn.dataset.opt, true);
+        const tBtn = e.target.closest('[data-setup-target]');
+        if (tBtn) {
+            state.target = tBtn.dataset.setupTarget;
+            questionBox.querySelectorAll('[data-setup-target]').forEach((b) => b.classList.toggle('is-picked', b === tBtn));
+            updateNavButtons();
+            return;
+        }
+        const iBtn = e.target.closest('[data-setup-int]');
+        if (iBtn) {
+            state.intensity = iBtn.dataset.setupInt;
+            questionBox.querySelectorAll('[data-setup-int]').forEach((b) => b.classList.toggle('is-picked', b === iBtn));
+            updateNavButtons();
+            return;
+        }
+        const trBtn = e.target.closest('[data-trait]');
+        if (trBtn) {
+            const val = trBtn.dataset.trait;
+            const idx = state.traits.indexOf(val);
+            if (idx >= 0) {
+                state.traits.splice(idx, 1);
+            } else if (state.traits.length < 3) {
+                state.traits.push(val);
+            } else {
+                showToast(isEn ? 'You can pick up to 3 traits.' : 'Puoi scegliere massimo 3 tratti.', true);
+                return;
+            }
+            renderStep();
+            return;
+        }
+        const pBtn = e.target.closest('[data-pick]');
+        if (pBtn) {
+            const s = STEPS[step];
+            state[s.id] = pBtn.dataset.pick;
+            questionBox.querySelectorAll('[data-pick]').forEach((b) => b.classList.toggle('is-picked', b === pBtn));
+            updateNavButtons();
+            clearTimeout(autoTimer);
+            autoTimer = setTimeout(() => {
+                if (step < STEPS.length - 1) {
+                    step++;
+                    renderStep();
+                } else {
+                    submitQuiz(false);
+                }
+            }, 220);
+        }
+    });
+
+    questionBox.addEventListener('input', (e) => {
+        const range = e.target.closest('[data-slider]');
+        if (!range) return;
+        const k = range.dataset.slider;
+        state.sliders[k] = Number(range.value);
+        const out = $(`glSlVal_${k}`);
+        if (out) out.textContent = `${range.value}%`;
     });
 
     prevBtn?.addEventListener('click', () => {
         clearTimeout(autoTimer);
         if (step > 0) {
             step--;
-            renderQuestion();
+            renderStep();
         }
     });
 
     nextBtn?.addEventListener('click', () => {
         clearTimeout(autoTimer);
-        const q = QUESTIONS[step];
-        if (!answers[q.key]) return;
-        if (step < QUESTIONS.length - 1) {
+        if (!canProceed()) return;
+        if (step < STEPS.length - 1) {
             step++;
-            renderQuestion();
+            renderStep();
         } else {
             submitQuiz(false);
         }
     });
 
-    // Scorciatoie tastiera (1-4, frecce)
+    if (lightbox && lightboxImg) {
+        lightbox.addEventListener('click', () => {
+            lightbox.hidden = true;
+            lightboxImg.src = '';
+        });
+    }
+
     document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && lightbox && !lightbox.hidden) {
+            lightbox.hidden = true;
+            if (lightboxImg) lightboxImg.src = '';
+            return;
+        }
         if (quizStage.hidden) return;
         if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
-        if (e.key >= '1' && e.key <= '4') {
-            const idx = Number(e.key) - 1;
-            const opt = QUESTIONS[step]?.opts[idx];
-            if (opt) selectOption(opt.v, true);
-        } else if (e.key === 'ArrowLeft' && step > 0) {
+        if (e.key === 'ArrowLeft' && step > 0) {
             clearTimeout(autoTimer);
             step--;
-            renderQuestion();
-        } else if ((e.key === 'ArrowRight' || e.key === 'Enter') && answers[QUESTIONS[step].key]) {
+            renderStep();
+        } else if (e.key === 'Enter' && canProceed()) {
             clearTimeout(autoTimer);
-            if (step < QUESTIONS.length - 1) {
+            if (step < STEPS.length - 1) {
                 step++;
-                renderQuestion();
+                renderStep();
             } else {
                 submitQuiz(false);
             }
         }
     });
 
-    renderQuestion();
+    renderStep();
 })();

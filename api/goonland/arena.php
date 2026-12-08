@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 /**
- * Cripsum™ — API GoonLand 2.0: Waifu Arena (Torneo 1v1 Bracket da 8 o 16)
- *  GET  ?action=bracket&pool=waifu_sfw|husbando_sfw|cripsum|waifu_nsfw&size=8|16
+ * Cripsum™ — API GoonLand 2.0: Waifu Arena (Torneo 1v1 Bracket da 8 / 16 / 32 / 64 / 128)
+ *  GET  ?action=bracket&pool=...&size=8|16|32|64|128
  *  POST ?action=finish  { pool, size, winner: {...}, matches: [{ winner, loser }] }
  *  GET  ?action=top&pool=...
  *  POST ?action=share   { pool, size, winner_name, winner_series, lang }
@@ -17,8 +17,13 @@ $lang = gl_lang();
 $isEn = $lang === 'en';
 $userId = gl_require_access($mysqli, true, $lang);
 
-$allowedPools = ['waifu_sfw', 'husbando_sfw', 'cripsum', 'waifu_nsfw'];
+$allowedPools = ['waifu_sfw', 'husbando_sfw', 'cripsum', 'waifu_nsfw', 'husbando_nsfw'];
+$allowedSizes = [8, 16, 32, 64, 128];
 $action = strtolower(trim((string)($_GET['action'] ?? 'bracket')));
+
+$normalizeSize = static function (int $raw) use ($allowedSizes): int {
+    return in_array($raw, $allowedSizes, true) ? $raw : 16;
+};
 
 $fetchTop = static function (mysqli $m, string $pool): array {
     $rows = [];
@@ -30,7 +35,7 @@ $fetchTop = static function (mysqli $m, string $pool): array {
          FROM goonland_arena_stats
          WHERE pool = ? AND matches > 0
          ORDER BY tournaments_won DESC, wins DESC, (wins / GREATEST(1, matches)) DESC
-         LIMIT 10'
+         LIMIT 12'
     );
     if ($st) {
         $st->bind_param('s', $pool);
@@ -65,7 +70,7 @@ if ($action === 'share') {
     }
     $wName = trim((string)($in['winner_name'] ?? ''));
     $wSeries = trim((string)($in['winner_series'] ?? ''));
-    $size = (int)($in['size'] ?? 8) === 16 ? 16 : 8;
+    $size = $normalizeSize((int)($in['size'] ?? 16));
     if ($wName === '') {
         gl_json(['ok' => false, 'error' => 'Missing champion'], 422);
     }
@@ -97,7 +102,7 @@ if ($action === 'share') {
         gc_send($mysqli, $chatUser, [
             'message' => $msg,
             'type' => 'text',
-            'client_nonce' => 'gla:' . date('Y-m-d-H') . ':' . substr(md5($wName), 0, 8) . ':' . $userId,
+            'client_nonce' => 'gla:' . date('Y-m-d-H') . ':' . substr(md5($wName . $size), 0, 8) . ':' . $userId,
         ]);
         gl_json(['ok' => true, 'message' => $isEn ? 'Shared in Global Chat!' : 'Risultato condiviso in Chat Globale!']);
     } catch (Throwable $e) {
@@ -126,9 +131,9 @@ if ($action === 'finish') {
         $in = [];
     }
     $pool = strtolower(trim((string)($in['pool'] ?? 'waifu_sfw')));
-    $size = (int)($in['size'] ?? 8) === 16 ? 16 : 8;
+    $size = $normalizeSize((int)($in['size'] ?? 16));
     $winner = is_array($in['winner'] ?? null) ? $in['winner'] : null;
-    $matches = is_array($in['matches'] ?? null) ? array_slice($in['matches'], 0, 20) : [];
+    $matches = is_array($in['matches'] ?? null) ? array_slice($in['matches'], 0, 130) : [];
 
     if (!in_array($pool, $allowedPools, true) || !$winner || empty($winner['item_key'])) {
         gl_json(['ok' => false, 'error' => 'Invalid tournament data'], 422);
@@ -170,7 +175,6 @@ if ($action === 'finish') {
                     $upsert->execute();
                 }
             }
-            // Incrementa tournaments_won per il campione
             $wk = substr((string)$winner['item_key'], 0, 96);
             $wn = substr((string)($winner['name'] ?? ''), 0, 160);
             $ws = substr((string)($winner['series'] ?? ''), 0, 160);
@@ -206,12 +210,12 @@ if ($action === 'finish') {
     ]);
 }
 
-// Default: genera bracket da 8 o 16 sfidanti
+// Default: genera bracket da 8, 16, 32, 64 o 128 sfidanti
 $pool = strtolower(trim((string)($_GET['pool'] ?? 'waifu_sfw')));
 if (!in_array($pool, $allowedPools, true)) {
     gl_json(['ok' => false, 'error' => $isEn ? 'Invalid pool.' : 'Pool non valido.'], 400);
 }
-$size = (int)($_GET['size'] ?? 8) === 16 ? 16 : 8;
+$size = $normalizeSize((int)($_GET['size'] ?? 16));
 
 $contestants = gl_pool_cards($mysqli, $pool, $size);
 if (count($contestants) < 4) {
@@ -221,14 +225,21 @@ if (count($contestants) < 4) {
     ], 502);
 }
 
-// Assicura potenza di 2 (16 o 8 o 4)
-$actualSize = count($contestants) >= 16 ? 16 : (count($contestants) >= 8 ? 8 : 4);
+// Scala alla massima potenza di 2 realmente disponibile (128 -> 64 -> 32 -> 16 -> 8 -> 4)
+$actualSize = 4;
+foreach ([128, 64, 32, 16, 8, 4] as $pow) {
+    if ($pow <= $size && count($contestants) >= $pow) {
+        $actualSize = $pow;
+        break;
+    }
+}
 $contestants = array_slice($contestants, 0, $actualSize);
 
 gl_json([
     'ok' => true,
     'pool' => $pool,
     'size' => $actualSize,
+    'requested_size' => $size,
     'contestants' => $contestants,
     'top' => $fetchTop($mysqli, $pool),
 ]);

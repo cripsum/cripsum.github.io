@@ -8,16 +8,16 @@ declare(strict_types=1);
  * ZERO dipendenza da waifu.im o waifu.pics (morte/instabili).
  * Provider attivi e verificati:
  *  1. AniList GraphQL (graphql.anilist.co)  -> Personaggi anime nominati HD (Waifu / Husbando)
- *  2. Jikan v4 (api.jikan.moe)              -> Fallback personaggi nominati HD
- *  3. Catalogo Cripsum (DB locale)          -> I 263 personaggi del sito (0ms, sempre vivo)
- *  4. Yande.re (yande.re/post.json)         -> Artwork multi-tag HD SFW & NSFW (rating:s/q/e)
- *  5. Konachan (konachan.com/post.json)     -> Artwork multi-tag HD SFW & NSFW (rating:s/q/e)
+ *  2. Catalogo Cripsum (DB locale)          -> I 263 personaggi del sito (0ms, sempre vivo)
+ *  3. Yande.re (yande.re/post.json)         -> Artwork multi-tag HD SFW & NSFW (rating:s/q/e)
+ *  4. Konachan (konachan.com/post.json)     -> Artwork multi-tag HD SFW & NSFW (rating:s/q/e)
+ *  5. Danbooru (danbooru.donmai.us)         -> Artwork multi-tag HD (strettamente max 2 tag!)
  *  6. Nekos.best (nekos.best/api/v2)        -> Fallback SFW ultra-rapido
  *  7. Safebooru (safebooru.org)             -> Fallback SFW multi-tag
  *  8. NekoBot (nekobot.xyz/api/image)       -> Fallback NSFW dedicato
  *
- * Include cache su disco (/tmp, TTL 15-30 min) per velocità istantanea e zero rate-limit,
- * più filtro sicurezza/blocklist severo sempre applicato lato server.
+ * Include proxy inline (/api/goonland/img.php) per gli host con blocco hotlink/Referer,
+ * cache su disco (/tmp) e filtro sicurezza/blocklist severo lato server.
  */
 
 const GL_BLOCKED_TAGS = [
@@ -40,7 +40,30 @@ const GL_ALLOWED_DOWNLOAD_HOSTS = [
     'donmai.us',
 ];
 
-/* ── HTTP & Cache ──────────────────────────────────────────────────────── */
+const GL_PROXY_HOSTS = [
+    'yande.re',
+    'konachan.com',
+    'konachan.net',
+    'safebooru.org',
+    'donmai.us',
+];
+
+/* ── HTTP, Proxy URL & Cache ───────────────────────────────────────────── */
+
+function gl_proxy_url(string $url): string
+{
+    if ($url === '' || !str_starts_with($url, 'https://')) {
+        return $url;
+    }
+    $host = strtolower((string)(parse_url($url, PHP_URL_HOST) ?: ''));
+    foreach (GL_PROXY_HOSTS as $ph) {
+        if ($host === $ph || str_ends_with($host, '.' . $ph)) {
+            $b64 = rtrim(strtr(base64_encode($url), '+/', '-_'), '=');
+            return '/api/goonland/img.php?u=' . $b64;
+        }
+    }
+    return $url;
+}
 
 function gl_http_request(string $url, array $opts = []): array
 {
@@ -51,7 +74,7 @@ function gl_http_request(string $url, array $opts = []): array
 
     $defaultHeaders = [
         'Accept: application/json',
-        'User-Agent: Mozilla/5.0 (compatible; CripsumGoonLand/2.0; +https://cripsum.com)',
+        'User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 CripsumGoonLand/2.1',
     ];
     $allHeaders = array_merge($defaultHeaders, $headers);
 
@@ -192,7 +215,7 @@ function gl_host_allowed(string $url): bool
 
 function gl_fetch_moebooru(string $baseHost, string $tags, int $limit = 60, int $page = 1, int $cacheTtl = 600): array
 {
-    $cacheKey = "moe:{$baseHost}:{$tags}:{$page}:{$limit}";
+    $cacheKey = "moe2:{$baseHost}:{$tags}:{$page}:{$limit}";
     $cached = gl_cache_get($cacheKey, $cacheTtl);
     if ($cached !== null) {
         return $cached;
@@ -224,9 +247,9 @@ function gl_fetch_moebooru(string $baseHost, string $tags, int $limit = 60, int 
         if ($tagStr !== '' && gl_has_blocked_tag($tagStr)) {
             continue;
         }
-        $img = (string)($p['sample_url'] ?? $p['file_url'] ?? '');
-        $full = (string)($p['file_url'] ?? $img);
-        if ($img === '' || !gl_is_valid_image_url($img)) {
+        $rawImg = (string)($p['sample_url'] ?? $p['file_url'] ?? '');
+        $rawFull = (string)($p['file_url'] ?? $rawImg);
+        if ($rawImg === '' || !gl_is_valid_image_url($rawImg)) {
             continue;
         }
         $w = (int)($p['sample_width'] ?? $p['width'] ?? 0);
@@ -237,11 +260,13 @@ function gl_fetch_moebooru(string $baseHost, string $tags, int $limit = 60, int 
 
         $id = (int)($p['id'] ?? 0);
         $rating = strtolower((string)($p['rating'] ?? 's'));
+        $validFull = gl_is_valid_image_url($rawFull) ? $rawFull : $rawImg;
         $clean[] = [
             'item_key' => $baseHost . ':' . $id,
             'id' => $id,
-            'image' => $img,
-            'full_image' => gl_is_valid_image_url($full) ? $full : $img,
+            'image' => gl_proxy_url($rawImg),
+            'full_image' => $validFull,
+            'raw_image' => $rawImg,
             'tags' => $tagStr,
             'tag_list' => $tagStr !== '' ? preg_split('/\s+/', strtolower($tagStr)) : [],
             'rating' => $rating,
@@ -259,11 +284,103 @@ function gl_fetch_moebooru(string $baseHost, string $tags, int $limit = 60, int 
     return $clean;
 }
 
-/* ── Provider 2: Safebooru (SFW Multi-Tag Fallback) ────────────────────── */
+/* ── Provider 2: Danbooru (Strettamente max 2 tag! Ottimo per Husbando & NSFW) */
+
+function gl_fetch_danbooru(string $tags, int $limit = 60, int $page = 1, int $cacheTtl = 600): array
+{
+    // Danbooru anonimo accetta al massimo 2 tag per query!
+    $parts = preg_split('/\s+/', trim($tags)) ?: [];
+    $parts = array_slice(array_filter($parts), 0, 2);
+    $safeTags = implode(' ', $parts);
+    if ($safeTags === '') {
+        return [];
+    }
+
+    $cacheKey = "dan2:{$safeTags}:{$page}:{$limit}";
+    $cached = gl_cache_get($cacheKey, $cacheTtl);
+    if ($cached !== null) {
+        return $cached;
+    }
+
+    $url = 'https://danbooru.donmai.us/posts.json?' . http_build_query([
+        'tags' => $safeTags,
+        'limit' => max(10, min(100, $limit)),
+        'page' => max(1, min(20, $page)),
+    ]);
+
+    $res = gl_http_request($url, ['timeout' => 7]);
+    if (!$res['ok']) {
+        error_log("[GoonLand2] danbooru HTTP {$res['status']} {$res['error']}");
+        return [];
+    }
+
+    $posts = json_decode($res['body'], true);
+    if (!is_array($posts)) {
+        return [];
+    }
+
+    $clean = [];
+    foreach ($posts as $p) {
+        if (!is_array($p) || empty($p['id'])) {
+            continue;
+        }
+        $tagStr = trim((string)($p['tag_string'] ?? ''));
+        if ($tagStr !== '' && gl_has_blocked_tag($tagStr)) {
+            continue;
+        }
+        $rawImg = (string)($p['large_file_url'] ?? $p['file_url'] ?? '');
+        $rawFull = (string)($p['file_url'] ?? $rawImg);
+        if ($rawImg === '' || !gl_is_valid_image_url($rawImg)) {
+            continue;
+        }
+        $w = (int)($p['image_width'] ?? 0);
+        $h = (int)($p['image_height'] ?? 0);
+        if ($w > 0 && $h > 0 && ($w < 260 || $h < 260)) {
+            continue;
+        }
+
+        $id = (int)$p['id'];
+        $rRaw = strtolower((string)($p['rating'] ?? 'g'));
+        $rating = match ($rRaw) {
+            'e' => 'e',
+            'q' => 'q',
+            default => 's',
+        };
+        $charTag = trim((string)($p['tag_string_character'] ?? ''));
+        $copyTag = trim((string)($p['tag_string_copyright'] ?? ''));
+        $artistTag = trim((string)($p['tag_string_artist'] ?? ''));
+        $validFull = gl_is_valid_image_url($rawFull) ? $rawFull : $rawImg;
+
+        $clean[] = [
+            'item_key' => 'danbooru:' . $id,
+            'id' => $id,
+            'image' => gl_proxy_url($rawImg),
+            'full_image' => $validFull,
+            'raw_image' => $rawImg,
+            'tags' => $tagStr,
+            'tag_list' => $tagStr !== '' ? preg_split('/\s+/', strtolower($tagStr)) : [],
+            'character_tag' => $charTag,
+            'copyright_tag' => $copyTag,
+            'rating' => $rating,
+            'score' => (int)($p['score'] ?? 0),
+            'author' => $artistTag,
+            'source' => (string)($p['source'] ?? ''),
+            'post_url' => 'https://danbooru.donmai.us/posts/' . $id,
+            'provider' => 'danbooru',
+        ];
+    }
+
+    if ($clean) {
+        gl_cache_set($cacheKey, $clean);
+    }
+    return $clean;
+}
+
+/* ── Provider 3: Safebooru (SFW Multi-Tag Fallback) ────────────────────── */
 
 function gl_fetch_safebooru(string $tags, int $limit = 40, int $pid = 0): array
 {
-    $cacheKey = "safebooru:{$tags}:{$pid}:{$limit}";
+    $cacheKey = "safebooru2:{$tags}:{$pid}:{$limit}";
     $cached = gl_cache_get($cacheKey, 900);
     if ($cached !== null) {
         return $cached;
@@ -303,16 +420,17 @@ function gl_fetch_safebooru(string $tags, int $limit = 40, int $pid = 0): array
         if ($dir === '' || $imgName === '') {
             continue;
         }
-        $img = 'https://safebooru.org/images/' . rawurlencode($dir) . '/' . rawurlencode($imgName);
-        if (!gl_is_valid_image_url($img)) {
+        $rawImg = 'https://safebooru.org/images/' . rawurlencode($dir) . '/' . rawurlencode($imgName);
+        if (!gl_is_valid_image_url($rawImg)) {
             continue;
         }
         $id = (int)($p['id'] ?? 0);
         $clean[] = [
             'item_key' => 'safebooru:' . $id,
             'id' => $id,
-            'image' => $img,
-            'full_image' => $img,
+            'image' => gl_proxy_url($rawImg),
+            'full_image' => $rawImg,
+            'raw_image' => $rawImg,
             'tags' => $tagStr,
             'tag_list' => $tagStr !== '' ? preg_split('/\s+/', strtolower($tagStr)) : [],
             'rating' => 's',
@@ -330,7 +448,7 @@ function gl_fetch_safebooru(string $tags, int $limit = 40, int $pid = 0): array
     return $clean;
 }
 
-/* ── Provider 3: Nekos.best (SFW veloce) ───────────────────────────────── */
+/* ── Provider 4: Nekos.best (SFW veloce) ───────────────────────────────── */
 
 function gl_fetch_nekos_best(string $category = 'waifu', int $amount = 10): array
 {
@@ -355,6 +473,7 @@ function gl_fetch_nekos_best(string $category = 'waifu', int $amount = 10): arra
             'item_key' => 'nekos:' . substr(md5($img), 0, 12),
             'image' => $img,
             'full_image' => $img,
+            'raw_image' => $img,
             'tags' => $category,
             'tag_list' => [$category],
             'rating' => 's',
@@ -367,7 +486,7 @@ function gl_fetch_nekos_best(string $category = 'waifu', int $amount = 10): arra
     return $out;
 }
 
-/* ── Provider 4: NekoBot (NSFW dedicato fallback) ──────────────────────── */
+/* ── Provider 5: NekoBot (NSFW dedicato fallback) ──────────────────────── */
 
 function gl_fetch_nekobot(string $type = 'hentai'): ?array
 {
@@ -388,6 +507,7 @@ function gl_fetch_nekobot(string $type = 'hentai'): ?array
         'item_key' => 'nekobot:' . substr(md5($img), 0, 12),
         'image' => $img,
         'full_image' => $img,
+        'raw_image' => $img,
         'tags' => $type,
         'tag_list' => [$type],
         'rating' => 'e',
@@ -398,7 +518,7 @@ function gl_fetch_nekobot(string $type = 'hentai'): ?array
     ];
 }
 
-/* ── Provider 5: AniList GraphQL (Personaggi Nominati HD SFW) ──────────── */
+/* ── Provider 6: AniList GraphQL (Personaggi Nominati HD SFW) ──────────── */
 
 function gl_fetch_anilist_characters(string $gender = 'Female', int $page = 1): array
 {
@@ -456,7 +576,6 @@ function gl_fetch_anilist_characters(string $gender = 'Female', int $page = 1): 
         if (strcasecmp($g, $gender) !== 0) {
             continue;
         }
-        // Escludi chiaramente minorenni se l'età numerica è indicata < 16
         $ageStr = trim((string)($ch['age'] ?? ''));
         if (preg_match('/^(\d{1,2})\b/', $ageStr, $am) && (int)$am[1] < 16) {
             continue;
@@ -492,7 +611,7 @@ function gl_fetch_anilist_characters(string $gender = 'Female', int $page = 1): 
     return $out;
 }
 
-/* ── Provider 6: Personaggi Cripsum (DB locale, 0ms!) ──────────────────── */
+/* ── Provider 7: Personaggi Cripsum (DB locale, 0ms!) ──────────────────── */
 
 function gl_fetch_cripsum_characters(mysqli $m): array
 {
@@ -561,18 +680,23 @@ function gl_fetch_cripsum_characters(mysqli $m): array
 function gl_generator_categories(): array
 {
     return [
-        'sfw_waifu'    => ['it' => 'Waifu SFW',        'en' => 'Waifu SFW',        'nsfw' => false, 'moe' => 'rating:s solo 1girl',           'nekos' => 'waifu',    'nb' => null],
-        'sfw_neko'     => ['it' => 'Neko SFW',         'en' => 'Neko SFW',         'nsfw' => false, 'moe' => 'rating:s animal_ears solo',     'nekos' => 'neko',     'nb' => null],
-        'nsfw_waifu'   => ['it' => 'Waifu NSFW',       'en' => 'Waifu NSFW',       'nsfw' => true,  'moe' => 'rating:e solo',                 'nekos' => null,       'nb' => 'hentai'],
-        'nsfw_ecchi'   => ['it' => 'Ecchi / Soft',     'en' => 'Ecchi / Soft',     'nsfw' => true,  'moe' => 'rating:q solo',                 'nekos' => null,       'nb' => 'hthigh'],
-        'nsfw_neko'    => ['it' => 'Neko NSFW',        'en' => 'Neko NSFW',        'nsfw' => true,  'moe' => 'rating:e animal_ears',          'nekos' => null,       'nb' => 'hneko'],
-        'nsfw_maid'    => ['it' => 'Maid NSFW',        'en' => 'Maid NSFW',        'nsfw' => true,  'moe' => 'rating:q maid',                 'nekos' => null,       'nb' => 'hentai'],
-        'nsfw_goth'    => ['it' => 'Goth / Dark NSFW', 'en' => 'Goth / Dark NSFW', 'nsfw' => true,  'moe' => 'rating:q gothic',               'nekos' => null,       'nb' => 'hmidriff'],
-        'nsfw_lingerie'=> ['it' => 'Lingerie / Bikini','en' => 'Lingerie / Bikini','nsfw' => true,  'moe' => 'rating:q lingerie',             'nekos' => null,       'nb' => 'boobs'],
+        // SFW
+        'sfw_waifu'     => ['it' => 'Waifu',            'en' => 'Waifu',            'desc_it' => 'Artwork anime puliti HD',     'desc_en' => 'Clean HD anime artwork',      'icon' => 'fa-heart',          'nsfw' => false, 'moe' => 'rating:s solo',            'dan' => '1girl rating:g',     'nekos' => 'waifu',    'nb' => null],
+        'sfw_neko'      => ['it' => 'Neko',             'en' => 'Neko',             'desc_it' => 'Orecchie da gatto SFW',       'desc_en' => 'Catgirl anime SFW',           'icon' => 'fa-cat',            'nsfw' => false, 'moe' => 'rating:s animal_ears',     'dan' => 'cat_ears rating:g',  'nekos' => 'neko',     'nb' => null],
+        'sfw_kitsune'   => ['it' => 'Kitsune / Fantasy','en' => 'Kitsune / Fantasy','desc_it' => 'Volpi, elfi e magia',         'desc_en' => 'Foxes, elves & magic',        'icon' => 'fa-wand-sparkles',  'nsfw' => false, 'moe' => 'rating:s fox_ears',        'dan' => 'fox_ears rating:g',  'nekos' => 'kitsune',  'nb' => null],
+        'sfw_husbando'  => ['it' => 'Husbando',         'en' => 'Husbando',         'desc_it' => 'Personaggi maschili SFW',     'desc_en' => 'Male anime characters SFW',   'icon' => 'fa-bolt',           'nsfw' => false, 'moe' => 'rating:s male',            'dan' => '1boy rating:g',      'nekos' => 'husbando', 'nb' => null],
+        // NSFW
+        'nsfw_waifu'    => ['it' => 'Waifu NSFW',       'en' => 'Waifu NSFW',       'desc_it' => 'Explicit 18+ senza filtri',   'desc_en' => 'Unfiltered 18+ explicit',     'icon' => 'fa-fire',           'nsfw' => true,  'moe' => 'rating:e solo',            'dan' => '1girl rating:e',     'nekos' => null,       'nb' => 'hentai'],
+        'nsfw_ecchi'    => ['it' => 'Ecchi / Soft',     'en' => 'Ecchi / Soft',     'desc_it' => 'Sensuale e provocante',       'desc_en' => 'Suggestive & spicy',          'icon' => 'fa-pepper-hot',     'nsfw' => true,  'moe' => 'rating:q solo',            'dan' => '1girl rating:q',     'nekos' => null,       'nb' => 'hthigh'],
+        'nsfw_neko'     => ['it' => 'Neko NSFW',        'en' => 'Neko NSFW',        'desc_it' => 'Catgirl 18+',                 'desc_en' => 'Catgirl 18+',                 'icon' => 'fa-cat',            'nsfw' => true,  'moe' => 'rating:e animal_ears',     'dan' => 'cat_ears rating:e',  'nekos' => null,       'nb' => 'hneko'],
+        'nsfw_maid'     => ['it' => 'Maid NSFW',        'en' => 'Maid NSFW',        'desc_it' => 'Maid & uniformi spicy',       'desc_en' => 'Spicy maid & uniforms',       'icon' => 'fa-mug-hot',        'nsfw' => true,  'moe' => 'rating:q maid',            'dan' => 'maid rating:q',      'nekos' => null,       'nb' => 'hentai'],
+        'nsfw_goth'     => ['it' => 'Goth / Dark',      'en' => 'Goth / Dark',      'desc_it' => 'Pizzi neri e mood dark',      'desc_en' => 'Dark gothic allure',          'icon' => 'fa-moon',           'nsfw' => true,  'moe' => 'rating:q gothic',          'dan' => 'gothic rating:q',    'nekos' => null,       'nb' => 'hmidriff'],
+        'nsfw_lingerie' => ['it' => 'Lingerie / Bikini','en' => 'Lingerie / Bikini','desc_it' => 'Lingerie, bikini & swimsuit', 'desc_en' => 'Lingerie & swimwear',         'icon' => 'fa-sparkles',       'nsfw' => true,  'moe' => 'rating:q lingerie',        'dan' => 'lingerie rating:q',  'nekos' => null,       'nb' => 'boobs'],
+        'nsfw_husbando' => ['it' => 'Husbando NSFW',    'en' => 'Husbando NSFW',    'desc_it' => 'Artwork maschili 18+/ecchi',  'desc_en' => 'Male 18+/ecchi artwork',      'icon' => 'fa-bolt',           'nsfw' => true,  'moe' => 'rating:q male',            'dan' => '1boy rating:q',      'nekos' => null,       'nb' => null],
     ];
 }
 
-function gl_generate_batch(string $category, int $count = 5): array
+function gl_generate_batch(string $category, int $count = 6): array
 {
     $cats = gl_generator_categories();
     if (!isset($cats[$category])) {
@@ -581,44 +705,61 @@ function gl_generate_batch(string $category, int $count = 5): array
     $cfg = $cats[$category];
     $pool = [];
 
-    // 1. Prova Konachan e Yande.re (pagina casuale tra 1 e 12 per varietà)
-    $page = random_int(1, 10);
-    $hosts = random_int(0, 1) === 0 ? ['yande.re', 'konachan.com'] : ['konachan.com', 'yande.re'];
-    foreach ($hosts as $host) {
-        $rows = gl_fetch_moebooru($host, $cfg['moe'], 60, $page, 480);
-        if (!$rows && $page > 1) {
-            $rows = gl_fetch_moebooru($host, $cfg['moe'], 60, 1, 480);
+    // 1. Danbooru (veloce e super ricco, strettamente 2 tag) + Moebooru (Konachan / Yande.re)
+    $page = random_int(1, 8);
+    if (!empty($cfg['dan'])) {
+        $danRows = gl_fetch_danbooru($cfg['dan'], 50, $page, 480);
+        if (!$danRows && $page > 1) {
+            $danRows = gl_fetch_danbooru($cfg['dan'], 50, 1, 480);
         }
-        if ($rows) {
-            $pool = array_merge($pool, $rows);
-            if (count($pool) >= $count * 3) {
-                break;
+        if ($danRows) {
+            $pool = array_merge($pool, $danRows);
+        }
+    }
+
+    if (count($pool) < $count * 2) {
+        $hosts = random_int(0, 1) === 0 ? ['konachan.com', 'yande.re'] : ['yande.re', 'konachan.com'];
+        foreach ($hosts as $host) {
+            $rows = gl_fetch_moebooru($host, $cfg['moe'], 60, $page, 480);
+            if (!$rows && $page > 1) {
+                $rows = gl_fetch_moebooru($host, $cfg['moe'], 60, 1, 480);
+            }
+            if ($rows) {
+                $pool = array_merge($pool, $rows);
+                if (count($pool) >= $count * 3) {
+                    break;
+                }
             }
         }
     }
 
     // 2. Fallback SFW: Nekos.best + Safebooru
     if (count($pool) < $count && !$cfg['nsfw']) {
-        if ($cfg['nekos']) {
-            $pool = array_merge($pool, gl_fetch_nekos_best($cfg['nekos'], 12));
+        if (!empty($cfg['nekos'])) {
+            $pool = array_merge($pool, gl_fetch_nekos_best($cfg['nekos'], 14));
         }
         if (count($pool) < $count) {
             $pool = array_merge($pool, gl_fetch_safebooru('1girl solo', 30, random_int(0, 5)));
         }
     }
 
-    // 3. Fallback NSFW: NekoBot + Yande.re broad
+    // 3. Fallback NSFW: NekoBot + Danbooru/Yande.re broad
     if (count($pool) < $count && $cfg['nsfw']) {
-        if ($cfg['nb']) {
-            for ($i = 0; $i < min(4, $count); $i++) {
-                $nb = gl_fetch_nekobot($cfg['nb']);
-                if ($nb) {
-                    $pool[] = $nb;
+        if ($category === 'nsfw_husbando') {
+            $pool = array_merge($pool, gl_fetch_danbooru('1boy shirtless', 50, random_int(1, 5), 480));
+            $pool = array_merge($pool, gl_fetch_danbooru('1boy rating:e', 50, random_int(1, 4), 480));
+        } else {
+            if (!empty($cfg['nb'])) {
+                for ($i = 0; $i < min(4, $count); $i++) {
+                    $nb = gl_fetch_nekobot($cfg['nb']);
+                    if ($nb) {
+                        $pool[] = $nb;
+                    }
                 }
             }
-        }
-        if (count($pool) < $count) {
-            $pool = array_merge($pool, gl_fetch_moebooru('yande.re', 'rating:q', 50, random_int(1, 6), 480));
+            if (count($pool) < $count) {
+                $pool = array_merge($pool, gl_fetch_moebooru('yande.re', 'rating:q', 50, random_int(1, 5), 480));
+            }
         }
     }
 
@@ -630,15 +771,21 @@ function gl_generate_batch(string $category, int $count = 5): array
     $seen = [];
     $out = [];
     foreach ($pool as $item) {
-        if (isset($seen[$item['image']])) {
+        $img = (string)($item['image'] ?? '');
+        if ($img === '' || isset($seen[$img])) {
             continue;
         }
-        $seen[$item['image']] = true;
+        $seen[$img] = true;
+        $full = (string)($item['full_image'] ?? $item['raw_image'] ?? $img);
+        $prov = (string)($item['provider'] ?? 'GoonLand');
         $out[] = [
             'item_key' => $item['item_key'],
-            'url' => $item['image'],
-            'full_url' => $item['full_image'],
-            'source' => $item['provider'],
+            'image' => $img,
+            'full_image' => $full,
+            'url' => $img,
+            'full_url' => $full,
+            'provider' => $prov,
+            'source' => $prov,
             'post_url' => $item['post_url'] ?? '',
             'author' => $item['author'] ?? '',
             'rating' => strtoupper((string)($item['rating'] ?? 's')),
@@ -650,7 +797,46 @@ function gl_generate_batch(string $category, int $count = 5): array
     return $out;
 }
 
-/* ── Batch Carte per Smash or Pass & Waifu Arena ───────────────────────── */
+/* ── Batch Carte per Smash or Pass & Waifu Arena (fino a 128 sfidanti!) ── */
+
+function gl_format_booru_card(array $p, string $fallbackTitle): array
+{
+    $tList = $p['tag_list'] ?? [];
+    $charTag = trim((string)($p['character_tag'] ?? ''));
+    $copyTag = trim((string)($p['copyright_tag'] ?? ''));
+
+    $niceName = '';
+    if ($charTag !== '') {
+        $firstChar = explode(' ', $charTag)[0] ?? '';
+        $clean = preg_replace('/_\([^)]+\)$/', '', $firstChar);
+        $niceName = ucwords(str_replace('_', ' ', (string)$clean));
+    }
+    if (strlen($niceName) < 2) {
+        $niceName = gl_extract_title_from_tags($tList, $fallbackTitle);
+    }
+
+    $series = '';
+    if ($copyTag !== '') {
+        $firstCopy = explode(' ', $copyTag)[0] ?? '';
+        $series = ucwords(str_replace('_', ' ', $firstCopy));
+    } elseif (!empty($p['author'])) {
+        $series = ucwords(str_replace('_', ' ', explode(' ', (string)$p['author'])[0]));
+    } else {
+        $series = (string)($p['provider'] ?? '');
+    }
+
+    return [
+        'item_key' => $p['item_key'],
+        'name' => $niceName,
+        'series' => $series,
+        'image' => $p['image'],
+        'full_image' => $p['full_image'],
+        'rating' => strtoupper(($p['rating'] ?? 'q') === 'e' ? 'NSFW' : 'ECCHI'),
+        'post_url' => $p['post_url'] ?? '',
+        'provider' => $p['provider'] ?? '',
+        'tags' => array_slice($tList, 0, 8),
+    ];
+}
 
 function gl_pool_cards(mysqli $m, string $mode, int $count = 8, array $excludeKeys = []): array
 {
@@ -661,58 +847,108 @@ function gl_pool_cards(mysqli $m, string $mode, int $count = 8, array $excludeKe
         $pool = gl_fetch_cripsum_characters($m);
     } elseif ($mode === 'waifu_sfw' || $mode === 'husbando_sfw') {
         $gender = $mode === 'husbando_sfw' ? 'Male' : 'Female';
-        // Pesca da 2 pagine popolari di AniList per varietà reale di personaggi iconici
-        $pages = [random_int(1, 5), random_int(6, 14)];
+        // Quante pagine AniList servono? Ogni pagina ha ~20-25 personaggi del genere richiesto
+        $pagesNeeded = $count >= 96 ? 9 : ($count >= 48 ? 6 : ($count >= 24 ? 4 : 2));
+        $pageCandidates = range(1, 22);
+        shuffle($pageCandidates);
+        // Per bracket piccoli privilegia le prime pagine più iconiche
+        if ($count <= 16) {
+            $pages = [random_int(1, 5), random_int(6, 13)];
+        } else {
+            $pages = array_slice($pageCandidates, 0, $pagesNeeded);
+        }
         foreach ($pages as $pg) {
             $pool = array_merge($pool, gl_fetch_anilist_characters($gender, $pg));
+            if (count($pool) >= $count + 24) {
+                break;
+            }
+        }
+        // Extra pages se il pool non raggiunge ancora $count (es. bracket 128)
+        if (count($pool) < $count) {
+            for ($pg = 1; $pg <= 26 && count($pool) < $count + 16; $pg++) {
+                if (in_array($pg, $pages, true)) {
+                    continue;
+                }
+                $pool = array_merge($pool, gl_fetch_anilist_characters($gender, $pg));
+            }
         }
         // Fallback Nekos.best se AniList fosse momentaneamente lento
         if (count($pool) < $count) {
             $cat = $gender === 'Male' ? 'husbando' : 'waifu';
-            foreach (gl_fetch_nekos_best($cat, 15) as $nb) {
-                $pool[] = [
-                    'item_key' => $nb['item_key'],
-                    'name' => $nb['author'] ? 'Art by ' . $nb['author'] : ($gender === 'Male' ? 'Anime Husbando' : 'Anime Waifu'),
-                    'series' => 'Anime Art',
-                    'image' => $nb['image'],
-                    'full_image' => $nb['full_image'],
-                    'rating' => 'SFW',
-                    'post_url' => $nb['post_url'],
-                    'provider' => 'nekos.best',
-                    'tags' => [$cat],
-                ];
+            $loops = min(4, (int)ceil(($count - count($pool)) / 15));
+            for ($l = 0; $l < $loops; $l++) {
+                foreach (gl_fetch_nekos_best($cat, 20) as $nb) {
+                    $pool[] = [
+                        'item_key' => $nb['item_key'],
+                        'name' => $nb['author'] ? 'Art by ' . $nb['author'] : ($gender === 'Male' ? 'Anime Husbando' : 'Anime Waifu'),
+                        'series' => 'Anime Art',
+                        'image' => $nb['image'],
+                        'full_image' => $nb['full_image'],
+                        'rating' => 'SFW',
+                        'post_url' => $nb['post_url'],
+                        'provider' => 'nekos.best',
+                        'tags' => [$cat],
+                    ];
+                }
             }
         }
-    } else {
-        // waifu_nsfw | husbando_nsfw
-        $isMale = $mode === 'husbando_nsfw';
-        $rating = random_int(0, 1) === 0 ? 'rating:q' : 'rating:e';
-        $tags = $isMale ? "{$rating} male" : "{$rating} solo";
-        $page = random_int(1, 8);
-        $raw = array_merge(
-            gl_fetch_moebooru('yande.re', $tags, 50, $page, 480),
-            gl_fetch_moebooru('konachan.com', $tags, 50, $page, 480)
-        );
-        if (!$raw && $isMale) {
-            $raw = gl_fetch_moebooru('konachan.com', 'rating:q male', 50, 1, 480);
+    } elseif ($mode === 'husbando_nsfw') {
+        // Danbooru (2 tag max!) è la fonte #1 più affidabile per Husbando NSFW/Ecchi
+        $danQueries = [
+            '1boy rating:q',
+            '1boy rating:e',
+            '1boy shirtless',
+            'muscular_male rating:q',
+        ];
+        shuffle($danQueries);
+        $raw = [];
+        $rounds = $count >= 64 ? 3 : ($count >= 24 ? 2 : 1);
+        for ($r = 0; $r < $rounds; $r++) {
+            foreach ($danQueries as $dq) {
+                $pg = random_int(1, 8);
+                $batch = gl_fetch_danbooru($dq, 75, $pg, 480);
+                if (!$batch && $pg > 1) {
+                    $batch = gl_fetch_danbooru($dq, 75, 1, 480);
+                }
+                $raw = array_merge($raw, $batch);
+                if (count($raw) >= $count + 20) {
+                    break 2;
+                }
+            }
+        }
+        // Supplemento Yande.re (pagina 1-2 su tag realmente popolati)
+        if (count($raw) < $count) {
+            $raw = array_merge(
+                $raw,
+                gl_fetch_moebooru('yande.re', 'rating:q male', 60, 1, 480),
+                gl_fetch_moebooru('yande.re', 'rating:e yaoi', 60, 1, 480)
+            );
         }
         foreach ($raw as $p) {
-            $tList = $p['tag_list'] ?? [];
-            $niceName = gl_extract_title_from_tags($tList, $isMale ? 'Anime Husbando' : 'Anime Waifu');
-            $pool[] = [
-                'item_key' => $p['item_key'],
-                'name' => $niceName,
-                'series' => $p['author'] !== '' ? $p['author'] : $p['provider'],
-                'image' => $p['image'],
-                'full_image' => $p['full_image'],
-                'rating' => strtoupper($p['rating'] === 'e' ? 'NSFW' : 'ECCHI'),
-                'post_url' => $p['post_url'],
-                'provider' => $p['provider'],
-                'tags' => array_slice($tList, 0, 8),
-            ];
+            $pool[] = gl_format_booru_card($p, 'Anime Husbando');
         }
-        if (count($pool) < $count && !$isMale) {
-            for ($i = 0; $i < 5; $i++) {
+    } else {
+        // waifu_nsfw
+        $raw = [];
+        $rounds = $count >= 64 ? 3 : ($count >= 24 ? 2 : 1);
+        for ($r = 0; $r < $rounds; $r++) {
+            $rating = ($r % 2 === 0) ? 'rating:e' : 'rating:q';
+            $pg = random_int(1, 10);
+            $raw = array_merge(
+                $raw,
+                gl_fetch_danbooru("1girl {$rating}", 75, $pg, 480),
+                gl_fetch_moebooru('konachan.com', "{$rating} solo", 75, $pg, 480),
+                gl_fetch_moebooru('yande.re', "{$rating} solo", 75, $pg, 480)
+            );
+            if (count($raw) >= $count + 24) {
+                break;
+            }
+        }
+        foreach ($raw as $p) {
+            $pool[] = gl_format_booru_card($p, 'Anime Waifu');
+        }
+        if (count($pool) < $count) {
+            for ($i = 0; $i < 6; $i++) {
                 $nb = gl_fetch_nekobot('hentai');
                 if ($nb) {
                     $pool[] = [
@@ -759,7 +995,8 @@ function gl_extract_title_from_tags(array $tags, string $fallback): string
         'animal_ears', 'cat_ears', 'tail', 'wings', 'horns', 'gloves', 'stockings',
         'no_bra', 'uncensored', 'censored', 'open_mouth', 'smile', 'looking_at_viewer',
         'lying', 'sitting', 'standing', 'bed', 'wet', 'sweat', 'male', 'female', 'ecchi',
-        'tagme', 'highres', 'absurdres', 'commentary', 'watermark', 'translated',
+        'tagme', 'highres', 'absurdres', 'commentary', 'watermark', 'translated', 'shirtless',
+        'muscular', 'muscular_male', 'bare_chested', 'yaoi', 'abs', 'pectorals',
     ]);
     foreach ($tags as $t) {
         if (isset($skip[$t]) || strlen($t) < 4 || str_contains($t, ':')) {

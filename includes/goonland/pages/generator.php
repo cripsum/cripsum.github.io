@@ -15,6 +15,17 @@ $glUserId = gl_require_access($mysqli, false, $glLang);
 $topGooners = goon_top_gooners($mysqli, 10);
 $cats = gl_generator_categories();
 
+$catMeta = [];
+foreach ($cats as $cid => $cdef) {
+    $catMeta[] = [
+        'id' => $cid,
+        'label' => $glEn ? $cdef['en'] : $cdef['it'],
+        'desc' => $glEn ? ($cdef['desc_en'] ?? '') : ($cdef['desc_it'] ?? ''),
+        'icon' => $cdef['icon'] ?? ($cdef['nsfw'] ? 'fa-fire' : 'fa-heart'),
+        'nsfw' => !empty($cdef['nsfw']),
+    ];
+}
+
 $myClicks = 0;
 if ($st = $mysqli->prepare('SELECT COALESCE(clickgoon, 0) FROM utenti WHERE id = ? LIMIT 1')) {
     $st->bind_param('i', $glUserId);
@@ -42,8 +53,7 @@ if ($st = $mysqli->prepare('SELECT COALESCE(clickgoon, 0) FROM utenti WHERE id =
     <main class="gl2-page">
         <header class="gl2-hero">
             <div>
-                <span class="gl2-kicker"><i class="fa-solid fa-wand-magic-sparkles"></i> Goon Generator 2.0</span>
-                <h1>Goon Generator</h1>
+                <h1 style="margin-top:0;">Goon Generator</h1>
                 <p><?= $glEn
                     ? 'Multi-source SFW & NSFW anime artwork with instant pre-fetching, session history and direct download.'
                     : 'Artwork anime SFW e NSFW da più fonti live affidabili, pre-caricamento istantaneo, cronologia e download diretto.' ?></p>
@@ -53,22 +63,39 @@ if ($st = $mysqli->prepare('SELECT COALESCE(clickgoon, 0) FROM utenti WHERE id =
 
         <div class="gl2-gen-layout">
             <section class="gl2-card gl2-gen-main">
-                <div class="gl2-gen-cats" id="glCatBar" role="radiogroup" aria-label="Category">
-                    <?php $first = true; foreach ($cats as $cid => $cdef): ?>
-                        <button type="button" class="gl2-chip<?= $first ? ' is-active' : '' ?>" data-gl-cat="<?= gl_h($cid) ?>" aria-checked="<?= $first ? 'true' : 'false' ?>">
-                            <?php if ($cdef['nsfw']): ?><i class="fa-solid fa-fire"></i><?php else: ?><i class="fa-solid fa-sparkles"></i><?php endif; ?>
-                            <?= gl_h($glEn ? $cdef['en'] : $cdef['it']) ?>
+                <div class="gl2-gen-toolbar" id="glGenToolbar" data-cats="<?= gl_h(json_encode($catMeta, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?>">
+                    <div class="gl2-seg gl2-seg--pill" id="glModeSeg" role="tablist" aria-label="Rating">
+                        <span class="gl2-glider" aria-hidden="true"></span>
+                        <button type="button" class="gl2-seg-btn is-active" data-gen-rating="sfw" role="tab" aria-selected="true">
+                            <i class="fa-solid fa-shield-heart"></i>
+                            <span>SFW</span>
                         </button>
-                    <?php $first = false; endforeach; ?>
+                        <button type="button" class="gl2-seg-btn" data-gen-rating="nsfw" role="tab" aria-selected="false">
+                            <i class="fa-solid fa-fire"></i>
+                            <span>NSFW 18+</span>
+                        </button>
+                    </div>
+
+                    <div class="gl2-dd" id="glCatDropdown">
+                        <button type="button" class="gl2-dd__btn" id="glCatBtn" aria-haspopup="listbox" aria-expanded="false">
+                            <span class="gl2-dd__ico" id="glCatBtnIco"><i class="fa-solid fa-heart"></i></span>
+                            <span class="gl2-dd__txt">
+                                <small><?= $glEn ? 'Category' : 'Categoria' ?></small>
+                                <strong id="glCatBtnLbl">Waifu</strong>
+                            </span>
+                            <i class="fa-solid fa-chevron-down gl2-dd__chev"></i>
+                        </button>
+                        <div class="gl2-dd__menu" id="glCatMenu" role="listbox" hidden></div>
+                    </div>
                 </div>
 
                 <div class="gl2-stage" id="glStage">
                     <div class="gl2-stage__ph" id="glPlaceholder">
                         <i class="fa-solid fa-wand-magic-sparkles"></i>
                         <strong><?= $glEn ? 'Ready to generate' : 'Pronto a generare' ?></strong>
-                        <span><?= $glEn ? 'Pick a category and press Generate.' : 'Scegli una categoria e premi Genera.' ?></span>
+                        <span><?= $glEn ? 'Pick SFW or NSFW, choose a category and press Generate.' : 'Scegli SFW o NSFW, seleziona la categoria e premi Genera.' ?></span>
                     </div>
-                    <img id="glGenImg" alt="" hidden>
+                    <img id="glGenImg" alt="" referrerpolicy="no-referrer" hidden>
                     <span class="gl2-stage__badge" id="glSourceBadge" hidden></span>
                 </div>
 
@@ -109,7 +136,7 @@ if ($st = $mysqli->prepare('SELECT COALESCE(clickgoon, 0) FROM utenti WHERE id =
         </div>
     </main>
 
-    <div class="gl2-lightbox" id="glLightbox" hidden><img id="glLightboxImg" alt=""></div>
+    <div class="gl2-lightbox" id="glLightbox" hidden><img id="glLightboxImg" alt="" referrerpolicy="no-referrer"></div>
     <div class="gl2-toast" id="glToast" role="status" aria-live="polite"></div>
 
     <?php include __DIR__ . '/../../' . ($glEn ? 'footer-en.php' : 'footer.php'); ?>

@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 /**
- * Cripsum™ — API GoonLand 2.0: Waifu Quiz (Matching Multi-Tag Preciso + Share)
- *  POST { answers: {...}, lang: 'it'|'en' }
- *  POST ?action=share { title, match, lang }
+ * Cripsum™ — API GoonLand 2.0: Waifu Quiz (Matching Multi-Tag Personalizzato + Proxy + Share)
+ *  POST { answers: {...}, exclude: [...], lang: 'it'|'en' }
+ *  POST ?action=share { title, match, archetype, lang }
  */
 
 require_once __DIR__ . '/../../includes/goonland/bootstrap.php';
@@ -81,118 +81,203 @@ if (function_exists('cripsum_release_session')) {
 $answers = is_array($input['answers'] ?? null) ? $input['answers'] : [];
 $excludeKeys = is_array($input['exclude'] ?? null) ? array_map('strval', $input['exclude']) : [];
 
-$required = ['type', 'control', 'personality', 'vibe', 'relationship', 'style', 'body', 'hair', 'outfit', 'intensity'];
-foreach ($required as $rk) {
-    if (empty($answers[$rk]) || !is_string($answers[$rk])) {
-        gl_json(['ok' => false, 'error' => $isEn ? 'Please answer all 10 questions.' : 'Rispondi a tutte le 10 domande.'], 422);
-    }
+$target = strtolower((string)($answers['target'] ?? 'waifu'));
+if (!in_array($target, ['waifu', 'husbando', 'any'], true)) {
+    $target = 'waifu';
 }
+if ($target === 'any') {
+    $target = random_int(0, 1) === 0 ? 'waifu' : 'husbando';
+}
+$isMale = $target === 'husbando';
 
-/* ── 1. Mappatura precisa tag per rating + capelli + stile + outfit ────── */
-$ratingMap = [
-    'safe'       => 'rating:s',
-    'suggestive' => 'rating:q',
-    'nsfw_soft'  => 'rating:q',
-    'explicit'   => 'rating:e',
+$intensity = strtolower((string)($answers['intensity'] ?? 'safe'));
+$moeRating = match ($intensity) {
+    'suggestive', 'nsfw_soft' => 'rating:q',
+    'explicit' => 'rating:e',
+    default => 'rating:s',
+};
+$danRating = match ($intensity) {
+    'suggestive', 'nsfw_soft' => 'rating:q',
+    'explicit' => 'rating:e',
+    default => 'rating:g',
+};
+$isNsfw = $moeRating !== 'rating:s';
+
+/* ── Mappatura completa tag di personalizzazione ──────────────────────── */
+$hairMap = [
+    'black_hair'  => ['black_hair'],
+    'blonde_hair' => ['blonde_hair'],
+    'white_hair'  => ['white_hair', 'silver_hair'],
+    'pink_hair'   => ['pink_hair'],
+    'red_hair'    => ['red_hair'],
+    'blue_hair'   => ['blue_hair'],
+    'purple_hair' => ['purple_hair'],
+    'brown_hair'  => ['brown_hair'],
 ];
-$ratingTag = $ratingMap[$answers['intensity']] ?? 'rating:s';
-$isNsfw = $ratingTag !== 'rating:s';
-
-$hairTags = [
-    'black_hair'   => ['black_hair'],
-    'blonde_hair'  => ['blonde_hair'],
-    'white_hair'   => ['white_hair', 'silver_hair'],
-    'colored_hair' => ['pink_hair', 'blue_hair', 'purple_hair', 'red_hair'],
-][$answers['hair']] ?? [];
-
-$styleTags = [
-    'maid'    => ['maid', 'apron', 'headdress'],
-    'goth'    => ['gothic', 'gothic_lolita', 'black_dress', 'dark'],
-    'gyaru'   => ['gyaru', 'tan', 'blonde_hair'],
-    'fantasy' => ['horns', 'wings', 'elf', 'demon', 'magic', 'animal_ears'],
-][$answers['style']] ?? [];
-
-$outfitTags = [
-    'uniform'     => ['school_uniform', 'uniform', 'sailor_uniform', 'suit'],
+$eyeMap = [
+    'red_eyes'    => ['red_eyes'],
+    'blue_eyes'   => ['blue_eyes'],
+    'green_eyes'  => ['green_eyes'],
+    'yellow_eyes' => ['yellow_eyes', 'amber_eyes'],
+    'purple_eyes' => ['purple_eyes'],
+    'heterochromia' => ['heterochromia', 'glowing_eyes'],
+];
+$hairstyleMap = [
+    'long_hair'  => ['long_hair'],
+    'short_hair' => ['short_hair'],
+    'twintails'  => ['twintails'],
+    'ponytail'   => ['ponytail'],
+    'braid'      => ['braid', 'wavy_hair'],
+    'any'        => [],
+];
+$traitMap = [
+    'tsundere'   => ['blush', 'twintails', 'looking_away'],
+    'yandere'    => ['crazy_eyes', 'red_eyes', 'yandere', 'dark'],
+    'kuudere'    => ['expressionless', 'white_hair', 'blue_eyes'],
+    'oneesan'    => ['long_hair', 'mature_female', 'smile'],
+    'tomboy'     => ['short_hair', 'tomboy', 'athletic'],
+    'goth'       => ['gothic', 'gothic_lolita', 'black_dress'],
+    'maid'       => ['maid', 'maid_headdress', 'apron'],
+    'kemonomimi' => ['animal_ears', 'cat_ears', 'fox_ears', 'tail'],
+    'demon'      => ['horns', 'demon_girl', 'wings', 'tail'],
+    'elf'        => ['pointy_ears', 'elf', 'magic'],
+    'gyaru'      => ['gyaru', 'tan', 'blonde_hair'],
+    'vampire'    => ['fang', 'red_eyes', 'vampire', 'gothic'],
+];
+$outfitMap = [
+    'uniform'     => ['school_uniform', 'uniform', 'suit', 'necktie'],
     'dress'       => ['dress', 'evening_gown', 'ribbon'],
-    'dark_outfit' => ['black_dress', 'gothic', 'thighhighs'],
-    'provocative' => ['cleavage', 'lingerie', 'bikini', 'swimsuit', 'bunny_girl'],
-][$answers['outfit']] ?? [];
+    'dark_outfit' => ['black_dress', 'gothic', 'thighhighs', 'choker'],
+    'maid_outfit' => ['maid', 'apron', 'frills'],
+    'streetwear'  => ['hoodie', 'jacket', 'casual', 'jeans'],
+    'provocative' => ['lingerie', 'bikini', 'swimsuit', 'bunny_girl', 'cleavage'],
+];
+$settingMap = [
+    'neon_city'   => ['city', 'night', 'neon'],
+    'gothic_hall' => ['night', 'moon', 'castle', 'dark'],
+    'rain_cafe'   => ['indoors', 'window', 'rain'],
+    'festival'    => ['kimono', 'yukata', 'fireworks', 'lantern'],
+    'academy'     => ['library', 'books', 'classroom'],
+    'beach'       => ['beach', 'ocean', 'sunset', 'swimsuit'],
+];
 
-$bodyTags = [
-    'tall'        => ['long_hair', 'thighhighs'],
-    'short_adult' => ['short_hair', 'blush'],
-    'curvy'       => ['breasts', 'cleavage', 'thighs'],
-    'athletic'    => ['midriff', 'ponytail'],
-][$answers['body']] ?? [];
+$hairTags = $hairMap[(string)($answers['hair'] ?? '')] ?? [];
+$eyeTags = $eyeMap[(string)($answers['eyes'] ?? '')] ?? [];
+$styleTags = $hairstyleMap[(string)($answers['hairstyle'] ?? '')] ?? [];
+$outfitTags = $outfitMap[(string)($answers['outfit'] ?? '')] ?? [];
+$settingTags = $settingMap[(string)($answers['setting'] ?? '')] ?? [];
 
-$vibeTags = [
-    'cute'    => ['blush', 'smile', 'ribbon'],
-    'dark'    => ['gothic', 'red_eyes', 'black_hair'],
-    'elegant' => ['dress', 'long_hair', 'gloves'],
-    'chaotic' => ['wink', 'open_mouth', 'fang'],
-][$answers['vibe']] ?? [];
-
-// Costruisci query multi-tag gerarchiche (da più specifica a più ampia, sempre coerente!)
-$primaryHair = $hairTags[0] ?? '';
-$primaryStyle = $styleTags[0] ?? '';
-$primaryOutfit = $outfitTags[0] ?? '';
-
-$queries = [];
-if ($primaryStyle !== '' && $primaryHair !== '') {
-    $queries[] = trim("{$ratingTag} {$primaryStyle} {$primaryHair}");
+$pickedTraits = is_array($answers['traits'] ?? null) ? array_slice(array_map('strval', $answers['traits']), 0, 3) : [];
+$traitTags = [];
+foreach ($pickedTraits as $tr) {
+    if (isset($traitMap[$tr])) {
+        $traitTags = array_merge($traitTags, $traitMap[$tr]);
+    }
 }
-if ($primaryStyle !== '') {
-    $queries[] = trim("{$ratingTag} {$primaryStyle}");
-}
-if ($primaryHair !== '' && $primaryOutfit !== '') {
-    $queries[] = trim("{$ratingTag} {$primaryHair} {$primaryOutfit}");
-}
-if ($primaryHair !== '') {
-    $queries[] = trim("{$ratingTag} {$primaryHair} solo");
-}
-$queries[] = trim("{$ratingTag} solo");
+$traitTags = array_values(array_unique($traitTags));
 
+$pHair = $hairTags[0] ?? '';
+$pTrait = $traitTags[0] ?? '';
+$pOutfit = $outfitTags[0] ?? '';
+
+/* ── Fetch multi-provider (Danbooru 2-tag + Konachan + Yande.re + fallback) */
 $candidates = [];
-$hosts = ['konachan.com', 'yande.re'];
-foreach ($queries as $idx => $qTags) {
-    $page = $idx === 0 ? random_int(1, 2) : random_int(1, 5);
-    foreach ($hosts as $host) {
-        $batch = gl_fetch_moebooru($host, $qTags, 45, $page, 600);
-        if (!$batch && $page > 1) {
-            $batch = gl_fetch_moebooru($host, $qTags, 45, 1, 600);
-        }
-        if ($batch) {
-            $candidates = array_merge($candidates, $batch);
-        }
-    }
-    if (count($candidates) >= 18) {
-        break;
-    }
-}
 
-// Fallback SFW: Safebooru + Nekos.best
-if (count($candidates) < 4 && !$isNsfw) {
-    $sbTags = trim('1girl ' . $primaryHair . ' ' . $primaryStyle);
-    $candidates = array_merge($candidates, gl_fetch_safebooru($sbTags, 30, 0));
-    if (count($candidates) < 4) {
-        $candidates = array_merge($candidates, gl_fetch_nekos_best('waifu', 8));
+if ($isMale) {
+    $danQueries = [];
+    if ($pHair !== '') {
+        $danQueries[] = "1boy {$pHair}";
     }
-}
-// Fallback NSFW: NekoBot
-if (count($candidates) < 2 && $isNsfw) {
-    $nbType = $answers['style'] === 'fantasy' ? 'hkitsune' : 'hentai';
-    $nb = gl_fetch_nekobot($nbType);
-    if ($nb) {
-        $candidates[] = $nb;
+    $danQueries[] = "1boy {$danRating}";
+    if ($isNsfw) {
+        $danQueries[] = '1boy shirtless';
+    }
+    foreach ($danQueries as $dq) {
+        $pg = random_int(1, 4);
+        $batch = gl_fetch_danbooru($dq, 60, $pg, 480);
+        if (!$batch && $pg > 1) {
+            $batch = gl_fetch_danbooru($dq, 60, 1, 480);
+        }
+        foreach ($batch as $b) {
+            if (!$isNsfw || $b['rating'] !== 's') {
+                $candidates[] = $b;
+            }
+        }
+        if (count($candidates) >= 24) {
+            break;
+        }
+    }
+    if (count($candidates) < 8) {
+        $candidates = array_merge(
+            $candidates,
+            gl_fetch_moebooru('yande.re', "{$moeRating} male", 50, 1, 480)
+        );
+    }
+    if (count($candidates) < 4 && !$isNsfw) {
+        $candidates = array_merge($candidates, gl_fetch_nekos_best('husbando', 10));
+    }
+} else {
+    // Waifu: query gerarchiche su Moebooru (supporta 3 tag!) + Danbooru (2 tag!)
+    $moeQueries = [];
+    if ($pTrait !== '' && $pHair !== '') {
+        $moeQueries[] = "{$moeRating} {$pTrait} {$pHair}";
+    }
+    if ($pOutfit !== '' && $pHair !== '') {
+        $moeQueries[] = "{$moeRating} {$pOutfit} {$pHair}";
+    }
+    if ($pTrait !== '') {
+        $moeQueries[] = "{$moeRating} {$pTrait}";
+    }
+    if ($pHair !== '') {
+        $moeQueries[] = "{$moeRating} {$pHair}";
+    }
+    $moeQueries[] = "{$moeRating} solo";
+
+    foreach ($moeQueries as $idx => $mq) {
+        $pg = $idx === 0 ? random_int(1, 2) : random_int(1, 5);
+        foreach (['konachan.com', 'yande.re'] as $host) {
+            $batch = gl_fetch_moebooru($host, $mq, 45, $pg, 480);
+            if (!$batch && $pg > 1) {
+                $batch = gl_fetch_moebooru($host, $mq, 45, 1, 480);
+            }
+            if ($batch) {
+                $candidates = array_merge($candidates, $batch);
+            }
+        }
+        if (count($candidates) >= 22) {
+            break;
+        }
+    }
+
+    // Supplemento Danbooru (strettamente 2 tag)
+    if (count($candidates) < 12) {
+        $dq = $pHair !== '' ? "{$pHair} {$danRating}" : "1girl {$danRating}";
+        $candidates = array_merge($candidates, gl_fetch_danbooru($dq, 50, random_int(1, 4), 480));
+    }
+
+    // Fallback SFW / NSFW
+    if (count($candidates) < 4 && !$isNsfw) {
+        $candidates = array_merge($candidates, gl_fetch_safebooru(trim("1girl {$pHair}"), 30, 0));
+        if (count($candidates) < 4) {
+            $candidates = array_merge($candidates, gl_fetch_nekos_best('waifu', 10));
+        }
+    }
+    if (count($candidates) < 2 && $isNsfw) {
+        $nb = gl_fetch_nekobot('hentai');
+        if ($nb) {
+            $candidates[] = $nb;
+        }
     }
 }
 
 if (!$candidates) {
-    gl_json(['ok' => false, 'error' => $isEn ? 'Could not fetch a matching image right now.' : 'Impossibile trovare un\'immagine ora. Riprova tra un attimo.'], 502);
+    gl_json([
+        'ok' => false,
+        'error' => $isEn ? 'Could not fetch a matching artwork right now. Try again.' : 'Impossibile trovare un\'immagine ora. Riprova tra un attimo.',
+    ], 502);
 }
 
-/* ── 2. Scoring reale di ogni candidato rispetto a TUTTE le risposte ───── */
+/* ── Scoring reale su tutti i tratti personalizzati ────────────────────── */
 $excludeSet = array_fill_keys($excludeKeys, true);
 $scored = [];
 $seenImg = [];
@@ -206,30 +291,41 @@ foreach ($candidates as $cand) {
 
     $tMap = array_fill_keys($cand['tag_list'] ?? [], true);
     $score = 0;
-    $matchedTraits = [];
+    $matched = [];
 
     foreach ($hairTags as $ht) {
-        if (isset($tMap[$ht])) { $score += 6; $matchedTraits[] = $ht; break; }
+        if (isset($tMap[$ht])) { $score += 8; $matched[] = $ht; break; }
+    }
+    foreach ($eyeTags as $et) {
+        if (isset($tMap[$et])) { $score += 5; $matched[] = $et; break; }
     }
     foreach ($styleTags as $st) {
-        if (isset($tMap[$st])) { $score += 6; $matchedTraits[] = $st; break; }
+        if (isset($tMap[$st])) { $score += 4; $matched[] = $st; break; }
+    }
+    $traitHits = 0;
+    foreach ($traitTags as $tt) {
+        if (isset($tMap[$tt])) {
+            $score += 6;
+            $matched[] = $tt;
+            $traitHits++;
+            if ($traitHits >= 2) break;
+        }
     }
     foreach ($outfitTags as $ot) {
-        if (isset($tMap[$ot])) { $score += 4; $matchedTraits[] = $ot; break; }
+        if (isset($tMap[$ot])) { $score += 5; $matched[] = $ot; break; }
     }
-    foreach ($bodyTags as $bt) {
-        if (isset($tMap[$bt])) { $score += 2; $matchedTraits[] = $bt; break; }
+    foreach ($settingTags as $sg) {
+        if (isset($tMap[$sg])) { $score += 3; $matched[] = $sg; break; }
     }
-    foreach ($vibeTags as $vt) {
-        if (isset($tMap[$vt])) { $score += 2; $matchedTraits[] = $vt; break; }
-    }
-    if (isset($tMap['solo']) || isset($tMap['1girl'])) {
-        $score += 2;
+    if ($isMale && (isset($tMap['1boy']) || isset($tMap['male']) || isset($tMap['solo_male']))) {
+        $score += 5;
+    } elseif (!$isMale && (isset($tMap['1girl']) || isset($tMap['solo']))) {
+        $score += 3;
     }
     $score += min(3, (int)floor(((int)($cand['score'] ?? 0)) / 40));
 
     $cand['_match_score'] = $score;
-    $cand['_matched_traits'] = array_values(array_unique($matchedTraits));
+    $cand['_matched_traits'] = array_values(array_unique($matched));
     $scored[] = $cand;
 }
 
@@ -238,8 +334,7 @@ if (!$scored) {
 }
 
 usort($scored, static fn (array $a, array $b): int => ($b['_match_score'] ?? 0) <=> ($a['_match_score'] ?? 0));
-// Scegli casualmente tra i migliori 5 candidati (così il reroll cambia posa restando sempre pertinente!)
-$topSlice = array_slice($scored, 0, min(5, count($scored)));
+$topSlice = array_slice($scored, 0, min(6, count($scored)));
 $pick = $topSlice[array_rand($topSlice)];
 
 gl_json([
@@ -253,6 +348,6 @@ gl_json([
         'post_url' => $pick['post_url'] ?: null,
         'source' => $pick['source'] ?: null,
         'rating' => strtoupper((string)($pick['rating'] ?? 's')),
-        'matched_tags' => array_slice($pick['_matched_traits'] ?? [], 0, 5),
+        'matched_tags' => array_slice($pick['_matched_traits'] ?? [], 0, 6),
     ],
 ]);

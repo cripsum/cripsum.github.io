@@ -42,11 +42,10 @@ $glUserId = gl_require_access($mysqli, false, $glLang);
         <div class="gl2-quiz-shell">
             <header class="gl2-hero">
                 <div>
-                    <span class="gl2-kicker"><i class="fa-solid fa-heart-pulse"></i> Waifu Quiz 2.0</span>
-                    <h1>Waifu Quiz</h1>
+                    <h1 style="margin-top:0;">Waifu Quiz</h1>
                     <p><?= $glEn
-                        ? '10 quick questions to map your ideal archetype across 5 dimensions and match accurate artwork.'
-                        : '10 domande veloci per analizzare il tuo archetipo su 5 tratti e trovare un’immagine davvero coerente.' ?></p>
+                        ? 'Customize target, traits, chemistry sliders, hair & eye palette, outfit and scenario to unlock your exact match.'
+                        : 'Personalizza target, tratti, slider di chimica, palette capelli e occhi, outfit e scenario per trovare il tuo match ideale.' ?></p>
                 </div>
             </header>
 
@@ -71,6 +70,7 @@ $glUserId = gl_require_access($mysqli, false, $glLang);
         </div>
     </main>
 
+    <div class="gl2-lightbox" id="glLightbox" hidden><img id="glLightboxImg" alt="" referrerpolicy="no-referrer"></div>
     <div class="gl2-toast" id="glToast" role="status" aria-live="polite"></div>
     <?php include __DIR__ . '/../../' . ($glEn ? 'footer-en.php' : 'footer.php'); ?>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>

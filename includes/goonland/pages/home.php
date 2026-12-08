@@ -33,9 +33,9 @@ $S = $glEn ? [
     'new_badge' => 'NEW',
     'cards' => [
         ['href' => 'goon-generator', 'icon' => 'fa-wand-magic-sparkles', 'title' => 'Goon Generator', 'desc' => 'Instant SFW & NSFW anime artwork from multiple live sources, session filmstrip history, direct download and Top Gooners.', 'cta' => 'Open Generator', 'badge' => ''],
-        ['href' => 'anime-girl-quiz', 'icon' => 'fa-heart-pulse', 'title' => 'Waifu Quiz', 'desc' => '10-question personality & aesthetic test with 5-axis compatibility breakdown and accurate multi-tag artwork matching.', 'cta' => 'Take the Quiz', 'badge' => ''],
+        ['href' => 'anime-girl-quiz', 'icon' => 'fa-heart-pulse', 'title' => 'Waifu Quiz', 'desc' => 'Personalized match test with Waifu/Husbando target, multi-trait picks, chemistry sliders, hair & eye swatches and instant artwork matching.', 'cta' => 'Take the Quiz', 'badge' => ''],
         ['href' => 'smash-or-pass', 'icon' => 'fa-fire', 'title' => 'Smash or Pass', 'desc' => 'Zero-lag swipe stack with verified Anime characters, Cripsum’s 263 characters, NSFW modes, Undo and live community percentages.', 'cta' => 'Start Swiping', 'badge' => ''],
-        ['href' => 'waifu-arena', 'icon' => 'fa-trophy', 'title' => 'Waifu Arena', 'desc' => '8 or 16-contestant 1v1 elimination bracket across Anime, Cripsum characters or NSFW, with a live community Champions leaderboard.', 'cta' => 'Enter the Arena', 'badge' => 'NEW'],
+        ['href' => 'waifu-arena', 'icon' => 'fa-trophy', 'title' => 'Waifu Arena', 'desc' => '1v1 elimination bracket from 8 up to 128 contestants across Anime, Cripsum characters or NSFW, with a live community Champions leaderboard.', 'cta' => 'Enter the Arena', 'badge' => 'NEW'],
     ],
     'lore1_k' => 'What is GoonLand?',
     'lore1_h' => 'A small digital universe.',
@@ -52,9 +52,9 @@ $S = $glEn ? [
     'new_badge' => 'NOVITÀ',
     'cards' => [
         ['href' => 'goon-generator', 'icon' => 'fa-wand-magic-sparkles', 'title' => 'Goon Generator', 'desc' => 'Generazione istantanea SFW e NSFW da più fonti live affidabili, cronologia sessione, download diretto e Top Gooners con cosmetici.', 'cta' => 'Apri il Generator', 'badge' => ''],
-        ['href' => 'anime-girl-quiz', 'icon' => 'fa-heart-pulse', 'title' => 'Waifu Quiz', 'desc' => 'Test a 10 domande con analisi su 5 tratti, matching multi-tag preciso, cambio posa istantaneo e condivisione in Chat Globale.', 'cta' => 'Fai il Quiz', 'badge' => ''],
+        ['href' => 'anime-girl-quiz', 'icon' => 'fa-heart-pulse', 'title' => 'Waifu Quiz', 'desc' => 'Test personalizzato con target Waifu/Husbando, multi-tratti, slider chimica, palette capelli/occhi e artwork coerente.', 'cta' => 'Fai il Quiz', 'badge' => ''],
         ['href' => 'smash-or-pass', 'icon' => 'fa-fire', 'title' => 'Smash or Pass', 'desc' => 'Swipe a 60fps senza attese con personaggi Anime verificati, i 263 personaggi di Cripsum, modalità NSFW, Annulla e percentuali community.', 'cta' => 'Inizia a swipare', 'badge' => ''],
-        ['href' => 'waifu-arena', 'icon' => 'fa-trophy', 'title' => 'Waifu Arena', 'desc' => 'Torneo 1v1 a eliminazione diretta da 8 o 16 sfidanti (Anime, Cripsum o NSFW) con incoronazione e classifica community.', 'cta' => 'Entra nell\'Arena', 'badge' => 'NOVITÀ'],
+        ['href' => 'waifu-arena', 'icon' => 'fa-trophy', 'title' => 'Waifu Arena', 'desc' => 'Torneo 1v1 a eliminazione diretta da 8 fino a 128 sfidanti (Anime, Cripsum o NSFW) con incoronazione e classifica community.', 'cta' => 'Entra nell\'Arena', 'badge' => 'NOVITÀ'],
     ],
     'lore1_k' => 'Cos’è GoonLand?',
     'lore1_h' => 'Un piccolo universo digitale.',
@@ -79,10 +79,9 @@ $S = $glEn ? [
     <main class="gl2-page">
         <section class="gl2-hero-card">
             <div>
-                <span class="gl2-kicker"><i class="fa-solid fa-heart"></i> GoonLand 2.0</span>
                 <div class="gl2-hero">
                     <div>
-                        <h1><?= gl_h($S['title']) ?></h1>
+                        <h1 style="margin-top:0;"><?= gl_h($S['title']) ?></h1>
                         <p><?= gl_h($S['hero_p']) ?></p>
                     </div>
                 </div>
@@ -119,13 +118,11 @@ $S = $glEn ? [
 
         <section class="gl2-lore-grid">
             <article class="gl2-card">
-                <span class="gl2-kicker"><?= gl_h($S['lore1_k']) ?></span>
-                <h3><?= gl_h($S['lore1_h']) ?></h3>
+                <h3 style="margin-top:0;"><?= gl_h($S['lore1_h']) ?></h3>
                 <p><?= gl_h($S['lore1_p']) ?></p>
             </article>
             <article class="gl2-card">
-                <span class="gl2-kicker"><?= gl_h($S['lore2_k']) ?></span>
-                <h3><?= gl_h($S['lore2_h']) ?></h3>
+                <h3 style="margin-top:0;"><?= gl_h($S['lore2_h']) ?></h3>
                 <p><?= gl_h($S['lore2_p']) ?></p>
             </article>
         </section>
