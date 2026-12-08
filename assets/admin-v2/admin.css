@@ -3397,8 +3397,11 @@ html:root .admin-table td {
 .cst-ring--bagliore { box-shadow: 0 0 10px 2px #ff78b4, inset 0 0 0 2px #ffd1e3; }
 .cst-ring--sfumatura { background: conic-gradient(#ff9fb8, #ffd36b, #7ff0c4, #7fb8ff, #ff9fb8); mask: radial-gradient(closest-side, transparent 72%, #000 74%); }
 .cst-range { display: grid; grid-template-columns: minmax(0, 1fr) 4.6rem; align-items: center; gap: .7rem; }
-.cst-range input { width: 100%; min-height: 0; padding: 0; accent-color: var(--admin-text); }
+.cst-range--num { grid-template-columns: minmax(0, 1fr) auto; }
+.cst-range input[type="range"] { width: 100%; min-height: 0; padding: 0; accent-color: var(--admin-text); }
 .cst-range span { color: var(--admin-muted); font-size: .8rem; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.cst-range-num { display: inline-flex; align-items: center; gap: .25rem; color: var(--admin-muted); font-size: .8rem; font-weight: 700; }
+.cst-range-num input[type="number"] { width: 4.5rem; min-height: 1.9rem; padding: .2rem .4rem; text-align: right; font-size: .82rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .cst-color { display: inline-flex; align-items: center; gap: .4rem; }
 .cst-color small { color: var(--admin-muted); font-size: .74rem; font-weight: 700; }
 .cst-color input, .cst-colorbox input { width: 2.3rem; height: 2.3rem; min-height: 2.3rem; padding: .15rem; border-radius: 10px; cursor: pointer; }

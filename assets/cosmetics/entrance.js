@@ -1356,7 +1356,7 @@
 
     // R8: l'ingresso su misura. Il file del pannello compare su un velo scuro tinto del colore scelto,
     // poi il profilo si scopre (dissolvenza, zoom o tendina con un filo del colore). Dura 1-4 s.
-    const SM_MEDIA = /^\/(img|vid)\/cosmetici\/[a-z0-9][a-z0-9._-]{0,150}\.(png|gif|webp|jpe?g|svg|mp4|webm)$/;
+    const SM_MEDIA = /^\/(img|vid)\/cosmetici\/[a-z0-9][a-z0-9._-]{0,150}\.(png|apng|gif|webp|jpe?g|svg|mp4|webm)$/;
     E.su_misura = ({ fx, card, A, G, design }) => {
         const d = design || {};
         const src = typeof d.src === 'string' && SM_MEDIA.test(d.src) ? d.src : '';

@@ -213,6 +213,10 @@ RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
 
 AddDefaultCharset UTF-8
 
+<IfModule mod_mime.c>
+  AddType image/apng .apng
+</IfModule>
+
 # .well-known resta leggibile: ci sta la descrizione di «Collega con Cripsum».
 <FilesMatch "^\.(?!well-known$)">
   Order allow,deny

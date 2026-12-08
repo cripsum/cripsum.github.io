@@ -74,6 +74,40 @@ function admin_upload_video_folder(string $folder): string
     return $folder . '/';
 }
 
+function admin_is_apng(string $path): bool
+{
+    $fh = @fopen($path, 'rb');
+    if (!$fh) {
+        return false;
+    }
+    $sig = fread($fh, 8);
+    if ($sig !== "\x89PNG\r\n\x1a\n") {
+        fclose($fh);
+        return false;
+    }
+    $found = false;
+    for ($i = 0; $i < 64 && !feof($fh); $i++) {
+        $hdr = fread($fh, 8);
+        if ($hdr === false || strlen($hdr) < 8) {
+            break;
+        }
+        $len = unpack('N', substr($hdr, 0, 4))[1];
+        $chunk = substr($hdr, 4, 4);
+        if ($chunk === 'acTL') {
+            $found = true;
+            break;
+        }
+        if ($chunk === 'IDAT' || $chunk === 'IEND') {
+            break;
+        }
+        if (fseek($fh, $len + 4, SEEK_CUR) !== 0) {
+            break;
+        }
+    }
+    fclose($fh);
+    return $found;
+}
+
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     admin_fail('Metodo non consentito.', 405);
 }
@@ -109,7 +143,7 @@ $subFolder = '';
 
 if ($type === 'image') {
     $subFolder = admin_upload_folder((string)($_POST['folder'] ?? ''));
-    $allowedExtensions = str_starts_with($subFolder, 'personaggi') ? ['jpg', 'jpeg', 'png', 'gif', 'webp'] : ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'];
+    $allowedExtensions = str_starts_with($subFolder, 'personaggi') ? ['jpg', 'jpeg', 'png', 'gif', 'webp'] : ['jpg', 'jpeg', 'png', 'apng', 'gif', 'webp', 'svg'];
     $targetDir = __DIR__ . '/../../img/' . $subFolder;
 } elseif ($type === 'audio') {
     $allowedExtensions = ['mp3', 'wav', 'ogg', 'm4a', 'aac'];
@@ -132,9 +166,10 @@ if ($cosmetic) {
     if ($type === 'video') {
         $allowedExtensions = ['mp4', 'webm'];
     }
-    $cosmeticMax = $type === 'video' ? 8 : ($ext === 'gif' ? 4 : 2);
+    $isAnimImg = $ext === 'gif' || $ext === 'apng' || ($ext === 'png' && admin_is_apng($file['tmp_name']));
+    $cosmeticMax = $type === 'video' ? 8 : ($isAnimImg ? 4 : 2);
     if ($type === 'audio' || $file['size'] > $cosmeticMax * 1024 * 1024) {
-        admin_fail($type === 'video' ? 'Video dei cosmetici: al massimo 8 MB.' : ($ext === 'gif' ? 'GIF dei cosmetici: al massimo 4 MB.' : 'Immagini dei cosmetici: al massimo 2 MB.'));
+        admin_fail($type === 'video' ? 'Video dei cosmetici: al massimo 8 MB.' : ($isAnimImg ? 'GIF/APNG dei cosmetici: al massimo 4 MB.' : 'Immagini dei cosmetici: al massimo 2 MB.'));
     }
 }
 
@@ -163,7 +198,7 @@ finfo_close($finfo);
 if ($svgClean !== null) {
     // gia' controllato sopra
 } elseif ($type === 'image') {
-    $allowedMimes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+    $allowedMimes = ['image/jpeg', 'image/png', 'image/apng', 'image/gif', 'image/webp'];
     if (!in_array($mimeType, $allowedMimes, true)) {
         admin_fail('Tipo MIME dell\'immagine non valido.');
     }

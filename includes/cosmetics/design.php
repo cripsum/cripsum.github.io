@@ -30,7 +30,7 @@ declare(strict_types=1);
  */
 
 const COSM_DESIGN_TEMPLATE = 'su_misura';
-const COSM_DESIGN_IMG = ['png', 'gif', 'webp', 'jpg', 'jpeg', 'svg'];
+const COSM_DESIGN_IMG = ['png', 'apng', 'gif', 'webp', 'jpg', 'jpeg', 'svg'];
 const COSM_DESIGN_VID = ['mp4', 'webm'];
 /** Immagini attorno alla foto in una cornice su misura (6 dicembre: es. un pteranodonte in alto a destra, un po' fuori). */
 const COSM_DESIGN_DECOR_MAX = 4;
@@ -140,7 +140,7 @@ function cosm_design_clean(string $slot, $raw, bool $strict = false): ?array
                 $d['src'] = cosm_design_need(cosm_design_url($raw['src'] ?? '', 'img'), $strict, 'Immagine della cornice');
                 $d['mo'] = $p('mo', ['none', 'slow', 'spin', 'pulse'], 'none', 'Movimento');
                 $d['un'] = !empty($raw['un']) ? 1 : 0;
-                $d['sc'] = cosm_design_int($raw['sc'] ?? 130, 100, 150, 130);
+                $d['sc'] = cosm_design_int($raw['sc'] ?? 130, 100, 500, 130);
             } elseif ($d['m'] === 'vid') {
                 $d['src'] = cosm_design_need(cosm_design_url($raw['src'] ?? '', 'vid'), $strict, 'Video della cornice');
                 $d['bd'] = cosm_design_int($raw['bd'] ?? 16, 6, 30, 16);
@@ -170,7 +170,7 @@ function cosm_design_clean(string $slot, $raw, bool $strict = false): ?array
                     'src' => $src,
                     'x' => cosm_design_int($dc['x'] ?? 60, -130, 130, 60),
                     'y' => cosm_design_int($dc['y'] ?? -60, -130, 130, -60),
-                    's' => cosm_design_int($dc['s'] ?? 55, 10, 300, 55),
+                    's' => cosm_design_int($dc['s'] ?? 55, 10, 500, 55),
                     'r' => cosm_design_int($dc['r'] ?? 0, -180, 180, 0),
                     'f' => !empty($dc['f']) ? 1 : 0,
                     'z' => cosm_design_pick($dc['z'] ?? null, ['front', 'back'], 'front', false),

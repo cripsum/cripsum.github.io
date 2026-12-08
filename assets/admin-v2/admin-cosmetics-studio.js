@@ -60,7 +60,7 @@
         ['premio', 'fa-solid fa-trophy', 'Premio (regola)', 'Non si compra: si sblocca in automatico con una regola.'],
         ['nascosto', 'fa-solid fa-eye-slash', 'Nascosto', 'Invisibile nello shop e non acquistabile: solo assegnazione manuale o bozza.'],
     ];
-    const LIMITS = 'Immagini fino a 2 MB (GIF 4 MB, SVG 1 MB), video fino a 8 MB (MP4 o WebM).';
+    const LIMITS = 'Immagini fino a 2 MB (GIF/APNG 4 MB, SVG 1 MB), video fino a 8 MB (MP4 o WebM).';
 
     const designFor = (slot, palette) => {
         const d = clone(DEF[slot]) || {};
@@ -119,7 +119,13 @@
     const sec = (label, body, attr = '') => `<div class="cst-sec"${attr}><label>${label}</label>${body}</div>`;
     const chips = (k, list, val, opts = {}) => `<div class="cadm-chips" data-chips="${k}"${opts.num ? ' data-num' : ''}${opts.f ? ' data-chips-f' : ''}>${list.map(([v, label]) => `<button type="button" class="cadm-chip${String(v) === String(val) ? ' is-on' : ''}" data-v="${e(v)}">${label}</button>`).join('')}</div>`;
     const FMT = {}; // come si scrive il valore di ogni cursore
-    const range = (k, min, max, val, fmt = (v) => v) => (FMT[k] = fmt) && `<div class="cst-range"><input type="range" min="${min}" max="${max}" step="1" value="${Number(val)}" data-k="${k}" aria-label="${e(k)}"><span data-out="${k}">${e(fmt(Number(val)))}</span></div>`;
+    const range = (k, min, max, val, fmt = (v) => v, opts = {}) => {
+        FMT[k] = fmt;
+        if (opts.unit) {
+            return `<div class="cst-range cst-range--num"><input type="range" min="${min}" max="${max}" step="1" value="${Number(val)}" data-k="${k}" aria-label="${e(k)}"><label class="cst-range-num"><input type="number" min="${min}" max="${max}" step="1" value="${Number(val)}" data-knum="${k}" aria-label="${e(k)}"><span>${e(opts.unit)}</span></label></div>`;
+        }
+        return `<div class="cst-range"><input type="range" min="${min}" max="${max}" step="1" value="${Number(val)}" data-k="${k}" aria-label="${e(k)}"><span data-out="${k}">${e(fmt(Number(val)))}</span></div>`;
+    };
     const color = (k, val, label = '') => `<label class="cst-color">${label ? `<small>${e(label)}</small>` : ''}<input type="color" value="${e(HEX.test(val) ? val : '#ffffff')}" data-kc="${k}"></label>`;
     const colors = (k, list, min, max, label = '') => {
         const l = (list || []).filter((c) => HEX.test(c));
@@ -129,7 +135,7 @@
     const toggle = (k, label, val) => `<label class="cadm-check"><input type="checkbox" data-kt="${k}"${val ? ' checked' : ''}> ${e(label)}</label>`;
     const isVid = (u) => /\.(mp4|webm)$/i.test(u || '');
     const media = (u) => (!u ? '<i class="fa-regular fa-image"></i>' : isVid(u) ? `<video src="${e(u)}" muted loop autoplay playsinline preload="metadata"></video>` : `<img src="${e(u)}" alt="">`);
-    const accept = (kind) => (kind === 'vid' ? 'video/mp4,video/webm,.mp4,.webm' : kind === 'any' ? 'image/png,image/gif,image/webp,image/jpeg,image/svg+xml,.svg,video/mp4,video/webm' : 'image/png,image/gif,image/webp,image/jpeg,image/svg+xml,.svg');
+    const accept = (kind) => (kind === 'vid' ? 'video/mp4,video/webm,.mp4,.webm' : kind === 'any' ? 'image/png,image/apng,.apng,image/gif,image/webp,image/jpeg,image/svg+xml,.svg,video/mp4,video/webm' : 'image/png,image/apng,.apng,image/gif,image/webp,image/jpeg,image/svg+xml,.svg');
     const file = (k, kind, val, hint = '') => `<div class="cst-file" data-file="${k}">
             <span class="cst-thumb">${media(val)}</span>
             <div><b>${val ? e(val.split('/').pop()) : 'Nessun file'}</b><small>${e(hint || LIMITS)}</small></div>
@@ -144,11 +150,11 @@
     B.frame = (d) => {
         let out = sec('Da dove viene l\'aspetto', chips('m', [['img', 'Immagine o GIF'], ['vid', 'Video nell\'anello'], ['shape', 'Forme e colori']], d.m));
         if (d.m === 'img') {
-            out += sec('Il file', file('src', 'img', d.src, 'PNG o GIF quadrato, sfondo trasparente · fino a 2 MB (GIF 4 MB)'))
-                + note('fa-solid fa-lightbulb', 'Va bene un <b>PNG o GIF quadrato con lo sfondo trasparente</b>: il centro resta libero per la foto.')
+            out += sec('Il file', file('src', 'img', d.src, 'PNG, APNG o GIF quadrato, sfondo trasparente · fino a 2 MB (GIF/APNG 4 MB)'))
+                + note('fa-solid fa-lightbulb', 'Va bene un <b>PNG, APNG o GIF quadrato con lo sfondo trasparente</b>: il centro resta libero per la foto.')
                 + sec('Movimento', chips('mo', [['none', 'Ferma'], ['slow', 'Gira piano'], ['spin', 'Gira'], ['pulse', 'Pulsa']], d.mo))
                 + sec('Dove', chips('un', [[0, 'Sopra la foto'], [1, 'Sotto la foto']], d.un ? 1 : 0, { num: true }))
-                + sec('Grandezza', range('sc', 100, 150, d.sc ?? 130, (v) => `${v}%`));
+                + sec('Grandezza', range('sc', 100, 500, d.sc ?? 130, (v) => `${v}%`, { unit: '%' }));
         } else if (d.m === 'vid') {
             out += sec('Il file', file('src', 'vid', d.src, 'MP4 o WebM · fino a 8 MB'))
                 + note('fa-solid fa-lightbulb', 'Qualunque video diventa <b>la fascia attorno alla foto</b>. Gira solo sul profilo: in chat e in classifica resta il <b>colore di riserva</b>.')
@@ -165,7 +171,9 @@
     };
     /* Le immagini attorno alla foto (d.dc): dove vuoi, anche un po' fuori dal bordo, davanti o dietro la foto. */
     const DC_MAX = 4;
-    const decorRange = (i, k, min, max, val, fmt) => `<div class="cst-range"><input type="range" min="${min}" max="${max}" step="1" value="${Number(val)}" data-dck="${k}" data-dci="${i}" aria-label="${e(k)}"><span data-dcout="${k}-${i}">${e(fmt(Number(val)))}</span></div>`;
+    const decorRange = (i, k, min, max, val, fmt, unit = '') => (unit
+        ? `<div class="cst-range cst-range--num"><input type="range" min="${min}" max="${max}" step="1" value="${Number(val)}" data-dck="${k}" data-dci="${i}" aria-label="${e(k)}"><label class="cst-range-num"><input type="number" min="${min}" max="${max}" step="1" value="${Number(val)}" data-dcnum="${k}" data-dci="${i}" aria-label="${e(k)}"><span>${e(unit)}</span></label></div>`
+        : `<div class="cst-range"><input type="range" min="${min}" max="${max}" step="1" value="${Number(val)}" data-dck="${k}" data-dci="${i}" aria-label="${e(k)}"><span data-dcout="${k}-${i}">${e(fmt(Number(val)))}</span></div>`);
     const decorChips = (i, k, list, val) => `<div class="cadm-chips" data-dcchips="${k}" data-dci="${i}">${list.map(([v, label]) => `<button type="button" class="cadm-chip${v === val ? ' is-on' : ''}" data-v="${e(v)}">${label}</button>`).join('')}</div>`;
     const DC_FMT = { x: (v) => (v === 0 ? 'al centro' : v > 0 ? `${v}% a destra` : `${-v}% a sinistra`), y: (v) => (v === 0 ? 'al centro' : v > 0 ? `${v}% sotto` : `${-v}% sopra`), s: (v) => `${v}% della foto`, r: (v) => `${v}°` };
     const decorSec = (d) => {
@@ -173,8 +181,8 @@
         const rows = dc.map((x, i) => `<div class="cst-dc" data-dcrow="${i}">
                 <span class="cst-thumb">${media(x.src)}</span>
                 <div class="cst-dc-body">
-                    <div class="admin-form-grid cst-grid">${sec('Orizzontale', decorRange(i, 'x', -130, 130, x.x ?? 60, DC_FMT.x))}${sec('Verticale', decorRange(i, 'y', -130, 130, x.y ?? -60, DC_FMT.y))}
-                        ${sec('Grandezza', decorRange(i, 's', 10, 300, x.s ?? 55, DC_FMT.s))}${sec('Rotazione', decorRange(i, 'r', -180, 180, x.r ?? 0, DC_FMT.r))}</div>
+                    <div class="admin-form-grid cst-grid">${sec('Orizzontale', decorRange(i, 'x', -130, 130, x.x ?? 60, DC_FMT.x, '%'))}${sec('Verticale', decorRange(i, 'y', -130, 130, x.y ?? -60, DC_FMT.y, '%'))}
+                        ${sec('Grandezza', decorRange(i, 's', 10, 500, x.s ?? 55, DC_FMT.s, '%'))}${sec('Rotazione', decorRange(i, 'r', -180, 180, x.r ?? 0, DC_FMT.r, '°'))}</div>
                     <div class="cst-row">${decorChips(i, 'z', [['front', 'Davanti'], ['back', 'Dietro la foto']], x.z || 'front')}
                         ${decorChips(i, 'mo', [['none', 'Ferma'], ['float', 'Fluttua'], ['sway', 'Oscilla'], ['spin', 'Gira']], x.mo || 'none')}
                         <label class="cadm-check"><input type="checkbox" data-dcflip="${i}"${x.f ? ' checked' : ''}> Specchia</label></div>
@@ -184,7 +192,7 @@
         return `<div class="cst-group"><b class="cst-group-h">Immagini attorno alla foto <small>fino a ${DC_MAX}, anche un po' fuori dal bordo: trascinale nell'anteprima</small></b>
             ${rows}
             ${dc.length < DC_MAX ? `<label class="admin-btn admin-btn--small cst-dc-add"><i class="fa-solid fa-plus"></i> Aggiungi un'immagine<input type="file" hidden accept="${accept('img')}" data-dcup></label>` : ''}
-            ${note('fa-solid fa-lightbulb', 'Va bene un <b>PNG o GIF con lo sfondo trasparente</b>. «Dietro la foto» la mette sotto la foto: si vede solo la parte che esce. Con la forma <b>Nessuna</b> la cornice è fatta solo di immagini.')}
+            ${note('fa-solid fa-lightbulb', 'Va bene un <b>PNG, APNG o GIF con lo sfondo trasparente</b>. «Dietro la foto» la mette sotto la foto: si vede solo la parte che esce. Con la forma <b>Nessuna</b> la cornice è fatta solo di immagini.')}
         </div>`;
     };
     B.name_style = (d) => {
@@ -498,14 +506,35 @@
 
     /* ── Caricamenti ──────────────────────────────────────────────────── */
 
+    const isApngFile = async (f) => {
+        if (/apng/i.test(f.type) || /\.apng$/i.test(f.name)) return true;
+        if (!(/png/i.test(f.type) || /\.png$/i.test(f.name))) return false;
+        try {
+            const buf = new Uint8Array(await f.slice(0, 4096).arrayBuffer());
+            if (buf.length < 16 || buf[0] !== 0x89 || buf[1] !== 0x50 || buf[2] !== 0x4e || buf[3] !== 0x47) return false;
+            const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+            let off = 8;
+            for (let i = 0; i < 64 && off + 8 <= buf.length; i++) {
+                const len = dv.getUint32(off);
+                const chunk = String.fromCharCode(buf[off + 4], buf[off + 5], buf[off + 6], buf[off + 7]);
+                if (chunk === 'acTL') return true;
+                if (chunk === 'IDAT' || chunk === 'IEND') return false;
+                off += 12 + len;
+            }
+        } catch (_) { /* niente */ }
+        return false;
+    };
+
     const uploadFile = async (f, kind) => {
         const video = /^video\//.test(f.type) || /\.(mp4|webm)$/i.test(f.name);
-        if (kind === 'img' && video) throw new Error('Qui serve un\'immagine (PNG, GIF, WebP, SVG o JPG).');
+        if (kind === 'img' && video) throw new Error('Qui serve un\'immagine (PNG, APNG, GIF, WebP, SVG o JPG).');
         if (kind === 'vid' && !video) throw new Error('Qui serve un video (MP4 o WebM).');
         const gif = /gif$/i.test(f.type) || /\.gif$/i.test(f.name);
+        const apng = !video && !gif && await isApngFile(f);
+        const animImg = gif || apng;
         const svg = /svg/i.test(f.type) || /\.svg$/i.test(f.name);
-        const max = video ? 8 : gif ? 4 : svg ? 1 : 2;
-        if (f.size > max * 1024 * 1024) throw new Error(video ? 'Il video supera 8 MB.' : gif ? 'La GIF supera 4 MB.' : svg ? 'L\'SVG supera 1 MB.' : 'L\'immagine supera 2 MB.');
+        const max = video ? 8 : animImg ? 4 : svg ? 1 : 2;
+        if (f.size > max * 1024 * 1024) throw new Error(video ? 'Il video supera 8 MB.' : animImg ? 'La GIF/APNG supera 4 MB.' : svg ? 'L\'SVG supera 1 MB.' : 'L\'immagine supera 2 MB.');
         if (video) {
             A.showToast('Caricamento del video…');
             return A.uploadVideo(f, 'cosmetici');
@@ -661,9 +690,26 @@
         }
         if (t.matches('[data-k]')) {
             const k = t.dataset.k;
-            D()[k] = Number(t.value);
+            const v = Number(t.value);
+            D()[k] = v;
             const out = t.parentElement.querySelector(`[data-out="${k}"]`);
-            if (out) out.textContent = String((FMT[k] || String)(Number(t.value)));
+            if (out) out.textContent = String((FMT[k] || String)(v));
+            const numInp = t.parentElement.querySelector(`[data-knum="${k}"]`);
+            if (numInp) numInp.value = String(v);
+            preview(true);
+            return;
+        }
+        if (t.matches('[data-knum]')) {
+            const k = t.dataset.knum;
+            if (t.value === '' || t.value === '-') return;
+            const raw = Number(t.value);
+            if (!Number.isFinite(raw)) return;
+            const min = t.min !== '' ? Number(t.min) : -Infinity;
+            const max = t.max !== '' ? Number(t.max) : Infinity;
+            const v = Math.max(min, Math.min(max, Math.round(raw)));
+            D()[k] = v;
+            const sl = t.closest('.cst-range')?.querySelector(`[data-k="${k}"]`);
+            if (sl) sl.value = String(v);
             preview(true);
             return;
         }
@@ -1027,13 +1073,63 @@
         if (rm) { ev.preventDefault(); D().dc.splice(Number(rm.dataset.dcrm), 1); if (!D().dc.length) delete D().dc; relook(); }
     });
     document.addEventListener('input', (ev) => {
-        if (!inModal(ev) || !ev.target.matches('[data-dck]')) return;
-        const t = ev.target, k = t.dataset.dck, i = Number(t.dataset.dci), x = decorOf(i);
-        if (!x) return;
-        x[k] = Number(t.value);
-        const out = $(`#adminModalBody [data-dcout="${k}-${i}"]`);
-        if (out) out.textContent = DC_FMT[k](Number(t.value));
-        preview(true);
+        if (!inModal(ev)) return;
+        const t = ev.target;
+        if (t.matches('[data-dck]')) {
+            const k = t.dataset.dck, i = Number(t.dataset.dci), x = decorOf(i);
+            if (!x) return;
+            const v = Number(t.value);
+            x[k] = v;
+            const out = $(`#adminModalBody [data-dcout="${k}-${i}"]`);
+            if (out) out.textContent = DC_FMT[k](v);
+            const numInp = $(`#adminModalBody [data-dcnum="${k}"][data-dci="${i}"]`);
+            if (numInp) numInp.value = String(v);
+            preview(true);
+            return;
+        }
+        if (t.matches('[data-dcnum]')) {
+            const k = t.dataset.dcnum, i = Number(t.dataset.dci), x = decorOf(i);
+            if (!x || t.value === '' || t.value === '-') return;
+            const raw = Number(t.value);
+            if (!Number.isFinite(raw)) return;
+            const min = t.min !== '' ? Number(t.min) : -Infinity;
+            const max = t.max !== '' ? Number(t.max) : Infinity;
+            const v = Math.max(min, Math.min(max, Math.round(raw)));
+            x[k] = v;
+            const sl = $(`#adminModalBody [data-dck="${k}"][data-dci="${i}"]`);
+            if (sl) sl.value = String(v);
+            preview(true);
+        }
+    });
+    document.addEventListener('change', (ev) => {
+        if (!inModal(ev)) return;
+        const t = ev.target;
+        if (t.matches('[data-knum]')) {
+            const k = t.dataset.knum;
+            const min = t.min !== '' ? Number(t.min) : -Infinity;
+            const max = t.max !== '' ? Number(t.max) : Infinity;
+            const raw = Number(t.value);
+            const v = Number.isFinite(raw) ? Math.max(min, Math.min(max, Math.round(raw))) : (D()[k] ?? min);
+            D()[k] = v;
+            t.value = String(v);
+            const sl = t.closest('.cst-range')?.querySelector(`[data-k="${k}"]`);
+            if (sl) sl.value = String(v);
+            preview(true);
+            return;
+        }
+        if (t.matches('[data-dcnum]')) {
+            const k = t.dataset.dcnum, i = Number(t.dataset.dci), x = decorOf(i);
+            if (!x) return;
+            const min = t.min !== '' ? Number(t.min) : -Infinity;
+            const max = t.max !== '' ? Number(t.max) : Infinity;
+            const raw = Number(t.value);
+            const v = Number.isFinite(raw) ? Math.max(min, Math.min(max, Math.round(raw))) : (x[k] ?? min);
+            x[k] = v;
+            t.value = String(v);
+            const sl = $(`#adminModalBody [data-dck="${k}"][data-dci="${i}"]`);
+            if (sl) sl.value = String(v);
+            preview(true);
+        }
     });
     document.addEventListener('change', async (ev) => {
         if (!inModal(ev)) return;
@@ -1085,6 +1181,8 @@
         for (const k of ['x', 'y']) {
             const r = $(`#adminModalBody [data-dck="${k}"][data-dci="${drag.i}"]`);
             if (r) r.value = dc[k];
+            const n = $(`#adminModalBody [data-dcnum="${k}"][data-dci="${drag.i}"]`);
+            if (n) n.value = String(dc[k]);
             const o = $(`#adminModalBody [data-dcout="${k}-${drag.i}"]`);
             if (o) o.textContent = DC_FMT[k](dc[k]);
         }

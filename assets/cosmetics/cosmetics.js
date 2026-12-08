@@ -47,7 +47,7 @@
     /* ── Su misura (R8): le stesse regole di design.php ─────────────────── */
     const SM = 'su_misura';
     const HEX = /^#[0-9a-f]{6}$/;
-    const MEDIA = /^\/(img|vid)\/cosmetici\/[a-z0-9][a-z0-9._-]{0,150}\.(png|gif|webp|jpe?g|svg|mp4|webm)$/;
+    const MEDIA = /^\/(img|vid)\/cosmetici\/[a-z0-9][a-z0-9._-]{0,150}\.(png|apng|gif|webp|jpe?g|svg|mp4|webm)$/;
     const url = (u) => (typeof u === 'string' && MEDIA.test(u) && !u.includes('..') ? u : '');
     const hex = (c, def) => (typeof c === 'string' && HEX.test(c) ? c : def);
     const int = (v, def) => (Number.isFinite(+v) ? Math.round(+v) : def);
@@ -88,7 +88,7 @@
         (Array.isArray(d.dc) ? d.dc.slice(0, 4) : []).forEach((dc) => {
             if (!dc || !url(dc.src)) return;
             inner += `<b class="cosm-fd" data-z="${dc.z === 'back' ? 'back' : 'front'}" data-mo="${['float', 'sway', 'spin'].includes(dc.mo) ? dc.mo : 'none'}"${dc.f ? ' data-fl' : ''}`
-                + ` style="--dx:${clamp(dc.x, -130, 130, 60)};--dy:${clamp(dc.y, -130, 130, -60)};--ds:${clamp(dc.s, 10, 300, 55)};--dr:${clamp(dc.r, -180, 180, 0)}deg">`
+                + ` style="--dx:${clamp(dc.x, -130, 130, 60)};--dy:${clamp(dc.y, -130, 130, -60)};--ds:${clamp(dc.s, 10, 500, 55)};--dr:${clamp(dc.r, -180, 180, 0)}deg">`
                 + `<img src="${url(dc.src)}" alt="" loading="lazy" decoding="async"></b>`;
         });
         return [attrs, v.join(';'), inner];
