@@ -114,7 +114,7 @@ if (!function_exists('gc_fetch')) {
             $deleted = !empty($row['deleted_at']);
             $role = (string)($row['ruolo'] ?? 'utente');
             $type = (string)($row['message_type'] ?? 'text');
-            $type = in_array($type, ['text', 'gif'], true) ? $type : 'text';
+            $type = in_array($type, ['text', 'gif', 'sticker'], true) ? $type : 'text';
             $text = $deleted ? '' : (string)$row['message'];
 
             $reply = null;
@@ -315,12 +315,34 @@ if (!function_exists('gc_fetch')) {
         return $text;
     }
 
+    function gc_ensure_sticker_type(mysqli $mysqli): void
+    {
+        static $checked = false;
+        if ($checked) {
+            return;
+        }
+        $checked = true;
+        try {
+            $res = $mysqli->query("SHOW COLUMNS FROM `messages` LIKE 'message_type'");
+            if ($res && ($col = $res->fetch_assoc())) {
+                $colType = strtolower((string)($col['Type'] ?? ''));
+                if (str_starts_with($colType, 'enum(') && !str_contains($colType, "'sticker'")) {
+                    @$mysqli->query("ALTER TABLE `messages` MODIFY COLUMN `message_type` ENUM('text', 'gif', 'sticker') NOT NULL DEFAULT 'text'");
+                }
+                $res->free();
+            }
+        } catch (Throwable $e) {
+            error_log('[chat globale] enum sticker: ' . $e->getMessage());
+        }
+    }
+
     function gc_send(mysqli $mysqli, array $user, array $input): array
     {
         $userId = (int)$user['id'];
         $isMod = !empty($user['is_mod']);
-        $type = ($input['type'] ?? $input['message_type'] ?? 'text') === 'gif' ? 'gif' : 'text';
-        $text = gc_check_text($mysqli, (string)($input['message'] ?? ''), $type === 'gif');
+        $rawType = (string)($input['type'] ?? $input['message_type'] ?? 'text');
+        $type = in_array($rawType, ['gif', 'sticker'], true) ? $rawType : 'text';
+        $text = $type === 'sticker' ? '' : gc_check_text($mysqli, (string)($input['message'] ?? ''), $type === 'gif');
 
         // Il browser manda un codice unico per ogni invio. Se arriva due
         // volte (rete caduta, nuovo tentativo) il messaggio c'è già: lo si
@@ -355,6 +377,15 @@ if (!function_exists('gc_fetch')) {
                 throw new ChatError(rt_t('GIF non valida.', 'Invalid GIF.'), 422);
             }
             $mediaTitle = mb_substr(cc_clean_text((string)($input['media_title'] ?? 'GIF')), 0, 160, 'UTF-8') ?: 'GIF';
+        } elseif ($type === 'sticker') {
+            $sticker = cc_find_sticker($mysqli, $input);
+            if (!$sticker) {
+                throw new ChatError(rt_t('Sticker non valido.', 'Invalid sticker.'), 422);
+            }
+            gc_ensure_sticker_type($mysqli);
+            $mediaUrl = $sticker['url'];
+            $mediaPreview = $sticker['url'];
+            $mediaTitle = mb_substr(cc_clean_text($sticker['name'] ?: $sticker['code']), 0, 160, 'UTF-8') ?: 'Sticker';
         }
 
         // Ritmo: modalità lenta per tutti, più stretta per gli account appena nati.
@@ -753,7 +784,11 @@ if (!function_exists('gc_fetch')) {
             'id' => (int)$message['id'],
             'user_id' => (int)$message['user_id'],
             'username' => (string)$message['username'],
-            'message' => $message['message_type'] === 'gif' ? '[GIF] ' . (string)$message['message'] : cc_preview($message['message'], 220),
+            'message' => $message['message_type'] === 'gif'
+                ? '[GIF] ' . (string)$message['message']
+                : ($message['message_type'] === 'sticker'
+                    ? '[Sticker]' . (!empty($message['media_title']) ? ' ' . (string)$message['media_title'] : '')
+                    : cc_preview($message['message'], 220)),
             'ts' => (int)$message['ts'],
         ] : null;
 

@@ -525,7 +525,7 @@ if (!function_exists('rt_dir')) {
     {
         return [
             'utenti', 'messages', 'chat_reactions', 'chat_mutes', 'chat_reports', 'chat_typing',
-            'chat_word_filters', 'game_emojis', 'utenti_profile_badges', 'achievement',
+            'chat_word_filters', 'game_emojis', 'chat_stickers', 'utenti_profile_badges', 'achievement',
             'chats', 'chat_members', 'chat_messages', 'chat_invites', 'chat_settings', 'group_chat_reactions',
             'private_conversations', 'private_conversation_participants', 'private_messages',
             'private_message_attachments', 'private_message_deleted', 'private_message_reactions',

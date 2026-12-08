@@ -93,6 +93,7 @@
     });
 
     K.setCustomEmojis(cfg.emojis);
+    K.setCustomStickers(cfg.stickers);
 
     const els = {
         app: document.getElementById('gcApp'),
@@ -144,7 +145,9 @@
             id: message.reply.id,
             name: '@' + message.reply.username,
             cosm: message.reply.cosm || null,
-            text: message.reply.message_type === 'deleted' ? '' : (message.reply.message_type === 'gif' ? 'GIF' : message.reply.message)
+            text: message.reply.message_type === 'deleted' ? ''
+                : (message.reply.message_type === 'gif' ? 'GIF'
+                    : (message.reply.message_type === 'sticker' ? 'Sticker' : message.reply.message))
         } : null;
 
         return {
@@ -167,6 +170,9 @@
             text: message.is_deleted ? '' : (message.message || ''),
             gif: !message.is_deleted && message.message_type === 'gif' && message.media_url
                 ? { url: message.media_url, preview: message.media_preview_url || message.media_url, title: message.media_title || 'GIF' }
+                : null,
+            sticker: !message.is_deleted && message.message_type === 'sticker' && message.media_url
+                ? { url: message.media_url, title: message.media_title || 'Sticker' }
                 : null,
             attachments: [],
             reply,
@@ -401,6 +407,7 @@
         placeholder: t('gc_placeholder'),
         attachments: false,
         gif: true,
+        sticker: true,
         onSend: send,
         onTyping: (typing) => {
             K.api('/api/chat/typing.php', { body: { typing } }).catch(() => {});
@@ -427,6 +434,7 @@
             author: { id: me.id, name: '@' + me.username, username: me.username, url: '/u/' + encodeURIComponent(me.username), avatar: K.avatarUrl(me.id), premium: me.premium, role: me.role },
             text: payload.text,
             gif: payload.gif ? { url: payload.gif.url, preview: payload.gif.preview_url || payload.gif.url, title: payload.gif.title || 'GIF' } : null,
+            sticker: payload.sticker ? { url: payload.sticker.url, title: payload.sticker.name || payload.sticker.code || 'Sticker' } : null,
             reply: payload.replyTo ? { id: payload.replyTo.id, name: payload.replyTo.name, text: payload.replyTo.text } : null,
             attachments: [],
             reactions: [],
@@ -450,12 +458,17 @@
 
         const nonce = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
         const body = {
-            type: payload.gif ? 'gif' : 'text',
-            message: payload.text,
+            type: payload.sticker ? 'sticker' : (payload.gif ? 'gif' : 'text'),
+            message: payload.sticker ? '' : payload.text,
             reply_to: payload.replyTo ? payload.replyTo.id : null,
             client_nonce: nonce
         };
-        if (payload.gif) {
+        if (payload.sticker) {
+            body.sticker_id = payload.sticker.id || 0;
+            body.sticker_code = payload.sticker.code || '';
+            body.media_url = payload.sticker.url;
+            body.media_title = payload.sticker.name || payload.sticker.code || 'Sticker';
+        } else if (payload.gif) {
             body.media_url = payload.gif.url;
             body.media_preview_url = payload.gif.preview_url || payload.gif.url;
             body.media_title = payload.gif.title || 'GIF';
@@ -724,7 +737,9 @@
                         h('img', { src: K.safeUrl(message.avatar_url, ''), alt: '', loading: 'lazy' }),
                         h('span', { class: 'gc-result__body' },
                             h('strong', null, '@' + message.username, h('time', null, K.dayLabel(message.ts) + ' ' + K.formatTime(message.ts))),
-                            h('span', null, message.message_type === 'gif' ? 'GIF ' + (message.message || '') : message.message))));
+                            h('span', null, message.message_type === 'gif'
+                                ? 'GIF ' + (message.message || '')
+                                : (message.message_type === 'sticker' ? 'Sticker ' + (message.media_title || '') : message.message)))));
                 });
             } catch (error) {
                 K.clear(results);

@@ -81,6 +81,7 @@ $config = [
     'maxFiles' => CC_MAX_FILES,
     'maxMembers' => CG_MAX_MEMBERS,
     'emojis' => cc_custom_emojis($mysqli),
+    'stickers' => cc_custom_stickers($mysqli),
     'supportUrl' => "/$lang/supporto",
     'friendsUrl' => "/$lang/amici",
     'policyUrl' => "/$lang/chat-policy",

@@ -202,12 +202,12 @@ if (!function_exists('cg_member')) {
             $meta = $row['metadata_json'] ? json_decode((string)$row['metadata_json'], true) : null;
             $meta = is_array($meta) ? $meta : [];
             $type = (string)$row['message_type'];
-            if (!in_array($type, ['text', 'gif', 'media', 'system'], true)) {
+            if (!in_array($type, ['text', 'gif', 'sticker', 'media', 'system'], true)) {
                 $type = 'text';
             }
 
             // I metadati sono stati a lungo scrivibili dal browser: da qui
-            // escono solo percorsi di allegati veri e GIF dei siti ammessi.
+            // escono solo percorsi di allegati veri, sticker e GIF dei siti ammessi.
             $attachments = cc_clean_attachments($meta['attachments'] ?? []);
             $mediaUrl = null;
             $mediaTitle = null;
@@ -216,6 +216,14 @@ if (!function_exists('cg_member')) {
                 if (function_exists('chat_is_allowed_gif_url') && chat_is_allowed_gif_url($candidate)) {
                     $mediaUrl = $candidate;
                     $mediaTitle = mb_substr((string)($meta['media_title'] ?? 'GIF'), 0, 160, 'UTF-8');
+                } else {
+                    $type = 'text';
+                }
+            } elseif ($type === 'sticker') {
+                $candidate = (string)($meta['media_url'] ?? '');
+                if (cc_is_valid_sticker_url($candidate)) {
+                    $mediaUrl = $candidate;
+                    $mediaTitle = mb_substr((string)($meta['media_title'] ?? 'Sticker'), 0, 160, 'UTF-8');
                 } else {
                     $type = 'text';
                 }
@@ -258,7 +266,7 @@ if (!function_exists('cg_member')) {
                 'message' => $body,
                 'media_url' => $mediaUrl,
                 'media_title' => $mediaTitle,
-                'metadata' => $type === 'gif' ? ['media_url' => $mediaUrl, 'media_title' => $mediaTitle] : null,
+                'metadata' => in_array($type, ['gif', 'sticker'], true) ? ['media_url' => $mediaUrl, 'media_title' => $mediaTitle] : null,
                 'attachments' => $attachments,
                 'reactions' => $reactions[$id] ?? [],
                 'reply' => $reply,
@@ -407,8 +415,8 @@ if (!function_exists('cg_member')) {
         }
 
         $type = (string)($input['message_type'] ?? 'text');
-        $type = $attachments ? 'media' : ($type === 'gif' ? 'gif' : 'text');
-        $text = cc_validate_text((string)($input['message'] ?? ''), $type !== 'text');
+        $type = $attachments ? 'media' : (in_array($type, ['gif', 'sticker'], true) ? $type : 'text');
+        $text = $type === 'sticker' ? '' : cc_validate_text((string)($input['message'] ?? ''), $type !== 'text');
 
         $meta = [];
         if ($type === 'gif') {
@@ -418,6 +426,14 @@ if (!function_exists('cg_member')) {
             }
             $meta['media_url'] = $mediaUrl;
             $meta['media_title'] = mb_substr(cc_clean_text((string)($input['media_title'] ?? 'GIF')), 0, 160, 'UTF-8') ?: 'GIF';
+        } elseif ($type === 'sticker') {
+            $sticker = cc_find_sticker($mysqli, $input);
+            if (!$sticker) {
+                throw new ChatError(rt_t('Sticker non valido.', 'Invalid sticker.'), 422);
+            }
+            $meta['media_url'] = $sticker['url'];
+            $meta['media_title'] = mb_substr(cc_clean_text($sticker['name'] ?: $sticker['code']), 0, 160, 'UTF-8') ?: 'Sticker';
+            $meta['sticker_code'] = $sticker['code'];
         }
         if ($attachments) {
             $meta['attachments'] = $attachments;
@@ -487,7 +503,7 @@ if (!function_exists('cg_member')) {
     {
         $context = cg_message_context($mysqli, $messageId, $userId);
         $message = $context['message'];
-        if ((int)$message['sender_id'] !== $userId || $message['message_type'] === 'system') {
+        if ((int)$message['sender_id'] !== $userId || in_array($message['message_type'], ['system', 'gif', 'sticker'], true)) {
             throw new ChatError(rt_t('Puoi modificare solo i tuoi messaggi.', 'You can only edit your own messages.'), 403);
         }
         if ((int)$message['age'] > CC_EDIT_WINDOW) {

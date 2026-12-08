@@ -201,6 +201,14 @@ if ($subFolder === 'emojis/') {
     }
 }
 
+// Gli sticker custom nelle chat: GIF/animate fino a 6 MB, statici fino a 4 MB.
+if ($subFolder === 'stickers/') {
+    $stickerMax = $isAnimImg ? 6 : 4;
+    if ($type !== 'image' || $file['size'] > $stickerMax * 1024 * 1024) {
+        admin_fail($isAnimImg ? 'GIF/immagini animate per gli sticker: al massimo 6 MB.' : 'Immagini statiche per gli sticker: al massimo 4 MB.');
+    }
+}
+
 if (!in_array($ext, $allowedExtensions, true)) {
     admin_fail('Estensione file non consentita.');
 }

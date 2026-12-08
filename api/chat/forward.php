@@ -29,7 +29,7 @@ chat_run(static function () use ($mysqli, $userId): void {
         $source = cc_pm_one($mysqli, $context['pair'], $messageId);
     }
 
-    if (!$source || $source['is_deleted'] || !in_array($source['message_type'], ['text', 'gif'], true)) {
+    if (!$source || $source['is_deleted'] || !in_array($source['message_type'], ['text', 'gif', 'sticker'], true)) {
         throw new ChatError(rt_t('Questo messaggio non si può inoltrare.', 'This message cannot be forwarded.'), 422);
     }
 

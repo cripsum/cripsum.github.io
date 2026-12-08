@@ -26,6 +26,12 @@
         gif_search: { it: 'Cerca GIF su KLIPY...', en: 'Search GIFs on KLIPY...' },
         gif_none: { it: 'Nessuna GIF trovata.', en: 'No GIFs found.' },
         gif_more: { it: 'Altre GIF', en: 'More GIFs' },
+        sticker_search: { it: 'Cerca sticker...', en: 'Search stickers...' },
+        sticker_empty: { it: 'Nessuno sticker disponibile.', en: 'No stickers available.' },
+        sticker_none: { it: 'Nessuno sticker trovato.', en: 'No stickers found.' },
+        sticker_all: { it: 'Tutti', en: 'All' },
+        sticker_recent: { it: 'Recenti', en: 'Recent' },
+        sticker_label: { it: 'Sticker', en: 'Sticker' },
         msg_deleted: { it: 'Messaggio eliminato', en: 'Message deleted' },
         msg_edited: { it: 'modificato', en: 'edited' },
         msg_forwarded: { it: 'Inoltrato', en: 'Forwarded' },
@@ -51,6 +57,7 @@
         cmp_attach: { it: 'Allega file', en: 'Attach files' },
         cmp_emoji: { it: 'Emoji', en: 'Emoji' },
         cmp_gif: { it: 'GIF', en: 'GIF' },
+        cmp_sticker: { it: 'Sticker', en: 'Stickers' },
         cmp_replying: { it: 'Risposta a {name}', en: 'Replying to {name}' },
         cmp_editing: { it: 'Modifica del messaggio', en: 'Editing message' },
         cmp_too_many: { it: 'Puoi allegare al massimo {n} file per messaggio.', en: 'You can attach up to {n} files per message.' },
@@ -254,6 +261,141 @@
             } finally {
                 this.loading = false;
             }
+        }
+    }
+
+    // ── Stickers ───────────────────────────────────────────────────────────
+
+    const RECENT_STICKER_KEY = 'cripsum.sticker.recent';
+
+    function recentStickers() {
+        try {
+            const list = JSON.parse(localStorage.getItem(RECENT_STICKER_KEY) || '[]');
+            return Array.isArray(list) ? list.slice(0, 16) : [];
+        } catch (_) {
+            return [];
+        }
+    }
+
+    function rememberSticker(code) {
+        try {
+            const list = recentStickers().filter((item) => item !== code);
+            list.unshift(code);
+            localStorage.setItem(RECENT_STICKER_KEY, JSON.stringify(list.slice(0, 16)));
+        } catch (_) {
+            /* senza memoria i recenti restano vuoti */
+        }
+    }
+
+    class StickerPanel {
+        constructor(options) {
+            this.onPick = options.onPick;
+            this.query = '';
+            this.category = '__all__';
+
+            this.input = h('input', { type: 'search', class: 'ck-input', placeholder: t('sticker_search'), maxlength: '60', autocomplete: 'off' });
+            this.tabs = h('div', { class: 'ck-sticker-tabs', role: 'tablist' });
+            this.grid = h('div', { class: 'ck-sticker-grid' });
+            this.el = h('div', { class: 'ck-sticker-panel' },
+                h('div', { class: 'ck-gif-head' }, icon('fa-solid fa-magnifying-glass'), this.input),
+                this.tabs,
+                this.grid);
+
+            this.input.addEventListener('input', () => {
+                this.query = this.input.value.trim().toLowerCase();
+                this.paintGrid();
+            });
+            this.grid.addEventListener('click', (event) => {
+                const button = event.target.closest('.ck-sticker-item');
+                if (button && button._sticker) {
+                    rememberSticker(button._sticker.code);
+                    this.onPick(button._sticker);
+                }
+            });
+        }
+
+        open() {
+            this.buildTabs();
+            this.paintGrid();
+            setTimeout(() => this.input.focus(), 60);
+        }
+
+        buildTabs() {
+            const all = K.customStickers ? K.customStickers() : [];
+            const cats = [];
+            all.forEach((s) => {
+                if (s.category && !cats.includes(s.category)) cats.push(s.category);
+            });
+
+            const recentCodes = recentStickers().filter((code) => all.some((s) => s.code === code));
+            const entries = [
+                recentCodes.length ? ['__recent__', t('sticker_recent')] : null,
+                ['__all__', t('sticker_all')],
+                ...(cats.length > 1 ? cats.map((cat) => [cat, cat]) : [])
+            ].filter(Boolean);
+
+            if (!entries.some(([key]) => key === this.category)) {
+                this.category = '__all__';
+            }
+
+            K.clear(this.tabs);
+            this.tabs.hidden = entries.length <= 1;
+            entries.forEach(([key, label]) => {
+                this.tabs.appendChild(h('button', {
+                    type: 'button',
+                    class: 'ck-sticker-tab' + (key === this.category ? ' is-active' : ''),
+                    dataset: { category: key },
+                    onClick: () => {
+                        this.category = key;
+                        this.tabs.querySelectorAll('.ck-sticker-tab').forEach((btn) => btn.classList.toggle('is-active', btn.dataset.category === key));
+                        this.paintGrid();
+                    }
+                }, label));
+            });
+        }
+
+        paintGrid() {
+            const all = K.customStickers ? K.customStickers() : [];
+            K.clear(this.grid);
+
+            if (!all.length) {
+                this.grid.appendChild(h('div', { class: 'ck-gif-empty' }, t('sticker_empty')));
+                return;
+            }
+
+            let items;
+            if (this.query) {
+                items = all.filter((s) =>
+                    s.name.toLowerCase().includes(this.query)
+                    || s.code.toLowerCase().includes(this.query)
+                    || s.category.toLowerCase().includes(this.query));
+            } else if (this.category === '__recent__') {
+                const byCode = new Map(all.map((s) => [s.code, s]));
+                items = recentStickers().map((code) => byCode.get(code)).filter(Boolean);
+            } else if (this.category === '__all__') {
+                items = all;
+            } else {
+                items = all.filter((s) => s.category === this.category);
+            }
+
+            if (!items.length) {
+                this.grid.appendChild(h('div', { class: 'ck-gif-empty' }, t('sticker_none')));
+                return;
+            }
+
+            items.forEach((sticker) => {
+                const btn = h('button', {
+                    type: 'button',
+                    class: 'ck-sticker-item',
+                    title: sticker.name || sticker.code,
+                    'aria-label': sticker.name || sticker.code
+                },
+                    h('img', { src: sticker.url, alt: sticker.name || sticker.code, loading: 'lazy', draggable: 'false' }),
+                    sticker.is_animated ? h('span', { class: 'ck-sticker-badge' }, 'GIF') : null);
+                btn._sticker = sticker;
+                this.grid.appendChild(btn);
+            });
+            this.grid.scrollTop = 0;
         }
     }
 
@@ -828,6 +970,9 @@
                 if (media) {
                     bubble.appendChild(media);
                     bubble.classList.add('has-media');
+                    if (message.sticker && !message.text && !message.reply && !message.forwarded) {
+                        bubble.classList.add('is-sticker');
+                    }
                 }
                 if (message.text) {
                     const jumbo = !media && !message.reply && K.isEmojiOnly(message.text);
@@ -933,6 +1078,14 @@
         }
 
         buildMedia(message) {
+            if (message.sticker && message.sticker.url) {
+                const url = K.safeUrl(message.sticker.url, '');
+                if (!url) return null;
+                return h('div', { class: 'ck-media ck-media--sticker' },
+                    h('button', { type: 'button', class: 'ck-media__item', dataset: { action: 'open-sticker' }, title: message.sticker.title || t('sticker_label') },
+                        h('img', { src: url, alt: message.sticker.title || t('sticker_label'), loading: 'lazy', draggable: 'false' })));
+            }
+
             if (message.gif && message.gif.url) {
                 const url = K.safeUrl(message.gif.url, '');
                 if (!url) return null;
@@ -1029,6 +1182,10 @@
                 K.lightbox([{ type: 'image', src: message.gif.url, name: message.gif.title || 'GIF' }], 0);
                 return;
             }
+            if (action === 'open-sticker') {
+                K.lightbox([{ type: 'image', src: message.sticker.url, name: message.sticker.title || t('sticker_label') }], 0);
+                return;
+            }
             if (action === 'user') {
                 // La pagina decide: di solito apre la card senza lasciare la chat.
                 if (this.options.onAction) {
@@ -1054,7 +1211,7 @@
      */
     class Composer {
         constructor(options) {
-            this.options = Object.assign({ maxLength: 2000, attachments: false, gif: true, maxFiles: 6 }, options);
+            this.options = Object.assign({ maxLength: 2000, attachments: false, gif: true, sticker: false, maxFiles: 6 }, options);
             this.reply = null;
             this.edit = null;
             this.files = [];
@@ -1083,6 +1240,10 @@
             if (this.options.gif) {
                 this.gifBtn = h('button', { type: 'button', class: 'ck-icon-btn ck-icon-btn--text', title: t('cmp_gif'), 'aria-label': t('cmp_gif'), onClick: () => this.togglePanel('gif') }, 'GIF');
                 tools.appendChild(this.gifBtn);
+            }
+            if (this.options.sticker) {
+                this.stickerBtn = h('button', { type: 'button', class: 'ck-icon-btn', title: t('cmp_sticker'), 'aria-label': t('cmp_sticker'), onClick: () => this.togglePanel('sticker') }, icon('fa-regular fa-note-sticky'));
+                tools.appendChild(this.stickerBtn);
             }
             this.emojiBtn = h('button', { type: 'button', class: 'ck-icon-btn', title: t('cmp_emoji'), 'aria-label': t('cmp_emoji'), onClick: () => this.togglePanel('emoji') }, icon('fa-regular fa-face-smile'));
             tools.appendChild(this.emojiBtn);
@@ -1186,7 +1347,7 @@
 
         setReply(message) {
             this.edit = null;
-            this.reply = { id: message.id, name: message.author?.name || '', text: message.text || (message.gif ? 'GIF' : '') };
+            this.reply = { id: message.id, name: message.author?.name || '', text: message.text || (message.gif ? 'GIF' : (message.sticker ? t('sticker_label') : '')) };
             this.paintContext('fa-solid fa-reply', t('cmp_replying', { name: this.reply.name }), this.reply.text);
             this.focus();
         }
@@ -1303,6 +1464,16 @@
                 this.emojiPicker = this.emojiPicker || new EmojiPicker({ onPick: ({ value, custom }) => this.insert(custom ? ':' + value + ':' : value) });
                 this.panel.appendChild(this.emojiPicker.el);
                 this.emojiBtn.classList.add('is-active');
+            } else if (kind === 'sticker') {
+                this.stickerPanel = this.stickerPanel || new StickerPanel({
+                    onPick: (sticker) => {
+                        this.closePanel();
+                        this.submit({ sticker });
+                    }
+                });
+                this.panel.appendChild(this.stickerPanel.el);
+                this.stickerPanel.open();
+                if (this.stickerBtn) this.stickerBtn.classList.add('is-active');
             } else {
                 this.gifPanel = this.gifPanel || new GifPanel({
                     onPick: (gif) => {
@@ -1322,6 +1493,7 @@
             K.clear(this.panel);
             this.emojiBtn.classList.remove('is-active');
             if (this.gifBtn) this.gifBtn.classList.remove('is-active');
+            if (this.stickerBtn) this.stickerBtn.classList.remove('is-active');
         }
 
         insert(text) {
@@ -1463,32 +1635,37 @@
             if (this.disabled || this.busy) return;
             if (this.cooldownUntil > Date.now() && !this.edit) return;
 
-            const text = this.input.value.trim();
-            if (!text && !this.files.length && !extra.gif) return;
+            const isSticker = !!extra.sticker;
+            const text = isSticker ? '' : this.input.value.trim();
+            if (!text && !this.files.length && !extra.gif && !isSticker) return;
 
             const payload = {
                 text,
                 replyTo: this.reply,
-                editId: this.edit ? this.edit.id : null,
-                files: this.files.slice(),
-                gif: extra.gif || null
+                editId: isSticker ? null : (this.edit ? this.edit.id : null),
+                files: isSticker ? [] : this.files.slice(),
+                gif: isSticker ? null : (extra.gif || null),
+                sticker: extra.sticker || null
             };
             const snapshot = { text: this.input.value, reply: this.reply, edit: this.edit, files: this.files.slice() };
 
             // Il campo si svuota subito: scrivere il messaggio successivo non
-            // deve aspettare la risposta del server.
+            // deve aspettare la risposta del server. Per gli sticker si mantiene
+            // eventuale bozza scritta nel campo.
             this.stopTyping();
             this.closePanel();
             this.suggest.hidden = true;
-            this.input.value = '';
+            if (!isSticker) {
+                this.input.value = '';
+                this.edit = null;
+                this.files = [];
+                this.paintFiles();
+            }
             this.reply = null;
-            this.edit = null;
-            this.context.hidden = true;
-            this.files = [];
-            this.paintFiles();
+            if (!this.edit) this.context.hidden = true;
             this.onInput(true);
             try {
-                if (this.draftKey) localStorage.removeItem('cripsum.draft.' + this.draftKey);
+                if (!isSticker && this.draftKey) localStorage.removeItem('cripsum.draft.' + this.draftKey);
             } catch (_) {
                 /* niente */
             }
@@ -1550,5 +1727,5 @@
         });
     }
 
-    Object.assign(K, { EmojiPicker, GifPanel, MessageList, Composer, reactionPicker, dropZone, videoPoster, localAttachments, releaseLocalAttachments });
+    Object.assign(K, { EmojiPicker, GifPanel, StickerPanel, MessageList, Composer, reactionPicker, dropZone, videoPoster, localAttachments, releaseLocalAttachments });
 })();

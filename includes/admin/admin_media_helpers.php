@@ -13,7 +13,7 @@
  * resta finche' serve a qualcuno.
  */
 
-const ADMIN_MEDIA_FOLDERS = ['negozio', 'merch', 'download', 'gacha', 'personaggi', 'esports', 'team', 'edits', 'news', 'cosmetici', 'emojis'];
+const ADMIN_MEDIA_FOLDERS = ['negozio', 'merch', 'download', 'gacha', 'personaggi', 'esports', 'team', 'edits', 'news', 'cosmetici', 'emojis', 'stickers'];
 
 /**
  * Cartelle di audio/ in cui carica il pannello (la musica dei player del
@@ -127,6 +127,7 @@ function admin_media_reference_columns(mysqli $mysqli): array
         'edits' => ['copertina', 'video', 'gif_presence'],
         'cripsum_news' => ['immagine'],
         'game_emojis' => ['url'],
+        'chat_stickers' => ['url'],
         // La musica dell'ultimate scelta nel pannello Duelli sta dentro il kit.
         'game_kits' => ['kit_json'],
         'game_kit_versions' => ['kit_json'],

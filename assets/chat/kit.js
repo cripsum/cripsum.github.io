@@ -308,6 +308,7 @@ window.ChatKit = (() => {
     // ── Testo dei messaggi ─────────────────────────────────────────────────
 
     let customEmojis = new Map();
+    let customStickers = [];
 
     function setCustomEmojis(list) {
         customEmojis = new Map();
@@ -315,6 +316,24 @@ window.ChatKit = (() => {
             if (emoji && /^[A-Za-z0-9_\-]{1,40}$/.test(String(emoji.code))) {
                 customEmojis.set(String(emoji.code), { code: String(emoji.code), url: safeUrl(emoji.url, '') });
             }
+        });
+    }
+
+    function setCustomStickers(list) {
+        customStickers = [];
+        (Array.isArray(list) ? list : []).forEach((sticker) => {
+            if (!sticker) return;
+            const url = safeUrl(sticker.url, '');
+            const code = String(sticker.code || '');
+            if (!url || !/^[A-Za-z0-9_\-]{1,40}$/.test(code)) return;
+            customStickers.push({
+                id: Number(sticker.id) || 0,
+                code,
+                name: String(sticker.name || code),
+                category: String(sticker.category || 'Generali'),
+                url,
+                is_animated: !!Number(sticker.is_animated)
+            });
         });
     }
 
@@ -771,6 +790,7 @@ window.ChatKit = (() => {
         api, upload, csrf,
         formatTime, dayLabel, dayKey, listTime, relativeTime, presenceLabel, fileSize,
         setCustomEmojis, emojiNode, renderText, isEmojiOnly, customEmojis: () => customEmojis,
+        setCustomStickers, customStickers: () => customStickers,
         toast, toastAction, copy,
         dialog, confirm, prompt, menu, closeMenu, lightbox,
         premiumGem, roleBadge, spinner, emptyState

@@ -120,6 +120,81 @@ if (!function_exists('cc_clean_text')) {
         return $list;
     }
 
+    /** Sticker personalizzati del sito, letti dal database una volta ogni dieci minuti. */
+    function cc_custom_stickers(mysqli $mysqli): array
+    {
+        static $list = null;
+        if ($list !== null) {
+            return $list;
+        }
+
+        $cached = rt_read('stickers');
+        if (!empty($cached['at']) && (time() - (int)$cached['at']) < 600 && isset($cached['list'])) {
+            return $list = $cached['list'];
+        }
+
+        $list = [];
+        if (rt_has_table($mysqli, 'chat_stickers')) {
+            try {
+                $result = $mysqli->query('SELECT id, code, name, category, url, is_animated FROM chat_stickers ORDER BY sort_order ASC, id ASC');
+                while ($result && ($row = $result->fetch_assoc())) {
+                    $code = (string)$row['code'];
+                    $url = (string)$row['url'];
+                    if (!preg_match('/^[A-Za-z0-9_\-]{1,40}$/', $code) || !cc_is_valid_sticker_url($url)) {
+                        continue;
+                    }
+                    $list[] = [
+                        'id' => (int)$row['id'],
+                        'code' => $code,
+                        'name' => (string)(($row['name'] ?? '') ?: $code),
+                        'category' => (string)(($row['category'] ?? '') ?: 'Generali'),
+                        'url' => $url,
+                        'is_animated' => (int)($row['is_animated'] ?? 0),
+                    ];
+                }
+            } catch (Throwable $e) {
+                $list = [];
+            }
+        }
+
+        rt_update('stickers', static fn() => ['at' => time(), 'list' => $list]);
+        return $list;
+    }
+
+    /** Vero se un indirizzo sticker è un file locale in /img/ o un link http(s) sicuro. */
+    function cc_is_valid_sticker_url(string $url): bool
+    {
+        $url = trim($url);
+        if ($url === '' || strlen($url) > 255 || str_contains($url, '..')) {
+            return false;
+        }
+        if (preg_match('~^/(?!/)[A-Za-z0-9_\-./%]+\.(?:jpe?g|png|apng|gif|webp|avif|svg)$~i', $url)) {
+            return true;
+        }
+        return (bool)(preg_match('~^https?://~i', $url) && filter_var($url, FILTER_VALIDATE_URL) && !preg_match('~["\'<>\s]~', $url));
+    }
+
+    /** Trova uno sticker registrato nel catalogo a partire da id, codice o url (per invio e inoltro). */
+    function cc_find_sticker(mysqli $mysqli, array $input): ?array
+    {
+        $id = (int)($input['sticker_id'] ?? 0);
+        $code = trim((string)($input['sticker_code'] ?? ''));
+        $url = trim((string)($input['media_url'] ?? ''));
+
+        foreach (cc_custom_stickers($mysqli) as $sticker) {
+            if ($id > 0 && $sticker['id'] === $id) {
+                return $sticker;
+            }
+            if ($code !== '' && strcasecmp($sticker['code'], $code) === 0) {
+                return $sticker;
+            }
+            if ($url !== '' && $sticker['url'] === $url) {
+                return $sticker;
+            }
+        }
+        return null;
+    }
+
     /** Vero se la stringa è una sola emoji Unicode (anche composta). */
     function cc_is_emoji(string $value): bool
     {
@@ -996,9 +1071,9 @@ if (!function_exists('cc_clean_text')) {
         $conversationId = (int)($input['conversation_id'] ?? 0);
         $recipientId = (int)($input['recipient_id'] ?? 0);
         $type = (string)($input['message_type'] ?? 'text');
-        $type = $attachments ? 'media' : ($type === 'gif' ? 'gif' : 'text');
+        $type = $attachments ? 'media' : (in_array($type, ['gif', 'sticker'], true) ? $type : 'text');
 
-        $text = cc_validate_text((string)($input['message'] ?? ''), $type !== 'text');
+        $text = $type === 'sticker' ? '' : cc_validate_text((string)($input['message'] ?? ''), $type !== 'text');
         $mediaUrl = null;
         $mediaTitle = null;
         if ($type === 'gif') {
@@ -1007,6 +1082,13 @@ if (!function_exists('cc_clean_text')) {
                 throw new ChatError(rt_t('GIF non valida.', 'Invalid GIF.'), 422);
             }
             $mediaTitle = mb_substr(cc_clean_text((string)($input['media_title'] ?? 'GIF')), 0, 160, 'UTF-8') ?: 'GIF';
+        } elseif ($type === 'sticker') {
+            $sticker = cc_find_sticker($mysqli, $input);
+            if (!$sticker) {
+                throw new ChatError(rt_t('Sticker non valido.', 'Invalid sticker.'), 422);
+            }
+            $mediaUrl = $sticker['url'];
+            $mediaTitle = mb_substr(cc_clean_text($sticker['name'] ?: $sticker['code']), 0, 160, 'UTF-8') ?: 'Sticker';
         }
 
         if ($conversationId <= 0) {
@@ -1147,7 +1229,7 @@ if (!function_exists('cc_clean_text')) {
         if ((int)$message['sender_id'] !== $userId) {
             throw new ChatError(rt_t('Puoi modificare solo i tuoi messaggi.', 'You can only edit your own messages.'), 403);
         }
-        if ((int)$message['deleted_for_all'] === 1 || $message['message_type'] === 'system') {
+        if ((int)$message['deleted_for_all'] === 1 || in_array($message['message_type'], ['system', 'gif', 'sticker'], true)) {
             throw new ChatError(rt_t('Questo messaggio non si può modificare.', 'This message cannot be edited.'), 422);
         }
         if ((int)$message['age'] > CC_EDIT_WINDOW) {

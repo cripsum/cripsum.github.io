@@ -121,6 +121,7 @@ if ($accepted) {
         'messages' => $initial,
         'state' => ['seq' => (int)($stamp['seq'] ?? 0), 'aux' => (int)($stamp['aux'] ?? 0)] + $aux,
         'emojis' => cc_custom_emojis($mysqli),
+        'stickers' => cc_custom_stickers($mysqli),
         'policyUrl' => "/$lang/chat-policy",
     ];
 }

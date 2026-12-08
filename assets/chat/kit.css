@@ -1531,6 +1531,40 @@ select.ck-input option {
     max-height: 300px;
 }
 
+.ck-media--sticker .ck-media__item {
+    border-radius: 14px;
+    background: transparent;
+    width: auto;
+    min-height: 0;
+    max-width: 176px;
+    max-height: 176px;
+    padding: 2px;
+}
+
+.ck-media--sticker .ck-media__item img {
+    width: auto;
+    height: auto;
+    max-width: 172px;
+    max-height: 172px;
+    object-fit: contain;
+    filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.25));
+}
+
+.ck-bubble.is-sticker {
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    padding: 2px 2px 4px;
+}
+
+.ck-bubble.is-sticker .ck-msg__foot {
+    float: none;
+    display: flex;
+    justify-content: flex-end;
+    margin: 4px 2px 0;
+    color: var(--ck-muted-2);
+}
+
 .ck-media__play {
     position: absolute;
     inset: 0;
@@ -2136,6 +2170,105 @@ select.ck-input option {
     color: var(--ck-muted-2);
 }
 
+/* ── Stickers ─────────────────────────────────────────────────────────── */
+
+.ck-sticker-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px;
+}
+
+.ck-sticker-tabs {
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+}
+
+.ck-sticker-tabs::-webkit-scrollbar {
+    display: none;
+}
+
+.ck-sticker-tab {
+    flex-shrink: 0;
+    padding: 5px 11px;
+    border: 1px solid var(--ck-border-soft);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ck-muted);
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background var(--ck-fast) var(--ck-ease), color var(--ck-fast) var(--ck-ease), border-color var(--ck-fast) var(--ck-ease);
+}
+
+.ck-sticker-tab:hover {
+    color: var(--ck-text);
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.ck-sticker-tab.is-active {
+    background: rgba(255, 255, 255, 0.14);
+    border-color: rgba(255, 255, 255, 0.24);
+    color: var(--ck-text);
+}
+
+.ck-sticker-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+    gap: 6px;
+    max-height: 230px;
+    overflow-y: auto;
+    padding: 2px;
+}
+
+.ck-sticker-grid .ck-gif-empty {
+    grid-column: 1 / -1;
+}
+
+.ck-sticker-item {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    padding: 6px;
+    border: 0;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.04);
+    cursor: pointer;
+    transition: transform var(--ck-fast) var(--ck-ease), background var(--ck-fast) var(--ck-ease);
+}
+
+.ck-sticker-item:hover {
+    transform: scale(1.06);
+    background: rgba(255, 255, 255, 0.11);
+}
+
+.ck-sticker-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    border-radius: 0;
+}
+
+.ck-sticker-badge {
+    position: absolute;
+    right: 4px;
+    bottom: 4px;
+    padding: 1px 4px;
+    border-radius: 4px;
+    background: rgba(0, 0, 0, 0.72);
+    color: #fff;
+    font-size: 0.56rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    line-height: 1.25;
+    pointer-events: none;
+}
+
 /* ── Movimento ridotto ────────────────────────────────────────────────── */
 
 /* ── Finestra Privacy (assets/social/user-card.js) ────────────────────── */
@@ -2654,7 +2787,9 @@ html[data-theme="next"] .ck-msg__ticks.is-read {
 }
 
 html[data-theme="next"] .ck-bubble.is-jumbo .ck-msg__foot,
-html[data-theme="next"] .ck-msg.is-mine .ck-bubble.is-jumbo .ck-msg__ticks.is-read {
+html[data-theme="next"] .ck-msg.is-mine .ck-bubble.is-jumbo .ck-msg__ticks.is-read,
+html[data-theme="next"] .ck-bubble.is-sticker .ck-msg__foot,
+html[data-theme="next"] .ck-msg.is-mine .ck-bubble.is-sticker .ck-msg__ticks.is-read {
     color: var(--nx-text-2);
 }
 

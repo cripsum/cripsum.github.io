@@ -172,6 +172,7 @@
     });
 
     K.setCustomEmojis(cfg.emojis);
+    K.setCustomStickers(cfg.stickers);
 
     const $ = (id) => document.getElementById(id);
     const els = {
@@ -271,7 +272,8 @@
             if (chat.last_message_type === 'system') return { text: systemText(chat.last_message_system, chat.last_message_body) };
             const who = Number(chat.last_message_sender_id) === Number(me.id) ? t('pc_you') : '@' + (chat.last_message_sender_username || '');
             const body = chat.last_message_type === 'gif' ? 'GIF'
-                : (chat.last_message_type === 'media' && !chat.last_message_body ? attachmentLabel('file') : chat.last_message_body);
+                : (chat.last_message_type === 'sticker' ? 'Sticker'
+                    : (chat.last_message_type === 'media' && !chat.last_message_body ? attachmentLabel('file') : chat.last_message_body));
             return { text: who + ': ' + (body || '') };
         }
 
@@ -279,6 +281,7 @@
         let body;
         if (chat.last_message_type === 'deleted') body = t('pc_deleted');
         else if (chat.last_message_type === 'gif') body = 'GIF';
+        else if (chat.last_message_type === 'sticker') body = 'Sticker';
         else if (chat.last_message_type === 'media') body = attachmentLabel(chat.last_message_attachment_type) + (chat.last_message_text ? ' · ' + chat.last_message_text : '');
         else body = chat.last_message_text || '';
         return { text: (mine ? t('pc_you') + ': ' : '') + body, mine };
@@ -490,7 +493,7 @@
             name: Number(message.reply.sender_id) === Number(me.id) ? t('pc_you')
                 : (!isGroup && chat ? chatTitle(chat) : (message.reply.username || '')),
             cosm: Number(message.reply.sender_id) === Number(me.id) ? null : (message.reply.cosm || null),
-            text: message.reply.deleted ? '' : (message.reply.text || (message.reply.type === 'gif' ? 'GIF' : message.reply.type === 'media' ? attachmentLabel('file') : ''))
+            text: message.reply.deleted ? '' : (message.reply.text || (message.reply.type === 'gif' ? 'GIF' : (message.reply.type === 'sticker' ? 'Sticker' : (message.reply.type === 'media' ? attachmentLabel('file') : ''))))
         } : null;
 
         let status = null;
@@ -517,6 +520,8 @@
             text: message.is_deleted ? '' : (message.body || ''),
             gif: !message.is_deleted && message.message_type === 'gif' && message.media_url
                 ? { url: message.media_url, preview: message.media_url, title: message.media_title || 'GIF' } : null,
+            sticker: !message.is_deleted && message.message_type === 'sticker' && message.media_url
+                ? { url: message.media_url, title: message.media_title || 'Sticker' } : null,
             attachments: message.attachments || [],
             reply,
             forwarded: !!message.forwarded,
@@ -887,6 +892,7 @@
         maxFiles: cfg.maxFiles,
         attachments: true,
         gif: true,
+        sticker: true,
         onSend: send,
         onTyping: (typing) => {
             const active = state.active;
@@ -902,7 +908,7 @@
     K.dropZone(els.conversation, (files) => composer.addFiles(files));
 
     function canEdit(item) {
-        return item.mine && !item.deleted && !item.system && item.type !== 'gif' && !String(item.id).startsWith('tmp-')
+        return item.mine && !item.deleted && !item.system && item.type !== 'gif' && item.type !== 'sticker' && !String(item.id).startsWith('tmp-')
             && (Math.floor(Date.now() / 1000) - item.ts) < cfg.editWindow && (item.text || item.type === 'media');
     }
 
@@ -914,6 +920,7 @@
             author: { id: me.id, name: me.displayName, username: me.username, avatar: K.avatarUrl(me.id) },
             text: payload.text,
             gif: payload.gif ? { url: payload.gif.url, preview: payload.gif.preview_url || payload.gif.url, title: payload.gif.title || 'GIF' } : null,
+            sticker: payload.sticker ? { url: payload.sticker.url, title: payload.sticker.name || payload.sticker.code || 'Sticker' } : null,
             reply: payload.replyTo ? { id: payload.replyTo.id, name: payload.replyTo.name, text: payload.replyTo.text } : null,
             // Foto e copertine dei video si vedono subito, prese dai file
             // scelti: non c'è da aspettare la fine del caricamento.
@@ -951,6 +958,7 @@
             text: payload.text,
             replyId: payload.replyTo ? payload.replyTo.id : 0,
             gif: payload.gif,
+            sticker: payload.sticker,
             files: payload.files
         };
 
@@ -980,8 +988,16 @@
                 });
                 data = await K.upload('/api/chat/upload_media.php', form, (fraction) => composer.setProgress(fraction));
             } else {
-                const body = { message: job.text, message_type: job.gif ? 'gif' : 'text' };
-                if (job.gif) {
+                const body = {
+                    message: job.sticker ? '' : job.text,
+                    message_type: job.sticker ? 'sticker' : (job.gif ? 'gif' : 'text')
+                };
+                if (job.sticker) {
+                    body.sticker_id = job.sticker.id || 0;
+                    body.sticker_code = job.sticker.code || '';
+                    body.media_url = job.sticker.url;
+                    body.media_title = job.sticker.name || job.sticker.code || 'Sticker';
+                } else if (job.gif) {
                     body.media_url = job.gif.url;
                     body.media_title = job.gif.title || 'GIF';
                 }
@@ -1108,7 +1124,7 @@
             { label: t('act_reply'), icon: 'fa-solid fa-reply', onSelect: () => composer.setReply(replyTarget(item)) },
             { label: t('act_react'), icon: 'fa-regular fa-face-smile', onSelect: () => K.reactionPicker(anchor, (emoji) => react(item, emoji)) },
             item.text ? { label: t('pc_copy'), icon: 'fa-regular fa-copy', onSelect: () => K.copy(item.text) } : null,
-            (item.type === 'text' || item.type === 'gif') ? { label: t('pc_forward'), icon: 'fa-solid fa-share', onSelect: () => openForward(item) } : null
+            (item.type === 'text' || item.type === 'gif' || item.type === 'sticker') ? { label: t('pc_forward'), icon: 'fa-solid fa-share', onSelect: () => openForward(item) } : null
         ];
 
         if (!isGroup) {
@@ -1145,7 +1161,7 @@
         const context = h('input', { type: 'checkbox' });
         const quote = h('blockquote', { class: 'pc-quote' },
             h('strong', null, item.author.name || item.author.username || ''),
-            h('span', null, item.text || (item.gif ? 'GIF' : attachmentLabel(((item.attachments || [])[0] || {}).file_type))));
+            h('span', null, item.text || (item.gif ? 'GIF' : (item.sticker ? 'Sticker' : attachmentLabel(((item.attachments || [])[0] || {}).file_type)))));
 
         K.dialog({
             title: t('pc_report_msg_title'),
@@ -1927,7 +1943,7 @@
             if (!data.available) return body.appendChild(h('p', { class: 'pc-list__note' }, t('pc_saved_off')));
             if (!(data.messages || []).length) return body.appendChild(h('p', { class: 'pc-list__note' }, t('pc_saved_empty')));
             data.messages.forEach((row) => {
-                const text = row.text || (row.message_type === 'gif' ? 'GIF' : attachmentLabel(row.attachment_type));
+                const text = row.text || (row.message_type === 'gif' ? 'GIF' : (row.message_type === 'sticker' ? 'Sticker' : attachmentLabel(row.attachment_type)));
                 body.appendChild(h('button', {
                     type: 'button', class: 'pc-result',
                     onClick: () => {
