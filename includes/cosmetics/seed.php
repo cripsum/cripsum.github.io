@@ -58,6 +58,8 @@ function cosm_seed_item(string $slug, string $slot, string $template, string $ra
         'badge' => $extra['badge'] ?? null,
         // Variante di colore: lo slug del pezzo principale del gruppo (la migrazione lo trasforma in variant_of).
         'variant_of' => $extra['variant_of'] ?? null,
+        // Il Set di cui fa parte (slug): la migrazione lo mette in cosmetic_set_items.
+        'set' => $extra['set'] ?? null,
     ];
 }
 
@@ -462,17 +464,23 @@ function cosm_seed_sleeves(): array
         $i('sleeve-neon', 'card_sleeve', 'neon', 'epico', 'Neon Rosa', 'Pink Neon',
             'Nero assoluto e un tubo al neon che respira lungo il bordo.', 'Pitch black and a neon tube breathing along the edge.', '#07070a,#ff2d95'),
         $i('sleeve-eclissi', 'card_sleeve', 'eclissi', 'leggendario', 'Eclissi Totale', 'Total Eclipse',
-            'Il Sole coperto dietro il sigillo: la corona gira piano e un lampo d\'oro corre sul bordo. Va con il Set Eclissi.', 'The Sun covered behind the seal: the corona slowly turns and a gold flash runs along the edge. Goes with the Eclipse Set.', '#0b0b0c,#ffd98a,#fff6e0'),
+            'La Luna davanti al Sole: la corona gira piano attorno al sigillo, sul bordo brilla il «diamante» e in basso passano le fasi. Fa parte del Set Eclissi.', 'The Moon in front of the Sun: the corona slowly turns around the seal, the «diamond ring» shines on its edge and the phases pass below. Part of the Eclipse Set.', '#0b0b0c,#ffd98a,#fff6e0', null, null, ['set' => 'eclissi']),
         $i('sleeve-prisma', 'card_sleeve', 'prisma', 'leggendario', 'Prisma Olografico', 'Holographic Prism',
-            'Carta perla a facce di cristallo: la luce si scompone mentre la carta si muove. Va con il Set Prisma.', 'Pearl card with crystal facets: light splits as the card moves. Goes with the Prism Set.', '#f4f1ea,#dfe8ff,#ffe1f1'),
+            'Carta perla a facce di cristallo che cambiano colore, con gli spigoli di luce e qualche scintilla. Fa parte del Set Prisma.', 'Pearl card with crystal facets that shift colour, light along the edges and a few sparkles. Part of the Prism Set.', '#f4f1ea,#dfe8ff,#ffe1f1', null, null, ['set' => 'prisma']),
         $i('sleeve-lacca', 'card_sleeve', 'lacca', 'leggendario', 'Lacca Imperiale', 'Imperial Lacquer',
-            'Lacca rossa profonda, intarsi d\'oro e due nastri di bordo. Va con il Set Oro Imperiale.', 'Deep red lacquer, gold inlay and a two-ribbon edge. Goes with the Imperial Gold Set.', '#4a0f14,#1a0507,#d6a84f'),
+            'Lacca rossa lucida, volute d\'oro negli angoli e un medaglione di perline attorno al sigillo. Fa parte del Set Oro Imperiale.', 'Glossy red lacquer, gold scrollwork in the corners and a beaded medallion around the seal. Part of the Imperial Gold Set.', '#4a0f14,#1a0507,#d6a84f', null, null, ['set' => 'oro-imperiale']),
         $i('sleeve-hanami', 'card_sleeve', 'hanami', 'leggendario', 'Notte di Hanami', 'Hanami Night',
-            'Un ramo di ciliegio di notte e i petali che scendono sul retro. Va con il Set Sakura Notturna.', 'A cherry branch at night with petals drifting down the back. Goes with the Night Sakura Set.', '#0e0f13,#26141d,#ffb3c4'),
+            'La luna, un ramo di ciliegio in fiore e i petali che cadono piano sul retro. Fa parte del Set Sakura Notturna.', 'The moon, a cherry branch in bloom and petals slowly falling down the back. Part of the Night Sakura Set.', '#0e0f13,#26141d,#ffb3c4', null, null, ['set' => 'sakura-notturna']),
         $i('sleeve-hud', 'card_sleeve', 'hud', 'leggendario', 'HUD 2099', 'HUD 2099',
-            'Mirino, linee di scansione e un glitch ogni tanto. Va con il Set Cyber 2099.', 'Crosshair, scan lines and a glitch now and then. Goes with the Cyber 2099 Set.', '#070807,#c8ff2e,#ff2d55'),
+            'Mirino con gli anelli che girano in versi opposti, dati negli angoli, la linea di scansione e un glitch ogni tanto. Fa parte del Set Cyber Glitch 2099.', 'A crosshair with rings turning in opposite directions, data in the corners, the scan line and a glitch now and then. Part of the Cyber Glitch 2099 Set.', '#070807,#c8ff2e,#ff2d55', null, null, ['set' => 'cyber-2099']),
         $i('sleeve-abisso', 'card_sleeve', 'abisso', 'leggendario', 'Abisso Profondo', 'Deep Abyss',
-            'Il fondo del mare: correnti lente, bolle che salgono e una luce che pulsa. Va con il Set Abisso Cosmico.', 'The sea floor: slow currents, rising bubbles and a pulsing light. Goes with the Cosmic Abyss Set.', '#020608,#06303a,#3fe0c5'),
+            'Il fondo del mare: raggi di luce dall\'alto, le alghe, il plancton che si accende e le bolle che salgono. Fa parte del Set Abisso Cosmico.', 'The sea floor: light rays from above, kelp, glowing plankton and rising bubbles. Part of the Cosmic Abyss Set.', '#020608,#06303a,#3fe0c5', null, null, ['set' => 'abisso-cosmico']),
+        $i('sleeve-cremisi', 'card_sleeve', 'cremisi', 'leggendario', 'Ferro Cremisi', 'Crimson Iron',
+            'Ferro bruciato con le crepe di lava che pulsano dal sigillo e le braci che salgono. Fa parte del Set Caos Cremisi.', 'Scorched iron with lava cracks pulsing out of the seal and rising embers. Part of the Crimson Chaos Set.', '#0a0607,#e3122f,#ff7a2f', null, null, ['set' => 'caos-cremisi']),
+        $i('sleeve-gelo', 'card_sleeve', 'gelo', 'epico', 'Brina Perenne', 'Everfrost',
+            'Vetro di ghiaccio, la brina che cresce dagli angoli, cristalli di neve e la neve che cade. Fa parte del Set Gelo Artico.', 'Ice glass, frost growing from the corners, snow crystals and falling snow. Part of the Arctic Frost Set.', '#eafcff,#8fdcff,#06202b', null, null, ['set' => 'gelo-artico']),
+        $i('sleeve-tesoro', 'card_sleeve', 'tesoro', 'epico', 'Banco dei Godos', 'Godos Bank',
+            'Panno verde da tavolo da gioco, la ghiera zigrinata di una moneta, pile di Godos e una moneta che gira. Fa parte del Set Tesoro del Godo.', 'Green gaming-table felt, a coin\'s milled bezel, stacks of Godos and a spinning coin. Part of the Godo Treasure Set.', '#f2c14e,#2f8f5b,#0a0a0b', null, null, ['set' => 'tesoro-godo']),
         $i('sleeve-aura', 'card_sleeve', 'aura', 'mitico', 'Aura dell\'Ultima Carta', 'Last Card Aura',
             'Perla iridescente. Quando ti resta una carta sola l\'aura diventa oro e gira attorno al ventaglio.', 'Iridescent pearl. When you are down to one card the aura turns gold and circles your fan.', '#f4f1ea,#e7e2ff,#ffe9d6'),
         $i('sleeve-fornace', 'card_sleeve', 'fornace', 'mitico', 'Fornace', 'Furnace',

@@ -62,11 +62,12 @@ function cosm_loadout_set(array $slots, array $items, array $sets): ?int
             continue;
         }
         // Per ogni tipo che il Set ha, quello che indossi in quel tipo e' uno dei suoi pezzi (un bundle puo' avere piu'
-        // pezzi dello stesso tipo e badge: i badge non si indossano e non contano).
+        // pezzi dello stesso tipo e badge: i badge non si indossano e non contano). La sleeve di GODO! nemmeno:
+        // si vede solo al tavolo, e la Risonanza e' il look del profilo.
         $bySlot = [];
         foreach ($set['pieces'] as $id) {
             $slot = $items[$id]['slot'] ?? null;
-            if ($slot !== null && cosm_slot_equippable($slot)) {
+            if ($slot !== null && $slot !== 'card_sleeve' && cosm_slot_equippable($slot)) {
                 $bySlot[$slot][] = (int)$id;
             }
         }

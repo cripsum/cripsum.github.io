@@ -48,9 +48,9 @@
         for (const set of sets || []) {
             if (!set.pieces || !set.pieces.length) continue;
             // Per ogni tipo che il Set ha, quello addosso in quel tipo e' uno dei suoi pezzi (come cosm_loadout_set: i
-            // bundle possono avere piu' pezzi dello stesso tipo e badge, che non contano).
+            // bundle possono avere piu' pezzi dello stesso tipo e badge, che non contano; la sleeve di GODO! nemmeno).
             const bySlot = {};
-            set.pieces.forEach((id) => { const it = byId[id]; const k = it && KEYS[it.slot]; if (k) (bySlot[k] ||= []).push(id); });
+            set.pieces.forEach((id) => { const it = byId[id]; const k = it && it.slot !== 'card_sleeve' && KEYS[it.slot]; if (k) (bySlot[k] ||= []).push(id); });
             const keys = Object.keys(bySlot);
             if (keys.length && keys.every((k) => render[k] && bySlot[k].includes(render[k].i))) return set;
         }

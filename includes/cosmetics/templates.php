@@ -87,9 +87,10 @@ function cosm_templates(): array
         'chat_flair' => ['accento', 'sigillo', 'petalo', 'orbita', 'squarcio', 'godo', 'scintilla', 'stella', 'cuorepixel', 'fulmine', 'firma', 'onda', 'cometa', 'corona', 'prisma', 'terminale', 'brina', 'su_misura'],
         'entrance' => ['dissolvenza', 'sipario', 'avvio', 'petali', 'cristallo', 'fulmine', 'eclissi', 'oro', 'portale', 'rifrazione', 'proclama', 'lacerazione', 'hanami', 'su_misura'],
         // GODO!: i retro delle carte. Quelli del negozio sono preset dei parametri «su misura» (design.php,
-        // cosm_sleeve_preset); eclissi...fornace hanno in piu' uno strato disegnato in assets/cosmetics/sleeves.css.
+        // cosm_sleeve_preset); eclissi...fornace hanno in piu' l'arte di assets/cosmetics/sleeves.css (blocco ARTE, generato da
+        // proposte-home/strumenti/godo/genera-sleeve-arte.js con i disegni in assets/cosmetics/sleeves/).
         'card_sleeve' => ['tinta', 'righe', 'pois', 'griglia', 'onde', 'stellato', 'carbonio', 'filigrana', 'neon',
-            'eclissi', 'prisma', 'lacca', 'hanami', 'hud', 'abisso', 'aura', 'fornace', 'impresa', 'su_misura'],
+            'eclissi', 'prisma', 'lacca', 'hanami', 'hud', 'abisso', 'cremisi', 'gelo', 'tesoro', 'aura', 'fornace', 'impresa', 'su_misura'],
         'badge' => ['badge'],
     ];
 }
