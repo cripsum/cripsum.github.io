@@ -56,6 +56,8 @@ function cosm_seed_item(string $slug, string $slot, string $template, string $ra
         'desc_en' => $descEn,
         'unlock_rule' => $extra['unlock_rule'] ?? null,
         'badge' => $extra['badge'] ?? null,
+        // Variante di colore: lo slug del pezzo principale del gruppo (la migrazione lo trasforma in variant_of).
+        'variant_of' => $extra['variant_of'] ?? null,
     ];
 }
 
@@ -427,9 +429,22 @@ function cosm_seed_sleeves(): array
 {
     $i = 'cosm_seed_item';
     $x = static fn(string $rule): array => ['unlock_rule' => $rule];
+    // Le Tinte: un colore pieno, bordo bianco e il sigillo GODO!, negli stessi 12 colori delle tinte dei
+    // messaggi (chat-accento-*). Nello shop sono un pezzo solo col colore da scegliere: il principale e'
+    // Rosso, gli altri sono sue varianti; ogni colore si compra (e si possiede) per conto suo.
+    $tinte = [];
+    foreach ([
+        ['rosso', 'Rosso', 'Red', '#ff453a'], ['arancio', 'Arancio', 'Orange', '#ff9f0a'], ['ambra', 'Ambra', 'Amber', '#ffd98a'],
+        ['giallo', 'Giallo', 'Yellow', '#ffd60a'], ['lime', 'Lime', 'Lime', '#a3e635'], ['verde', 'Verde', 'Green', '#30d158'],
+        ['turchese', 'Turchese', 'Teal', '#2dd4bf'], ['ciano', 'Ciano', 'Cyan', '#38bdf8'], ['blu', 'Blu', 'Blue', '#0a84ff'],
+        ['viola', 'Viola', 'Purple', '#bf5af2'], ['rosa', 'Rosa', 'Pink', '#ff6fa8'], ['grigio', 'Grigio', 'Grey', '#a1a1aa'],
+    ] as [$slug, $it, $en, $color]) {
+        $tinte[] = $i('sleeve-tinta-' . $slug, 'card_sleeve', 'tinta', 'comune', 'Tinta ' . $it, $en . ' Tint',
+            'Il retro delle tue carte in tinta unita, bordo bianco e il sigillo GODO! al centro.', 'Your card backs in a solid colour, white edge and the GODO! seal in the middle.',
+            $color, null, null, $slug === 'rosso' ? [] : ['variant_of' => 'sleeve-tinta-rosso']);
+    }
     return [
-        $i('sleeve-tinta-blu', 'card_sleeve', 'tinta', 'comune', 'Tinta Blu', 'Plain Blue',
-            'Blu pieno, bordo bianco e il sigillo GODO! al centro. Semplice e pulita.', 'Solid blue, white edge and the GODO! seal in the middle. Simple and clean.', '#1e64d8,#f5f5f7'),
+        ...$tinte,
         $i('sleeve-righe-rosse', 'card_sleeve', 'righe', 'comune', 'Righe Rosse', 'Red Stripes',
             'Nero carbone con righe rosse in diagonale.', 'Charcoal black with diagonal red stripes.', '#15161a,#2a2d35,#e52521'),
         $i('sleeve-pois-verdi', 'card_sleeve', 'pois', 'comune', 'Pois Verdi', 'Green Dots',

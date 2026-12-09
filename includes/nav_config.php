@@ -216,8 +216,11 @@ if (!function_exists('nav_lang')) {
     /**
      * Voci di sinistra. `variant` decide quale set: goonland ha una nav
      * completamente diversa, le altre condividono la stessa.
+     *
+     * $flags['godo']: GODO! e' aperto a chi guarda (nav_godo_open), quindi
+     * la voce compare nel menu Giochi.
      */
-    function nav_primary_menu(string $lang, array $t, string $variant = 'main'): array
+    function nav_primary_menu(string $lang, array $t, string $variant = 'main', array $flags = []): array
     {
         // Le pagine di recupero password vogliono solo il marchio: chi sta
         // reimpostando la password non deve poter finire altrove per sbaglio.
@@ -259,6 +262,7 @@ if (!function_exists('nav_lang')) {
                     ['icon' => 'fa-dice',              'label' => 'Gambling',   'href' => "/$lang/gambling"],
                     ['icon' => 'fa-box-open',          'label' => 'Lootbox',    'href' => "/$lang/lootbox"],
                     ['icon' => 'fa-gamepad',           'label' => $t['duels'],  'href' => "/$lang/duelli/"],
+                    ...(!empty($flags['godo']) ? [['icon' => 'fa-clone', 'label' => 'GODO!', 'href' => "/$lang/godo"]] : []),
                     ['icon' => 'fa-headphones-simple', 'label' => 'Pullspot',   'href' => "/$lang/pullspot"],
                     ['icon' => 'fa-table-cells',       'label' => 'Cripsumdle', 'href' => "/$lang/cripsumdle"],
                     ['icon' => 'fa-compact-disc',      'label' => 'Animespot',  'href' => "/$lang/animespot"],
@@ -290,6 +294,26 @@ if (!function_exists('nav_lang')) {
             ],
             ['type' => 'link', 'id' => 'edits', 'icon' => 'fa-video', 'label' => 'Edits', 'href' => "/$lang/edits"],
         ];
+    }
+
+    /**
+     * GODO! si puo' aprire da chi guarda: migrazione applicata e gioco aperto
+     * a tutti, oppure in beta e chi guarda e' dello staff. La navbar sta su
+     * ogni pagina: costa la lettura di godo_settings (lo schema arriva dalla
+     * cache del tempo reale) e un errore vale «no».
+     */
+    function nav_godo_open($mysqli): bool
+    {
+        if (!$mysqli instanceof mysqli || !is_file(__DIR__ . '/godo/db.php')) {
+            return false;
+        }
+        try {
+            require_once __DIR__ . '/godo/db.php';
+            return godo_db_ready($mysqli) && godo_open_for($mysqli);
+        } catch (Throwable $e) {
+            error_log('[navbar] GODO!: ' . $e->getMessage());
+            return false;
+        }
     }
 
     /**

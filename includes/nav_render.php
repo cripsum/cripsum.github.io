@@ -124,6 +124,9 @@ if (!function_exists('nav_bootstrap')) {
         // loggato, e la gemma dice che per aprirlo serve il Premium (fuori
         // dalla settimana in cui è libero per tutti). Prima la voce spariva
         // del tutto, e chi non poteva entrare non sapeva che esistesse.
+        // GODO! nel menu Giochi: solo a chi puo' giocarci (in beta, lo staff).
+        $ctx['godo'] = ($opts['variant'] ?? 'main') !== 'goonland' && nav_godo_open($mysqli);
+
         $ctx['can_rewind']    = $isLoggedIn;
         $ctx['rewind_locked'] = $isLoggedIn
             && function_exists('rewind_user_can_view')
@@ -545,7 +548,7 @@ if (!function_exists('nav_bootstrap')) {
         $t          = $ctx['t'];
         $lang       = $ctx['lang'];
         $isLoggedIn = $ctx['isLoggedIn'];
-        $menu       = nav_primary_menu($lang, $t, $ctx['variant']);
+        $menu       = nav_primary_menu($lang, $t, $ctx['variant'], ['godo' => !empty($ctx['godo'])]);
 
         // Il foglio di stile viaggia con la navbar invece che dall'head: e' il
         // primo elemento del body, quindi blocca comunque il rendering di
