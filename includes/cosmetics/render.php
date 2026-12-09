@@ -226,3 +226,20 @@ function cosm_html_card_layer(?array $piece, bool $motion = true): string
     }
     return '<i class="cosm-k-l" aria-hidden="true">' . $inner . '</i>';
 }
+
+/**
+ * GODO! — una sleeve (il retro delle carte): va dentro un contenitore con le misure della carta
+ * (il retro .gc-b al tavolo, .cosm-sl-card nello shop e nell'editor). Gemella in cosmetics.js (sleeve).
+ */
+function cosm_html_sleeve(?array $piece): string
+{
+    $d = cosm_sleeve_design($piece);
+    if ($d === null) {
+        return '';
+    }
+    $tpl = cosm_token((string)$piece['t']);
+    [$attrs, $style, $inner] = cosm_design_sleeve_parts($d);
+    [$ta, $ts] = $tpl !== COSM_DESIGN_TEMPLATE ? cosm_tint_bits($piece) : ['', ''];
+    return '<span class="cosm-sl" data-sl="' . $tpl . '"' . cosm_rarity_attr($piece['r'] ?? null) . $attrs . $ta
+        . ' style="' . cosm_h(cosm_style_join($style, $ts)) . '" aria-hidden="true">' . $inner . '</span>';
+}

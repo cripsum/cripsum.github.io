@@ -21,6 +21,8 @@ const COSM_SLOTS = [
     'card_theme' => 'card_theme_id',
     'chat_flair' => 'chat_flair_id',
     'entrance' => 'entrance_id',
+    // GODO!: il retro delle carte (migrazione 2026_12_17_cosmetics_sleeves.sql; prima la colonna non c'e' e lo slot resta spento).
+    'card_sleeve' => 'card_sleeve_id',
     'badge' => null,
 ];
 
@@ -33,6 +35,7 @@ const COSM_RENDER_KEYS = [
     'card_theme' => 'k',
     'chat_flair' => 'c',
     'entrance' => 'e',
+    'card_sleeve' => 'sl',
 ];
 
 const COSM_RARITIES = ['comune', 'raro', 'epico', 'leggendario', 'mitico'];
@@ -56,6 +59,7 @@ const COSM_PRICES = [
     'chat_flair' => ['comune' => 300, 'raro' => 600, 'epico' => 1200, 'leggendario' => 2000],
     'entrance' => ['raro' => 700, 'epico' => 1400, 'leggendario' => 2400, 'mitico' => 4000],
     'badge' => ['comune' => 300, 'raro' => 600, 'epico' => 1200, 'leggendario' => 2000],
+    'card_sleeve' => ['comune' => 300, 'raro' => 600, 'epico' => 1100, 'leggendario' => 2000, 'mitico' => 3600],
 ];
 
 /**
@@ -82,6 +86,10 @@ function cosm_templates(): array
         'card_theme' => ['totalita', 'holo', 'hud', 'brina', 'carbonio', 'cartariso', 'lineasottile', 'marmo', 'circuito', 'iride', 'velluto', 'filigrana', 'lacca', 'hanami', 'abisso', 'cremisi', 'forziere', 'su_misura'],
         'chat_flair' => ['accento', 'sigillo', 'petalo', 'orbita', 'squarcio', 'godo', 'scintilla', 'stella', 'cuorepixel', 'fulmine', 'firma', 'onda', 'cometa', 'corona', 'prisma', 'terminale', 'brina', 'su_misura'],
         'entrance' => ['dissolvenza', 'sipario', 'avvio', 'petali', 'cristallo', 'fulmine', 'eclissi', 'oro', 'portale', 'rifrazione', 'proclama', 'lacerazione', 'hanami', 'su_misura'],
+        // GODO!: i retro delle carte. Quelli del negozio sono preset dei parametri «su misura» (design.php,
+        // cosm_sleeve_preset); eclissi...fornace hanno in piu' uno strato disegnato in assets/cosmetics/sleeves.css.
+        'card_sleeve' => ['tinta', 'righe', 'pois', 'griglia', 'onde', 'stellato', 'carbonio', 'filigrana', 'neon',
+            'eclissi', 'prisma', 'lacca', 'hanami', 'hud', 'abisso', 'aura', 'fornace', 'impresa', 'su_misura'],
         'badge' => ['badge'],
     ];
 }

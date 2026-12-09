@@ -124,6 +124,18 @@ if (!function_exists('rt_dir')) {
             return $bucket . '/' . $matchId . '.php';
         }
 
+        // Una stanza di GODO!: versione, stato, scadenza del turno, ultimo
+        // evento, chat, reazioni, posti occupati e presenza. Niente carte:
+        // la vista di ognuno la decide api/godo/state.php.
+        if (strncmp($key, 'g:', 2) === 0) {
+            $roomId = (int)substr($key, 2);
+            $bucket = $dir . '/g/' . sprintf('%02d', $roomId % 100);
+            if (!is_dir($bucket)) {
+                @mkdir($bucket, 0755, true);
+            }
+            return $bucket . '/' . $roomId . '.php';
+        }
+
         return $dir . '/' . preg_replace('/[^a-z0-9_-]/', '', strtolower($key)) . '.php';
     }
 
@@ -538,6 +550,9 @@ if (!function_exists('rt_dir')) {
             'game_settings', 'game_kits', 'game_catalog_values', 'game_traits', 'game_character_traits',
             'game_player_stats', 'game_match_chat', 'game_spectators', 'game_match_reactions',
             'personaggi', 'utenti_personaggi',
+            // GODO! (includes/godo/db.php).
+            'godo_rooms', 'godo_room_players', 'godo_matches', 'godo_match_events', 'godo_match_players',
+            'godo_player_stats', 'godo_room_messages', 'godo_rewards', 'godo_settings',
         ];
     }
 

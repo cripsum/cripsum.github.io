@@ -68,6 +68,7 @@ function wallet_source_meta(string $source, string $lang = 'it'): array
             'gacha_event_bonus'    => ['Frammenti evento', 'Event fragments', 'fa-solid fa-puzzle-piece'],
             'gacha_collection'     => ['Premio collezione', 'Collection reward', 'fa-solid fa-layer-group'],
             'duel_season'          => ['Premio Duelli', 'Duels reward', 'fa-solid fa-chess-knight'],
+            'godo_game'            => ['GODO!', 'GODO!', 'fa-solid fa-clone'],
             'inbox_reward'         => ['Premio dalla posta', 'Mail reward', 'fa-solid fa-gift'],
             'admin_adjust'         => ['Correzione dello staff', 'Staff adjustment', 'fa-solid fa-user-shield'],
         ];
@@ -466,6 +467,13 @@ function wallet_row_detail(array $row, string $lang, array $names): ?string
             }
             return null;
 
+        case 'godo_game':
+            // Riferimento «tipo:mano» (includes/godo/finish.php): win:12 e' la vittoria della mano 12.
+            if (preg_match('/^(win|play):\d+$/', $ref, $m)) {
+                return $m[1] === 'win' ? ($en ? 'win' : 'vittoria') : ($en ? 'game played' : 'partita giocata');
+            }
+            return null;
+
         case 'admin_adjust':
             // La nota la scrive lo staff per l'utente (il pannello lo dice);
             // il nome di chi l'ha scritta resta fuori.
@@ -495,6 +503,7 @@ function wallet_row_link(array $row, string $lang): ?string
         'gacha_pull', 'gacha_multi' => $base . 'lootbox',
         'mission_claim' => $base . 'missions',
         'achievement' => $base . 'achievements',
+        'godo_game' => $base . 'godo',
         default => null,
     };
 }

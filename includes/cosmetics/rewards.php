@@ -23,7 +23,21 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/purchase.php';
 
-const COSM_REWARD_RULES = ['torre_100', 'theone', 'stagione_campione', 'collezione_100'];
+const COSM_REWARD_RULES = ['torre_100', 'theone', 'stagione_campione', 'collezione_100',
+    // GODO!: le sleeve esclusive (godo_player_stats, includes/godo/finish.php).
+    'godo_primo', 'godo_spietato', 'godo_catena', 'godo_limite', 'godo_otto', 'godo_intoccabile', 'godo_falco', 'godo_leggenda'];
+
+/** Le regole di GODO!: [regola => [condizione SQL su godo_player_stats, colonna del progresso, soglia]]. */
+const COSM_GODO_RULES = [
+    'godo_primo' => ['wins >= 1', 'wins', 1],
+    'godo_spietato' => ['wins_ruthless >= 10', 'wins_ruthless', 10],
+    'godo_catena' => ['max_chain >= 12', 'max_chain', 12],
+    'godo_limite' => ['survivor_wins >= 1', 'survivor_wins', 1],
+    'godo_otto' => ['big_table_wins >= 1', 'big_table_wins', 1],
+    'godo_intoccabile' => ['clean_wins >= 1', 'clean_wins', 1],
+    'godo_falco' => ['catches >= 5', 'catches', 5],
+    'godo_leggenda' => ['(wins >= 100 OR best_streak >= 5)', 'wins', 100],
+];
 
 /** Il piano in cima alla Torre dei Duelli (DUEL_TOWER_FLOORS, se la Torre e' caricata). */
 function cosm_reward_tower_top(): int
@@ -60,6 +74,25 @@ function cosm_reward_how(string $rule, string $lang): ?array
             ['Collezione completa', 'Full collection'], 'inventario', ['Vai all\'inventario', 'Go to your inventory'],
             ['Hai trovato tutti i personaggi della Lootbox.', 'You found every Lootbox character.'],
         ],
+    ];
+    $g = static fn(string $it, string $en, string $sit, string $sen, string $dit, string $den): array => [[$it, $en], [$sit, $sen], 'godo', ['Gioca a GODO!', 'Play GODO!'], [$dit, $den]];
+    $defs += [
+        'godo_primo' => $g('Vinci la tua prima partita a GODO! contro altre persone.', 'Win your first GODO! game against other people.', 'Prima vittoria', 'First win',
+            'Hai vinto la tua prima partita a GODO!.', 'You won your first GODO! game.'),
+        'godo_spietato' => $g('Vinci 10 partite a GODO! in modalità Spietata.', 'Win 10 GODO! games in Ruthless mode.', '10 Spietate', '10 Ruthless wins',
+            'Hai vinto 10 partite Spietate a GODO!.', 'You won 10 Ruthless GODO! games.'),
+        'godo_catena' => $g('Porta un cumulo di carte pesca a +12 o più.', 'Push a draw stack to +12 or more.', 'Cumulo +12', '+12 stack',
+            'Hai portato un cumulo a +12 o più.', 'You pushed a stack to +12 or more.'),
+        'godo_limite' => $g('Vinci una Spietata dopo aver avuto 20 carte o più in mano.', 'Win a Ruthless game after holding 20 or more cards.', 'Rimonta da 20', 'Comeback from 20',
+            'Hai vinto una Spietata dopo aver avuto 20 carte in mano.', 'You won a Ruthless game after holding 20 cards.'),
+        'godo_otto' => $g('Vinci una partita a un tavolo con almeno 6 persone.', 'Win a game at a table with at least 6 people.', 'Tavolo da 6+', 'Table of 6+',
+            'Hai vinto a un tavolo con almeno 6 persone.', 'You won at a table with at least 6 people.'),
+        'godo_intoccabile' => $g('Vinci senza pescare una carta per colpa degli altri.', 'Win without drawing a single card because of someone else.', 'Vittoria pulita', 'Clean win',
+            'Hai vinto senza pescare per colpa degli altri.', 'You won without drawing because of anyone else.'),
+        'godo_falco' => $g('Becca 5 giocatori che non hanno chiamato GODO!.', 'Catch 5 players who did not call GODO!.', '5 BECCATO!', '5 catches',
+            'Hai beccato 5 giocatori senza GODO!.', 'You caught 5 players without GODO!.'),
+        'godo_leggenda' => $g('Vinci 100 partite a GODO!, oppure 5 di fila contro altre persone.', 'Win 100 GODO! games, or 5 in a row against other people.', '100 vittorie', '100 wins',
+            'Sei una leggenda del tavolo di GODO!.', 'You are a GODO! table legend.'),
     ];
     if (!isset($defs[$rule])) {
         return null;
@@ -124,7 +157,11 @@ function cosm_reward_qualifiers(mysqli $mysqli, string $rule, ?int $userId = nul
             $rows = cosm_rows($mysqli, $sql, $one ? 'ii' : 'i', $one ? [$userId, $total] : [$total]);
             break;
         default:
-            return [];
+            if (!isset(COSM_GODO_RULES[$rule]) || !auth_table_exists($mysqli, 'godo_player_stats')) {
+                return [];
+            }
+            $sql = 'SELECT user_id AS u FROM godo_player_stats WHERE ' . COSM_GODO_RULES[$rule][0] . ($one ? ' AND user_id = ?' : '');
+            $rows = cosm_rows($mysqli, $sql, $one ? 'i' : '', $one ? [$userId] : []);
     }
     return array_values(array_unique(array_map(static fn(array $r): int => (int)$r['u'], $rows)));
 }
@@ -175,6 +212,18 @@ function cosm_reward_progress(mysqli $mysqli, string $rule, int $userId, string 
                         WHERE up.utente_id = ?' . $hidden, 'i', [$userId])['n'] ?? 0);
                 }
                 return ['have' => min($have, $total), 'need' => $total, 'text' => $en ? 'You have ' . $num($have) . ' of ' . $num($total) . '.' : 'Ne hai ' . $num($have) . ' su ' . $num($total) . '.'];
+            default:
+                if (!isset(COSM_GODO_RULES[$rule])) {
+                    break;
+                }
+                [, $col, $need] = COSM_GODO_RULES[$rule];
+                $row = auth_table_exists($mysqli, 'godo_player_stats')
+                    ? cosm_row($mysqli, "SELECT `$col` AS v, best_streak AS s FROM godo_player_stats WHERE user_id = ?", 'i', [$userId]) : null;
+                $have = (int)($row['v'] ?? 0);
+                if ($rule === 'godo_leggenda' && (int)($row['s'] ?? 0) >= 5) {
+                    $have = $need;
+                }
+                return ['have' => min($have, $need), 'need' => $need, 'text' => $en ? 'You have ' . $num($have) . ' of ' . $num($need) . '.' : 'Sei a ' . $num($have) . ' su ' . $num($need) . '.'];
         }
     } catch (Throwable $e) {
         error_log('[cosm] progresso ' . $rule . ': ' . $e->getMessage());

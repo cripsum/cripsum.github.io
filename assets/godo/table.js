@@ -1,0 +1,1966 @@
+/* GODO! — il tavolo (includes/godo/pages/table.php).
+ *
+ * Come funziona:
+ *  - lo stato vero sta sul server; la pagina chiede api/godo/rt.php circa una
+ *    volta al secondo (zero database) e api/godo/state.php solo quando il
+ *    timbro cambia o il tempo del turno e' scaduto;
+ *  - ogni risposta porta gli eventi della mano dopo l'ultimo visto: vanno in
+ *    una coda sequenziale (una promessa dopo l'altra, timeline GSAP), cosi'
+ *    le animazioni non si sovrappongono mai; con troppi eventi in coda la
+ *    coda accelera;
+ *  - dopo gli eventi, reconcile() allinea il tavolo alla vista del server
+ *    (mano, conteggi, cima degli scarti, colore, turno): se un'animazione
+ *    salta qualcosa, il tavolo resta comunque giusto;
+ *  - la mano: ventaglio curvo con fisarmonica (le vicine si scostano),
+ *    inclinazione 3D e riflesso sotto il cursore, trascinamento verso gli
+ *    scarti (Draggable), clic o doppio tocco su telefono, ordinamento per
+ *    colore/valore (Flip), due righe oltre 16 carte, selezione Multi-Drop.
+ *
+ * Grafica: DOM + CSS 3D + SVG (le carte sono in assets/godo/cards/), GSAP con
+ * Flip, Draggable e MotionPath, canvas 2D solo per particelle (fx.js), suoni
+ * sintetizzati (audio.js). «Riduci movimento» accorcia tutto.
+ */
+(function () {
+    'use strict';
+    const G = window.GODO;
+    const stateEl = document.getElementById('gdt-state');
+    if (!G || !stateEl) return;
+    const { C, t, esc } = G;
+    const gsap = window.gsap || null;
+    if (gsap) {
+        try {
+            gsap.registerPlugin(...[window.Flip, window.Draggable, window.MotionPathPlugin].filter(Boolean));
+        } catch (e) { /* plugin gia' registrati */ }
+    }
+    const Flip = window.Flip || null;
+    const Draggable = window.Draggable || null;
+    const SFX = window.GODOSFX || { play() {} };
+    const FX = window.GODOFX || { burst() {}, wave() {}, sparks() {}, confetti() {}, crack() {} };
+    const $ = (s, r = document) => r.querySelector(s);
+    const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const COL = { r: '#E52521', b: '#1E64D8', g: '#229A48', y: '#F2C21A' };
+    const touch = !!(window.matchMedia && matchMedia('(hover: none)').matches);
+    const L = C.labels;
+
+    // ── Stato della pagina ───────────────────────────────────────────────
+    const S = {
+        roomId: Number(C.room),
+        room: null,
+        members: [],
+        rv: -1,
+        matchId: 0,
+        seq: -1,
+        match: null,
+        view: null,
+        shownView: null,
+        players: [],
+        me: null,
+        hand: [],
+        sel: [],
+        armed: null,
+        hover: -1,
+        chatId: -1,
+        reactId: -1,
+        skew: 0,
+        stampV: null,
+        inflight: false,
+        queueLen: 0,
+        queue: Promise.resolve(),
+        endFor: 0,
+        endHidden: 0,
+        turnKey: '',
+        sort: G.prefs.sort || 'color',
+        closed: false,
+        lastFetch: 0,
+    };
+    const nowS = () => Date.now() / 1000 + S.skew;
+
+    const D = {
+        app: $('#gdt-app'), table: $('#gdt-table'), light: $('#gdt-light'), center: $('#gdt-center'), ringRot: $('#gdt-ring-rot'),
+        deck: $('#gdt-deck'), deckN: $('#gdt-deck-n'), pile: $('#gdt-pile'), chip: $('#gdt-colorchip'), stack: $('#gdt-stack'),
+        seats: $('#gdt-seats'), me: $('#gdt-me'), handzone: $('#gdt-handzone'), hand: $('#gdt-hand'), actions: $('#gdt-actions'),
+        banner: $('#gdt-banner'), peek: $('#gdt-peek'), wait: $('#gdt-wait'), end: $('#gdt-end'), layer: $('#gdt-layer'),
+        chat: $('#gdt-chat'), chatList: $('#gdt-chat-list'), chatForm: $('#gdt-chat-form'), chatIn: $('#gdt-chat-in'),
+        code: $('#gdt-code'), rules: $('#gdt-rules'), spect: $('#gdt-spect'), unread: $('#gdt-unread'), say: $('#gdt-say'),
+    };
+
+    // ── Animazioni: GSAP o, senza, tutto istantaneo ──────────────────────
+    function speed() {
+        if (G.reduced()) return 10;
+        return S.queueLen > 8 ? 3 : S.queueLen > 4 ? 1.8 : 1;
+    }
+    const dur = (x) => x / speed();
+    // .then() di GSAP non sostituisce gli onComplete gia' messi (quelli che tolgono le carte in volo).
+    const done = (tl) => new Promise((res) => {
+        if (!tl || !gsap || typeof tl.then !== 'function') return res();
+        tl.then(() => res());
+    });
+    function to(target, vars) {
+        if (!gsap) {
+            setT(target, vars);
+            return Promise.resolve();
+        }
+        return done(gsap.to(target, Object.assign({ overwrite: 'auto' }, vars)));
+    }
+    function set(target, vars) {
+        if (gsap) gsap.set(target, vars);
+        else setT(target, vars);
+    }
+    function setT(target, v) {
+        (Array.isArray(target) ? target : [target]).forEach((el) => {
+            if (!el || !el.style) return;
+            if ('x' in v || 'y' in v || 'rotation' in v || 'scale' in v) {
+                el.style.transform = `translate(${v.x || 0}px, ${v.y || 0}px) rotate(${v.rotation || 0}deg) scale(${v.scale === undefined ? 1 : v.scale})`;
+            }
+            if ('opacity' in v) el.style.opacity = v.opacity;
+            if ('zIndex' in v) el.style.zIndex = v.zIndex;
+        });
+    }
+    function tl() {
+        if (gsap) return gsap.timeline();
+        const fake = { to(a, v) { setT(a, v); return fake; }, set(a, v) { setT(a, v); return fake; }, fromTo(a, x, v) { setT(a, v); return fake; },
+            call(fn) { fn(); return fake; }, add() { return fake; }, eventCallback(n, fn) { if (n === 'onComplete') fn(); return fake; }, duration() { return 0; } };
+        return fake;
+    }
+
+    /** La coda: un evento alla volta, mai due animazioni sovrapposte. */
+    function enqueue(fn) {
+        S.queueLen++;
+        S.queue = S.queue.then(() => fn()).catch((e) => console.error('[godo]', e)).then(() => {
+            S.queueLen--;
+            if (S.queueLen === 0) syncInteract();
+        });
+        return S.queue;
+    }
+
+    const rect = (el) => el.getBoundingClientRect();
+    const center = (r) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+    const cardW = () => parseFloat(getComputedStyle(D.table).getPropertyValue('--cw')) || 80;
+    function say(msg) {
+        D.say.textContent = msg;
+    }
+
+    // ── Giocatori e posti ────────────────────────────────────────────────
+    function member(uid, name) {
+        return S.members.find((m) => (uid > 0 ? m.uid === uid : (!m.uid && m.name === name))) || null;
+    }
+    function buildPlayers() {
+        const mp = S.match;
+        S.players = mp ? mp.players.map((p, i) => {
+            const m = member(p.uid, p.name);
+            return { seat: i, uid: p.uid, name: p.name, bot: p.bot, avatar: p.uid > 0 ? '/includes/get_pfp.php?id=' + p.uid + '&size=128' : null, cosm: m && m.cosm ? m.cosm : null };
+        }) : [];
+    }
+    const pname = (s) => (S.players[s] ? S.players[s].name : '?');
+
+    /** Posizione (in % del tavolo) dell'i-esimo avversario su k: arco ellittico superiore. */
+    function seatPos(i, k) {
+        // Telefono in verticale: i posti stanno nella parte alta, il centro resta libero.
+        const narrow = window.innerWidth < 700 && window.innerHeight > window.innerWidth;
+        const a = Math.PI + ((i + 1) * Math.PI) / (k + 1);
+        if (narrow) return { x: 50 + 41 * Math.cos(a), y: 29 + 21 * Math.sin(a) };
+        return { x: 50 + 40 * Math.cos(a), y: 44 + 34 * Math.sin(a) };
+    }
+
+    function avatarHtml(p, size) {
+        if (!p) return '';
+        if (p.bot || !p.avatar) return `<span class="gdt-bot" aria-hidden="true">${esc((p.name || '?').slice(0, 1))}</span>`;
+        return G.avatarHtml(p.avatar, size, p.cosm, '');
+    }
+    const timerSvg = '<svg class="gdt-timer" viewBox="0 0 70 70" aria-hidden="true"><circle class="t-bg" cx="35" cy="35" r="32"/><circle class="t-fg" cx="35" cy="35" r="32"/></svg>';
+
+    /** La sleeve di chi gioca (slot cosmetico card_sleeve), o il retro classico GODO!. */
+    function backHtml(p) {
+        const html = window.CripsumCosm && window.CripsumCosm.sleeve && p && p.cosm && p.cosm.sl ? window.CripsumCosm.sleeve(p.cosm.sl) : '';
+        return html || `<img src="${esc(G.card(null))}" alt="" draggable="false">`;
+    }
+    const myBack = () => backHtml(S.me !== null ? S.players[S.me] : null);
+
+    function seatHtml(p, mine) {
+        return `<div class="gdt-seat${mine ? ' is-me' : ''}" data-seat="${p.seat}">
+            ${mine ? '' : '<div class="gdt-fan"></div>'}
+            <div class="gdt-av" data-pop="${p.seat}" role="button" tabindex="0" aria-label="${esc(p.name)}">${avatarHtml(p, 52)}${timerSvg}<span class="gdt-cnt">0</span></div>
+            <div class="${mine ? 'gdt-me-col' : ''}"><div class="gdt-nm">${G.nameHtml(p.name, p.cosm, true)}</div><div class="gdt-chips"></div></div>
+        </div>`;
+    }
+
+    function layoutSeats() {
+        D.seats.innerHTML = '';
+        D.me.innerHTML = '';
+        const n = S.players.length;
+        if (!n) return;
+        const base = S.me !== null ? S.me : -1;
+        const order = [];
+        for (let k = 1; k <= n; k++) {
+            const s = (Math.max(0, base) + k) % n;
+            if (s !== base) order.push(s);
+        }
+        if (base < 0 && order.length < n) order.unshift(0);
+        const k = order.length;
+        order.forEach((s, i) => {
+            const pos = seatPos(i, k);
+            const node = G.el(seatHtml(S.players[s], false));
+            node.style.left = pos.x + '%';
+            node.style.top = pos.y + '%';
+            D.seats.appendChild(node);
+        });
+        if (base >= 0) {
+            D.me.appendChild(G.el(seatHtml(S.players[base], true)));
+            const rb = G.el(`<button type="button" class="gdt-react-btn" id="gdt-react" aria-label="${esc(t('react'))}" aria-haspopup="dialog">☺</button>`);
+            D.me.appendChild(rb);
+        }
+        aimFans();
+        if (window.CripsumCosm) window.CripsumCosm.observe(D.table);
+    }
+
+    /** Ogni ventaglio guarda il centro del tavolo. */
+    function aimFans() {
+        const c = center(rect(D.center));
+        $$('.gdt-seat', D.seats).forEach((node) => {
+            const fan = $('.gdt-fan', node);
+            if (!fan) return;
+            const r = center(rect($('.gdt-av', node)));
+            const ang = Math.atan2(c.y - r.y, c.x - r.x);
+            const off = window.innerWidth < 700 ? 34 : 50;
+            fan.style.transform = `translate(${Math.cos(ang) * off}px, ${Math.sin(ang) * off}px) rotate(${(ang * 180) / Math.PI + 90}deg)`;
+        });
+    }
+
+    const seatNode = (s) => document.querySelector(`.gdt-seat[data-seat="${s}"]`);
+    function seatRect(s) {
+        const node = seatNode(s);
+        if (!node) return rect(D.center);
+        if (s === S.me) return rect(D.hand.parentElement);
+        const fan = $('.gdt-fan', node);
+        const r = rect($('.gdt-av', node));
+        if (fan) {
+            const f = rect(fan);
+            return { left: (f.left + r.left) / 2 + r.width / 4, top: (f.top + r.top) / 2, width: r.width / 2, height: r.height / 2 };
+        }
+        return r;
+    }
+
+    /** Il ventaglio coperto: al massimo 10 carte, con la sleeve del giocatore. */
+    function renderFan(s, n) {
+        const node = seatNode(s);
+        if (!node || s === S.me) return;
+        const fan = $('.gdt-fan', node);
+        $('.gdt-cnt', node).textContent = n;
+        if (!fan) return;
+        const m = Math.min(10, n);
+        const have = fan.children.length;
+        const p = S.players[s];
+        for (let i = have; i < m; i++) {
+            fan.appendChild(G.el(`<div class="gc is-down"><div class="gc-in"><div class="gc-f"></div><div class="gc-b">${backHtml(p)}</div></div></div>`));
+        }
+        for (let i = have - 1; i >= m; i--) fan.children[i].remove();
+        const spread = Math.min(54, 8 + m * 5);
+        Array.from(fan.children).forEach((c, i) => {
+            const rot = m > 1 ? -spread / 2 + (spread * i) / (m - 1) : 0;
+            set(c, { rotation: rot, x: 0, y: 0 });
+        });
+    }
+
+    // ── Carte ────────────────────────────────────────────────────────────
+    function cardLabel(c) {
+        if (!c) return '';
+        if (c.c === 'k') return (C.chaos[c.v] && C.chaos[c.v].name) || (L.preset ? '' : '') || c.v;
+        return t('c_' + c.c) + ' ' + c.v;
+    }
+    function cardTip(c) {
+        if (!c) return '';
+        if (C.chaos[c.v]) return C.chaos[c.v].name + ': ' + C.chaos[c.v].desc;
+        return C.special[c.v] || '';
+    }
+    function cardEl(c, faceUp = true, back = null) {
+        const node = G.el(`<div class="gc${faceUp ? '' : ' is-down'}"><div class="gc-in"><div class="gc-f">${c ? `<img src="${esc(G.card(c))}" alt="${esc(cardLabel(c))}" draggable="false">` : ''}</div><div class="gc-b">${back || backHtml(null)}</div></div></div>`);
+        if (c) {
+            node.dataset.id = c.id;
+            node.dataset.c = c.c;
+            node.dataset.v = c.v;
+            const tip = cardTip(c);
+            if (tip) node.title = tip;
+        }
+        return node;
+    }
+    function flipUp(node, d = 0.35) {
+        node.classList.remove('is-down');
+        const inner = $('.gc-in', node);
+        if (!gsap) return Promise.resolve();
+        return to(inner, { rotationY: 0, duration: dur(d), ease: 'power2.out', startAt: { rotationY: 180 } });
+    }
+
+    /** Una carta che vola da un rettangolo a un altro, sopra a tutto (livello #gdt-layer). */
+    function fly(c, from, toR, opts = {}) {
+        const w = cardW();
+        const node = cardEl(c, opts.faceUp !== false && !!c, opts.back);
+        node.style.left = '0px';
+        node.style.top = '0px';
+        node.style.width = w + 'px';
+        node.style.height = w * 1.5 + 'px';
+        D.layer.appendChild(node);
+        const a = center(from);
+        const b = center(toR);
+        const sx = Math.max(0.3, (from.width || w) / w);
+        const ex = Math.max(0.3, (toR.width || w) / w);
+        set(node, { x: a.x - w / 2, y: a.y - w * 0.75, scale: opts.fromScale || sx, rotation: opts.fromRot || 0 });
+        if (!gsap) {
+            node.remove();
+            return Promise.resolve();
+        }
+        const t1 = gsap.timeline({ onComplete: () => { if (!opts.keep) node.remove(); } });
+        const midX = (a.x + b.x) / 2 + (opts.bend || 0);
+        const midY = Math.min(a.y, b.y) - (opts.arc === undefined ? 90 : opts.arc);
+        const motion = window.MotionPathPlugin
+            ? { motionPath: { path: [{ x: a.x - w / 2, y: a.y - w * 0.75 }, { x: midX - w / 2, y: midY - w * 0.75 }, { x: b.x - w / 2, y: b.y - w * 0.75 }], curviness: 1.25 } }
+            : { x: b.x - w / 2, y: b.y - w * 0.75 };
+        t1.to(node, Object.assign({ duration: dur(opts.d || 0.55), ease: opts.ease || 'power2.inOut', rotation: opts.rot === undefined ? (Math.random() * 30 - 15) : opts.rot, scale: opts.toScale || ex }, motion), opts.delay || 0);
+        if (opts.flip && c) {
+            t1.call(() => node.classList.remove('is-down'), [], (opts.delay || 0) + dur((opts.d || 0.55) * 0.35));
+            t1.fromTo($('.gc-in', node), { rotationY: 180 }, { rotationY: 0, duration: dur((opts.d || 0.55) * 0.5), ease: 'power1.out' }, (opts.delay || 0) + dur((opts.d || 0.55) * 0.25));
+        }
+        if (opts.fade) t1.to(node, { opacity: 0, duration: dur(0.15) }, '>-0.12');
+        return done(t1).then(() => node);
+    }
+
+    // ── Scarti, mazzo, colore, verso, cumulo ─────────────────────────────
+    function hashRot(id) {
+        const x = Math.sin(Number(id) * 12.9898) * 43758.5453;
+        return (x - Math.floor(x)) * 26 - 13;
+    }
+    function pileAdd(c, animate = false) {
+        const node = cardEl(c, true);
+        node.style.zIndex = String(D.pile.children.length + 1);
+        D.pile.appendChild(node);
+        const rot = hashRot(c.id);
+        const off = { x: (hashRot(c.id * 7) / 13) * 4, y: (hashRot(c.id * 3) / 13) * 3 };
+        if (animate && gsap) {
+            gsap.fromTo(node, { scale: 1.18, rotation: rot - 12, x: off.x, y: off.y - 6 }, { scale: 1, rotation: rot, x: off.x, y: off.y, duration: dur(0.28), ease: 'back.out(2.2)' });
+        } else {
+            set(node, { rotation: rot, x: off.x, y: off.y });
+        }
+        while (D.pile.children.length > 6) D.pile.firstElementChild.remove();
+    }
+    function pileSync(top) {
+        const want = (top || []).map((c) => c.id).join(',');
+        const have = $$('.gc', D.pile).map((n) => Number(n.dataset.id)).join(',');
+        if (want === have) return;
+        D.pile.innerHTML = '';
+        (top || []).forEach((c) => pileAdd(c, false));
+    }
+    function setColor(c, wave) {
+        D.app.classList.remove('gdt-act-r', 'gdt-act-b', 'gdt-act-g', 'gdt-act-y');
+        if (c) D.app.classList.add('gdt-act-' + c);
+        D.chip.innerHTML = c ? `<i class="gdt-cbm gdt-cb-${c}"></i>${esc(t('c_' + c))}` : '';
+        if (wave && c) {
+            const p = center(rect(D.pile));
+            FX.wave(p.x, p.y, COL[c], Math.max(window.innerWidth, window.innerHeight) * 0.45, 14);
+        }
+    }
+    let curDir = 1;
+    function setDir(dir, animate) {
+        if (dir === curDir && !animate) {
+            D.app.classList.toggle('gdt-dir-ccw', dir < 0);
+            return;
+        }
+        curDir = dir;
+        if (animate && gsap && !G.reduced()) {
+            D.ringRot.classList.add('gdt-brake');
+            const c = center(rect(D.center));
+            FX.sparks(c.x, c.y - rect(D.center).height / 2, '#ffffff', 18);
+            gsap.fromTo(D.ringRot, { scale: 1 }, { scale: 1.06, duration: 0.18, yoyo: true, repeat: 1, transformOrigin: '50% 50%', onComplete: () => {
+                D.app.classList.toggle('gdt-dir-ccw', dir < 0);
+                D.ringRot.classList.remove('gdt-brake');
+            } });
+        } else {
+            D.app.classList.toggle('gdt-dir-ccw', dir < 0);
+        }
+    }
+    function setDeck(n) {
+        D.deckN.textContent = n + ' ' + t('cards_n');
+        D.deck.classList.toggle('is-thin', n < 8);
+        D.deck.classList.toggle('is-empty', n === 0);
+    }
+    function setStack(p, shake) {
+        // sleeve «Fornace»: si accende col cumulo (sleeves.css, data-sl-heat 1-3)
+        const n = p && p.n ? p.n : 0;
+        if (n >= 14) D.app.dataset.slHeat = '3';
+        else if (n >= 8) D.app.dataset.slHeat = '2';
+        else if (n >= 2) D.app.dataset.slHeat = '1';
+        else delete D.app.dataset.slHeat;
+        if (!p || !p.n) {
+            D.stack.hidden = true;
+            return;
+        }
+        D.stack.hidden = false;
+        D.stack.textContent = '+' + p.n;
+        D.stack.classList.toggle('is-hot', p.n >= 8 && p.n < 16);
+        D.stack.classList.toggle('is-inferno', p.n >= 16);
+        if (shake && gsap) {
+            gsap.fromTo(D.stack, { scale: 1.45 }, { scale: 1, duration: dur(0.4), ease: 'elastic.out(1, 0.45)' });
+            gsap.fromTo(D.stack, { x: -6 }, { x: 0, duration: dur(0.4), ease: 'rough({ strength: 2, points: 12, clamp: true })' });
+            const r = center(rect(D.stack));
+            FX.sparks(r.x, r.y, p.n >= 16 ? '#ff2d10' : '#ff7a2e', 10 + Math.min(30, p.n));
+        }
+    }
+
+    // ── La mia mano ──────────────────────────────────────────────────────
+    const ORDER_C = { r: 0, b: 1, g: 2, y: 3, k: 4 };
+    const ORDER_V = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'skip', 'rev', 'd2', 'd4', 'disc', 'skipall', 'wild', 'wd4', 'wrd4', 'wd6', 'wd10', 'roul',
+        'swap', 'vortex', 'shuffle', 'reflect', 'steal', 'xray', 'gift', 'bomb'];
+    function sortCards(cards) {
+        const vi = (c) => ORDER_V.indexOf(c.v);
+        return cards.slice().sort((a, b) => (S.sort === 'value'
+            ? (vi(a) - vi(b)) || (ORDER_C[a.c] - ORDER_C[b.c])
+            : (ORDER_C[a.c] - ORDER_C[b.c]) || (vi(a) - vi(b))) || (a.id - b.id));
+    }
+    const handNode = (id) => D.hand.querySelector(`.gc[data-id="${id}"]`);
+
+    function handAdd(c, fromRect) {
+        const node = cardEl(c, !fromRect, fromRect ? myBack() : null);
+        node.setAttribute('role', 'option');
+        D.hand.appendChild(node);
+        if (!S.hand.some((h) => h.id === c.id)) S.hand.push(c);
+        attachDrag(node);
+        if (fromRect) {
+            const o = rect(D.hand);
+            const a = center(fromRect);
+            set(node, { x: a.x - o.left, y: a.y - o.top + cardW() * 0.75, rotation: -20, scale: 0.8 });
+        }
+        return node;
+    }
+    function handRemove(id) {
+        S.hand = S.hand.filter((h) => h.id !== id);
+        S.sel = S.sel.filter((x) => x !== id);
+        const node = handNode(id);
+        if (node) {
+            if (node._drag) node._drag.kill();
+            node.remove();
+        }
+    }
+
+    /** Il ventaglio: posizioni, fisarmonica attorno alla carta sotto il mouse, carte giocabili sollevate. */
+    function layoutHand(animate = true, d = 0.42) {
+        const cards = sortCards(S.hand);
+        S.hand = cards;
+        const W = cardW();
+        const H = W * 1.5;
+        const zone = Math.max(240, D.handzone.clientWidth - 40);
+        const n = cards.length;
+        const two = n > 16;
+        D.handzone.classList.toggle('is-two', two);
+        const rows = two ? [cards.slice(0, Math.ceil(n / 2)), cards.slice(Math.ceil(n / 2))] : [cards];
+        const v = S.view || {};
+        const myTurn = v.turn === S.me && v.phase !== 'over';
+        const playable = new Set(v.playable || []);
+        const jump = new Set(v.jump || []);
+        rows.forEach((row, ri) => {
+            const m = row.length;
+            const step = m > 1 ? Math.min(W * 0.68, (zone - W) / (m - 1)) : 0;
+            const total = step * (m - 1);
+            const angStep = Math.min(4.2, 46 / Math.max(m, 1));
+            const hoverIdx = row.findIndex((c) => c.id === S.hover);
+            row.forEach((c, j) => {
+                const node = handNode(c.id);
+                if (!node) return;
+                const mid = (m - 1) / 2;
+                let x = -total / 2 + j * step;
+                let lift = 0;
+                if (hoverIdx >= 0 && !touch) {
+                    const dist = j - hoverIdx;
+                    if (dist !== 0) x += Math.sign(dist) * W * 0.3 * Math.max(0, 1 - (Math.abs(dist) - 1) / 3);
+                    else lift = W * 0.32;
+                }
+                const isPlay = playable.has(c.id);
+                const isJump = jump.has(c.id);
+                const isSel = S.sel.includes(c.id) || S.armed === c.id;
+                if (isSel) lift = Math.max(lift, W * 0.42);
+                else if ((isPlay && myTurn) || isJump) lift = Math.max(lift, W * 0.14);
+                const y = Math.pow(j - mid, 2) * (W * 0.012) * Math.min(1, 8 / Math.max(m, 1)) - lift - (two && ri === 0 ? H * 0.62 : 0);
+                const rot = (j - mid) * angStep;
+                node.classList.toggle('is-play', isPlay && myTurn);
+                node.classList.toggle('is-jump', isJump);
+                node.classList.toggle('is-dim', myTurn && !isPlay && v.phase !== 'over' && !isJump);
+                node.classList.toggle('is-sel', isSel);
+                node.classList.toggle('is-drawn', v.drawn === c.id && myTurn);
+                node.classList.toggle('is-hover', c.id === S.hover);
+                node.style.zIndex = String(10 + ri * 100 + j + (c.id === S.hover ? 50 : 0));
+                if (c.id === S.dragId) return; // la tiene il dito (o il mouse)
+                const target = { x, y, rotation: c.id === S.hover ? rot * 0.3 : rot, scale: 1 };
+                if (animate && gsap) gsap.to(node, Object.assign({ duration: dur(d), ease: 'back.out(1.4)', overwrite: 'auto' }, target));
+                else set(node, target);
+            });
+        });
+    }
+
+    let hoverRaf = 0;
+    D.handzone.addEventListener('pointermove', (e) => {
+        if (touch || e.pointerType === 'touch' || S.dragId) return;
+        const node = e.target.closest && e.target.closest('.gc');
+        const id = node && D.hand.contains(node) ? Number(node.dataset.id) : -1;
+        if (node && D.hand.contains(node)) {
+            // inclinazione 3D e riflesso
+            const r = rect(node);
+            const px = (e.clientX - r.left) / r.width;
+            const py = (e.clientY - r.top) / r.height;
+            node.style.setProperty('--gx', (px * 100).toFixed(1) + '%');
+            node.style.setProperty('--gy', (py * 100).toFixed(1) + '%');
+            if (gsap && !G.reduced()) gsap.to($('.gc-in', node), { rotationY: (px - 0.5) * 22, rotationX: -(py - 0.5) * 18, duration: 0.25, ease: 'power2.out', overwrite: 'auto' });
+        }
+        if (id !== S.hover) {
+            const prev = handNode(S.hover);
+            if (prev && gsap) gsap.to($('.gc-in', prev), { rotationY: 0, rotationX: 0, duration: 0.3, ease: 'power2.out' });
+            S.hover = id;
+            cancelAnimationFrame(hoverRaf);
+            hoverRaf = requestAnimationFrame(() => layoutHand(true, 0.28));
+            if (id > 0) SFX.play('hover');
+        }
+    });
+    D.handzone.addEventListener('pointerleave', () => {
+        const prev = handNode(S.hover);
+        if (prev && gsap) gsap.to($('.gc-in', prev), { rotationY: 0, rotationX: 0, duration: 0.3 });
+        S.hover = -1;
+        layoutHand(true, 0.35);
+    });
+
+    /** Trascinare una carta sugli scarti (mouse e touch). Il clic semplice passa da onTap. */
+    function attachDrag(node) {
+        if (!Draggable) {
+            node.addEventListener('click', () => onTap(Number(node.dataset.id)));
+            return;
+        }
+        let lastTap = 0;
+        node._drag = Draggable.create(node, {
+            type: 'x,y',
+            minimumMovement: 8,
+            zIndexBoost: true,
+            onPress() {
+                S.pressId = Number(node.dataset.id);
+            },
+            onDragStart() {
+                S.dragId = Number(node.dataset.id);
+                if (gsap) gsap.to(node, { rotation: 0, scale: 1.08, duration: 0.15 });
+            },
+            onDrag() {
+                D.pile.classList.toggle('is-drop', this.hitTest(D.pile, '25%'));
+            },
+            onDragEnd() {
+                S.dragId = 0;
+                const hit = this.hitTest(D.pile, '25%');
+                D.pile.classList.remove('is-drop');
+                const id = Number(node.dataset.id);
+                if (hit && canPlayNow(id)) {
+                    const ids = S.sel.includes(id) && S.sel.length > 1 ? S.sel.slice() : [id];
+                    playCards(ids);
+                } else {
+                    layoutHand(true, 0.35);
+                }
+            },
+            onClick() {
+                const id = Number(node.dataset.id);
+                const now = Date.now();
+                const dbl = now - lastTap < 320;
+                lastTap = now;
+                onTap(id, dbl);
+            },
+        })[0];
+    }
+
+    function canPlayNow(id) {
+        const v = S.view;
+        if (!v || S.me === null || S.inflight) return false;
+        if ((v.jump || []).includes(id)) return true;
+        return S.queueLen === 0 && (v.playable || []).includes(id);
+    }
+    function multiCandidates(c) {
+        const v = S.view || {};
+        if (!S.room || !S.room.rules || !S.room.rules.multi || v.phase !== 'play' || v.turn !== S.me || c.c === 'k') return [];
+        return S.hand.filter((h) => h.id !== c.id && h.c !== 'k' && h.v === c.v);
+    }
+
+    function onTap(id, dbl) {
+        const c = S.hand.find((h) => h.id === id);
+        if (!c) return;
+        const v = S.view || {};
+        const ok = canPlayNow(id);
+        // Multi-Drop: dopo la prima, le altre dello stesso valore si aggiungono alla selezione.
+        if (S.sel.length && !ok) {
+            const first = S.hand.find((h) => h.id === S.sel[0]);
+            if (first && c.v === first.v && c.c !== 'k') {
+                S.sel = S.sel.includes(id) ? S.sel.filter((x) => x !== id) : S.sel.concat(id);
+                layoutHand();
+                renderActions();
+                return;
+            }
+        }
+        if (!ok) {
+            const node = handNode(id);
+            if (node && gsap) gsap.fromTo(node, { x: '-=6' }, { x: '+=6', duration: 0.06, repeat: 3, yoyo: true });
+            SFX.play('error');
+            return;
+        }
+        const isJump = !(v.playable || []).includes(id) && (v.jump || []).includes(id);
+        if (!isJump && multiCandidates(c).length) {
+            if (S.sel.includes(id) && (dbl || S.sel.length === 1)) {
+                playCards(S.sel.slice());
+                return;
+            }
+            S.sel = S.sel.length && S.hand.find((h) => h.id === S.sel[0]).v === c.v ? (S.sel.includes(id) ? S.sel.filter((x) => x !== id) : S.sel.concat(id)) : [id];
+            layoutHand();
+            renderActions();
+            return;
+        }
+        // Telefono: il primo tocco solleva, il secondo gioca.
+        if (touch && S.armed !== id && !dbl) {
+            S.armed = id;
+            layoutHand();
+            return;
+        }
+        S.armed = null;
+        playCards([id], isJump);
+    }
+
+    // ── Scelte: colore e bersaglio ───────────────────────────────────────
+    let popClose = null;
+    function closePop() {
+        if (popClose) popClose();
+        popClose = null;
+    }
+    function openPop(html, anchor, opts = {}) {
+        closePop();
+        const scrim = opts.scrim ? G.el('<div class="gdt-scrim"></div>') : null;
+        const pop = G.el(`<div class="gdt-pop ${opts.cls || ''}" role="dialog" aria-modal="${opts.scrim ? 'true' : 'false'}">${html}</div>`);
+        if (scrim) document.body.appendChild(scrim);
+        document.body.appendChild(pop);
+        const r = pop.getBoundingClientRect();
+        let x = window.innerWidth / 2 - r.width / 2;
+        let y = window.innerHeight / 2 - r.height / 2;
+        if (anchor) {
+            const a = anchor.getBoundingClientRect();
+            x = Math.max(10, Math.min(window.innerWidth - r.width - 10, a.left + a.width / 2 - r.width / 2));
+            y = a.top - r.height - 10 < 10 ? a.bottom + 10 : a.top - r.height - 10;
+        }
+        pop.style.left = x + 'px';
+        pop.style.top = Math.max(10, Math.min(window.innerHeight - r.height - 10, y)) + 'px';
+        if (gsap && !G.reduced()) gsap.fromTo(pop, { opacity: 0, scale: 0.92, y: 8 }, { opacity: 1, scale: 1, y: 0, duration: 0.22, ease: 'back.out(2)' });
+        const onKey = (e) => { if (e.key === 'Escape') closePop(); };
+        const onDown = (e) => { if (!pop.contains(e.target) && !(anchor && anchor.contains(e.target))) closePop(); };
+        document.addEventListener('keydown', onKey);
+        setTimeout(() => document.addEventListener('pointerdown', onDown), 0);
+        popClose = () => {
+            document.removeEventListener('keydown', onKey);
+            document.removeEventListener('pointerdown', onDown);
+            pop.remove();
+            if (scrim) scrim.remove();
+            if (opts.onClose) opts.onClose();
+        };
+        const first = pop.querySelector('button, input, [tabindex]');
+        if (first) first.focus({ preventScroll: true });
+        return pop;
+    }
+
+    function pickColor() {
+        return new Promise((resolve) => {
+            let chosen = null;
+            const btns = ['r', 'b', 'g', 'y'].map((c) => `<button type="button" data-c="${c}" class="gdt-cb-${c}" aria-label="${esc(t('c_' + c))}"><span class="gdt-cbm gdt-cb-${c}">${esc(t('c_' + c))}</span></button>`).join('');
+            const pop = openPop(`<p class="gdt-pop-t">${esc(t('pick_color'))}</p><div class="gdt-wheel">${btns}<div class="gdt-wheel-hub"><img src="/assets/godo/cards/emblem.svg" alt=""></div></div>
+                <button type="button" class="gdt-btn gdt-btn-sm" data-cancel style="width:100%">${esc(t('cancel'))}</button>`, null, { scrim: true, onClose: () => resolve(chosen) });
+            if (gsap && !G.reduced()) gsap.from($$('.gdt-wheel button', pop), { scale: 0.4, rotation: -40, opacity: 0, duration: 0.35, stagger: 0.04, ease: 'back.out(2)', transformOrigin: '50% 50%' });
+            pop.addEventListener('click', (e) => {
+                const b = e.target.closest('button[data-c]');
+                if (b) {
+                    chosen = b.dataset.c;
+                    closePop();
+                } else if (e.target.closest('[data-cancel]')) closePop();
+            });
+        });
+    }
+
+    /**
+     * Scegliere un giocatore cliccando il suo posto (avatar, nome o ventaglio). kind: 'opponent' | 'any'.
+     * Una sola scelta aperta alla volta; Esc o «Annulla» la chiudono; se il tavolo si ridisegna
+     * nel frattempo vale il numero del posto (data-seat), non l'elemento.
+     */
+    let targetCancel = null;
+    function pickTarget(kind, c) {
+        if (targetCancel) targetCancel();
+        return new Promise((resolve) => {
+            const v = S.view;
+            const ok = (s) => s !== S.me && !(v.seats[s] || {}).out && !(c && c.v === 'steal' && (v.seats[s] || {}).n < 2);
+            const seats = S.players.map((p) => p.seat).filter(ok);
+            if (!seats.length) return resolve(null);
+            if (seats.length === 1 && kind === 'opponent' && S.players.length === 2) return resolve(seats[0]);
+            $$('.gdt-strip', D.table).forEach((n) => n.remove());
+            const strip = G.el(`<div class="gdt-strip">${esc(t('pick_target'))} <button type="button" class="gdt-btn gdt-btn-sm">${esc(t('cancel'))}</button></div>`);
+            D.table.appendChild(strip);
+            const mark = () => $$('.gdt-seat', D.seats).forEach((n) => n.classList.toggle('is-target', seats.includes(Number(n.dataset.seat))));
+            mark();
+            const timer = setInterval(mark, 400); // se i posti vengono ridisegnati, restano evidenziati
+            let closed = false;
+            const cleanup = (val) => {
+                if (closed) return;
+                closed = true;
+                clearInterval(timer);
+                $$('.gdt-seat.is-target').forEach((n) => n.classList.remove('is-target'));
+                strip.remove();
+                document.removeEventListener('click', onClick, true);
+                document.removeEventListener('keydown', onKey);
+                targetCancel = null;
+                resolve(val);
+            };
+            const onClick = (e) => {
+                const node = e.target.closest && e.target.closest('.gdt-seat');
+                if (node && seats.includes(Number(node.dataset.seat))) {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    cleanup(Number(node.dataset.seat));
+                }
+            };
+            const onKey = (e) => { if (e.key === 'Escape') cleanup(null); };
+            strip.querySelector('button').addEventListener('click', () => cleanup(null));
+            document.addEventListener('click', onClick, true);
+            document.addEventListener('keydown', onKey);
+            targetCancel = () => cleanup(null);
+        });
+    }
+
+    function targetKind(c, afterCount) {
+        if (afterCount <= 0) return null;
+        const rules = (S.room && S.room.rules) || {};
+        if (c.v === '7' && (rules.sevenZero === 'seven' || rules.sevenZero === 'full')) return 'opponent';
+        return C.chaos[c.v] ? C.chaos[c.v].target : null;
+    }
+
+    async function playCards(ids, jump) {
+        if (S.inflight || !ids.length) return;
+        const cards = ids.map((id) => S.hand.find((h) => h.id === id)).filter(Boolean);
+        if (!cards.length) return;
+        const last = cards[cards.length - 1];
+        const body = { a: jump ? 'jump' : 'play', cards: ids };
+        const kind = targetKind(last, S.hand.length - ids.length);
+        if (kind) {
+            const target = await pickTarget(kind, last);
+            if (target === null) return layoutHand();
+            body.target = target;
+        }
+        if (last.c === 'k') {
+            const color = await pickColor();
+            if (!color) return layoutHand();
+            body.color = color;
+        }
+        S.sel = [];
+        S.armed = null;
+        // la carta parte subito (la risposta del server la porta agli scarti)
+        ids.forEach((id) => { const n = handNode(id); if (n && gsap) gsap.to(n, { y: '-=' + cardW() * 0.5, duration: 0.18, ease: 'power2.out' }); });
+        await act(body);
+    }
+
+    // ── Pulsanti delle mosse ─────────────────────────────────────────────
+    function renderActions() {
+        const v = S.view;
+        const box = D.actions;
+        if (!v || !S.match || S.match.status !== 'active' || S.room.status !== 'playing') {
+            box.innerHTML = '';
+            return;
+        }
+        const me = S.me;
+        let html = '';
+        if (me === null) {
+            html = `<div class="gdt-turnhint">${esc(t('spectating'))} · ${esc(t('turn_of', pname(v.turn)))}</div>`;
+            box.innerHTML = html;
+            return;
+        }
+        const mine = v.seats[me] || {};
+        if (mine.out) {
+            box.innerHTML = `<div class="gdt-turnhint">${esc(t('out_spect'))}</div>`;
+            return;
+        }
+        if (mine.auto === 'afk' || mine.auto === 'away') {
+            box.innerHTML = `<div class="gdt-actions-row"><div class="gdt-turnhint">${esc(t('afk'))}</div><button type="button" class="gdt-btn gdt-btn-w" data-act="back">${esc(t('afk_back'))}</button></div>`;
+            return;
+        }
+        const myTurn = v.turn === me;
+        const row = [];
+        if (myTurn && v.phase === 'stack') {
+            html += `<div class="gdt-turnhint is-stack">${esc(t('stack_on_you', v.pending ? v.pending.n : 0))}</div>`;
+            if (v.canChallenge) row.push(`<button type="button" class="gdt-btn gdt-btn-bad" data-act="challenge">${esc(t('challenge'))}</button>`);
+            row.push(`<button type="button" class="gdt-btn gdt-btn-w" data-act="draw">${esc(t('accept', v.pending ? v.pending.n : 0))}</button>`);
+        } else if (myTurn && v.phase === 'drawn') {
+            html += `<div class="gdt-turnhint is-mine">${esc(t('your_turn'))}</div>`;
+            row.push(`<button type="button" class="gdt-btn gdt-btn-w" data-act="pass">${esc(t('pass'))}</button>`);
+        } else if (myTurn) {
+            html += `<div class="gdt-turnhint is-mine">${esc(t('your_turn'))}</div>`;
+            if (S.sel.length > 1) row.push(`<button type="button" class="gdt-btn gdt-btn-w" data-act="playsel">${esc(t('play_sel', S.sel.length))}</button>`);
+            row.push(`<button type="button" class="gdt-btn${S.sel.length > 1 ? '' : ' gdt-btn-w'}" data-act="draw">${esc(t('draw'))}</button>`);
+        } else {
+            html += `<div class="gdt-turnhint">${esc(t('turn_of', pname(v.turn)))}</div>`;
+            if ((v.jump || []).length) row.push(`<span class="gdt-pill">${esc(t('jump'))}</span>`);
+        }
+        const n = (v.hand || []).length;
+        const showGodo = v.myGodo !== 'called' && ((n === 1) || (n === 2 && myTurn && (v.playable || []).length && v.myGodo !== 'pre'));
+        if (showGodo) row.unshift(`<button type="button" class="gdt-godo" data-act="godo">${esc(t('godo'))}${v.myGodo === 'vuln' ? '<i class="gdt-godo-bar"></i>' : ''}</button>`);
+        row.push(`<button type="button" class="gdt-ibtn" data-act="sort" aria-label="${esc(S.sort === 'color' ? t('sort_value') : t('sort_color'))}" title="${esc(S.sort === 'color' ? t('sort_value') : t('sort_color'))}">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`);
+        box.innerHTML = html + `<div class="gdt-actions-row">${row.join('')}</div>`;
+        const bar = $('.gdt-godo-bar', box);
+        if (bar && gsap) gsap.fromTo(bar, { scaleX: 1 }, { scaleX: 0, duration: 4, ease: 'none' });
+        D.deck.classList.toggle('can-draw', myTurn && (v.phase === 'play' || v.phase === 'stack') && S.queueLen === 0);
+    }
+
+    D.actions.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-act]');
+        if (!b) return;
+        const a = b.dataset.act;
+        if (a === 'sort') {
+            S.sort = S.sort === 'color' ? 'value' : 'color';
+            G.prefs.sort = S.sort;
+            G.savePrefs();
+            if (Flip && gsap) {
+                const state = Flip.getState($$('.gc', D.hand));
+                layoutHand(false);
+                Flip.from(state, { duration: dur(0.5), ease: 'power3.inOut', stagger: 0.012 });
+            } else {
+                layoutHand();
+            }
+            renderActions();
+            return;
+        }
+        if (a === 'playsel') return playCards(S.sel.slice());
+        if (a === 'godo') {
+            SFX.play('godo');
+            return act({ a: 'godo' }, true);
+        }
+        if (a === 'back') return act({ a: 'back' }, true);
+        if (['draw', 'pass', 'challenge'].includes(a)) act({ a });
+    });
+    D.deck.addEventListener('click', () => {
+        const v = S.view;
+        if (v && v.turn === S.me && (v.phase === 'play' || v.phase === 'stack') && S.queueLen === 0) act({ a: 'draw' });
+    });
+
+    // BECCATO! e scheda giocatore sui posti
+    D.table.addEventListener('click', (e) => {
+        const c = e.target.closest('[data-catch]');
+        if (c) {
+            e.stopPropagation();
+            act({ a: 'catch', target: Number(c.dataset.catch) }, true);
+            return;
+        }
+        const av = e.target.closest('[data-pop]');
+        if (av && !e.target.closest('.is-target')) showPlayer(Number(av.dataset.pop), av);
+        if (e.target.closest('#gdt-react')) openReactions(e.target.closest('#gdt-react'));
+    });
+
+    // ── Chiamate al server ───────────────────────────────────────────────
+    async function act(body, light) {
+        if (S.inflight && !light) return;
+        if (!light) S.inflight = true;
+        try {
+            const p = await G.api('act', Object.assign({ r: S.roomId, v: S.match ? S.match.v : -1, since: S.seq, rv: S.rv }, body));
+            applyPayload(p);
+        } catch (e) {
+            if (e.code !== 'STALE') {
+                G.toast(e.message, true);
+                SFX.play('error');
+            }
+            layoutHand();
+            fetchState(true);
+        } finally {
+            if (!light) S.inflight = false;
+        }
+    }
+
+    async function fetchState(force) {
+        if (S.fetching && !force) return;
+        S.fetching = true;
+        S.lastFetch = Date.now();
+        try {
+            const sinceNew = S.stampM && S.stampM !== S.matchId ? 0 : S.seq;
+            const p = await G.api('state', null, { r: S.roomId, since: sinceNew, rv: S.rv, c: S.chatId, rr: S.reactId });
+            applyPayload(p);
+        } catch (e) {
+            if (e.status === 404 || e.status === 403) {
+                showClosed(e.message);
+            }
+        } finally {
+            S.fetching = false;
+        }
+    }
+
+    // ── Applicare una risposta ───────────────────────────────────────────
+    function applyPayload(p, opts = {}) {
+        if (typeof p.now === 'number') S.skew = p.now - Date.now() / 1000;
+        if (p.room) applyRoom(p.room);
+        if (p.room && p.room.status === 'closed') {
+            showClosed(t('room_closed'));
+            return;
+        }
+        if (p.match && p.match.id) applyMatch(p.match, opts);
+        if (p.chat) applyChat(p.chat);
+        if (p.reactions) applyReactions(p.reactions);
+        enqueue(() => renderChrome());
+    }
+
+    function applyRoom(room) {
+        const membersChanged = Array.isArray(room.members);
+        S.room = Object.assign(S.room || {}, room);
+        S.rv = room.rv;
+        if (membersChanged) S.members = room.members;
+        D.code.textContent = room.code || 'GODO!';
+        D.rules.textContent = room.summary || '';
+        const spect = S.members.filter((m) => m.seat === null && m.uid).length;
+        D.spect.hidden = spect === 0;
+        D.spect.textContent = '👁 ' + spect;
+        D.spect.title = t('spectators');
+        if (membersChanged && S.match) {
+            buildPlayers();
+            refreshSeatCosm();
+        }
+    }
+
+    /** Il look delle persone e' cambiato (o e' arrivato): ridisegna foto e nomi senza toccare il resto. */
+    function refreshSeatCosm() {
+        S.players.forEach((p) => {
+            const node = seatNode(p.seat);
+            if (!node) return;
+            const av = $('.gdt-av', node);
+            const keep = [$('.gdt-timer', av), $('.gdt-cnt', av)];
+            av.innerHTML = avatarHtml(p, 52);
+            keep.forEach((k) => k && av.appendChild(k));
+            $('.gdt-nm', node).innerHTML = G.nameHtml(p.name, p.cosm, true);
+        });
+    }
+
+    function applyMatch(mp, opts) {
+        const isNew = mp.id !== S.matchId;
+        if (isNew) {
+            if (targetCancel) targetCancel();
+            S.matchId = mp.id;
+            S.seq = -1;
+            S.hand.forEach((h) => { const n = handNode(h.id); if (n && n._drag) n._drag.kill(); });
+            S.hand = [];
+            S.sel = [];
+            D.hand.innerHTML = '';
+            D.pile.innerHTML = '';
+            S.endFor = 0;
+            hideEnd();
+        }
+        const prevMe = S.me;
+        S.match = mp;
+        S.view = mp.view;
+        S.me = typeof mp.view.me === 'number' ? mp.view.me : null;
+        if (isNew || prevMe !== S.me || !S.players.length) {
+            buildPlayers();
+            layoutSeats();
+        }
+        if (mp.full) {
+            S.seq = mp.seq;
+            const view = mp.view;
+            enqueue(() => renderFull(view));
+            return;
+        }
+        for (const e of mp.events) {
+            if (e.seq <= S.seq) continue;
+            S.seq = e.seq;
+            enqueue(() => animate(e));
+        }
+        const view = mp.view;
+        enqueue(() => reconcile(view, true));
+    }
+
+    function renderFull(view) {
+        S.hand.forEach((h) => { const n = handNode(h.id); if (n && n._drag) n._drag.kill(); });
+        D.hand.innerHTML = '';
+        S.hand = [];
+        (view.hand || []).forEach((c) => handAdd(c));
+        pileSync(view.top);
+        reconcile(view, false);
+    }
+
+    /** Il tavolo come dice il server, senza animazioni (o con un riassestamento morbido). */
+    function reconcile(view, soft) {
+        S.shownView = view;
+        setColor(view.color);
+        setDir(view.dir, false);
+        setDeck(view.deck);
+        pileSync(view.top);
+        setStack(view.phase === 'stack' ? view.pending : (view.pending || null), false);
+        if (S.me !== null && Array.isArray(view.hand)) {
+            const want = new Set(view.hand.map((c) => c.id));
+            S.hand.slice().forEach((h) => { if (!want.has(h.id)) handRemove(h.id); });
+            view.hand.forEach((c) => { if (!handNode(c.id)) handAdd(c, soft ? rect(D.deck) : null); });
+            S.hand = view.hand.slice();
+            layoutHand(soft);
+            $$('.gc.is-down', D.hand).forEach((n) => flipUp(n, 0.3));
+        }
+        view.seats.forEach((s) => {
+            renderFan(s.seat, s.n);
+            const node = seatNode(s.seat);
+            if (!node) return;
+            node.classList.toggle('is-out', !!s.out);
+            node.classList.toggle('is-one', s.n === 1 && !s.out);
+            node.classList.toggle('sl-alert', s.n === 1 && !s.out); // sleeve «Aura»: diventa oro a una carta
+            const mercy = S.room && S.room.rules ? Number(S.room.rules.mercy) : 0;
+            node.classList.toggle('is-danger', mercy > 0 && s.n >= mercy - 7 && s.n < mercy - 2);
+            node.classList.toggle('is-critical', mercy > 0 && s.n >= mercy - 2);
+            if (s.seat === S.me) $('.gdt-cnt', node).textContent = s.n;
+            const chips = [];
+            if (s.godo === 'called') chips.push(`<span class="gdt-chip gdt-chip-godo">GODO!</span>`);
+            if (s.out) chips.push(`<span class="gdt-chip gdt-chip-ko">${esc(t('ko'))}</span>`);
+            if (s.auto === 'afk') chips.push(`<span class="gdt-chip">AFK</span>`);
+            if (s.auto === 'away') chips.push(`<span class="gdt-chip">${esc(t('away'))}</span>`);
+            if (s.auto === 'left') chips.push(`<span class="gdt-chip">${esc(t('left'))}</span>`);
+            if (s.bot) chips.push(`<span class="gdt-chip gdt-chip-bot">BOT</span>`);
+            if (s.godo === 'vuln' && s.seat !== S.me && S.me !== null && !(view.seats[S.me] || {}).out) {
+                chips.push(`<button type="button" class="gdt-catch" data-catch="${s.seat}">${esc(t('caught_btn'))}</button>`);
+            }
+            $('.gdt-chips', node).innerHTML = chips.join('');
+        });
+        setTurn(view);
+        renderPeek(view);
+        renderActions();
+        syncInteract();
+    }
+
+    function setTurn(view) {
+        const over = view.phase === 'over';
+        $$('.gdt-seat').forEach((node) => {
+            const s = Number(node.dataset.seat);
+            const on = !over && view.turn === s;
+            node.classList.toggle('is-turn', on);
+            const fg = $('.gdt-timer .t-fg', node);
+            if (!fg) return;
+            fg.style.transition = 'none';
+            if (!on || !view.deadline) {
+                fg.style.strokeDashoffset = '201';
+                node.classList.remove('is-low');
+                return;
+            }
+            const left = Math.max(0, view.deadline - nowS());
+            const total = Math.max(left, (S.room && S.room.rules ? Number(S.room.rules.timer) : 15) + 2);
+            fg.style.strokeDashoffset = String(201 * (1 - left / total));
+            void fg.getBoundingClientRect();
+            fg.style.transition = `stroke-dashoffset ${left}s linear`;
+            fg.style.strokeDashoffset = '201';
+            clearTimeout(node._low);
+            node.classList.remove('is-low');
+            if (left > 5) node._low = setTimeout(() => node.classList.add('is-low'), (left - 5) * 1000);
+            else node.classList.add('is-low');
+        });
+        const key = S.matchId + ':' + view.turn + ':' + view.moves;
+        if (key !== S.turnKey) {
+            S.turnKey = key;
+            if (!over && view.turn === S.me && S.me !== null) SFX.play('turn');
+        }
+    }
+
+    function syncInteract() {
+        D.hand.classList.toggle('is-locked', S.queueLen > 0);
+        const v = S.view;
+        if (v) D.deck.classList.toggle('can-draw', v.turn === S.me && (v.phase === 'play' || v.phase === 'stack') && S.queueLen === 0);
+    }
+
+    function renderPeek(view) {
+        if (!view.peek || view.peek.until <= nowS()) {
+            D.peek.hidden = true;
+            return;
+        }
+        const left = view.peek.until - nowS();
+        D.peek.hidden = false;
+        D.peek.innerHTML = `<div class="gdt-peek-t"><span>${esc(t('peek_t', pname(view.peek.target)))}</span><span>${Math.ceil(left)}s</span></div>
+            <div class="gdt-peek-cards">${view.peek.cards.map((c) => `<img src="${esc(G.card(c))}" alt="${esc(cardLabel(c))}">`).join('')}</div><div class="gdt-peek-bar"></div>`;
+        if (gsap) gsap.fromTo($('.gdt-peek-bar', D.peek), { scaleX: 1 }, { scaleX: 0, duration: left, ease: 'none' });
+        clearTimeout(D.peek._t);
+        D.peek._t = setTimeout(() => { D.peek.hidden = true; }, left * 1000);
+    }
+
+    // ── Gli eventi della mano ────────────────────────────────────────────
+    function banner(text, cls = '', hold = 0.7) {
+        const node = G.el(`<div class="gdt-bn ${cls}">${esc(text)}</div>`);
+        D.banner.appendChild(node);
+        if (!gsap) {
+            setTimeout(() => node.remove(), 900);
+            return Promise.resolve();
+        }
+        const t1 = gsap.timeline({ onComplete: () => node.remove() });
+        t1.fromTo(node, { scale: 0.3, opacity: 0, rotation: -8 }, { scale: 1, opacity: 1, rotation: -3, duration: dur(0.32), ease: 'back.out(2.4)' })
+            .to(node, { opacity: 0, y: -24, duration: dur(0.3), ease: 'power2.in' }, '+=' + dur(hold));
+        return done(t1);
+    }
+    function seatPulse(s, color) {
+        const node = seatNode(s);
+        if (!node || !gsap) return;
+        gsap.fromTo($('.gdt-av', node), { x: -7 }, { x: 0, duration: dur(0.45), ease: 'elastic.out(1.2, 0.3)' });
+        if (color) {
+            const c = center(rect($('.gdt-av', node)));
+            FX.burst(c.x, c.y, color, 14, 3);
+        }
+    }
+    function seatSeal(s, svg) {
+        const node = seatNode(s);
+        if (!node || !gsap) return Promise.resolve();
+        const av = $('.gdt-av', node);
+        const seal = G.el(`<span style="position:absolute;inset:-6px;display:grid;place-items:center;z-index:6;pointer-events:none">${svg}</span>`);
+        av.appendChild(seal);
+        const t1 = gsap.timeline({ onComplete: () => seal.remove() });
+        t1.fromTo(seal, { scale: 2.2, opacity: 0 }, { scale: 1, opacity: 1, duration: dur(0.25), ease: 'power3.in' })
+            .call(() => seatPulse(s))
+            .to(seal, { opacity: 0, duration: dur(0.3) }, '+=' + dur(0.35));
+        return done(t1);
+    }
+    const SKIP_SVG = '<svg viewBox="0 0 64 64" width="70" height="70"><circle cx="32" cy="32" r="24" fill="none" stroke="#ff453a" stroke-width="7"/><path d="M15 15l34 34" stroke="#ff453a" stroke-width="7" stroke-linecap="round"/></svg>';
+    const countOf = (s) => Number(($('.gdt-cnt', seatNode(s) || document.body) || {}).textContent || 0);
+
+    async function animate(e) {
+        const me = S.me;
+        switch (e.t) {
+            case 'deal': {
+                SFX.play('shuffle');
+                const order = [];
+                const n = S.players.length;
+                for (let k = 1; k <= n; k++) order.push((e.dealer + k) % n);
+                const max = Math.max(...e.n);
+                const deckR = rect(D.deck);
+                const mine = e.mine || [];
+                const counts = new Array(n).fill(0);
+                order.forEach((s) => renderFan(s, 0));
+                const jobs = [];
+                let k = 0;
+                for (let r = 0; r < max; r++) {
+                    for (const s of order) {
+                        if (r >= e.n[s]) continue;
+                        const delay = k * (G.reduced() ? 0 : 0.045) / speed();
+                        k++;
+                        if (s === me && mine[r]) {
+                            const c = mine[r];
+                            jobs.push(sleep(delay * 1000).then(() => {
+                                handAdd(c, deckR);
+                                layoutHand(true, 0.45);
+                                SFX.play('deal');
+                            }));
+                        } else {
+                            jobs.push(fly(null, deckR, seatRect(s), { faceUp: false, back: backHtml(S.players[s]), delay, d: 0.42, toScale: 0.42, arc: 40, fade: true }).then(() => {
+                                counts[s]++;
+                                renderFan(s, counts[s]);
+                            }));
+                        }
+                    }
+                }
+                await Promise.all(jobs);
+                await sleep(dur(0.3) * 1000);
+                $$('.gc.is-down', D.hand).forEach((node, i) => setTimeout(() => flipUp(node, 0.35), i * 40));
+                await sleep(dur(0.5) * 1000);
+                break;
+            }
+            case 'start': {
+                const fromR = rect(D.deck);
+                await fly(e.top, fromR, rect(D.pile), { faceUp: false, flip: true, d: 0.5, arc: 30, rot: hashRot(e.top.id) });
+                pileAdd(e.top, true);
+                setColor(e.color, true);
+                setDir(e.dir, false);
+                SFX.play('play');
+                break;
+            }
+            case 'play': {
+                const s = e.s;
+                const pileR = rect(D.pile);
+                if (e.jump) banner(t('e_jump', pname(s)), 'gdt-bn-small', 0.5);
+                for (let i = 0; i < e.cards.length; i++) {
+                    const c = e.cards[i];
+                    let from;
+                    let fromScale;
+                    if (s === me && handNode(c.id)) {
+                        from = rect(handNode(c.id));
+                        handRemove(c.id);
+                        layoutHand(true, 0.35);
+                    } else {
+                        from = seatRect(s);
+                        fromScale = 0.45;
+                        renderFan(s, Math.max(0, countOf(s) - 1));
+                    }
+                    await fly(c, from, pileR, { faceUp: s === me, flip: s !== me, d: 0.48, fromScale, rot: hashRot(c.id), arc: 70, ease: 'power3.inOut' });
+                    pileAdd(c, true);
+                    const p = center(pileR);
+                    FX.burst(p.x, p.y, c.c === 'k' ? ['r', 'b', 'g', 'y'] : [c.c, 'w'], c.c === 'k' ? 34 : 18, c.c === 'k' ? 6 : 4);
+                    SFX.play(c.c === 'k' ? 'wild' : 'play');
+                }
+                const last = e.cards[e.cards.length - 1];
+                setColor(e.color, last.c === 'k');
+                say(pname(s) + ': ' + e.cards.map(cardLabel).join(', '));
+                break;
+            }
+            case 'draw': {
+                const s = e.s;
+                const deckR = rect(D.deck);
+                const n = e.n;
+                const shown = Math.min(n, 12);
+                if (e.why === 'stack' || e.why === 'challenge') SFX.play('stack', n);
+                else SFX.play('draw');
+                if (e.why === 'penalty') banner('+2', 'gdt-bn-bad gdt-bn-small', 0.3);
+                if (s === me) {
+                    const cards = e.mine || [];
+                    for (let i = 0; i < cards.length; i++) {
+                        if (i < shown) await sleep(i ? dur(0.07) * 1000 : 0);
+                        handAdd(cards[i], deckR);
+                        layoutHand(true, 0.4);
+                    }
+                    await sleep(dur(0.35) * 1000);
+                    $$('.gc.is-down', D.hand).forEach((node) => flipUp(node, 0.3));
+                } else {
+                    const base = countOf(s);
+                    const jobs = [];
+                    for (let i = 0; i < shown; i++) {
+                        jobs.push(fly(null, deckR, seatRect(s), { faceUp: false, back: backHtml(S.players[s]), delay: i * dur(0.07), d: 0.4, toScale: 0.42, arc: 30, fade: true })
+                            .then(() => renderFan(s, base + i + 1)));
+                    }
+                    await Promise.all(jobs);
+                    renderFan(s, base + n);
+                    if (n >= 4) seatPulse(s, '#ff453a');
+                }
+                setDeck(Math.max(0, Number((D.deckN.textContent.match(/\d+/) || [0])[0]) - n));
+                say(t('e_draw', pname(s), n));
+                break;
+            }
+            case 'skip':
+                SFX.play('skip');
+                for (const s of e.skipped || []) await seatSeal(s, SKIP_SVG);
+                break;
+            case 'skipall': {
+                SFX.play('skip');
+                const others = S.players.map((p) => p.seat).filter((s) => s !== e.s && !((S.view.seats[s] || {}).out));
+                await Promise.all(others.map((s) => seatSeal(s, SKIP_SVG)));
+                say(t('e_skipall', pname(e.s)));
+                break;
+            }
+            case 'reverse':
+                SFX.play('reverse');
+                setDir(e.dir, true);
+                await sleep(dur(0.45) * 1000);
+                say(t('e_reverse'));
+                break;
+            case 'stack':
+                setStack({ n: e.n }, true);
+                SFX.play('stack', e.n);
+                seatPulse(e.to);
+                await sleep(dur(0.35) * 1000);
+                break;
+            case 'reflect': {
+                SFX.play('wild');
+                const from = seatNode(e.s) ? rect($('.gdt-av', seatNode(e.s))) : rect(D.center);
+                const c = center(from);
+                FX.wave(c.x, c.y, '#dce3ea', 140, 8);
+                banner(t('e_reflect', pname(e.s), pname(e.to)), 'gdt-bn-small', 0.6);
+                if (gsap) await to(D.stack, { scale: 1.3, duration: dur(0.2), yoyo: true, repeat: 1 });
+                break;
+            }
+            case 'challenge':
+                await banner(t('challenge'), 'gdt-bn-small', 0.3);
+                await banner(e.guilty ? t('e_challenge_ok', pname(e.target)) : t('e_challenge_no'), e.guilty ? 'gdt-bn-small' : 'gdt-bn-bad gdt-bn-small', 0.6);
+                break;
+            case 'swap': {
+                SFX.play('shuffle');
+                const ra = seatRect(e.a);
+                const rb = seatRect(e.b);
+                const pa = S.players[e.a];
+                const pb = S.players[e.b];
+                await Promise.all([
+                    fly(null, ra, rb, { faceUp: false, back: backHtml(pa), d: 0.7, arc: 120, bend: 80, fade: true }),
+                    fly(null, rb, ra, { faceUp: false, back: backHtml(pb), d: 0.7, arc: -60, bend: -80, fade: true }),
+                ]);
+                if (e.mine) replaceHand(e.mine);
+                renderFan(e.a, e.na);
+                renderFan(e.b, e.nb);
+                say(t('e_swap', pname(e.a), pname(e.b)));
+                break;
+            }
+            case 'rotate': {
+                SFX.play('shuffle');
+                const seats = Object.keys(e.counts).map(Number);
+                const c = center(rect(D.center));
+                const rad = rect(D.center).width / 2;
+                await Promise.all(seats.map((s) => {
+                    const from = seatRect(s);
+                    const nextS = seats[(seats.indexOf(s) + (e.dir > 0 ? 1 : seats.length - 1)) % seats.length];
+                    const toR = seatRect(nextS);
+                    const a1 = Math.atan2(center(from).y - c.y, center(from).x - c.x);
+                    const bend = Math.cos(a1 + Math.PI / 2) * rad * 0.4 * e.dir;
+                    return fly(null, from, toR, { faceUp: false, back: backHtml(S.players[s]), d: 0.8, arc: 20, bend, fade: true });
+                }));
+                if (e.mine) replaceHand(e.mine);
+                seats.forEach((s) => renderFan(s, e.counts[s]));
+                say(t('e_rotate'));
+                break;
+            }
+            case 'shuffleAll': {
+                SFX.play('shuffle');
+                const seats = Object.keys(e.counts).map(Number);
+                const mid = rect(D.center);
+                const c = center(mid);
+                const box = { left: c.x - 20, top: c.y - 30, width: 40, height: 60 };
+                await Promise.all(seats.map((s, i) => fly(null, seatRect(s), box, { faceUp: false, d: 0.5, delay: i * 0.05, arc: 20, fade: true })));
+                FX.wave(c.x, c.y, '#ffffff', 200, 6);
+                await Promise.all(seats.map((s, i) => fly(null, box, seatRect(s), { faceUp: false, back: backHtml(S.players[s]), d: 0.5, delay: i * 0.05, arc: 40, fade: true })));
+                if (e.mine) replaceHand(e.mine);
+                seats.forEach((s) => renderFan(s, e.counts[s]));
+                say(t('e_shuffle'));
+                break;
+            }
+            case 'steal': {
+                SFX.play('draw');
+                const c = e.mine && e.mine[0] ? e.mine[0] : null;
+                if (e.target === me && c) handRemove(c.id);
+                await fly(e.s === me ? c : null, seatRect(e.target), seatRect(e.s), { faceUp: e.s === me, d: 0.6, arc: 80, fade: e.s !== me });
+                if (e.s === me && c) {
+                    handAdd(c);
+                    layoutHand(true);
+                } else {
+                    renderFan(e.s, countOf(e.s) + 1);
+                }
+                if (e.target !== me) renderFan(e.target, Math.max(0, countOf(e.target) - 1));
+                else layoutHand(true);
+                say(t('e_steal', pname(e.s), pname(e.target)));
+                break;
+            }
+            case 'peek':
+                say(t('e_peek', pname(e.s), pname(e.target)));
+                if (e.mine) {
+                    S.view = Object.assign({}, S.view, { peek: { target: e.target, until: e.until, cards: e.mine } });
+                    renderPeek(S.view);
+                }
+                break;
+            case 'gift': {
+                SFX.play('godo');
+                const from = center(seatRect(e.s));
+                const toC = center(seatRect(e.target));
+                const gift = G.el('<div style="position:fixed;left:0;top:0;font-size:40px;z-index:56">🎁</div>');
+                D.layer.appendChild(gift);
+                if (gsap) await to(gift, { startAt: { x: from.x - 20, y: from.y - 20, scale: 0.4 }, x: toC.x - 20, y: toC.y - 20, scale: 1.2, duration: dur(0.6), ease: 'power2.inOut' });
+                gift.remove();
+                say(t('e_gift', pname(e.s), pname(e.target)));
+                break;
+            }
+            case 'bomb': {
+                SFX.play('ko');
+                const c = center(rect(D.center));
+                FX.wave(c.x, c.y, COL[e.color], Math.max(window.innerWidth, window.innerHeight) * 0.6, 18);
+                FX.burst(c.x, c.y, [e.color, 'w'], 40, 7);
+                (e.hit || []).forEach((s) => seatPulse(s, COL[e.color]));
+                banner(t('e_bomb', t('c_' + e.color)), 'gdt-bn-small', 0.4);
+                await sleep(dur(0.6) * 1000);
+                break;
+            }
+            case 'roulette': {
+                const mid = rect(D.center);
+                const c = center(mid);
+                const box = { left: c.x - cardW() / 2, top: c.y - cardW() * 0.75 - 30, width: cardW(), height: cardW() * 1.5 };
+                const deckR = rect(D.deck);
+                for (let i = 0; i < e.cards.length; i++) {
+                    const card = e.cards[i];
+                    SFX.play('tick');
+                    const hit = card.c === e.color;
+                    const node = await fly(card, deckR, box, { faceUp: false, flip: true, d: 0.28, arc: 10, rot: 0, keep: true });
+                    if (hit) {
+                        FX.burst(c.x, c.y - 30, [e.color, 'w'], 30, 5);
+                        SFX.play('wild');
+                    }
+                    if (node && gsap) await to(node, { x: '+=' + (center(seatRect(e.s)).x - c.x), y: '+=' + (center(seatRect(e.s)).y - c.y), scale: 0.4, opacity: 0, duration: dur(0.3), ease: 'power2.in', onComplete: () => node.remove() });
+                    else if (node) node.remove();
+                    if (e.s === me) {
+                        handAdd(card);
+                        layoutHand(true, 0.3);
+                    } else {
+                        renderFan(e.s, countOf(e.s) + 1);
+                    }
+                }
+                say(t('e_roulette', pname(e.s), e.cards.length));
+                break;
+            }
+            case 'discardAll': {
+                const s = e.s;
+                const pileR = rect(D.pile);
+                const top = D.pile.lastElementChild;
+                const jobs = e.cards.map((c, i) => {
+                    let from;
+                    if (s === me && handNode(c.id)) {
+                        from = rect(handNode(c.id));
+                        handRemove(c.id);
+                    } else {
+                        from = seatRect(s);
+                    }
+                    return fly(c, from, pileR, { faceUp: s === me, flip: s !== me, d: 0.4, delay: i * dur(0.06), arc: 40, fade: true });
+                });
+                layoutHand(true);
+                await Promise.all(jobs);
+                if (s !== me) renderFan(s, Math.max(0, countOf(s) - e.cards.length));
+                if (top) D.pile.appendChild(top);
+                say(t('e_discard_all', pname(s), t('c_' + (e.cards[0] || {}).c)));
+                break;
+            }
+            case 'godo':
+                SFX.play('godo');
+                await banner('GODO!', 'gdt-bn-godo', 0.55);
+                say(t('e_godo', pname(e.s)));
+                break;
+            case 'caught':
+                SFX.play('caught');
+                await banner(t('caught_btn'), 'gdt-bn-bad', 0.45);
+                say(t('e_caught', pname(e.s), pname(e.by)));
+                break;
+            case 'ko': {
+                SFX.play('ko');
+                const node = seatNode(e.s);
+                const r = node ? center(rect($('.gdt-av', node))) : center(rect(D.center));
+                FX.crack(r.x, r.y);
+                FX.burst(r.x, r.y, ['#ff2d3c', '#000000'], 30, 6);
+                await banner(t('ko'), 'gdt-bn-bad', 0.5);
+                if (e.s === me) replaceHand([]);
+                renderFan(e.s, 0);
+                say(t('e_ko', pname(e.s)));
+                break;
+            }
+            case 'reshuffle': {
+                SFX.play('shuffle');
+                const cards = $$('.gc', D.pile).slice(0, -1);
+                const deckR = rect(D.deck);
+                await Promise.all(cards.map((n, i) => {
+                    const r = rect(n);
+                    n.remove();
+                    return fly(null, r, deckR, { faceUp: false, d: 0.4, delay: i * 0.04, arc: 20, fade: true });
+                }));
+                say(t('reshuffle'));
+                break;
+            }
+            case 'timeout':
+                seatPulse(e.s, '#ff453a');
+                say(t('e_timeout', pname(e.s)));
+                break;
+            case 'afk':
+                if (e.on) say(t('e_afk', pname(e.s)));
+                break;
+            case 'left':
+                say(t('e_left', pname(e.s)));
+                break;
+            case 'win': {
+                const win = e.s === me;
+                SFX.play(win ? 'win' : 'lose');
+                if (win) FX.confetti(160);
+                await banner(win ? t('you_win') : t('win_t', pname(e.s)), win ? 'gdt-bn-godo' : '', 0.9);
+                break;
+            }
+            default:
+                break;
+        }
+    }
+
+    function replaceHand(cards) {
+        S.hand.slice().forEach((h) => handRemove(h.id));
+        cards.forEach((c) => handAdd(c));
+        S.hand = cards.slice();
+        layoutHand(false);
+        if (gsap && !G.reduced()) gsap.from($$('.gc', D.hand), { y: 40, opacity: 0, duration: 0.35, stagger: 0.02, ease: 'power2.out' });
+    }
+
+    // ── Sala d'attesa, fine mano ─────────────────────────────────────────
+    function renderChrome() {
+        const room = S.room;
+        if (!room) return;
+        const mp = S.match;
+        const finished = mp && mp.status === 'finished' && mp.result;
+        if (finished && S.endFor !== mp.id && S.endHidden !== mp.id) renderEnd(mp);
+        if (!finished) hideEnd();
+        const showWait = room.status === 'lobby' && (!finished || S.endHidden === mp.id);
+        D.wait.hidden = !showWait;
+        D.table.classList.toggle('is-waiting', showWait);
+        if (showWait) renderWait();
+        const inPlay = room.status === 'playing' || (mp && !showWait);
+        D.center.style.visibility = inPlay && mp ? 'visible' : 'hidden';
+        D.handzone.style.visibility = inPlay && mp ? 'visible' : 'hidden';
+        D.seats.style.visibility = inPlay && mp ? 'visible' : 'hidden';
+        D.me.style.visibility = inPlay && mp ? 'visible' : 'hidden';
+        renderActions();
+    }
+
+    function renderWait() {
+        const room = S.room;
+        const isHost = room.me && room.me.host;
+        const mySeat = room.me ? room.me.seat : null;
+        const seats = [];
+        for (let s = 0; s < room.max; s++) {
+            const m = S.members.find((x) => x.seat === s);
+            if (m) {
+                const p = { name: m.name, bot: m.bot, avatar: m.avatar, cosm: m.cosm };
+                const tags = [];
+                if (m.host) tags.push(`<span class="gdt-chip">${esc(t('host'))}</span>`);
+                if (m.bot) tags.push(`<span class="gdt-chip">BOT · ${esc(t('bot_' + m.bot))}</span>`);
+                else if (!m.host) tags.push(`<span class="gdt-chip${m.ready ? ' gdt-chip-godo' : ''}">${esc(m.ready ? t('ready') : t('not_ready'))}</span>`);
+                if (!m.online) tags.push(`<span class="gdt-chip">${esc(t('away'))}</span>`);
+                const kick = isHost && m.uid !== C.me ? `<button type="button" class="gdt-ibtn gdt-ibtn-sm gdt-wseat-x" data-kick="${s}" aria-label="${esc(t('remove'))}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>` : '';
+                seats.push(`<div class="gdt-wseat">${kick}<div class="gdt-av" data-wpop="${m.uid || ''}">${avatarHtml(p, 52)}</div><div class="gdt-nm">${G.nameHtml(m.name, m.cosm, true)}</div><div class="gdt-wseat-tags">${tags.join('')}</div></div>`);
+            } else if (isHost) {
+                seats.push(`<div class="gdt-wseat is-empty"><span>${esc(t('empty_seat'))}</span>
+                    <select data-botlevel="${s}" aria-label="${esc(t('add_bot'))}">${C.bots.map((b) => `<option value="${b}"${b === 'tattico' ? ' selected' : ''}>${esc(t('bot_' + b))}</option>`).join('')}</select>
+                    <button type="button" class="gdt-btn gdt-btn-sm" data-addbot="${s}">${esc(t('add_bot'))}</button></div>`);
+            } else {
+                seats.push(`<div class="gdt-wseat is-empty"><span>${esc(t('empty_seat'))}</span>${mySeat === null ? `<button type="button" class="gdt-btn gdt-btn-sm" data-sit="${s}">${esc(t('sit'))}</button>` : ''}</div>`);
+            }
+        }
+        const seated = S.members.filter((m) => m.seat !== null).length;
+        const me = S.members.find((m) => m.uid === C.me);
+        const spect = S.members.filter((m) => m.seat === null && m.uid);
+        const foot = [];
+        foot.push(`<button type="button" class="gdt-btn gdt-btn-sm" data-wait="leave">${esc(t('leave'))}</button>`);
+        if (mySeat !== null && !isHost) {
+            foot.push(`<button type="button" class="gdt-btn gdt-btn-sm" data-wait="stand">${esc(t('stand'))}</button>`);
+            foot.push(`<button type="button" class="gdt-btn ${me && me.ready ? '' : 'gdt-btn-w'}" data-wait="ready">${esc(me && me.ready ? t('not_ready') : t('ready'))}</button>`);
+        }
+        if (isHost) foot.push(`<button type="button" class="gdt-btn gdt-btn-w" data-wait="start"${seated < 2 ? ' disabled' : ''}>${esc(t('start'))}</button>`);
+        const link = location.origin + C.urls.room + String(room.code || '').replace('GODO-', '');
+        D.wait.innerHTML = `<div class="gdt-wait-box">
+            <div class="gdt-wait-head"><div><div class="gdt-wait-code">${esc(room.code || '')}</div><div class="gdt-wait-sum">${esc(room.summary || '')} · ${esc(t('v_' + room.visibility))}</div></div>
+                <div class="gdt-wait-tools"><button type="button" class="gdt-btn gdt-btn-sm" data-wait="copy" data-link="${esc(link)}">${esc(t('copy_link'))}</button>
+                <button type="button" class="gdt-btn gdt-btn-sm" data-wait="invite">${esc(t('invite'))}</button>
+                ${isHost ? `<button type="button" class="gdt-btn gdt-btn-sm" data-wait="settings">${esc(t('settings'))}</button>` : ''}</div></div>
+            <div class="gdt-wait-seats">${seats.join('')}</div>
+            <div class="gdt-wait-foot"><span class="gdt-wait-spect">${spect.length ? esc(t('spectators')) + ': ' + spect.map((m) => esc(m.name)).join(', ') : (seated < 2 ? esc(t('need2')) : '')}</span>
+                <div class="gdt-actions-row">${foot.join('')}</div></div></div>`;
+        if (window.CripsumCosm) window.CripsumCosm.observe(D.wait);
+    }
+
+    async function roomCall(body, btn) {
+        if (btn) btn.disabled = true;
+        try {
+            await G.api('room', Object.assign({ r: S.roomId }, body));
+            await fetchState(true);
+            return true;
+        } catch (e) {
+            G.toast(e.message, true);
+            if (btn) btn.disabled = false;
+            return false;
+        }
+    }
+
+    D.wait.addEventListener('click', async (e) => {
+        const b = e.target.closest('button');
+        if (!b) return;
+        if (b.dataset.addbot !== undefined) {
+            const sel = D.wait.querySelector(`[data-botlevel="${b.dataset.addbot}"]`);
+            return roomCall({ action: 'bot', level: sel ? sel.value : 'tattico' }, b);
+        }
+        if (b.dataset.kick !== undefined) return roomCall({ action: 'kick', seat: Number(b.dataset.kick) }, b);
+        if (b.dataset.sit !== undefined) return roomCall({ action: 'seat', seat: Number(b.dataset.sit) }, b);
+        const w = b.dataset.wait;
+        if (w === 'start') return roomCall({ action: 'start' }, b);
+        if (w === 'ready') {
+            const me = S.members.find((m) => m.uid === C.me);
+            return roomCall({ action: 'ready', ready: !(me && me.ready) }, b);
+        }
+        if (w === 'stand') return roomCall({ action: 'seat', seat: null }, b);
+        if (w === 'leave') return leaveRoom();
+        if (w === 'copy') {
+            try {
+                await navigator.clipboard.writeText(b.dataset.link);
+                G.toast(t('copied'));
+            } catch (err) {
+                G.toast(b.dataset.link);
+            }
+            return;
+        }
+        if (w === 'invite') return openInvite(b);
+        if (w === 'settings') return openRoomSettings();
+    });
+
+    async function openInvite(anchor) {
+        let list = [];
+        try {
+            list = (await G.api('friends')).friends;
+        } catch (e) {
+            return G.toast(e.message, true);
+        }
+        const html = list.length ? list.map((f) => `<button type="button" class="gdt-friend" data-inv="${f.id}"><img src="${esc(f.avatar)}" alt=""><span>${esc(f.name)}</span>${f.online ? '<i></i>' : ''}</button>`).join('') : '<p class="gdt-sub">—</p>';
+        const pop = openPop(`<p class="gdt-pop-t">${esc(t('invite'))}</p><div class="gdt-friends">${html}</div>`, anchor);
+        pop.addEventListener('click', async (e) => {
+            const b = e.target.closest('[data-inv]');
+            if (!b) return;
+            b.disabled = true;
+            try {
+                await G.api('room', { action: 'invite', r: S.roomId, friend: Number(b.dataset.inv) });
+                G.toast(t('invited'));
+            } catch (err) {
+                G.toast(err.message, true);
+                b.disabled = false;
+            }
+        });
+    }
+
+    function openRoomSettings() {
+        const room = S.room;
+        const pop = openPop(`<div class="gdt-pop-t"><span>${esc(t('settings'))}</span><button type="button" class="gdt-ibtn gdt-ibtn-sm" data-x aria-label="${esc(t('cancel'))}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></div><div class="gdt-settings-form"></div>`,
+            null, { scrim: true, cls: 'gdt-settings-pop' });
+        $('[data-x]', pop).addEventListener('click', closePop);
+        const seated = S.members.filter((m) => m.seat !== null).length;
+        G.rulesForm($('.gdt-settings-form', pop), { vis: room.visibility, max: room.max, preset: room.preset, rules: G.clone(room.rules), minMax: seated, open: true }, {
+            submitLabel: t('save'),
+            submitClass: 'gdp-btn-w',
+            onSubmit: async (model, btn) => {
+                if (await roomCall({ action: 'settings', visibility: model.vis, max: model.max, preset: model.preset, rules: model.rules }, btn)) closePop();
+            },
+        });
+    }
+
+    async function leaveRoom() {
+        if (S.room && S.room.status === 'playing' && S.me !== null && !window.confirm(t('leave_q'))) return;
+        try {
+            await G.api('room', { action: 'leave', r: S.roomId });
+        } catch (e) { /* si esce comunque */ }
+        location.href = C.urls.lobby;
+    }
+    $('#gdt-back').addEventListener('click', (e) => {
+        if (S.room && (S.room.me || {}).member) {
+            e.preventDefault();
+            leaveRoom();
+        }
+    });
+
+    function hideEnd() {
+        if (!D.end.hidden) D.end.hidden = true;
+    }
+
+    function renderEnd(mp) {
+        S.endFor = mp.id;
+        const res = mp.result;
+        const players = S.players;
+        const champ = res.seriesEnd && res.series ? res.series.champion : null;
+        const winnerName = pname(res.winner);
+        const title = res.winner === S.me ? t('you_win') : (res.seriesEnd && res.series && res.series.format !== 'single' ? t('series_t', winnerName) : t('win_t', winnerName));
+        const step = (s, place) => {
+            const p = players[s];
+            if (!p) return '<div></div>';
+            return `<div class="gdt-step gdt-step-${place}"><div class="gdt-av">${avatarHtml(p, 64)}</div><div class="gdt-nm">${G.nameHtml(p.name, p.cosm, true)}</div><div class="gdt-step-block">${place}</div></div>`;
+        };
+        const rk = res.ranking || [];
+        const podium = `<div class="gdt-podium">${step(rk[1], 2)}${step(rk[0], 1)}${step(rk[2], 3)}</div>`;
+        const awards = Object.entries(res.awards || {}).map(([k, s]) => `<span class="gdt-award"><b>${esc(t('aw_' + k))}</b><span>${esc(pname(s))}</span></span>`).join('');
+        const rewards = (res.rewards || []).map((r) => `<span class="gdt-reward">${esc(t('reward', r.amount))}</span>`).join('');
+        let series = '';
+        if (res.series && res.series.format !== 'single') {
+            const keys = Object.keys(res.series.names || {});
+            const val = (k) => (res.series.format === 'p500' ? (res.series.points[k] || 0) : (res.series.wins[k] || 0));
+            keys.sort((a, b) => val(b) - val(a));
+            series = `<div class="gdt-series">${keys.map((k) => `<div class="gdt-series-row"><span>${esc(res.series.names[k])}</span><b>${val(k)}${res.series.format === 'p500' ? ' / 500' : ''}</b></div>`).join('')}</div>`;
+        }
+        const total = S.members.filter((m) => m.seat !== null && m.uid).length;
+        const votes = S.members.filter((m) => m.seat !== null && m.uid && m.rematch).length;
+        const mine = S.members.find((m) => m.uid === C.me);
+        let actions = '';
+        if (res.seriesEnd) {
+            actions = `<div class="gdt-end-act">${S.me !== null ? `<button type="button" class="gdt-btn gdt-btn-w" data-end="rematch"${mine && mine.rematch ? ' disabled' : ''}>${esc(mine && mine.rematch ? t('rematch_wait') : t('rematch'))} ${total > 1 ? `(${votes}/${total})` : ''}</button>` : ''}
+                <button type="button" class="gdt-btn" data-end="room">${esc(t('table'))}</button><a class="gdt-btn" href="${esc(C.urls.lobby)}" data-end="lobby">${esc(t('to_lobby'))}</a></div>`;
+        } else if (res.series && res.series.next_at) {
+            actions = `<p class="gdt-end-sub" data-next="${res.series.next_at}">${esc(t('next_hand', Math.max(0, Math.round(res.series.next_at - nowS()))))}</p>`;
+        }
+        D.end.innerHTML = `<div class="gdt-end-box"><h2 class="gdt-end-t">${esc(title)}</h2>
+            <p class="gdt-end-sub">${esc(t('round', mp.round))}${res.points ? ' · ' + esc(t('points', res.points)) : ''}</p>
+            ${podium}${awards ? `<div class="gdt-awards">${awards}</div>` : ''}${rewards ? `<div class="gdt-rewards">${rewards}</div>` : ''}
+            ${res.practice ? `<p class="gdt-practice">${esc(t('practice'))}</p>` : ''}${series}${actions}</div>`;
+        D.end.hidden = false;
+        if (window.CripsumCosm) window.CripsumCosm.observe(D.end);
+        if (gsap && !G.reduced()) {
+            gsap.from($$('.gdt-step-block', D.end), { scaleY: 0, duration: 0.6, stagger: 0.12, ease: 'back.out(1.6)' });
+            gsap.from($$('.gdt-step .gdt-av', D.end), { y: -60, opacity: 0, duration: 0.6, stagger: 0.12, delay: 0.3, ease: 'bounce.out' });
+            gsap.from($$('.gdt-award, .gdt-reward', D.end), { y: 12, opacity: 0, duration: 0.4, stagger: 0.06, delay: 0.7 });
+        }
+        if (champ && champ === 'u' + C.me) FX.confetti(200);
+        const next = $('[data-next]', D.end);
+        if (next) {
+            const tick = () => {
+                if (!document.body.contains(next)) return;
+                next.textContent = t('next_hand', Math.max(0, Math.round(Number(next.dataset.next) - nowS())));
+                if (Number(next.dataset.next) - nowS() > -2) setTimeout(tick, 500);
+                else fetchState(true);
+            };
+            tick();
+        }
+    }
+    D.end.addEventListener('click', async (e) => {
+        const b = e.target.closest('[data-end]');
+        if (!b) return;
+        if (b.dataset.end === 'rematch') {
+            b.disabled = true;
+            try {
+                await G.api('room', { action: 'rematch', r: S.roomId });
+                fetchState(true);
+            } catch (err) {
+                G.toast(err.message, true);
+                b.disabled = false;
+            }
+        } else if (b.dataset.end === 'room') {
+            S.endHidden = S.matchId;
+            hideEnd();
+            renderChrome();
+        }
+    });
+
+    function showClosed(msg) {
+        if (S.closed) return;
+        S.closed = true;
+        D.wait.hidden = false;
+        D.wait.innerHTML = `<div class="gdt-wait-box" style="text-align:center"><p class="gdt-wait-code">${esc(msg || t('room_closed'))}</p><p><a class="gdt-btn gdt-btn-w" href="${esc(C.urls.lobby)}">${esc(t('to_lobby'))}</a></p></div>`;
+    }
+
+    // ── Scheda di un giocatore ───────────────────────────────────────────
+    function showPlayer(s, anchor) {
+        const p = S.players[s];
+        if (!p) return;
+        const k = p.cosm && p.cosm.k ? p.cosm.k : null;
+        const attrs = k && window.CripsumCosm ? window.CripsumCosm.cardAttrs(k) : '';
+        const layer = k && window.CripsumCosm ? window.CripsumCosm.cardLayer(k) : '';
+        const title = p.cosm && p.cosm.ti && window.CripsumCosm ? window.CripsumCosm.title(p.cosm.ti, C.lang, { small: true }) : '';
+        const pop = openPop(`<div class="gdt-ucard${k ? ' cosm-k' : ''}"${attrs}>${layer}<div class="gdt-ucard-in">
+            <div class="gdt-av">${avatarHtml(p, 72)}</div><div class="gdt-nm">${G.nameHtml(p.name, p.cosm, false)}</div>${title}
+            <div class="gdt-ucard-stats" data-ustats>${p.bot ? 'BOT · ' + esc(t('bot_' + p.bot)) : '…'}</div>
+            ${p.uid > 0 && p.uid !== C.me ? `<div class="gdt-ucard-act"><a class="gdt-btn gdt-btn-sm" href="/u/${encodeURIComponent(p.name)}" target="_blank" rel="noopener">${esc(t('profile'))}</a>
+                <button type="button" class="gdt-btn gdt-btn-sm gdt-btn-w" data-friend="${p.uid}">${esc(t('add_friend'))}</button></div>` : ''}</div></div>`, anchor, { cls: 'gdt-card-pop' });
+        if (p.uid > 0) {
+            const winsEl = $('[data-ustats]', pop);
+            const m = S.members.find((x) => x.uid === p.uid);
+            winsEl.textContent = t('wins_godo') + ': ' + (m && typeof m.wins === 'number' ? m.wins : '—');
+        }
+        pop.addEventListener('click', async (e) => {
+            const b = e.target.closest('[data-friend]');
+            if (!b) return;
+            b.disabled = true;
+            try {
+                const res = await fetch('/api/social/send_friend_request.php', { method: 'POST', credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': C.csrf, 'X-Cripsum-Lang': C.lang }, body: JSON.stringify({ receiver_id: Number(b.dataset.friend) }) });
+                const json = await res.json().catch(() => ({}));
+                G.toast(json.message || (json.error || '').toString() || '✓', !res.ok);
+            } catch (err) {
+                G.toast(t('conn_lost'), true);
+            }
+        });
+    }
+
+    // ── Chat e reazioni ──────────────────────────────────────────────────
+    function stickerUrl(code) {
+        const s = (C.stickers || []).find((x) => x.code === code);
+        return s ? s.url : null;
+    }
+    function quickText(k) {
+        return t('q_' + k);
+    }
+    function msgBody(m) {
+        if (m.kind === 'sticker') {
+            const url = stickerUrl(m.body);
+            return url ? `<img src="${esc(url)}" alt="${esc(m.body)}" loading="lazy">` : esc(m.body);
+        }
+        if (m.kind === 'quick') return esc(quickText(m.body));
+        return esc(m.body);
+    }
+    function applyChat(list) {
+        if (!list.length) return;
+        let added = 0;
+        for (const m of list) {
+            if (m.id <= S.chatId) continue;
+            S.chatId = m.id;
+            const p = { avatar: '/includes/get_pfp.php?id=' + m.uid + '&size=64', cosm: m.cosm };
+            const flair = m.cosm && m.cosm.c && window.CripsumCosm ? window.CripsumCosm.flairAttrs(m.cosm.c) : '';
+            const row = G.el(`<li class="gdt-msg-row"${flair}>${G.avatarHtml(p.avatar, 28, m.cosm, '')}<div class="gdt-msg-b"><div class="gdt-msg-n">${G.nameHtml(m.name, m.cosm, true)}</div>
+                <div class="gdt-msg-t${m.kind === 'emoji' ? ' is-emoji' : ''}">${msgBody(m)}</div></div></li>`);
+            D.chatList.appendChild(row);
+            added++;
+            if (m.kind !== 'text' || m.body.length < 40) bubble(m.uid, m.kind === 'emoji' ? 'e:' + m.body : m.kind === 'sticker' ? 's:' + m.body : m.kind === 'quick' ? 'q:' + m.body : 't:' + m.body);
+        }
+        while (D.chatList.children.length > 80) D.chatList.firstElementChild.remove();
+        D.chatList.scrollTop = D.chatList.scrollHeight;
+        if (added && D.chat.hidden) D.unread.hidden = false;
+        if (window.CripsumCosm) window.CripsumCosm.observe(D.chatList);
+    }
+    function applyReactions(list) {
+        for (const r of list) {
+            if (r.id <= S.reactId) continue;
+            S.reactId = r.id;
+            if (r.old) continue;
+            bubble(r.uid, r.body);
+        }
+    }
+    /** La nuvoletta vicino alla foto di chi ha reagito o scritto. */
+    function bubble(uid, body) {
+        const p = S.players.find((x) => x.uid === uid);
+        const node = p ? seatNode(p.seat) : null;
+        if (!node) return;
+        const av = $('.gdt-av', node);
+        const [type, ...rest] = String(body).split(':');
+        const value = rest.join(':');
+        let inner = '';
+        let cls = '';
+        if (type === 'e') {
+            inner = esc(value);
+            cls = ' is-emoji';
+        } else if (type === 's') {
+            const url = stickerUrl(value);
+            inner = url ? `<img src="${esc(url)}" alt="">` : esc(value);
+            cls = ' is-emoji';
+        } else if (type === 'q') {
+            inner = esc(quickText(value));
+        } else {
+            inner = esc(value.length > 38 ? value.slice(0, 36) + '…' : value);
+        }
+        $$('.gdt-bubble', av).forEach((b) => b.remove());
+        const b = G.el(`<div class="gdt-bubble${cls}">${inner}</div>`);
+        av.appendChild(b);
+        if (gsap && !G.reduced()) gsap.fromTo(b, { scale: 0.4, y: 10, opacity: 0 }, { scale: 1, y: 0, opacity: 1, duration: 0.3, ease: 'back.out(2.4)' });
+        setTimeout(() => { if (gsap) gsap.to(b, { opacity: 0, y: -8, duration: 0.3, onComplete: () => b.remove() }); else b.remove(); }, 3500);
+    }
+
+    function pickerHtml(tab) {
+        const tabs = [['emoji', t('emoji')], ['stickers', t('stickers')], ['quick', t('phrases')]];
+        let body = '';
+        if (tab === 'emoji') body = `<div class="gdt-grid-pick">${(C.emojis || []).map((e) => `<button type="button" data-pick="e:${esc(e)}">${esc(e)}</button>`).join('')}</div>`;
+        else if (tab === 'stickers') body = (C.stickers || []).length ? `<div class="gdt-grid-pick is-stickers">${C.stickers.map((s) => `<button type="button" data-pick="s:${esc(s.code)}" title="${esc(s.name)}"><img src="${esc(s.url)}" alt="${esc(s.name)}" loading="lazy"></button>`).join('')}</div>` : '<p class="gdt-sub">—</p>';
+        else body = `<div class="gdt-quick">${(C.quick || []).map((q) => `<button type="button" data-pick="q:${esc(q)}">${esc(quickText(q))}</button>`).join('')}</div>`;
+        return `<div class="gdt-tabs" role="tablist">${tabs.map(([k, l]) => `<button type="button" role="tab" aria-selected="${k === tab}" class="${k === tab ? 'is-on' : ''}" data-tab="${k}">${esc(l)}</button>`).join('')}</div>${body}`;
+    }
+    function openPicker(anchor, onPick) {
+        let tab = 'emoji';
+        const pop = openPop(pickerHtml(tab), anchor);
+        pop.style.width = 'min(340px, calc(100vw - 20px))';
+        pop.addEventListener('click', (e) => {
+            const tb = e.target.closest('[data-tab]');
+            if (tb) {
+                tab = tb.dataset.tab;
+                pop.innerHTML = pickerHtml(tab);
+                return;
+            }
+            const pk = e.target.closest('[data-pick]');
+            if (pk) {
+                onPick(pk.dataset.pick);
+                closePop();
+            }
+        });
+    }
+    function openReactions(anchor) {
+        openPicker(anchor, async (pick) => {
+            try {
+                await G.api('chat', { r: S.roomId, kind: 'reaction', body: pick });
+                bubble(C.me, pick);
+            } catch (e) {
+                G.toast(e.message, true);
+            }
+        });
+    }
+    $('#gdt-chat-pick').addEventListener('click', (e) => openPicker(e.currentTarget, async (pick) => {
+        const [type, ...rest] = pick.split(':');
+        const value = rest.join(':');
+        const kind = type === 'e' ? 'emoji' : type === 's' ? 'sticker' : 'quick';
+        try {
+            await G.api('chat', { r: S.roomId, kind, body: value });
+            fetchState(true);
+        } catch (err) {
+            G.toast(err.message, true);
+        }
+    }));
+    D.chatForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const text = D.chatIn.value.trim();
+        if (!text) return;
+        D.chatIn.value = '';
+        try {
+            await G.api('chat', { r: S.roomId, kind: 'text', body: text });
+            fetchState(true);
+        } catch (err) {
+            G.toast(err.message, true);
+            D.chatIn.value = text;
+        }
+    });
+    function toggleChat(open) {
+        D.chat.hidden = !open;
+        $('#gdt-btn-chat').setAttribute('aria-expanded', String(open));
+        if (open) {
+            D.unread.hidden = true;
+            D.chatList.scrollTop = D.chatList.scrollHeight;
+            D.chatIn.focus({ preventScroll: true });
+        }
+    }
+    $('#gdt-btn-chat').addEventListener('click', () => toggleChat(D.chat.hidden));
+    $('#gdt-chat-close').addEventListener('click', () => toggleChat(false));
+
+    // ── Impostazioni: suoni, daltonici ───────────────────────────────────
+    $('#gdt-btn-settings').addEventListener('click', (e) => {
+        const p = G.prefs;
+        const pop = openPop(`<p class="gdt-pop-t">${esc(t('sound'))}</p>
+            <div class="gdt-set-row"><span>${esc(t('sound'))}</span><button type="button" class="gdt-switch" role="switch" aria-checked="${!p.mute}" data-pref="mute"></button></div>
+            <div class="gdt-set-row"><span>${esc(t('volume'))}</span><input type="range" min="0" max="1" step="0.05" value="${p.vol}" data-pref="vol"></div>
+            <div class="gdt-set-row"><span>${esc(t('colorblind'))}</span><button type="button" class="gdt-switch" role="switch" aria-checked="${!!p.cb}" data-pref="cb"></button></div>
+            ${S.room && S.room.me && S.room.me.host && S.room.status === 'lobby' ? `<div class="gdt-set-row"><span>${esc(t('settings'))}</span><button type="button" class="gdt-btn gdt-btn-sm" data-pref="room">${esc(t('settings'))}</button></div>` : ''}`, e.currentTarget);
+        pop.addEventListener('click', (ev) => {
+            const b = ev.target.closest('[data-pref]');
+            if (!b || b.tagName === 'INPUT') return;
+            if (b.dataset.pref === 'mute') {
+                p.mute = !p.mute;
+                b.setAttribute('aria-checked', String(!p.mute));
+                SFX.mute(p.mute);
+            } else if (b.dataset.pref === 'cb') {
+                p.cb = !p.cb;
+                b.setAttribute('aria-checked', String(p.cb));
+            } else if (b.dataset.pref === 'room') {
+                closePop();
+                openRoomSettings();
+                return;
+            }
+            G.savePrefs();
+        });
+        pop.addEventListener('input', (ev) => {
+            if (ev.target.dataset.pref === 'vol') {
+                p.vol = Number(ev.target.value);
+                SFX.volume(p.vol);
+                G.savePrefs();
+            }
+        });
+    });
+
+    // ── Tempo reale: il timbro (zero database), poi lo stato ─────────────
+    async function poll() {
+        let wait = document.hidden ? 4000 : 1000;
+        if (!S.closed && !S.inflight) {
+            try {
+                const st = await G.stamp({ r: S.roomId });
+                if (st.off) {
+                    if (Date.now() - S.lastFetch > 3000) fetchState();
+                } else {
+                    S.stampM = st.m || S.stampM;
+                    const due = st.dl > 0 && st.now >= st.dl;
+                    const changed = S.stampV !== null && st.v !== S.stampV;
+                    const news = st.ch > S.chatId || st.rr > S.reactId;
+                    const first = S.stampV === null;
+                    if (first) S.stampV = st.v;
+                    if (first || changed || news || (due && Date.now() - S.lastFetch > 1500) || (st.m && st.m !== S.matchId)) {
+                        S.stampV = st.v;
+                        await fetchState();
+                    }
+                }
+            } catch (e) {
+                wait = 3000;
+            }
+        }
+        setTimeout(poll, wait);
+    }
+
+    window.addEventListener('resize', () => {
+        if (!S.match) return;
+        layoutSeats();
+        if (S.shownView) reconcile(S.shownView, false);
+        if (FX.resize) FX.resize();
+    });
+
+    // ── Inizio ───────────────────────────────────────────────────────────
+    const initial = JSON.parse(stateEl.textContent || 'null');
+    if (!gsap) G.toast('GSAP non caricato: animazioni spente.', true);
+    G.tips(document.getElementById('gdt-tip'));
+    G.table = { view: () => S.view, busy: () => S.queueLen > 0 || S.inflight, me: () => S.me, room: () => S.room, match: () => S.match };
+    if (initial) {
+        applyPayload(initial, { initial: true });
+        if (initial.chat) S.chatId = Math.max(S.chatId, ...initial.chat.map((m) => m.id), -1);
+    }
+    setTimeout(poll, 800);
+})();

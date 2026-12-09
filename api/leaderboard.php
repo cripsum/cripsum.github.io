@@ -6,7 +6,7 @@ declare(strict_types=1);
  * Cripsum™ — Classifica Unificata (API)
  *
  * GET /api/leaderboard.php
- *   ?tab=collection|tower|duels|achievements|minigames|economy|community
+ *   ?tab=collection|tower|duels|godo|achievements|minigames|economy|community
  *   &sub=...
  *   &period=sempre|mese|settimana   (solo per minigames:animespot)
  *   &scope=global|friends
@@ -44,7 +44,7 @@ $lang = strtolower(trim((string)($_GET['lang'] ?? 'it'))) === 'en' ? 'en' : 'it'
 $isEn = $lang === 'en';
 
 $tab = strtolower(trim((string)($_GET['tab'] ?? 'collection')));
-$allowedTabs = ['collection', 'tower', 'duels', 'achievements', 'minigames', 'economy', 'community'];
+$allowedTabs = ['collection', 'tower', 'duels', 'godo', 'achievements', 'minigames', 'economy', 'community'];
 if (!in_array($tab, $allowedTabs, true)) {
     $tab = 'collection';
 }
@@ -457,6 +457,52 @@ try {
                         'sub_text' => $subText,
                     ]);
                 }
+            }
+        }
+    }
+
+    /* ── 3b. GODO! (Vittorie: Totale / Classica / Spietata) ───────────── */
+    // Contano solo le mani con almeno due persone al tavolo: l'allenamento
+    // coi bot finisce in practice_games (includes/godo/finish.php). Finche'
+    // GODO! e' in beta per lo staff la classifica la vede solo lo staff.
+    elseif ($tab === 'godo') {
+        $sub = in_array($sub, ['classic', 'ruthless'], true) ? $sub : 'total';
+        $meta['sub'] = $sub;
+        $meta['unit'] = $isEn ? 'wins' : 'vittorie';
+
+        require_once __DIR__ . '/../includes/godo/db.php';
+        if (!$hasTable($mysqli, 'godo_player_stats') || !godo_open_for($mysqli)) {
+            $meta['available'] = false;
+        } else {
+            [$winCol, $gameCol] = [
+                'total' => ['wins', 'games'],
+                'classic' => ['wins_classic', 'games_classic'],
+                'ruthless' => ['wins_ruthless', 'games_ruthless'],
+            ][$sub];
+            $rows = $fetchAll(
+                $mysqli,
+                "SELECT u.id, u.username, $displaySelectFlat, COALESCE(u.is_premium, 0) AS is_premium,
+                        s.$winCol AS value, s.$gameCol AS games, s.cur_streak
+                 FROM godo_player_stats s
+                 JOIN utenti u ON u.id = s.user_id
+                 WHERE s.$winCol > 0 AND $notBanned $scSql
+                 ORDER BY s.$winCol DESC, s.$gameCol ASC, u.id ASC
+                 LIMIT 1500",
+                $scTypes,
+                $scParams
+            );
+            foreach ($rows as $idx => $r) {
+                $wins = (int)$r['value'];
+                $games = max($wins, (int)($r['games'] ?? 0));
+                $streak = (int)($r['cur_streak'] ?? 0);
+                $rate = $games > 0 ? (int)round($wins / $games * 100) : 0;
+                $allRows[] = $normalizeEntry($r, $idx + 1, $fmtNum($wins) . ' ' . ($wins === 1 ? ($isEn ? 'win' : 'vittoria') : ($isEn ? 'wins' : 'vittorie')), [
+                    // Niente barra: la percentuale di vittorie non e' un traguardo da riempire.
+                    // La serie in corso conta su tutte le modalita': la pillola solo nel Totale.
+                    'pill' => $sub === 'total' && $streak >= 3 ? ($isEn ? $streak . ' in a row' : $streak . ' di fila') : null,
+                    'pill_tone' => $sub === 'total' && $streak >= 3 ? 'gold' : null,
+                    'sub_text' => $fmtNum($games) . ' ' . ($games === 1 ? ($isEn ? 'game' : 'partita') : ($isEn ? 'games' : 'partite')) . ' · ' . $rate . '% ' . ($isEn ? 'won' : 'vinte'),
+                ]);
             }
         }
     }

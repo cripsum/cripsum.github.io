@@ -42,8 +42,8 @@
     const L = lang === 'en' ? {
         shop: 'From the Godos Shop', more: 'More in the Shop', none: 'None', moreLink: 'Find more in the Godos Shop',
         own: { name_style: (n) => `«${n}» has its own colors: to change color and gradient, pick one of the profile effects.`, frame: () => 'With a frame, ring color and border are not needed: they come back when you pick a ring.' },
-        slot: { frame: 'Photo', profile_fx: 'Page', name_style: 'Name', title: 'Title', card_theme: 'Card', chat_flair: 'Chat', entrance: 'Entrance', badges: 'Badges' },
-        empty: { title: 'No titles yet.', card_theme: 'No card themes yet.', chat_flair: 'No chat effects yet.', entrance: 'No entrances yet.' },
+        slot: { frame: 'Photo', profile_fx: 'Page', name_style: 'Name', title: 'Title', card_theme: 'Card', chat_flair: 'Chat', entrance: 'Entrance', card_sleeve: 'GODO! sleeve', badges: 'Badges' },
+        empty: { title: 'No titles yet.', card_theme: 'No card themes yet.', chat_flair: 'No chat effects yet.', entrance: 'No entrances yet.', card_sleeve: 'No sleeves yet: at the table you have the classic GODO! back.' },
         names: (n) => `${n}/${NAMES_MAX} next to your name`, site: (n) => `${n}/${SITE_MAX} across the site`,
         globeOn: 'Also across the site (chat, leaderboards, user card): click to remove', globeOff: 'Show across the site too', siteFull: `Across the site you can show up to ${SITE_MAX}.`,
         namesFull: `Up to ${NAMES_MAX} badges next to your name.`, noBadges: 'You have no badges yet: earn achievements or get them in the Shop.',
@@ -55,8 +55,8 @@
     } : {
         shop: 'Dallo Shop Godos', more: 'Altri nello Shop', none: 'Nessuno', moreLink: 'Altri nello Shop Godos',
         own: { name_style: (n) => `«${n}» ha i suoi colori: per cambiare colore e sfumatura scegli uno degli effetti del profilo.`, frame: () => 'Con una cornice il colore dell\'anello e il bordo non servono: tornano quando scegli un anello.' },
-        slot: { frame: 'Foto', profile_fx: 'Pagina', name_style: 'Nome', title: 'Titolo', card_theme: 'Card', chat_flair: 'Chat', entrance: 'Ingresso', badges: 'Badge' },
-        empty: { title: 'Ancora nessun titolo.', card_theme: 'Ancora nessun tema della card.', chat_flair: 'Ancora nessun effetto chat.', entrance: 'Ancora nessun ingresso.' },
+        slot: { frame: 'Foto', profile_fx: 'Pagina', name_style: 'Nome', title: 'Titolo', card_theme: 'Card', chat_flair: 'Chat', entrance: 'Ingresso', card_sleeve: 'Sleeve GODO!', badges: 'Badge' },
+        empty: { title: 'Ancora nessun titolo.', card_theme: 'Ancora nessun tema della card.', chat_flair: 'Ancora nessun effetto chat.', entrance: 'Ancora nessun ingresso.', card_sleeve: 'Ancora nessuna sleeve: al tavolo hai il retro classico GODO!.' },
         names: (n) => `${n}/${NAMES_MAX} accanto al nome`, site: (n) => `${n}/${SITE_MAX} nel resto del sito`,
         globeOn: 'Anche nel resto del sito (chat, classifiche, scheda utente): clicca per toglierlo', globeOff: 'Mostralo anche nel resto del sito', siteFull: `Nel resto del sito se ne possono mostrare al massimo ${SITE_MAX}.`,
         namesFull: `Al massimo ${NAMES_MAX} badge accanto al nome.`, noBadges: 'Non hai ancora badge: si ottengono con gli achievement o nello Shop.',
@@ -67,12 +67,14 @@
         network: 'Nessuna connessione: riprova.', error: 'Qualcosa è andato storto',
     };
     const ICONS = { frame: 'fa-regular fa-circle', profile_fx: 'fa-solid fa-wand-magic-sparkles', name_style: 'fa-solid fa-font', title: 'fa-solid fa-tag',
-        card_theme: 'fa-regular fa-id-card', chat_flair: 'fa-regular fa-message', entrance: 'fa-solid fa-door-open', badges: 'fa-solid fa-certificate' };
+        card_theme: 'fa-regular fa-id-card', chat_flair: 'fa-regular fa-message', entrance: 'fa-solid fa-door-open', card_sleeve: 'fa-solid fa-clone', badges: 'fa-solid fa-certificate' };
     const GROUP = { frame: 'grp-ring', profile_fx: 'grp-page-effect', name_style: 'grp-name', title: 'grp-cosm-title', card_theme: 'grp-cosm-card',
-        chat_flair: 'grp-cosm-chat', entrance: 'grp-cosm-entrance', badges: 'grp-cosm-badges' };
+        chat_flair: 'grp-cosm-chat', entrance: 'grp-cosm-entrance', card_sleeve: 'grp-cosm-sleeve', badges: 'grp-cosm-badges' };
     // Le griglie gratuite che dividono il posto con lo Shop.
     const FREE = { name_style: '.pe-name-effects', frame: '.pe-ring-choices', profile_fx: '#grp-page-effect .pe-fx-choices' };
-    const COLS = { name_style: 5, frame: 4, profile_fx: 3, title: 2, card_theme: 3, chat_flair: 3, entrance: 3 };
+    const COLS = { name_style: 5, frame: 4, profile_fx: 3, title: 2, card_theme: 3, chat_flair: 3, entrance: 3, card_sleeve: 4 };
+    // GODO!: la casella delle sleeve c'e' solo se lo slot e' attivo sul server (migrazione delle sleeve).
+    const SLOT_LIST = ['name_style', 'frame', 'profile_fx', 'title', 'card_theme', 'chat_flair', 'entrance'].concat(document.querySelector('[data-cosm-grid="card_sleeve"]') ? ['card_sleeve'] : []);
 
     const toast = (text, isError) => window.PE?.toast?.(text, { type: isError ? 'error' : 'success' });
     const changed = () => window.PE?.changed?.({ structural: true });
@@ -103,6 +105,7 @@
             case 'name_style': return `<span class="pe-name-art">${C.name('Aa', p)}</span>`;
             case 'title': return C.title(p, lang, { small: true });
             case 'card_theme': return `<span class="cw-swatch cosm-k"${C.cardAttrs(p, true)}>${C.cardLayer(p, false)}</span>`;
+            case 'card_sleeve': return `<span class="pe-cosm-sleeve">${C.sleeveCard(p)}</span>`;
             case 'chat_flair': return `<span class="cw-flair"${C.flairAttrs(p)}><span class="cosm-fl-bubble">Aa</span></span>`;
             case 'profile_fx': {
                 const pal = Array.isArray(it.palette) && it.palette.length ? it.palette : ['#f5a623', '#151517'];
@@ -176,7 +179,7 @@
     function drawWorn(st) {
         const host = $('#peCosmWorn');
         if (!host) return;
-        const cells = ['name_style', 'frame', 'profile_fx', 'title', 'card_theme', 'chat_flair', 'entrance'].map((slot) => {
+        const cells = SLOT_LIST.map((slot) => {
             const it = st.slots[slot] ? byId[st.slots[slot]] : null;
             const prev = it ? art(it) : `<i class="${ICONS[slot]} cw-ico is-empty" aria-hidden="true"></i>`;
             const val = it ? it.name : (FREE[slot] ? (freeLabel(slot) || L.none) : L.none);
@@ -280,7 +283,7 @@
 
     function render() {
         const st = read();
-        ['name_style', 'frame', 'profile_fx', 'title', 'card_theme', 'chat_flair', 'entrance'].forEach((slot) => drawGrid(slot, st));
+        SLOT_LIST.forEach((slot) => drawGrid(slot, st));
         Object.keys(FREE).forEach((slot) => drawShared(slot, st));
         drawWorn(st);
         drawBadges(st);

@@ -505,6 +505,7 @@
         card_theme: 'fa-regular fa-id-card',
         chat_flair: 'fa-regular fa-message',
         entrance: 'fa-solid fa-door-open',
+        card_sleeve: 'fa-solid fa-clone',
         badge: 'fa-solid fa-certificate',
     };
 

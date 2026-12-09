@@ -471,3 +471,11 @@ html:root .sg-body .sg-shards .shop-grid { margin-bottom: 1.5rem; }
     box-shadow: 0 0 0 2px var(--sg-s1); }
 .sg-color .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .sg-color, .sg-dd-menu, .sg-dd-chev, .sg-dd-check { transition: none; } .sg-color:hover { transform: none; } }
+
+/* GODO!: le sleeve (il retro delle carte) — ventaglio nelle tessere e nella finestra, una carta nelle mini-tessere.
+   Il disegno sta in assets/cosmetics/sleeves.css. */
+.sg-pv-sleeve { display: grid; place-items: center; }
+.sg-pv-sleeve .cosm-sl-fan { --slw: 64px; }
+.sg-try-sleeve { display: grid; place-items: center; padding: 18px 0 8px; min-height: 230px; }
+.sg-try-sleeve .sg-pv-sleeve .cosm-sl-fan { --slw: 116px; }
+.sg-pc-sleeve .cosm-sl-card { --slw: 34px; }

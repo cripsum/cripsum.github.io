@@ -88,3 +88,8 @@
 .pe-cosm-note > p { flex: 1 1 14rem; margin: 0; }
 .pe-cosm-note > .pe-link { color: var(--pe-text); }
 .pe-cosm-note > .pe-link:disabled { opacity: .55; cursor: wait; text-decoration: none; }
+
+/* GODO!: la sleeve nella griglia e nella casella «Addosso» (il disegno sta in sleeves.css). */
+.pe-cosm-sleeve { display: grid; place-items: center; }
+.pe-cosm-sleeve .cosm-sl-card { --slw: 40px; }
+.cw-slot-prev .pe-cosm-sleeve .cosm-sl-card { --slw: 24px; }

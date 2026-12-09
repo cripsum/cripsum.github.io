@@ -414,3 +414,69 @@ function cosm_seed_set_badge(array $set): array
         'badge_type' => 'custom',
     ];
 }
+
+/**
+ * GODO! — le sleeve (il retro delle carte al tavolo), migrations/2026_12_17_cosmetics_sleeves.sql.
+ * Comuni e Rare sempre in vendita, Epiche e Leggendarie in vetrina (le Leggendarie vanno coi Set
+ * di punta: Eclissi, Prisma, Oro Imperiale, Sakura Notturna, Cyber 2099, Abisso Cosmico), due
+ * Mitiche che reagiscono al tavolo e otto esclusive che si guadagnano giocando (regole godo_* in
+ * rewards.php). Chi non ne mette nessuna ha il retro classico GODO!. Fuori da cosm_seed_all_items:
+ * la migrazione di B1 ha l'ENUM senza card_sleeve.
+ */
+function cosm_seed_sleeves(): array
+{
+    $i = 'cosm_seed_item';
+    $x = static fn(string $rule): array => ['unlock_rule' => $rule];
+    return [
+        $i('sleeve-tinta-blu', 'card_sleeve', 'tinta', 'comune', 'Tinta Blu', 'Plain Blue',
+            'Blu pieno, bordo bianco e il sigillo GODO! al centro. Semplice e pulita.', 'Solid blue, white edge and the GODO! seal in the middle. Simple and clean.', '#1e64d8,#f5f5f7'),
+        $i('sleeve-righe-rosse', 'card_sleeve', 'righe', 'comune', 'Righe Rosse', 'Red Stripes',
+            'Nero carbone con righe rosse in diagonale.', 'Charcoal black with diagonal red stripes.', '#15161a,#2a2d35,#e52521'),
+        $i('sleeve-pois-verdi', 'card_sleeve', 'pois', 'comune', 'Pois Verdi', 'Green Dots',
+            'Verde tavolo da gioco e pois bianchi.', 'Card-table green with white dots.', '#229a48,#0f5a2a,#ffffff'),
+        $i('sleeve-griglia', 'card_sleeve', 'griglia', 'raro', 'Griglia Notturna', 'Night Grid',
+            'Blu notte con una griglia sottile e il doppio bordo.', 'Night blue with a thin grid and a double edge.', '#1e64d8,#0b2f6b,#9cc3ff'),
+        $i('sleeve-onde', 'card_sleeve', 'onde', 'raro', 'Onde Lente', 'Slow Waves',
+            'Onde turchesi e un riflesso che passa piano.', 'Teal waves and a slow passing sheen.', '#0e7490,#083344,#a5f3fc'),
+        $i('sleeve-stellato', 'card_sleeve', 'stellato', 'raro', 'Cielo Stellato', 'Starry Sky',
+            'Un cielo d\'inverno pieno di stelle che brillano a turno.', 'A winter sky full of stars twinkling in turn.', '#0b1026,#1b1f4a,#fff4c2'),
+        $i('sleeve-carbonio', 'card_sleeve', 'carbonio', 'epico', 'Carbonio', 'Carbon',
+            'Trama di fibra di carbonio, doppio bordo d\'acciaio e un riflesso freddo.', 'Carbon fibre weave, a double steel edge and a cold sheen.', '#1c1d21,#0b0b0d,#3a3c44'),
+        $i('sleeve-filigrana', 'card_sleeve', 'filigrana', 'epico', 'Filigrana d\'Oro', 'Gold Filigree',
+            'Bruno antico con volute d\'oro e il bordo inciso.', 'Antique brown with gold scrollwork and an engraved edge.', '#2a1d0a,#120c04,#e5b443'),
+        $i('sleeve-neon', 'card_sleeve', 'neon', 'epico', 'Neon Rosa', 'Pink Neon',
+            'Nero assoluto e un tubo al neon che respira lungo il bordo.', 'Pitch black and a neon tube breathing along the edge.', '#07070a,#ff2d95'),
+        $i('sleeve-eclissi', 'card_sleeve', 'eclissi', 'leggendario', 'Eclissi Totale', 'Total Eclipse',
+            'Il Sole coperto dietro il sigillo: la corona gira piano e un lampo d\'oro corre sul bordo. Va con il Set Eclissi.', 'The Sun covered behind the seal: the corona slowly turns and a gold flash runs along the edge. Goes with the Eclipse Set.', '#0b0b0c,#ffd98a,#fff6e0'),
+        $i('sleeve-prisma', 'card_sleeve', 'prisma', 'leggendario', 'Prisma Olografico', 'Holographic Prism',
+            'Carta perla a facce di cristallo: la luce si scompone mentre la carta si muove. Va con il Set Prisma.', 'Pearl card with crystal facets: light splits as the card moves. Goes with the Prism Set.', '#f4f1ea,#dfe8ff,#ffe1f1'),
+        $i('sleeve-lacca', 'card_sleeve', 'lacca', 'leggendario', 'Lacca Imperiale', 'Imperial Lacquer',
+            'Lacca rossa profonda, intarsi d\'oro e due nastri di bordo. Va con il Set Oro Imperiale.', 'Deep red lacquer, gold inlay and a two-ribbon edge. Goes with the Imperial Gold Set.', '#4a0f14,#1a0507,#d6a84f'),
+        $i('sleeve-hanami', 'card_sleeve', 'hanami', 'leggendario', 'Notte di Hanami', 'Hanami Night',
+            'Un ramo di ciliegio di notte e i petali che scendono sul retro. Va con il Set Sakura Notturna.', 'A cherry branch at night with petals drifting down the back. Goes with the Night Sakura Set.', '#0e0f13,#26141d,#ffb3c4'),
+        $i('sleeve-hud', 'card_sleeve', 'hud', 'leggendario', 'HUD 2099', 'HUD 2099',
+            'Mirino, linee di scansione e un glitch ogni tanto. Va con il Set Cyber 2099.', 'Crosshair, scan lines and a glitch now and then. Goes with the Cyber 2099 Set.', '#070807,#c8ff2e,#ff2d55'),
+        $i('sleeve-abisso', 'card_sleeve', 'abisso', 'leggendario', 'Abisso Profondo', 'Deep Abyss',
+            'Il fondo del mare: correnti lente, bolle che salgono e una luce che pulsa. Va con il Set Abisso Cosmico.', 'The sea floor: slow currents, rising bubbles and a pulsing light. Goes with the Cosmic Abyss Set.', '#020608,#06303a,#3fe0c5'),
+        $i('sleeve-aura', 'card_sleeve', 'aura', 'mitico', 'Aura dell\'Ultima Carta', 'Last Card Aura',
+            'Perla iridescente. Quando ti resta una carta sola l\'aura diventa oro e gira attorno al ventaglio.', 'Iridescent pearl. When you are down to one card the aura turns gold and circles your fan.', '#f4f1ea,#e7e2ff,#ffe9d6'),
+        $i('sleeve-fornace', 'card_sleeve', 'fornace', 'mitico', 'Fornace', 'Furnace',
+            'Braci sotto la superficie: più il cumulo di carte pesca cresce, più il retro si accende.', 'Embers under the surface: the bigger the draw stack grows, the hotter the back glows.', '#1a0805,#3a1206,#ff6a1a'),
+        $i('sleeve-primo-godo', 'card_sleeve', 'impresa', 'epico', 'Primo GODO!', 'First GODO!',
+            'Si ottiene vincendo la prima partita a GODO! contro altre persone.', 'Earned by winning your first GODO! game against other people.', '#101013,#050506,#e5b443', 'esclusivo', 0, $x('godo_primo')),
+        $i('sleeve-senza-pieta', 'card_sleeve', 'impresa', 'leggendario', 'Senza Pietà', 'No Mercy Shown',
+            'Si ottiene vincendo 10 partite in modalità Spietata.', 'Earned by winning 10 games in Ruthless mode.', '#1a0507,#050506,#ff453a', 'esclusivo', 0, $x('godo_spietato')),
+        $i('sleeve-re-catena', 'card_sleeve', 'impresa', 'leggendario', 'Re della Catena', 'King of the Chain',
+            'Si ottiene portando un cumulo di carte pesca a +12 o più.', 'Earned by pushing a draw stack to +12 or more.', '#1a0d05,#050506,#ff7a2e', 'esclusivo', 0, $x('godo_catena')),
+        $i('sleeve-limite', 'card_sleeve', 'impresa', 'leggendario', 'Sopravvissuto al Limite', 'Edge Survivor',
+            'Si ottiene vincendo una Spietata dopo aver avuto 20 carte o più in mano.', 'Earned by winning a Ruthless game after holding 20 or more cards.', '#05161a,#050506,#3fe0c5', 'esclusivo', 0, $x('godo_limite')),
+        $i('sleeve-otto', 'card_sleeve', 'impresa', 'leggendario', 'Signore degli Otto', 'Lord of Eight',
+            'Si ottiene vincendo a un tavolo con almeno 6 persone.', 'Earned by winning at a table with at least 6 people.', '#0b1026,#050506,#9cc3ff', 'esclusivo', 0, $x('godo_otto')),
+        $i('sleeve-intoccabile', 'card_sleeve', 'impresa', 'epico', 'Intoccabile', 'Untouchable',
+            'Si ottiene vincendo senza pescare una carta per colpa degli altri.', 'Earned by winning without drawing a single card because of someone else.', '#101013,#050506,#f5f5f7', 'esclusivo', 0, $x('godo_intoccabile')),
+        $i('sleeve-falco', 'card_sleeve', 'impresa', 'epico', 'Occhio di Falco', 'Hawk Eye',
+            'Si ottiene beccando 5 giocatori che non hanno chiamato GODO!.', 'Earned by catching 5 players who did not call GODO!.', '#0f1a0b,#050506,#a3e635', 'esclusivo', 0, $x('godo_falco')),
+        $i('sleeve-leggenda', 'card_sleeve', 'impresa', 'mitico', 'Leggenda del Tavolo', 'Table Legend',
+            'Si ottiene con 100 vittorie, oppure 5 di fila contro altre persone.', 'Earned with 100 wins, or 5 in a row against other people.', '#f4f1ea,#d9d4ff,#e5b443', 'esclusivo', 0, $x('godo_leggenda')),
+    ];
+}

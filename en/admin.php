@@ -42,6 +42,7 @@ if (admin_table_exists($mysqli, 'cripsumpedia_revisions') && ($pendingResult = $
     <link rel="stylesheet" href="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin.css')); ?>">
     <link rel="stylesheet" href="<?php echo admin_h(cripsum_asset('/assets/cosmetics/cosmetics.css')); ?>">
     <link rel="stylesheet" href="<?php echo admin_h(cripsum_asset('/assets/cosmetics/cosmetics-profile.css')); ?>">
+    <link rel="stylesheet" href="<?php echo admin_h(cripsum_asset('/assets/cosmetics/sleeves.css')); ?>">
     <link rel="stylesheet" href="<?php echo admin_h(cripsum_asset('/assets/cosmetics/wardrobe.css')); ?>">
     <?php cripsum_theme_head(); ?>
 </head>
@@ -82,6 +83,8 @@ if (admin_table_exists($mysqli, 'cripsumpedia_revisions') && ($pendingResult = $
                 <button type="button" data-section="duel-daily"><i class="fa-solid fa-calendar-day"></i><span>Sfida del giorno</span></button>
                 <button type="button" data-section="duel-tower"><i class="fa-solid fa-chess-rook"></i><span>Torre</span></button>
                 <button type="button" data-section="duel-matches"><i class="fa-solid fa-chess-board"></i><span>Partite</span></button>
+                <span class="admin-nav-label">GODO!</span>
+                <button type="button" data-section="godo"><i class="fa-solid fa-clone"></i><span>Table &amp; rewards</span></button>
                 <span class="admin-nav-label">Gacha</span>
                 <button type="button" data-section="gacha-banner"><i class="fa-solid fa-star"></i><span>Banners</span></button>
                 <button type="button" data-section="gacha-eventi"><i class="fa-solid fa-tower-broadcast"></i><span>Live events</span><em class="cmod-navcount gev-navdot" data-nav-live<?php echo $gachaLiveOn ? '' : ' hidden'; ?> aria-label="An event is live"></em></button>
@@ -658,6 +661,13 @@ if (admin_table_exists($mysqli, 'cripsumpedia_revisions') && ($pendingResult = $
                 <div class="admin-table-card" data-api-admin></div>
             </section>
 
+            <section class="admin-section" id="section-godo" data-section-panel="godo">
+                <div class="admin-toolbar">
+                    <div><strong>GODO!</strong><small>Beta or open to everyone, Godos rewards and anti-farm rules, open rooms.</small></div>
+                </div>
+                <div class="admin-table-card" data-godo-admin></div>
+            </section>
+
             <section class="admin-section" id="section-maintenance" data-section-panel="maintenance">
                 <div class="admin-toolbar">
                     <div><strong>Manutenzione</strong><small>Chiude il sito a tutti tranne a chi scegli tu, con un motivo che legge chi arriva.</small></div>
@@ -756,6 +766,7 @@ if (admin_table_exists($mysqli, 'cripsumpedia_revisions') && ($pendingResult = $
     <script src="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin-emojis.js')); ?>"></script>
     <script src="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin-stickers.js')); ?>"></script>
     <script src="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin-duels.js')); ?>"></script>
+    <script src="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin-godo.js')); ?>"></script>
     <script src="<?php echo admin_h(cripsum_asset('/assets/cosmetics/cosmetics.js')); ?>"></script>
     <script src="<?php echo admin_h(cripsum_asset('/assets/cosmetics/fx.js')); ?>"></script>
     <script src="<?php echo admin_h(cripsum_asset('/assets/cosmetics/entrance.js')); ?>"></script>

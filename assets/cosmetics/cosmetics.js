@@ -15,7 +15,7 @@
  * includes/cosmetics/design.php): qui diventa lo stesso markup del PHP.
  *
  * «render» e' quello salvato nel guardaroba (user_cosmetic_loadout.render):
- * {f, x, n, ti, k, c, e, b, s, m}. Ogni pezzo: {t: modello, p: tavolozza, r: rarita'}.
+ * {f, x, n, ti, k, c, e, b, s, m, sl}. sl (GODO!): CripsumCosm.sleeve(render.sl), il retro delle carte. Ogni pezzo: {t: modello, p: tavolozza, r: rarita'}.
  */
 (function () {
     'use strict';
@@ -214,6 +214,107 @@
         return `<i class="cosm-k-l" aria-hidden="true">${inner}</i>`;
     }
 
+    /* ── GODO!: la sleeve, il retro delle carte (gemella di design.php: cosm_sleeve_preset,
+       cosm_design_sleeve_parts; render.php: cosm_html_sleeve). Le due vanno cambiate insieme. ── */
+    function sleevePreset(t, palette) {
+        const pal = String(palette || '').split(',').map((c) => c.trim().toLowerCase()).filter((c) => HEX.test(c));
+        const c = (i, def) => pal[i] || def;
+        const gold = '#e5b443';
+        switch (t) {
+            case 'tinta': return { bg: 'solid', c: [c(0, '#1e64d8')], an: 135, pt: 'none', bd: 'solid', bc: c(1, '#f5f5f7'), bw: 4, em: 'godo', es: 80, mo: 'none' };
+            case 'righe': return { bg: 'grad', c: [c(0, '#15161a'), c(1, '#2a2d35')], an: 135, pt: 'stripes', pc: c(2, '#e52521'), po: 26, bd: 'solid', bc: '#f5f5f7', bw: 4, em: 'godo', es: 86, mo: 'none' };
+            case 'pois': return { bg: 'grad', c: [c(0, '#229a48'), c(1, '#0f5a2a')], an: 160, pt: 'dots', pc: c(2, '#ffffff'), po: 22, bd: 'solid', bc: '#f5f5f7', bw: 4, em: 'godo', es: 86, mo: 'none' };
+            case 'griglia': return { bg: 'grad', c: [c(0, '#1e64d8'), c(1, '#0b2f6b')], an: 180, pt: 'grid', pc: c(2, '#9cc3ff'), po: 24, bd: 'double', bc: '#f5f5f7', bw: 4, em: 'godo', es: 86, mo: 'none' };
+            case 'onde': return { bg: 'grad', c: [c(0, '#0e7490'), c(1, '#083344')], an: 180, pt: 'waves', pc: c(2, '#a5f3fc'), po: 26, bd: 'solid', bc: '#e0faff', bw: 4, em: 'godo', es: 86, mo: 'shine' };
+            case 'stellato': return { bg: 'grad', c: [c(0, '#0b1026'), c(1, '#1b1f4a')], an: 200, pt: 'stars', pc: c(2, '#fff4c2'), po: 46, bd: 'solid', bc: '#c9d2ff', bw: 3, em: 'godo', es: 90, mo: 'sparkle' };
+            case 'carbonio': return { bg: 'grad', c: [c(0, '#1c1d21'), c(1, '#0b0b0d')], an: 135, pt: 'diamonds', pc: c(2, '#3a3c44'), po: 40, bd: 'double', bc: '#9a9ca6', bw: 4, em: 'godo', es: 92, mo: 'shine' };
+            case 'filigrana': return { bg: 'grad', c: [c(0, '#2a1d0a'), c(1, '#120c04')], an: 150, pt: 'waves', pc: c(2, gold), po: 30, bd: 'double', bc: c(2, gold), bw: 5, em: 'godo', es: 96, mo: 'shine' };
+            case 'neon': return { bg: 'solid', c: [c(0, '#07070a')], an: 135, pt: 'grid', pc: c(1, '#ff2d95'), po: 12, bd: 'glow', bc: c(1, '#ff2d95'), bw: 3, em: 'godo', es: 92, mo: 'pulse' };
+            case 'eclissi': return { bg: 'solid', c: [c(0, '#0b0b0c'), c(1, '#ffd98a'), c(2, '#fff6e0')], an: 135, pt: 'none', bd: 'solid', bc: c(1, '#ffd98a'), bw: 3, em: 'godo', es: 82, mo: 'shine' };
+            case 'prisma': return { bg: 'grad', c: [c(0, '#f4f1ea'), c(1, '#dfe8ff'), c(2, '#ffe1f1')], an: 135, pt: 'diamonds', pc: '#ffffff', po: 30, bd: 'solid', bc: '#1a1a1c', bw: 3, em: 'godo', es: 90, mo: 'holo' };
+            case 'lacca': return { bg: 'grad', c: [c(0, '#4a0f14'), c(1, '#1a0507'), c(2, '#d6a84f')], an: 160, pt: 'diamonds', pc: c(2, '#d6a84f'), po: 16, bd: 'double', bc: c(2, '#d6a84f'), bw: 5, em: 'godo', es: 90, mo: 'shine' };
+            case 'hanami': return { bg: 'grad', c: [c(0, '#0e0f13'), c(1, '#26141d'), c(2, '#ffb3c4')], an: 170, pt: 'none', bd: 'solid', bc: c(2, '#ffb3c4'), bw: 3, em: 'godo', es: 86, mo: 'sparkle' };
+            case 'hud': return { bg: 'solid', c: [c(0, '#070807'), c(1, '#c8ff2e'), c(2, '#ff2d55')], an: 135, pt: 'grid', pc: c(1, '#c8ff2e'), po: 14, bd: 'dashed', bc: c(1, '#c8ff2e'), bw: 3, em: 'godo', es: 86, mo: 'glitch' };
+            case 'abisso': return { bg: 'grad', c: [c(0, '#020608'), c(1, '#06303a'), c(2, '#3fe0c5')], an: 180, pt: 'waves', pc: c(2, '#3fe0c5'), po: 14, bd: 'solid', bc: c(2, '#3fe0c5'), bw: 3, em: 'godo', es: 86, mo: 'pulse' };
+            case 'aura': return { bg: 'grad', c: [c(0, '#f4f1ea'), c(1, '#e7e2ff'), c(2, '#ffe9d6')], an: 145, pt: 'none', bd: 'glow', bc: c(1, '#bfb4ff'), bw: 3, em: 'godo', es: 92, mo: 'holo' };
+            case 'fornace': return { bg: 'grad', c: [c(0, '#1a0805'), c(1, '#3a1206'), c(2, '#ff6a1a')], an: 180, pt: 'none', bd: 'solid', bc: c(2, '#ff6a1a'), bw: 3, em: 'godo', es: 88, mo: 'pulse' };
+            case 'impresa': return { bg: 'grad', c: [c(0, '#101013'), c(1, '#050506')], an: 180, pt: 'none', bd: 'double', bc: c(2, gold), bw: 5, em: 'godo', es: 78, mo: 'shine' };
+            default: return null;
+        }
+    }
+    function sleeveDesign(piece) {
+        if (!piece || !piece.t) return null;
+        if (piece.t === SM) return piece.d && typeof piece.d === 'object' ? piece.d : null;
+        return sleevePreset(piece.t, piece.p);
+    }
+    const r2 = (v) => String(Math.round(+v) / 100);
+    function sleeveParts(d) {
+        const c = cols(d).length ? cols(d) : ['#15161a'];
+        const vars = ['--sl1:' + c[0], '--sl2:' + (c[1] || c[0]), '--sl3:' + (c[2] || c[1] || c[0]), '--sla:' + int(d.an, 135) + 'deg'];
+        const bg = d.bg || 'grad';
+        let attrs = ` data-bg="${safe(bg)}"`;
+        let inner = '<i class="sl-bg"></i>';
+        if (bg === 'img' && url(d.src)) {
+            vars.push('--slimg:url(' + d.src + ')', '--slsc:' + r2(d.sc ?? 100), '--slop:' + r2(d.op ?? 0));
+            attrs += ` data-fit="${safe(d.fit || 'cover')}"`;
+            inner += '<i class="sl-img"></i>';
+        }
+        const pt = d.pt || 'none';
+        attrs += ` data-pt="${safe(pt)}"`;
+        if (pt !== 'none') {
+            vars.push('--slpc:' + hex(d.pc, '#ffffff'), '--slpo:' + r2(d.po ?? 18));
+            inner += '<i class="sl-pt"></i>';
+        }
+        const em = d.em || 'godo';
+        attrs += ` data-em="${safe(em)}"`;
+        if (em === 'img' && url(d.emi)) vars.push('--slemi:url(' + d.emi + ')');
+        if (em !== 'none') vars.push('--sles:' + r2(d.es ?? 100));
+        inner += '<i class="sl-x"></i>';
+        if (em !== 'none') inner += '<i class="sl-em"></i>';
+        const bd = d.bd || 'solid';
+        attrs += ` data-bd="${safe(bd)}"`;
+        if (bd !== 'none') {
+            vars.push('--slbc:' + hex(d.bc, '#f5f5f7'), '--slbw:' + int(d.bw, 4));
+            inner += '<i class="sl-bd"></i>';
+        }
+        const mo = d.mo || 'none';
+        attrs += ` data-mo="${safe(mo)}"`;
+        if (mo !== 'none') inner += '<i class="sl-fx"></i>';
+        return [attrs, vars.join(';'), inner];
+    }
+    /** La sleeve (va dentro un contenitore con le misure della carta). '' senza un pezzo valido. */
+    function sleeve(piece) {
+        const d = sleeveDesign(piece);
+        if (!d) return '';
+        const tpl = safe(piece.t);
+        const [attrs, style, inner] = sleeveParts(d);
+        const [ta, ts] = tintBits(piece);
+        return `<span class="cosm-sl" data-sl="${tpl}"${RAR.includes(piece.r) ? ` data-r="${piece.r}"` : ''}${attrs}${ta} style="${esc(styleJoin(style, ts))}" aria-hidden="true">${inner}</span>`;
+    }
+    /** Una carta col retro: la sleeve, o il retro classico GODO! se non c'e'. */
+    function sleeveCard(piece, cls = '') {
+        const inner = sleeve(piece) || '<img class="cosm-sl-def" src="/assets/godo/cards/back.svg" alt="" draggable="false">';
+        return `<span class="cosm-sl-card${cls ? ' ' + safe(cls) : ''}">${inner}</span>`;
+    }
+    /** Il ventaglio di tre carte (anteprima nello shop, nell'editor e nel pannello). */
+    function sleeveFan(piece) {
+        return `<span class="cosm-sl-fan">${sleeveCard(piece, 'is-l')}${sleeveCard(piece, 'is-c')}${sleeveCard(piece, 'is-r')}</span>`;
+    }
+    /** Il ventaglio segue il puntatore (inclinazione 3D); niente con «Riduci movimento». */
+    function sleeveTilt(root) {
+        if (!root || root._slTilt || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+        root._slTilt = true;
+        root.addEventListener('pointermove', (ev) => {
+            const fan = ev.target.closest && ev.target.closest('.cosm-sl-fan');
+            if (!fan) return;
+            const r = fan.getBoundingClientRect();
+            fan.style.setProperty('--tx', (((ev.clientX - r.left) / r.width - 0.5) * 24).toFixed(1) + 'deg');
+            fan.style.setProperty('--ty', (-((ev.clientY - r.top) / r.height - 0.5) * 18).toFixed(1) + 'deg');
+            fan.style.setProperty('--gx', (((ev.clientX - r.left) / r.width) * 100).toFixed(1) + '%');
+        });
+        root.addEventListener('pointerleave', () => root.querySelectorAll('.cosm-sl-fan').forEach((f) => { f.style.removeProperty('--tx'); f.style.removeProperty('--ty'); }), true);
+    }
+
     /* Ferma cornici e nomi fuori schermo (data-off): con 50 messaggi in chat
        si anima solo quello che si vede. */
     let io = null;
@@ -253,6 +354,7 @@
     }
     prismPointer();
 
-    window.CripsumCosm = { esc, vars, lodFor, tint, frame, avatar, name, title, badges, emblem, flairAttrs, cardAttrs, cardLayer, observe };
+    window.CripsumCosm = { esc, vars, lodFor, tint, frame, avatar, name, title, badges, emblem, flairAttrs, cardAttrs, cardLayer, observe,
+        sleeve, sleeveDesign, sleeveCard, sleeveFan, sleeveTilt };
     if (document.readyState !== 'loading') observe(); else document.addEventListener('DOMContentLoaded', () => observe());
 })();

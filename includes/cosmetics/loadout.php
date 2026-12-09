@@ -36,7 +36,7 @@ function cosm_loadout(mysqli $mysqli, int $userId): array
     $row = cosm_row($mysqli, 'SELECT * FROM user_cosmetic_loadout WHERE user_id = ? LIMIT 1', 'i', [$userId]);
     if ($row) {
         foreach (COSM_SLOTS as $slot => $column) {
-            if ($column !== null) {
+            if ($column !== null && array_key_exists($column, $row)) {
                 $slots[$slot] = $row[$column] !== null ? (int)$row[$column] : null;
             }
         }
@@ -323,7 +323,7 @@ function cosm_loadout_save(mysqli $mysqli, int $userId, array $slots, ?array $ba
     $cols = [];
     $values = [];
     foreach (COSM_SLOTS as $slot => $column) {
-        if ($column !== null) {
+        if ($column !== null && cosm_loadout_col_ok($mysqli, $column)) {
             $cols[] = $column;
             $values[] = $slots[$slot] ?? null;
         }
@@ -336,6 +336,28 @@ function cosm_loadout_save(mysqli $mysqli, int $userId, array $slots, ?array $ba
         array_merge([$userId], $values, $hasSite ? [$setId, $badgesJson, $siteJson, $json] : [$setId, $badgesJson, $json]));
 
     return ['slots' => $slots, 'badges' => $badges, 'badges_set' => $chosen, 'site_badges' => $siteBadges, 'set_id' => $setId, 'render' => $render];
+}
+
+/**
+ * La colonna del guardaroba c'e'? Tutte quelle di B1 si', card_sleeve_id solo dopo
+ * migrations/2026_12_17_cosmetics_sleeves.sql (GODO!): prima si salta e lo slot resta vuoto.
+ */
+function cosm_loadout_col_ok(mysqli $mysqli, string $column): bool
+{
+    return $column !== 'card_sleeve_id' || cosm_sleeve_ready($mysqli);
+}
+
+/** Lo slot delle sleeve di GODO! e' pronto (colonna del guardaroba e valore dell'ENUM). */
+function cosm_sleeve_ready(?mysqli $mysqli): bool
+{
+    static $ready = null;
+    if ($ready !== null) {
+        return $ready;
+    }
+    if (!$mysqli instanceof mysqli) {
+        return false;
+    }
+    return $ready = auth_column_exists($mysqli, 'user_cosmetic_loadout', 'card_sleeve_id');
 }
 
 /** C'e' la colonna dei badge del resto del sito? (prima dell'aggiornamento di R9 no). */
@@ -415,6 +437,9 @@ function cosm_render_rebuild_item(mysqli $mysqli, int $itemId): int
         return 0;
     }
     $column = COSM_SLOTS[$item['slot']];
+    if (!cosm_loadout_col_ok($mysqli, $column)) {
+        return 0;
+    }
     $users = cosm_rows($mysqli, "SELECT user_id FROM user_cosmetic_loadout WHERE `$column` = ?", 'i', [$itemId]);
     foreach ($users as $u) {
         cosm_loadout_save($mysqli, (int)$u['user_id'], cosm_loadout($mysqli, (int)$u['user_id'])['slots']);

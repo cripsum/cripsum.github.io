@@ -13,7 +13,7 @@
     'use strict';
     if (window.CripsumTryOn) return;
 
-    const KEYS = { frame: 'f', profile_fx: 'x', name_style: 'n', title: 'ti', card_theme: 'k', chat_flair: 'c', entrance: 'e' };
+    const KEYS = { frame: 'f', profile_fx: 'x', name_style: 'n', title: 'ti', card_theme: 'k', chat_flair: 'c', entrance: 'e', card_sleeve: 'sl' };
     const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const safe = (v) => String(v ?? '').replace(/[^a-z0-9_-]/gi, '');
 

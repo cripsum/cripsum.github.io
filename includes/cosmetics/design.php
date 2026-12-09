@@ -23,6 +23,8 @@ declare(strict_types=1);
  *   title       sh, bg (solid|grad|img), c[1..2], ink, ed, src, ic (none|icon|img), icn, ics, mo
  *   chat_flair  bg, c[1..2], src, ink, ed, ra, bw, ar
  *   card_theme  src, fit, op, bl, bo, c[1..2]
+ *   card_sleeve bg (solid|grad|img), c[1..3], an, src, fit (cover|contain), sc, op; pt (none|dots|grid|diamonds|stripes|waves|stars),
+ *               pc, po; bd (solid|double|glow|dashed|none), bc, bw; em (godo|none|img), emi, es; mo (none|shine|holo|pulse|glitch|sparkle)
  *   profile_fx  k (particles|video), sp[1..3], mv, n, sz, ve, ro, src, op
  *   entrance    src, rv, c[1], du
  * I video si muovono solo sul profilo: in chat, nelle righe e nelle tessere
@@ -250,6 +252,39 @@ function cosm_design_clean(string $slot, $raw, bool $strict = false): ?array
                 $d['c'] = ['#f5f5f7'];
             }
             break;
+        case 'card_sleeve':
+            // GODO!: il retro delle carte. Sfondo (tinta, sfumatura, immagine), trama, bordo, emblema, effetto.
+            $d['bg'] = $p('bg', ['solid', 'grad', 'img'], 'grad', 'Sfondo');
+            $d['c'] = cosm_design_colors($raw['c'] ?? [], 0, 3, $strict, 'Colori dello sfondo') ?: ['#15161a', '#2a2d35'];
+            if ($d['bg'] === 'grad' && count($d['c']) < 2) {
+                $d['c'][] = '#0a0a0b';
+            }
+            $d['an'] = cosm_design_int($raw['an'] ?? 135, 0, 360, 135);
+            if ($d['bg'] === 'img') {
+                $d['src'] = cosm_design_need(cosm_design_url($raw['src'] ?? '', 'img'), $strict, 'Immagine della sleeve');
+                $d['fit'] = $p('fit', ['cover', 'contain'], 'cover', 'Come sta l\'immagine');
+                $d['sc'] = cosm_design_int($raw['sc'] ?? 100, 50, 200, 100);
+                $d['op'] = cosm_design_int($raw['op'] ?? 0, 0, 90, 0);
+            }
+            $d['pt'] = $p('pt', ['none', 'dots', 'grid', 'diamonds', 'stripes', 'waves', 'stars'], 'none', 'Trama');
+            if ($d['pt'] !== 'none') {
+                $d['pc'] = cosm_design_hex($raw['pc'] ?? '') ?? '#ffffff';
+                $d['po'] = cosm_design_int($raw['po'] ?? 18, 4, 70, 18);
+            }
+            $d['bd'] = $p('bd', ['solid', 'double', 'glow', 'dashed', 'none'], 'solid', 'Bordo');
+            if ($d['bd'] !== 'none') {
+                $d['bc'] = cosm_design_hex($raw['bc'] ?? '') ?? '#f5f5f7';
+                $d['bw'] = cosm_design_int($raw['bw'] ?? 4, 1, 10, 4);
+            }
+            $d['em'] = $p('em', ['godo', 'none', 'img'], 'godo', 'Emblema');
+            if ($d['em'] === 'img') {
+                $d['emi'] = cosm_design_need(cosm_design_url($raw['emi'] ?? '', 'img'), $strict, 'Immagine dell\'emblema');
+            }
+            if ($d['em'] !== 'none') {
+                $d['es'] = cosm_design_int($raw['es'] ?? 100, 40, 160, 100);
+            }
+            $d['mo'] = $p('mo', ['none', 'shine', 'holo', 'pulse', 'glitch', 'sparkle'], 'none', 'Effetto');
+            break;
         case 'profile_fx':
             $d['k'] = $p('k', ['particles', 'video'], 'particles', 'Che cosa');
             if ($d['k'] === 'particles') {
@@ -286,7 +321,7 @@ function cosm_design_clean(string $slot, $raw, bool $strict = false): ?array
             return null;
     }
     // Senza il file che serve il pezzo non si disegna (fuori dal pannello: si scarta).
-    foreach (['src', 'ics'] as $k) {
+    foreach (['src', 'ics', 'emi'] as $k) {
         if (array_key_exists($k, $d) && $d[$k] === null) {
             return null;
         }
@@ -456,4 +491,127 @@ function cosm_design_card_parts(array $d, bool $motion = true): array
     $attrs = ' data-kf="' . cosm_token($d['fit'] ?? 'cover') . '" data-kb="' . cosm_token($d['bo'] ?? 'none') . '"' . ($video ? ' data-kv' : '');
     $layer = $video && $motion ? '<video class="cosm-k-v" src="' . cosm_h($d['src']) . '" muted autoplay loop playsinline preload="metadata" disablepictureinpicture></video>' : '';
     return [$attrs, implode(';', $vars), $layer];
+}
+
+/**
+ * GODO! — [attributi, stile, contenuto] di una sleeve (il retro delle carte), su misura o preset.
+ * Le misure sono in unita' del contenitore (cqw) in assets/cosmetics/sleeves.css: la stessa sleeve
+ * resta nitida nel ventaglio da 24 px e nell'anteprima da 200 px. Gemella in cosmetics.js (sleeveParts).
+ */
+function cosm_design_sleeve_parts(array $d): array
+{
+    $c = array_values($d['c'] ?? ['#15161a']);
+    $vars = ['--sl1:' . $c[0], '--sl2:' . ($c[1] ?? $c[0]), '--sl3:' . ($c[2] ?? ($c[1] ?? $c[0])), '--sla:' . (int)($d['an'] ?? 135) . 'deg'];
+    $bg = (string)($d['bg'] ?? 'grad');
+    $attrs = ' data-bg="' . cosm_token($bg) . '"';
+    $inner = '<i class="sl-bg"></i>';
+    if ($bg === 'img' && !empty($d['src'])) {
+        $vars[] = '--slimg:url(' . $d['src'] . ')';
+        $vars[] = '--slsc:' . round((int)($d['sc'] ?? 100) / 100, 2);
+        $vars[] = '--slop:' . round((int)($d['op'] ?? 0) / 100, 2);
+        $attrs .= ' data-fit="' . cosm_token($d['fit'] ?? 'cover') . '"';
+        $inner .= '<i class="sl-img"></i>';
+    }
+    $pt = (string)($d['pt'] ?? 'none');
+    $attrs .= ' data-pt="' . cosm_token($pt) . '"';
+    if ($pt !== 'none') {
+        $vars[] = '--slpc:' . ($d['pc'] ?? '#ffffff');
+        $vars[] = '--slpo:' . round((int)($d['po'] ?? 18) / 100, 2);
+        $inner .= '<i class="sl-pt"></i>';
+    }
+    $em = (string)($d['em'] ?? 'godo');
+    $attrs .= ' data-em="' . cosm_token($em) . '"';
+    if ($em === 'img' && !empty($d['emi'])) {
+        $vars[] = '--slemi:url(' . $d['emi'] . ')';
+    }
+    if ($em !== 'none') {
+        $vars[] = '--sles:' . round((int)($d['es'] ?? 100) / 100, 2);
+    }
+    $inner .= '<i class="sl-x"></i>';
+    if ($em !== 'none') {
+        $inner .= '<i class="sl-em"></i>';
+    }
+    $bd = (string)($d['bd'] ?? 'solid');
+    $attrs .= ' data-bd="' . cosm_token($bd) . '"';
+    if ($bd !== 'none') {
+        $vars[] = '--slbc:' . ($d['bc'] ?? '#f5f5f7');
+        $vars[] = '--slbw:' . (int)($d['bw'] ?? 4);
+        $inner .= '<i class="sl-bd"></i>';
+    }
+    $mo = (string)($d['mo'] ?? 'none');
+    $attrs .= ' data-mo="' . cosm_token($mo) . '"';
+    if ($mo !== 'none') {
+        $inner .= '<i class="sl-fx"></i>';
+    }
+    return [$attrs, implode(';', $vars), $inner];
+}
+
+/**
+ * GODO! — i retro del negozio come preset dei parametri «su misura» (stesse chiavi di
+ * cosm_design_clean card_sleeve). $palette: la tavolozza del pezzo (fino a 3 colori) al posto
+ * dei colori di partenza. I modelli firmati (eclissi...fornace, impresa) hanno anche lo strato
+ * .sl-x disegnato in sleeves.css. Gemella in cosmetics.js (sleevePreset).
+ */
+function cosm_sleeve_preset(string $template, ?string $palette = null): ?array
+{
+    $pal = [];
+    foreach (explode(',', (string)$palette) as $col) {
+        if (($hex = cosm_design_hex($col)) !== null) {
+            $pal[] = $hex;
+        }
+    }
+    $c = static fn(int $i, string $def): string => $pal[$i] ?? $def;
+    $gold = '#e5b443';
+    switch ($template) {
+        case 'tinta':
+            return ['bg' => 'solid', 'c' => [$c(0, '#1e64d8')], 'an' => 135, 'pt' => 'none', 'bd' => 'solid', 'bc' => $c(1, '#f5f5f7'), 'bw' => 4, 'em' => 'godo', 'es' => 80, 'mo' => 'none'];
+        case 'righe':
+            return ['bg' => 'grad', 'c' => [$c(0, '#15161a'), $c(1, '#2a2d35')], 'an' => 135, 'pt' => 'stripes', 'pc' => $c(2, '#e52521'), 'po' => 26, 'bd' => 'solid', 'bc' => '#f5f5f7', 'bw' => 4, 'em' => 'godo', 'es' => 86, 'mo' => 'none'];
+        case 'pois':
+            return ['bg' => 'grad', 'c' => [$c(0, '#229a48'), $c(1, '#0f5a2a')], 'an' => 160, 'pt' => 'dots', 'pc' => $c(2, '#ffffff'), 'po' => 22, 'bd' => 'solid', 'bc' => '#f5f5f7', 'bw' => 4, 'em' => 'godo', 'es' => 86, 'mo' => 'none'];
+        case 'griglia':
+            return ['bg' => 'grad', 'c' => [$c(0, '#1e64d8'), $c(1, '#0b2f6b')], 'an' => 180, 'pt' => 'grid', 'pc' => $c(2, '#9cc3ff'), 'po' => 24, 'bd' => 'double', 'bc' => '#f5f5f7', 'bw' => 4, 'em' => 'godo', 'es' => 86, 'mo' => 'none'];
+        case 'onde':
+            return ['bg' => 'grad', 'c' => [$c(0, '#0e7490'), $c(1, '#083344')], 'an' => 180, 'pt' => 'waves', 'pc' => $c(2, '#a5f3fc'), 'po' => 26, 'bd' => 'solid', 'bc' => '#e0faff', 'bw' => 4, 'em' => 'godo', 'es' => 86, 'mo' => 'shine'];
+        case 'stellato':
+            return ['bg' => 'grad', 'c' => [$c(0, '#0b1026'), $c(1, '#1b1f4a')], 'an' => 200, 'pt' => 'stars', 'pc' => $c(2, '#fff4c2'), 'po' => 46, 'bd' => 'solid', 'bc' => '#c9d2ff', 'bw' => 3, 'em' => 'godo', 'es' => 90, 'mo' => 'sparkle'];
+        case 'carbonio':
+            return ['bg' => 'grad', 'c' => [$c(0, '#1c1d21'), $c(1, '#0b0b0d')], 'an' => 135, 'pt' => 'diamonds', 'pc' => $c(2, '#3a3c44'), 'po' => 40, 'bd' => 'double', 'bc' => '#9a9ca6', 'bw' => 4, 'em' => 'godo', 'es' => 92, 'mo' => 'shine'];
+        case 'filigrana':
+            return ['bg' => 'grad', 'c' => [$c(0, '#2a1d0a'), $c(1, '#120c04')], 'an' => 150, 'pt' => 'waves', 'pc' => $c(2, $gold), 'po' => 30, 'bd' => 'double', 'bc' => $c(2, $gold), 'bw' => 5, 'em' => 'godo', 'es' => 96, 'mo' => 'shine'];
+        case 'neon':
+            return ['bg' => 'solid', 'c' => [$c(0, '#07070a')], 'an' => 135, 'pt' => 'grid', 'pc' => $c(1, '#ff2d95'), 'po' => 12, 'bd' => 'glow', 'bc' => $c(1, '#ff2d95'), 'bw' => 3, 'em' => 'godo', 'es' => 92, 'mo' => 'pulse'];
+        case 'eclissi':
+            return ['bg' => 'solid', 'c' => [$c(0, '#0b0b0c'), $c(1, '#ffd98a'), $c(2, '#fff6e0')], 'an' => 135, 'pt' => 'none', 'bd' => 'solid', 'bc' => $c(1, '#ffd98a'), 'bw' => 3, 'em' => 'godo', 'es' => 82, 'mo' => 'shine'];
+        case 'prisma':
+            return ['bg' => 'grad', 'c' => [$c(0, '#f4f1ea'), $c(1, '#dfe8ff'), $c(2, '#ffe1f1')], 'an' => 135, 'pt' => 'diamonds', 'pc' => '#ffffff', 'po' => 30, 'bd' => 'solid', 'bc' => '#1a1a1c', 'bw' => 3, 'em' => 'godo', 'es' => 90, 'mo' => 'holo'];
+        case 'lacca':
+            return ['bg' => 'grad', 'c' => [$c(0, '#4a0f14'), $c(1, '#1a0507'), $c(2, '#d6a84f')], 'an' => 160, 'pt' => 'diamonds', 'pc' => $c(2, '#d6a84f'), 'po' => 16, 'bd' => 'double', 'bc' => $c(2, '#d6a84f'), 'bw' => 5, 'em' => 'godo', 'es' => 90, 'mo' => 'shine'];
+        case 'hanami':
+            return ['bg' => 'grad', 'c' => [$c(0, '#0e0f13'), $c(1, '#26141d'), $c(2, '#ffb3c4')], 'an' => 170, 'pt' => 'none', 'bd' => 'solid', 'bc' => $c(2, '#ffb3c4'), 'bw' => 3, 'em' => 'godo', 'es' => 86, 'mo' => 'sparkle'];
+        case 'hud':
+            return ['bg' => 'solid', 'c' => [$c(0, '#070807'), $c(1, '#c8ff2e'), $c(2, '#ff2d55')], 'an' => 135, 'pt' => 'grid', 'pc' => $c(1, '#c8ff2e'), 'po' => 14, 'bd' => 'dashed', 'bc' => $c(1, '#c8ff2e'), 'bw' => 3, 'em' => 'godo', 'es' => 86, 'mo' => 'glitch'];
+        case 'abisso':
+            return ['bg' => 'grad', 'c' => [$c(0, '#020608'), $c(1, '#06303a'), $c(2, '#3fe0c5')], 'an' => 180, 'pt' => 'waves', 'pc' => $c(2, '#3fe0c5'), 'po' => 14, 'bd' => 'solid', 'bc' => $c(2, '#3fe0c5'), 'bw' => 3, 'em' => 'godo', 'es' => 86, 'mo' => 'pulse'];
+        case 'aura':
+            return ['bg' => 'grad', 'c' => [$c(0, '#f4f1ea'), $c(1, '#e7e2ff'), $c(2, '#ffe9d6')], 'an' => 145, 'pt' => 'none', 'bd' => 'glow', 'bc' => $c(1, '#bfb4ff'), 'bw' => 3, 'em' => 'godo', 'es' => 92, 'mo' => 'holo'];
+        case 'fornace':
+            return ['bg' => 'grad', 'c' => [$c(0, '#1a0805'), $c(1, '#3a1206'), $c(2, '#ff6a1a')], 'an' => 180, 'pt' => 'none', 'bd' => 'solid', 'bc' => $c(2, '#ff6a1a'), 'bw' => 3, 'em' => 'godo', 'es' => 88, 'mo' => 'pulse'];
+        case 'impresa':
+            return ['bg' => 'grad', 'c' => [$c(0, '#101013'), $c(1, '#050506')], 'an' => 180, 'pt' => 'none', 'bd' => 'double', 'bc' => $c(2, $gold), 'bw' => 5, 'em' => 'godo', 'es' => 78, 'mo' => 'shine'];
+    }
+    return null;
+}
+
+/** La descrizione di una sleeve: quella su misura, o il preset del modello. */
+function cosm_sleeve_design(?array $piece): ?array
+{
+    if (!$piece || empty($piece['t'])) {
+        return null;
+    }
+    $t = (string)$piece['t'];
+    if ($t === COSM_DESIGN_TEMPLATE) {
+        return is_array($piece['d'] ?? null) ? $piece['d'] : null;
+    }
+    return cosm_sleeve_preset($t, isset($piece['p']) ? (string)$piece['p'] : null);
 }

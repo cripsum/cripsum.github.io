@@ -48,6 +48,12 @@
             sections: ['duel-kits', 'duel-traits', 'duel-values', 'duel-balance', 'duel-seasons', 'duel-daily', 'duel-tower', 'duel-matches'],
         },
         {
+            id: 'godo',
+            label: 'GODO!',
+            icon: 'fa-solid fa-clone',
+            sections: ['godo'],
+        },
+        {
             id: 'store',
             label: 'Store',
             icon: 'fa-solid fa-store',
@@ -95,6 +101,7 @@
         'duel-daily': 'sfida giornaliera daily',
         'duel-tower': 'torre piani pve',
         'duel-matches': 'partite replay cronologia scontri',
+        godo: 'carte gioco tavolo stanze beta premi godos anti farm tetto missioni',
         'shop-negozio': 'articoli prodotti negozio',
         'shop-merch': 'magliette felpe merchandising',
         'shop-gacha': 'pacchetti godos shards frammenti casse',

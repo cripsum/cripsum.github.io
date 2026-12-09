@@ -1522,6 +1522,7 @@
         card_theme: 'Tema card',
         chat_flair: 'Effetto chat',
         entrance: 'Ingresso',
+        card_sleeve: 'Sleeve GODO!',
         badge: 'Badge (Shop)',
     };
     const COSM_SLOT_ORDER = Object.keys(COSM_SLOT_LABELS);

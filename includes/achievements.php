@@ -59,6 +59,7 @@ const ACH_CATEGORIES = [
     'gacha'        => ['it' => 'Gacha',        'en' => 'Gacha',       'icon' => 'fa-box-open'],
     'giochi'       => ['it' => 'Giochi',       'en' => 'Games',       'icon' => 'fa-gamepad'],
     'duelli'       => ['it' => 'Duelli',       'en' => 'Duels',       'icon' => 'fa-khanda'],
+    'godo'         => ['it' => 'GODO!',        'en' => 'GODO!',       'icon' => 'fa-clone'],
     'social'       => ['it' => 'Social',       'en' => 'Social',      'icon' => 'fa-user-group'],
     'contenuti'    => ['it' => 'Contenuti',    'en' => 'Content',     'icon' => 'fa-image'],
     'progressione' => ['it' => 'Progressione', 'en' => 'Progress',    'icon' => 'fa-chart-line'],
@@ -185,6 +186,16 @@ function ach_metric_defs(): array
         'duel_kos'            => ['source' => 'duels',      'format' => 'number',   'it' => 'KO in duello', 'en' => 'KOs in duels'],
         'duel_ults'           => ['source' => 'duels',      'format' => 'number',   'it' => 'Ultimate usate in duello', 'en' => 'Ultimates used in duels'],
         'perfect_wins'        => ['source' => 'duels',      'format' => 'number',   'it' => 'Ranked vinte senza perdere una carta', 'en' => 'Ranked wins without losing a card'],
+
+        // GODO! (includes/godo/finish.php somma tutto in godo_player_stats; le partite coi soli bot non contano).
+        'godo_wins'           => ['source' => 'godo',       'format' => 'number',   'it' => 'Partite vinte a GODO!', 'en' => 'GODO! games won'],
+        'godo_ruthless_wins'  => ['source' => 'godo',       'format' => 'number',   'it' => 'Spietate vinte a GODO!', 'en' => 'GODO! Ruthless games won'],
+        'godo_max_chain'      => ['source' => 'godo',       'format' => 'number',   'it' => 'Cumulo più alto portato a GODO!', 'en' => 'Highest GODO! draw stack pushed'],
+        'godo_survivor_wins'  => ['source' => 'godo',       'format' => 'number',   'it' => 'Spietate vinte dopo 20 carte in mano', 'en' => 'Ruthless wins after holding 20 cards'],
+        'godo_big_table_wins' => ['source' => 'godo',       'format' => 'number',   'it' => 'Vittorie a tavoli da 6 persone o più', 'en' => 'Wins at tables of 6 people or more'],
+        'godo_clean_wins'     => ['source' => 'godo',       'format' => 'number',   'it' => 'Vittorie senza pescare per colpa degli altri', 'en' => 'Wins without drawing because of others'],
+        'godo_catches'        => ['source' => 'godo',       'format' => 'number',   'it' => 'BECCATO! riusciti', 'en' => 'Successful catches'],
+        'godo_legend'         => ['source' => 'godo',       'format' => 'bool',     'it' => '100 vittorie o 5 di fila a GODO!', 'en' => '100 GODO! wins or 5 in a row'],
 
         'tower_floor'         => ['source' => 'tower',      'format' => 'number',   'it' => 'Piano più alto della Torre', 'en' => 'Highest Tower floor'],
         'tower_humble'        => ['source' => 'tower',      'format' => 'number',   'it' => 'Boss della Torre dal 50 senza Segreti né The One', 'en' => 'Tower bosses from 50 up without Secrets or The One'],
@@ -491,6 +502,26 @@ function ach_source_duels(mysqli $mysqli, int $userId): array
     }
 
     return $values;
+}
+
+/** GODO!: i totali di godo_player_stats (una riga sola). */
+function ach_source_godo(mysqli $mysqli, int $userId): array
+{
+    $row = ach_row($mysqli, 'SELECT wins, wins_ruthless, max_chain, survivor_wins, big_table_wins, clean_wins, catches, best_streak FROM godo_player_stats WHERE user_id = ?', 'i', [$userId]);
+    // null: tabella assente (migrazione non applicata); []: non ha mai giocato.
+    if (!$row) {
+        return [];
+    }
+    return [
+        'godo_wins' => (int)$row['wins'],
+        'godo_ruthless_wins' => (int)$row['wins_ruthless'],
+        'godo_max_chain' => (int)$row['max_chain'],
+        'godo_survivor_wins' => (int)$row['survivor_wins'],
+        'godo_big_table_wins' => (int)$row['big_table_wins'],
+        'godo_clean_wins' => (int)$row['clean_wins'],
+        'godo_catches' => (int)$row['catches'],
+        'godo_legend' => ((int)$row['wins'] >= 100 || (int)$row['best_streak'] >= 5) ? 1 : 0,
+    ];
 }
 
 /**

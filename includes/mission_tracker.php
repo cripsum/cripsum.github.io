@@ -77,6 +77,13 @@ const MISSION_EVENTS = [
     'tower_floor_clear'    => 'Piano nuovo della Torre superato',
     'tower_boss_clear'     => 'Boss della Torre battuto (la prima volta)',
 
+    // ── GODO! (dalla fine mano: includes/godo/finish.php) ─────
+    // Solo le mani con almeno due persone al tavolo: l'allenamento coi bot non conta.
+    'play_godo'            => 'Partita di GODO! giocata (fino in fondo, con altre persone)',
+    'win_godo'             => 'Partita di GODO! vinta (con altre persone)',
+    'godo_catch'           => 'BECCATO! riuscito a GODO!',
+    'godo_stack'           => 'Cumulo di carte pesca rilanciato a GODO!',
+
     // ── Profilo, progressione ed economia ─────────────────────
     'edit_profile'       => 'Profilo modificato',
     'unlock_achievement' => 'Achievement sbloccato',

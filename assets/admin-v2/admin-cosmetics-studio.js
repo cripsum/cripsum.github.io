@@ -39,6 +39,7 @@
         chat_flair: ['Chat', 'La bolla dei tuoi messaggi.', ['colori', 'foto', 'GIF']],
         profile_fx: ['Effetto pagina', 'Particelle con le tue immagini, o un video dietro la card.', ['foto', 'GIF', 'video']],
         entrance: ['Ingresso', 'Quando qualcuno apre il profilo.', ['GIF', 'video', 'colori']],
+        card_sleeve: ['Sleeve GODO!', 'Il retro delle carte al tavolo di GODO!.', ['colori', 'foto', 'GIF', 'trame']],
     };
     const DEF = {
         frame: { m: 'shape', sh: 'sfumatura', c: ['#ff9fb8', '#ffd36b', '#7ff0c4'], th: 4, gp: 2, mo: 'spin', sc: 130, bd: 16, ed: 'white', fb: '#f5f5f7' },
@@ -48,6 +49,7 @@
         card_theme: { src: '', fit: 'cover', op: 38, bl: 2, bo: 'grad', c: ['#7fd8ff', '#ff7ad9'] },
         profile_fx: { k: 'particles', sp: [], mv: 'fall', n: 40, sz: 28, ve: 5, ro: 3, op: 60 },
         entrance: { src: '', rv: 'wipe', c: ['#7fd8ff'], du: 3 },
+        card_sleeve: { bg: 'grad', c: ['#15161a', '#2a2d35', '#e52521'], an: 135, fit: 'cover', sc: 100, op: 0, pt: 'none', pc: '#ffffff', po: 18, bd: 'solid', bc: '#f5f5f7', bw: 4, em: 'godo', es: 100, mo: 'shine' },
     };
     const ICONS = ['fa-solid fa-crown', 'fa-solid fa-star', 'fa-solid fa-fire', 'fa-solid fa-bolt', 'fa-solid fa-gem', 'fa-solid fa-heart', 'fa-solid fa-skull',
         'fa-solid fa-dragon', 'fa-solid fa-ghost', 'fa-solid fa-shield-halved', 'fa-solid fa-music', 'fa-solid fa-gamepad', 'fa-solid fa-moon', 'fa-solid fa-leaf', 'fa-solid fa-trophy', 'fa-solid fa-flask'];
@@ -107,7 +109,7 @@
         return st;
     };
     // «cornice epica», «titolo epico»: la rarità si accorda con il tipo.
-    const FEM = new Set(['frame', 'card_theme', 'chat_flair']);
+    const FEM = new Set(['frame', 'card_theme', 'chat_flair', 'card_sleeve']);
     const kindRar = (slot, rarity) => {
         const r = ((S.RARITY[rarity] || [rarity])[0] || '').toLowerCase();
         return `${((TYPES[slot] || [slot])[0] || '').toLowerCase()} ${FEM.has(slot) && r.endsWith('o') ? r.slice(0, -1) + 'a' : r}`;
@@ -250,6 +252,27 @@
             + grid(sec('Quante', range('n', 5, 80, d.n ?? 40)), sec('Grandezza', range('sz', 8, 64, d.sz ?? 28, (v) => `${v} px`)),
                 sec('Velocità', range('ve', 1, 10, d.ve ?? 5)), sec('Rotazione', range('ro', 0, 10, d.ro ?? 3, (v) => (v ? v : 'nessuna'))));
     };
+    // GODO!: il retro delle carte (cosm_design_clean card_sleeve). Anteprima: carta grande, ventaglio, misure del tavolo.
+    B.card_sleeve = (d) => {
+        let out = sec('Sfondo', chips('bg', [['solid', 'Tinta unita'], ['grad', 'Sfumatura'], ['img', 'Immagine o GIF']], d.bg || 'grad'));
+        if (d.bg === 'img') {
+            out += sec('L\'immagine', file('src', 'img', d.src, 'PNG, GIF, WebP o SVG · ' + LIMITS))
+                + grid(sec('Come sta', chips('fit', [['cover', 'Copre la carta'], ['contain', 'Intera']], d.fit || 'cover')), sec('Zoom', range('sc', 50, 200, d.sc ?? 100, (v) => `${v}%`)),
+                    sec('Velo scuro', range('op', 0, 90, d.op ?? 0, (v) => `${v}%`)));
+        } else {
+            out += sec('Colori', colors('c', d.c, d.bg === 'grad' ? 2 : 1, 3));
+            if (d.bg === 'grad') out += sec('Angolo della sfumatura', range('an', 0, 360, d.an ?? 135, (v) => `${v}°`));
+        }
+        out += sec('Trama', chips('pt', [['none', 'Nessuna'], ['dots', 'Pois'], ['grid', 'Griglia'], ['diamonds', 'Rombi'], ['stripes', 'Righe'], ['waves', 'Onde'], ['stars', 'Stelle']], d.pt || 'none'));
+        if (d.pt && d.pt !== 'none') out += grid(sec('Colore della trama', color('pc', d.pc || '#ffffff')), sec('Intensità', range('po', 4, 70, d.po ?? 18, (v) => `${v}%`)));
+        out += sec('Bordo', chips('bd', [['solid', 'Pieno'], ['double', 'Doppio'], ['glow', 'Luminoso'], ['dashed', 'Tratteggiato'], ['none', 'Nessuno']], d.bd || 'solid'));
+        if (d.bd !== 'none') out += grid(sec('Colore del bordo', color('bc', d.bc || '#f5f5f7')), sec('Spessore', range('bw', 1, 10, d.bw ?? 4)));
+        out += sec('Emblema', chips('em', [['godo', 'Sigillo GODO!'], ['img', 'Immagine tua'], ['none', 'Nessuno']], d.em || 'godo'));
+        if (d.em === 'img') out += sec('L\'immagine dell\'emblema', file('emi', 'img', d.emi, 'PNG, GIF, WebP o SVG col fondo trasparente · ' + LIMITS));
+        if (d.em !== 'none') out += sec('Grandezza dell\'emblema', range('es', 40, 160, d.es ?? 100, (v) => `${v}%`));
+        out += sec('Effetto', chips('mo', [['none', 'Fermo'], ['shine', 'Riflesso'], ['holo', 'Olografico'], ['pulse', 'Pulsa'], ['glitch', 'Glitch'], ['sparkle', 'Scintille']], d.mo || 'none'));
+        return out + note('fa-solid fa-circle-info', 'Si vede al tavolo di GODO!: nel ventaglio di chi la indossa (carte piccole, anche 24 px) e quando le sue carte volano. Le misure del tavolo sono nell\'anteprima, sotto il ventaglio.');
+    };
     B.entrance = (d) => sec('Il file (fino a 4 s)', file('src', 'any', d.src, 'Immagine, GIF o video breve · ' + LIMITS))
         + sec('Come si scopre il profilo', chips('rv', [['fade', 'Dissolvenza'], ['zoom', 'Zoom'], ['wipe', 'Tendina']], d.rv || 'fade'))
         + grid(sec('Colore', color('c0', (d.c || [])[0] || '#f5f5f7')), sec('Durata', range('du', 1, 4, d.du ?? 3, (v) => `${v} s`)))
@@ -318,12 +341,13 @@
             case 'chat_flair': return C() ? `<span class="cadm-flair"${C().flairAttrs(p('chat_flair'))}><span class="cosm-fl-bubble">ciao a tutti!</span></span>` : '';
             case 'profile_fx': return '<span class="cst-art-fx">' + [[14, 18, 20, 10], [52, 46, 15, -20], [92, 22, 24, 30], [128, 54, 17, 5], [74, 6, 13, -40]].map(([x, y, s, r]) => `<img src="/img/godos.png" alt="" style="left:${x}px;top:${y}px;width:${s}px;transform:rotate(${r}deg)">`).join('') + '</span>';
             case 'entrance': return '<i class="fa-solid fa-door-open" style="font-size:2rem;color:var(--admin-muted)"></i>';
+            case 'card_sleeve': return C() ? `<span style="--slw:40px">${C().sleeveCard(p('card_sleeve'))}</span>` : '';
             default: return '';
         }
     };
 
     const renderTipo = () => {
-        const body = `${stepsBar()}<div class="cst-types">${Object.entries(TYPES).map(([slot, [label, desc, tags]]) => `<button type="button" class="cst-type${W.st.slot === slot ? ' is-on' : ''}" data-cst-type="${slot}">
+        const body = `${stepsBar()}<div class="cst-types">${Object.entries(TYPES).filter(([slot]) => slot !== 'card_sleeve' || S.meta().sleeve_ready).map(([slot, [label, desc, tags]]) => `<button type="button" class="cst-type${W.st.slot === slot ? ' is-on' : ''}" data-cst-type="${slot}">
                 <span class="cst-type-art">${typeArt(slot)}</span><b>${e(label)}</b><small>${e(desc)}</small>
                 <span class="cst-tags">${tags.map((t) => `<span>${e(t)}</span>`).join('')}</span></button>`).join('')}</div>
             ${note('fa-solid fa-code', 'I cosmetici animati fatti a mano (come <b>Buco Nero</b> o <b>Hanami</b>) restano nel codice: qui si fanno quelli <b>su misura</b>, con foto, GIF, video, colori e forme. Nel passo Aspetto puoi anche partire da un modello del codice e cambiarne i colori.')}`;
@@ -492,6 +516,15 @@
         }
         const p = pieceOf();
         const Cs = C();
+        if (st.slot === 'card_sleeve') {
+            // GODO!: la sleeve non sta sul profilo: carta grande, ventaglio inclinabile e le misure del tavolo.
+            S.stopTry();
+            host.innerHTML = Cs ? `<div class="cst-sleeve"><div class="cst-lab">La carta</div><span class="cst-sleeve-big">${Cs.sleeveCard(p)}</span>
+                <div class="cst-lab">Il ventaglio (muovi il mouse)</div>${Cs.sleeveFan(p)}
+                <div class="cst-lab">Al tavolo: ventaglio degli avversari e carte in volo</div><div class="cst-sleeve-sizes">${[24, 34, 56].map((w) => `<span style="--slw:${w}px">${Cs.sleeveCard(p)}</span>`).join('')}</div></div>` : '';
+            if (Cs) Cs.sleeveTilt(host);
+            return;
+        }
         let extra = '';
         if (Cs && st.slot === 'frame') {
             extra = `<div class="cst-lab">Le misure</div><div class="cadm-sizes">${Cs.avatar(me.avatar, 64, p, { lod: 'm' })}${Cs.avatar(me.avatar_s, 40, p, { lod: 's' })}${Cs.avatar(me.avatar_s, 28, p, { lod: 's' })}<small>L · M · S sulla tua foto</small></div>
@@ -552,7 +585,7 @@
 
     const inModal = (ev) => W && ev.target.closest('#adminModal');
     const D = () => W.st.design || (W.st.design = designFor(W.st.slot, W.st.palette));
-    const STRUCT = new Set(['m', 'fl', 'bg', 'ic', 'k', 'bo', 'look']);
+    const STRUCT = new Set(['m', 'fl', 'bg', 'ic', 'k', 'bo', 'look', 'pt', 'bd', 'em']);
 
     document.addEventListener('click', async (ev) => {
         if (!inModal(ev)) return;

@@ -43,7 +43,7 @@ $caption = static function (array $item) use ($rarityName, $name): string {
 };
 $sections = [
     'cornici' => $t('Cornici', 'Frames'), 'nomi' => $t('Stili nome', 'Name styles'), 'titoli' => $t('Titoli', 'Titles'),
-    'card' => $t('Temi card', 'Card themes'), 'chat' => $t('Effetti chat', 'Chat effects'), 'effetti' => $t('Effetti profilo', 'Profile effects'),
+    'card' => $t('Temi card', 'Card themes'), 'sleeve' => $t('Sleeve GODO!', 'GODO! sleeves'), 'chat' => $t('Effetti chat', 'Chat effects'), 'effetti' => $t('Effetti profilo', 'Profile effects'),
     'entrate' => $t('Entrate', 'Entrances'), 'sblocco' => $t('Sblocco', 'Unlock'), 'set' => 'Set', 'badge' => 'Badge', 'prestazioni' => $t('Prestazioni', 'Performance'),
 ];
 ?>
@@ -57,6 +57,7 @@ $sections = [
     <?php cripsum_theme_head(); ?>
     <link rel="stylesheet" href="<?php echo cosm_h(cripsum_asset('/assets/cosmetics/cosmetics.css')); ?>">
     <link rel="stylesheet" href="<?php echo cosm_h(cripsum_asset('/assets/cosmetics/cosmetics-profile.css')); ?>">
+    <link rel="stylesheet" href="<?php echo cosm_h(cripsum_asset('/assets/cosmetics/sleeves.css')); ?>">
     <link rel="stylesheet" href="<?php echo cosm_h(cripsum_asset('/assets/cosmetics/lab.css')); ?>">
 </head>
 <body class="cosm-lab" data-lang="<?php echo $en ? 'en' : 'it'; ?>" data-avatar="<?php echo cosm_h($avatar); ?>">
@@ -126,6 +127,21 @@ $sections = [
                 <?php echo $caption($item); ?>
             </figure>
         <?php endforeach; ?>
+    </div>
+</section>
+
+<section id="sleeve">
+    <h2><?php echo cosm_h($sections['sleeve']); ?> <small><?php echo cosm_h($t('il retro delle carte: anteprima 110 · ventaglio del tavolo 34 e 24', 'the card back: preview 110 · table fan 34 and 24')); ?></small></h2>
+    <div class="lab-grid lab-sleeves">
+        <?php foreach ($bySlot['card_sleeve'] ?? [] as $item): $p = cosm_piece_from_item($item); ?>
+            <figure class="lab-cell">
+                <div class="lab-sleeve"><span class="cosm-sl-card" style="--slw:110px"><?php echo cosm_html_sleeve($p); ?></span>
+                    <span class="cosm-sl-card" style="--slw:34px"><?php echo cosm_html_sleeve($p); ?></span>
+                    <span class="cosm-sl-card" style="--slw:24px"><?php echo cosm_html_sleeve($p); ?></span></div>
+                <?php echo $caption($item); ?>
+            </figure>
+        <?php endforeach; ?>
+        <?php if (empty($bySlot['card_sleeve'])): ?><p><?php echo cosm_h($t('Nessuna sleeve: applica migrations/2026_12_17_cosmetics_sleeves.sql.', 'No sleeves: apply migrations/2026_12_17_cosmetics_sleeves.sql.')); ?></p><?php endif; ?>
     </div>
 </section>
 

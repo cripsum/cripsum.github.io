@@ -38,6 +38,16 @@
             ctaHref: `/${LANG}/duelli/`,
             ctaLabel: IS_EN ? 'Play Duels' : 'Gioca ai Duelli',
         },
+        // GODO!: la scheda la stampa la pagina solo se il gioco e' aperto a chi guarda.
+        godo: {
+            subs: [
+                { id: 'total',    label: IS_EN ? 'Overall' : 'Totale' },
+                { id: 'classic',  label: IS_EN ? 'Classic' : 'Classica' },
+                { id: 'ruthless', label: IS_EN ? 'Ruthless' : 'Spietata' },
+            ],
+            ctaHref: `/${LANG}/godo`,
+            ctaLabel: IS_EN ? 'Play GODO!' : 'Gioca a GODO!',
+        },
         achievements: {
             subs: [
                 { id: 'points', label: IS_EN ? 'Tier points' : 'Punti Tier' },
@@ -117,7 +127,8 @@
     const readUrl = () => {
         const sp = new URLSearchParams(window.location.search);
         const tab = (sp.get('tab') || 'collection').toLowerCase();
-        state.tab = TABS_CONFIG[tab] ? tab : 'collection';
+        // Una scheda che la pagina non ha stampato (GODO! chiuso) vale come nessuna scheda.
+        state.tab = TABS_CONFIG[tab] && tabsEl && tabsEl.querySelector(`[data-lb-tab="${tab}"]`) ? tab : 'collection';
 
         const cfg = TABS_CONFIG[state.tab];
         const sub = (sp.get('sub') || '').toLowerCase();

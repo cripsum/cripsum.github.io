@@ -27,7 +27,7 @@ class CosmAdminError extends RuntimeException
 
 const COSM_ADMIN_SLOT_LABELS = [
     'frame' => 'Cornice', 'profile_fx' => 'Effetto profilo', 'name_style' => 'Stile nome', 'title' => 'Titolo',
-    'card_theme' => 'Tema card', 'chat_flair' => 'Effetto chat', 'entrance' => 'Ingresso', 'badge' => 'Badge',
+    'card_theme' => 'Tema card', 'chat_flair' => 'Effetto chat', 'entrance' => 'Ingresso', 'card_sleeve' => 'Sleeve GODO!', 'badge' => 'Badge',
 ];
 
 /* ── Lettura ──────────────────────────────────────────────────────────── */
@@ -55,6 +55,8 @@ function cosm_admin_meta(mysqli $mysqli, array $actor): array
         'pools' => COSM_POOLS,
         'set_pools' => COSM_SET_POOLS,
         'prices' => COSM_PRICES,
+        // GODO!: le sleeve si creano solo dopo la loro migrazione (2026_12_17_cosmetics_sleeves.sql).
+        'sleeve_ready' => function_exists('cosm_sleeve_ready') && cosm_sleeve_ready($mysqli),
         'rules' => $rules,
         'emblems' => $emblems,
         'settings' => [
@@ -224,6 +226,9 @@ function cosm_admin_item_save(mysqli $mysqli, array $in, array $actor): int
     $slot = $cur ? (string)$cur['slot'] : (string)($in['slot'] ?? '');
     if (!cosm_slot_valid($slot)) {
         throw new CosmAdminError('Tipo non valido.');
+    }
+    if ($slot === 'card_sleeve' && !cosm_sleeve_ready($mysqli)) {
+        throw new CosmAdminError('Le sleeve di GODO! arrivano con la migrazione migrations/2026_12_17_cosmetics_sleeves.sql: applicala prima.');
     }
     $template = (string)($in['template'] ?? ($cur['template'] ?? ''));
     if (!cosm_template_valid($slot, $template)) {
@@ -810,7 +815,7 @@ function cosm_render_rebuild_set(mysqli $mysqli, int $setId, array $pieceIds): i
     if ($ids) {
         $marks = implode(',', array_fill(0, count($ids), '?'));
         foreach (COSM_SLOTS as $column) {
-            if ($column !== null) {
+            if ($column !== null && cosm_loadout_col_ok($mysqli, $column)) {
                 $where[] = "`$column` IN ($marks)";
                 $types .= str_repeat('i', count($ids));
                 array_push($params, ...$ids);

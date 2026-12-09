@@ -36,7 +36,7 @@
         leggendario: ['Leggendario', '#fbbf24'], mitico: ['Mitico', '#f4f1ea'],
     };
     const POOL = { permanente: 'Sempre in vendita', rotazione: 'Solo in vetrina', limitato: 'Limitato', esclusivo: 'Esclusivo' };
-    const KEYS = { frame: 'f', profile_fx: 'x', name_style: 'n', title: 'ti', card_theme: 'k', chat_flair: 'c', entrance: 'e' };
+    const KEYS = { frame: 'f', profile_fx: 'x', name_style: 'n', title: 'ti', card_theme: 'k', chat_flair: 'c', entrance: 'e', card_sleeve: 'sl' };
     const rarityChip = (r) => `<span class="cadm-rar${r === 'mitico' ? ' is-mitico' : ''}" style="--rc:${(RARITY[r] || RARITY.comune)[1]}">${e((RARITY[r] || [r])[0])}</span>`;
 
     let meta = null;
@@ -100,6 +100,7 @@
             case 'chat_flair': return `<span class="cadm-th"><span class="cadm-flair"${Cs.flairAttrs(p)}><span class="cosm-fl-bubble">Aa</span></span></span>`;
             case 'profile_fx': return '<span class="cadm-th cadm-th--ico"><i class="fa-solid fa-wand-magic-sparkles"></i></span>';
             case 'entrance': return '<span class="cadm-th cadm-th--ico"><i class="fa-solid fa-door-open"></i></span>';
+            case 'card_sleeve': return `<span class="cadm-th cadm-th--sleeve">${Cs.sleeveCard(p)}</span>`;
             case 'badge': return it.badge_img ? `<span class="cadm-th"><img src="${e(it.badge_img)}" alt="" width="26" height="26"></span>` : '<span class="cadm-th cadm-th--ico"><i class="fa-solid fa-certificate"></i></span>';
             default: return '<span class="cadm-th"></span>';
         }

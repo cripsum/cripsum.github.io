@@ -42,6 +42,7 @@ $lbS = $lbEn ? [
     'tab_collection'=> 'Collection',
     'tab_tower'     => 'Tower',
     'tab_duels'     => 'Duels',
+    'tab_godo'      => 'GODO!',
     'tab_achv'      => 'Achievements',
     'tab_minigames' => 'Minigames',
     'tab_economy'   => 'Economy',
@@ -61,6 +62,7 @@ $lbS = $lbEn ? [
     'tab_collection'=> 'Collezione',
     'tab_tower'     => 'Torre',
     'tab_duels'     => 'Duelli',
+    'tab_godo'      => 'GODO!',
     'tab_achv'      => 'Achievement',
     'tab_minigames' => 'Minigiochi',
     'tab_economy'   => 'Economia',
@@ -80,10 +82,22 @@ $lbJsUrl = function_exists('cripsum_asset')
     ? cripsum_asset('/assets/leaderboard/leaderboard.js')
     : '/assets/leaderboard/leaderboard.js?v=' . (@filemtime(__DIR__ . '/../../assets/leaderboard/leaderboard.js') ?: 1);
 
+// GODO!: la scheda c'e' solo quando il gioco e' aperto a chi guarda (in beta, solo lo staff).
+$lbGodo = false;
+if (isset($mysqli) && $mysqli instanceof mysqli && is_file(__DIR__ . '/../godo/db.php')) {
+    try {
+        require_once __DIR__ . '/../godo/db.php';
+        $lbGodo = godo_db_ready($mysqli) && godo_open_for($mysqli);
+    } catch (Throwable $e) {
+        $lbGodo = false;
+    }
+}
+
 $lbTabs = [
     ['id' => 'collection',   'icon' => 'fa-solid fa-layer-group', 'label' => $lbS['tab_collection']],
     ['id' => 'tower',        'icon' => 'fa-solid fa-chess-rook',  'label' => $lbS['tab_tower']],
     ['id' => 'duels',        'icon' => 'fa-solid fa-trophy',      'label' => $lbS['tab_duels']],
+    ...($lbGodo ? [['id' => 'godo', 'icon' => 'fa-solid fa-clone', 'label' => $lbS['tab_godo']]] : []),
     ['id' => 'achievements', 'icon' => 'fa-solid fa-medal',       'label' => $lbS['tab_achv']],
     ['id' => 'minigames',    'icon' => 'fa-solid fa-gamepad',     'label' => $lbS['tab_minigames']],
     ['id' => 'economy',      'icon' => 'fa-solid fa-coins',       'label' => $lbS['tab_economy']],

@@ -195,6 +195,17 @@ RewriteCond %{QUERY_STRING} (?:^|&)(?:match_id|m)=([0-9]+)
 RewriteRule ^(it|en)/game/arena(?:\.php)?/?$ /$1/duelli/arena?m=%1 [R=301,L,NC]
 RewriteRule ^(it|en)/game(?:/.*)?$ /$1/duelli/? [R=301,L,NC]
 
+# GODO! (includes/godo/): la lobby, il tavolo e i link delle stanze. Il link
+# /it/godo/stanza/ABCD (EN /en/godo/room/ABCD) apre la lobby col codice, che
+# entra nella stanza e porta al tavolo. Il tavolo ha il nome nella lingua
+# della pagina: l'altro nome porta a quello giusto.
+RewriteRule ^(it|en)/godo/?$ $1/godo/index.php [L,QSA]
+RewriteRule ^(it|en)/godo/(?:stanza|room)/(?:GODO-)?([A-Za-z0-9]{4})/?$ $1/godo/index.php?code=$2 [L,QSA,NC]
+RewriteRule ^it/godo/tavolo/?$ it/godo/tavolo.php [L,QSA]
+RewriteRule ^en/godo/table/?$ en/godo/table.php [L,QSA]
+RewriteRule ^it/godo/table/?$ /it/godo/tavolo [R=301,L,QSA]
+RewriteRule ^en/godo/tavolo/?$ /en/godo/table [R=301,L,QSA]
+
 
 RewriteCond %{REQUEST_FILENAME}.html -f
 RewriteRule ^(.*)$ $1.html [L]

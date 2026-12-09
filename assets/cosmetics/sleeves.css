@@ -1,0 +1,168 @@
+/*
+ * GODO! — le sleeve (il retro delle carte), slot cosmetico card_sleeve.
+ *
+ * Markup da includes/cosmetics/render.php (cosm_html_sleeve) e da cosmetics.js
+ * (CripsumCosm.sleeve), uguale byte per byte:
+ *   <span class="cosm-sl" data-sl="modello" data-bg data-fit data-pt data-em data-bd data-mo style="--sl1…">
+ *     <i class="sl-bg"> <i class="sl-img"> <i class="sl-pt"> <i class="sl-x"> <i class="sl-em"> <i class="sl-bd"> <i class="sl-fx">
+ * La sleeve riempie il contenitore (il retro .gc-b al tavolo, .cosm-sl-card altrove): tutte le
+ * misure sono in unita' del contenitore (cqw, cqh), cosi' resta nitida da 24 a 240 px.
+ *
+ * Le trame sono uno strato del loro colore ritagliato da una maschera ripetuta: lo stesso disegno
+ * per qualsiasi colore. .sl-x e' lo strato dei modelli firmati (eclissi … impresa).
+ * Reazioni al tavolo: .sl-alert su chi ha una carta sola (Aura), data-sl-heat 1-3 sul tavolo col
+ * cumulo che cresce (Fornace).
+ */
+
+.cosm-sl { position: absolute; inset: 0; display: block; overflow: hidden; border-radius: inherit; container-type: size; isolation: isolate; background: #15161a; }
+.cosm-sl > i { position: absolute; inset: 0; display: block; border-radius: inherit; pointer-events: none; }
+
+/* Sfondo */
+.cosm-sl .sl-bg { background: var(--sl1); }
+.cosm-sl[data-bg="grad"] .sl-bg { background: linear-gradient(var(--sla, 135deg), var(--sl1), var(--sl2) 62%, var(--sl3)); }
+.cosm-sl .sl-img { background: var(--slimg) center / cover no-repeat; transform: scale(var(--slsc, 1)); }
+.cosm-sl[data-fit="contain"] .sl-img { background-size: contain; }
+.cosm-sl .sl-img::after { content: ""; position: absolute; inset: 0; background: #000; opacity: var(--slop, 0); }
+
+/* Trama */
+/* Le proprieta' lunghe (non la scorciatoia mask:): con due strati la misura deve valere per tutti e due. */
+.cosm-sl .sl-pt { background: var(--slpc, #fff); opacity: var(--slpo, .18);
+    -webkit-mask-image: var(--slm); mask-image: var(--slm); -webkit-mask-size: var(--slms, 100% 100%); mask-size: var(--slms, 100% 100%);
+    -webkit-mask-repeat: repeat; mask-repeat: repeat; -webkit-mask-position: 0 0; mask-position: 0 0; }
+.cosm-sl[data-pt="dots"] .sl-pt { --slm: radial-gradient(circle, #000 0 21%, transparent 25%); --slms: 9cqw 9cqw; }
+.cosm-sl[data-pt="grid"] .sl-pt {
+    --slm: linear-gradient(#000 0 8%, transparent 8%), linear-gradient(90deg, #000 0 8%, transparent 8%); --slms: 9cqw 9cqw; }
+.cosm-sl[data-pt="diamonds"] .sl-pt {
+    --slm: linear-gradient(45deg, transparent 45%, #000 45% 55%, transparent 55%), linear-gradient(-45deg, transparent 45%, #000 45% 55%, transparent 55%); --slms: 13cqw 13cqw; }
+.cosm-sl[data-pt="stripes"] .sl-pt { --slm: repeating-linear-gradient(45deg, #000 0 2.6cqw, transparent 2.6cqw 8cqw); --slms: 100% 100%; }
+.cosm-sl[data-pt="waves"] .sl-pt { --slm: radial-gradient(circle at 50% 100%, transparent 36%, #000 38% 47%, transparent 49%); --slms: 14cqw 7cqw; }
+.cosm-sl[data-pt="stars"] .sl-pt {
+    --slm: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M18 12l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM70 8l1.4 4 4 1.4-4 1.4L70 19l-1.4-4-4-1.4 4-1.4zM46 44l2.6 7.4 7.4 2.6-7.4 2.6L46 64l-2.6-7.4L36 54l7.4-2.6zM86 58l1.4 4 4 1.4-4 1.4-1.4 4-1.4-4-4-1.4 4-1.4zM14 74l1.2 3.4 3.4 1.2-3.4 1.2L14 83l-1.2-3.4-3.4-1.2 3.4-1.2zM62 86l1 2.8 2.8 1-2.8 1-1 2.8-1-2.8-2.8-1 2.8-1z' fill='%23000'/%3E%3C/svg%3E");
+    --slms: 38cqw 38cqw; }
+
+/* Emblema (il sigillo GODO!, o un'immagine) */
+.cosm-sl .sl-em { inset: 20% 9%; background: url(/assets/godo/cards/emblem.svg) center / contain no-repeat; transform: scale(var(--sles, 1)); }
+.cosm-sl[data-em="img"] .sl-em { background-image: var(--slemi); }
+
+/* Bordo (piu' il filo interno, come le carte) */
+.cosm-sl .sl-bd { border: calc(var(--slbw, 4) * .8cqw) solid var(--slbc, #f5f5f7); }
+.cosm-sl .sl-bd::after { content: ""; position: absolute; inset: 3.4cqw; border-radius: 3cqw; border: .7cqw solid var(--slbc, #f5f5f7); opacity: .42; }
+.cosm-sl[data-bd="double"] .sl-bd { border-style: double; border-width: calc(var(--slbw, 4) * 1.15cqw); }
+.cosm-sl[data-bd="dashed"] .sl-bd { border-style: dashed; }
+.cosm-sl[data-bd="glow"] .sl-bd { border-width: calc(var(--slbw, 4) * .55cqw);
+    box-shadow: inset 0 0 calc(var(--slbw, 4) * 2.2cqw) var(--slbc, #fff), inset 0 0 calc(var(--slbw, 4) * .6cqw) var(--slbc, #fff); }
+
+/* Effetti */
+.cosm-sl[data-mo="shine"] .sl-fx { background: linear-gradient(112deg, transparent 32%, rgba(255, 255, 255, .26) 46%, rgba(255, 255, 255, .06) 52%, transparent 62%) 160% 0 / 260% 100% no-repeat;
+    mix-blend-mode: screen; animation: sl-shine 5.2s cubic-bezier(.45, 0, .2, 1) infinite; }
+@keyframes sl-shine { 0%, 45% { background-position: 160% 0; } 100% { background-position: -100% 0; } }
+.cosm-sl[data-mo="holo"] .sl-fx { background: linear-gradient(125deg, rgba(255, 70, 160, .32), rgba(70, 200, 255, .32), rgba(255, 230, 80, .3), rgba(80, 255, 170, .3), rgba(190, 120, 255, .32), rgba(255, 70, 160, .32)) 0 0 / 400% 400%;
+    mix-blend-mode: overlay; animation: sl-holo 9s linear infinite; }
+@keyframes sl-holo { to { background-position: 400% 400%; } }
+.cosm-sl[data-mo="pulse"] .sl-fx { box-shadow: inset 0 0 10cqw var(--slbc, var(--sl3)); animation: sl-pulse 2.6s ease-in-out infinite; }
+@keyframes sl-pulse { 0%, 100% { opacity: .95; } 50% { opacity: .2; } }
+.cosm-sl[data-mo="glitch"] .sl-fx { background: linear-gradient(transparent 0 46%, color-mix(in srgb, var(--slbc, #fff) 55%, transparent) 46% 48.5%, transparent 48.5%); opacity: 0; animation: sl-glitch 3.4s steps(1) infinite; }
+.cosm-sl[data-mo="glitch"] .sl-em { animation: sl-jit 3.4s steps(1) infinite; }
+@keyframes sl-glitch { 0%, 86%, 100% { opacity: 0; transform: translateY(0); } 88% { opacity: 1; transform: translateY(-22cqh); } 91% { opacity: 1; transform: translateY(14cqh); } 94% { opacity: 0; } }
+@keyframes sl-jit { 0%, 86%, 100% { transform: scale(var(--sles, 1)); filter: none; } 88% { transform: scale(var(--sles, 1)) translate(1.6cqw, 0); filter: hue-rotate(80deg); } 91% { transform: scale(var(--sles, 1)) translate(-1.4cqw, .6cqw); } }
+.cosm-sl[data-mo="sparkle"] .sl-fx::before, .cosm-sl[data-mo="sparkle"] .sl-fx::after { content: ""; position: absolute; inset: 0;
+    background-image: radial-gradient(circle at 18% 14%, #fff 0 .9cqw, transparent 1.5cqw), radial-gradient(circle at 80% 28%, #fff 0 .7cqw, transparent 1.2cqw), radial-gradient(circle at 30% 82%, #fff 0 1cqw, transparent 1.6cqw);
+    animation: sl-spark 2.8s ease-in-out infinite; }
+.cosm-sl[data-mo="sparkle"] .sl-fx::after { background-image: radial-gradient(circle at 70% 70%, #fff 0 .8cqw, transparent 1.3cqw), radial-gradient(circle at 12% 52%, #fff 0 .6cqw, transparent 1.1cqw), radial-gradient(circle at 88% 88%, #fff 0 .9cqw, transparent 1.4cqw);
+    animation-delay: -1.4s; }
+@keyframes sl-spark { 0%, 100% { opacity: 0; } 50% { opacity: .95; } }
+
+/* ── Modelli firmati (.sl-x) ───────────────────────────────────────────── */
+.cosm-sl .sl-x { display: none; }
+.cosm-sl[data-sl="eclissi"] .sl-x, .cosm-sl[data-sl="prisma"] .sl-x, .cosm-sl[data-sl="lacca"] .sl-x, .cosm-sl[data-sl="hanami"] .sl-x, .cosm-sl[data-sl="hud"] .sl-x,
+.cosm-sl[data-sl="abisso"] .sl-x, .cosm-sl[data-sl="aura"] .sl-x, .cosm-sl[data-sl="fornace"] .sl-x, .cosm-sl[data-sl="impresa"] .sl-x { display: block; }
+
+/* Eclissi: il disco nero e la corona che gira dietro il sigillo */
+.cosm-sl[data-sl="eclissi"] .sl-x { inset: auto; left: 50%; top: 50%; width: 92cqw; height: 92cqw; translate: -50% -50%; border-radius: 50%;
+    background: radial-gradient(circle, #000 0 34%, var(--sl2) 35.5% 37%, color-mix(in srgb, var(--sl2) 40%, transparent) 38% 44%, transparent 64%);
+    -webkit-mask: repeating-conic-gradient(#000 0 4deg, rgba(0, 0, 0, .35) 4deg 9deg); mask: repeating-conic-gradient(#000 0 4deg, rgba(0, 0, 0, .35) 4deg 9deg);
+    animation: sl-spin 40s linear infinite; }
+@keyframes sl-spin { to { rotate: 360deg; } }
+
+/* Prisma: facce di cristallo che rifrangono */
+.cosm-sl[data-sl="prisma"] .sl-x { background: conic-gradient(from 210deg at 30% 30%, rgba(255, 140, 200, .35), rgba(120, 210, 255, .35), rgba(255, 240, 140, .35), rgba(140, 255, 200, .35), rgba(255, 140, 200, .35));
+    -webkit-mask: linear-gradient(60deg, #000 0 20%, transparent 20% 40%, #000 40% 60%, transparent 60% 80%, #000 80%); mask: linear-gradient(60deg, #000 0 20%, transparent 20% 40%, #000 40% 60%, transparent 60% 80%, #000 80%);
+    mix-blend-mode: multiply; opacity: .7; }
+
+/* Lacca: angoli d'oro */
+.cosm-sl[data-sl="lacca"] .sl-x { inset: 7cqw;
+    background: linear-gradient(var(--sl3), var(--sl3)) 0 0 / 16cqw .9cqw no-repeat, linear-gradient(var(--sl3), var(--sl3)) 0 0 / .9cqw 16cqw no-repeat,
+        linear-gradient(var(--sl3), var(--sl3)) 100% 100% / 16cqw .9cqw no-repeat, linear-gradient(var(--sl3), var(--sl3)) 100% 100% / .9cqw 16cqw no-repeat,
+        linear-gradient(var(--sl3), var(--sl3)) 100% 0 / 16cqw .9cqw no-repeat, linear-gradient(var(--sl3), var(--sl3)) 100% 0 / .9cqw 16cqw no-repeat,
+        linear-gradient(var(--sl3), var(--sl3)) 0 100% / 16cqw .9cqw no-repeat, linear-gradient(var(--sl3), var(--sl3)) 0 100% / .9cqw 16cqw no-repeat; }
+
+/* Hanami: un ramo e i petali che scendono */
+.cosm-sl[data-sl="hanami"] .sl-x { background:
+        radial-gradient(ellipse 3.4cqw 2.2cqw at 22% 16%, var(--sl3) 60%, transparent 70%), radial-gradient(ellipse 2.6cqw 1.8cqw at 30% 22%, var(--sl3) 60%, transparent 70%),
+        radial-gradient(ellipse 3cqw 2cqw at 16% 26%, color-mix(in srgb, var(--sl3) 80%, #fff) 60%, transparent 70%),
+        linear-gradient(28deg, transparent 0 48%, #3a2228 48% 50%, transparent 50%) 0 0 / 60cqw 40cqh no-repeat; }
+.cosm-sl[data-sl="hanami"] .sl-x::before, .cosm-sl[data-sl="hanami"] .sl-x::after { content: ""; position: absolute; width: 3.4cqw; height: 2.2cqw; border-radius: 60% 40% 60% 40%; background: var(--sl3);
+    left: 64%; top: -6%; animation: sl-petal 6s linear infinite; }
+.cosm-sl[data-sl="hanami"] .sl-x::after { left: 26%; animation-delay: -3.2s; animation-duration: 7.4s; }
+@keyframes sl-petal { 0% { transform: translate(0, 0) rotate(0); opacity: 0; } 10% { opacity: 1; } 100% { transform: translate(-14cqw, 115cqh) rotate(320deg); opacity: .2; } }
+
+/* HUD 2099: mirino e linee di scansione */
+.cosm-sl[data-sl="hud"] .sl-x { background: repeating-linear-gradient(0deg, color-mix(in srgb, var(--sl2) 9%, transparent) 0 .5cqw, transparent .5cqw 2.2cqw),
+    linear-gradient(var(--sl3), var(--sl3)) 50% 12% / .7cqw 9cqh no-repeat, linear-gradient(var(--sl3), var(--sl3)) 50% 88% / .7cqw 9cqh no-repeat; }
+.cosm-sl[data-sl="hud"] .sl-x::before { content: ""; position: absolute; left: 50%; top: 50%; width: 80cqw; height: 80cqw; translate: -50% -50%; border-radius: 50%;
+    border: .8cqw dashed color-mix(in srgb, var(--sl2) 70%, transparent); animation: sl-spin 18s linear infinite; }
+
+/* Abisso: correnti e bolle che salgono */
+.cosm-sl[data-sl="abisso"] .sl-x::before, .cosm-sl[data-sl="abisso"] .sl-x::after { content: ""; position: absolute; width: 3cqw; height: 3cqw; border-radius: 50%; border: .5cqw solid var(--sl3);
+    left: 22%; bottom: -5%; opacity: .7; animation: sl-bubble 5.5s ease-in infinite; }
+.cosm-sl[data-sl="abisso"] .sl-x::after { left: 70%; width: 2cqw; height: 2cqw; animation-delay: -2.6s; animation-duration: 6.8s; }
+@keyframes sl-bubble { 0% { transform: translate(0, 0); opacity: 0; } 15% { opacity: .8; } 100% { transform: translate(3cqw, -110cqh); opacity: 0; } }
+
+/* Aura (Mitica): un anello di perla che diventa oro e gira quando resta una carta sola */
+.cosm-sl[data-sl="aura"] .sl-x { inset: 2cqw; border-radius: 5cqw; padding: 1.2cqw;
+    background: conic-gradient(from var(--aa, 0deg), #ffd7f0, #cfe8ff, #fff2c2, #d7ffe9, #ffd7f0);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    opacity: .75; }
+.sl-alert .cosm-sl[data-sl="aura"] .sl-x, .cosm-sl.sl-alert[data-sl="aura"] .sl-x {
+    background: conic-gradient(from 0deg, #ffd43a, #fff3b0, #e5b443, #fff3b0, #ffd43a); opacity: 1; animation: sl-spin 3.2s linear infinite; }
+.sl-alert .cosm-sl[data-sl="aura"] .sl-em, .cosm-sl.sl-alert[data-sl="aura"] .sl-em { filter: drop-shadow(0 0 3cqw #ffd43a); }
+
+/* Fornace (Mitica): le braci si accendono col cumulo (data-sl-heat 1-3 sul tavolo) */
+.cosm-sl[data-sl="fornace"] .sl-x { background: radial-gradient(ellipse 70% 40% at 50% 104%, color-mix(in srgb, var(--sl3) 75%, transparent), transparent 70%); opacity: .45; transition: opacity .6s; }
+.cosm-sl[data-sl="fornace"] .sl-x::before { content: ""; position: absolute; inset: 0; background:
+        radial-gradient(circle at 20% 90%, #ffcf6a 0 .8cqw, transparent 1.4cqw), radial-gradient(circle at 60% 96%, #ff8a2a 0 1cqw, transparent 1.6cqw), radial-gradient(circle at 82% 88%, #ffd28a 0 .7cqw, transparent 1.2cqw);
+    animation: sl-ember 2.2s ease-in-out infinite; }
+@keyframes sl-ember { 0%, 100% { transform: translateY(0); opacity: .5; } 50% { transform: translateY(-6cqh); opacity: 1; } }
+[data-sl-heat="1"] .cosm-sl[data-sl="fornace"] .sl-x, .cosm-sl[data-sl="fornace"][data-sl-heat="1"] .sl-x { opacity: .7; }
+[data-sl-heat="2"] .cosm-sl[data-sl="fornace"] .sl-x, .cosm-sl[data-sl="fornace"][data-sl-heat="2"] .sl-x { opacity: .9; background: radial-gradient(ellipse 80% 60% at 50% 104%, var(--sl3), transparent 72%); }
+[data-sl-heat="3"] .cosm-sl[data-sl="fornace"] .sl-x, .cosm-sl[data-sl="fornace"][data-sl-heat="3"] .sl-x { opacity: 1; background: radial-gradient(ellipse 95% 85% at 50% 100%, #ffb347, var(--sl3) 45%, transparent 78%); }
+[data-sl-heat="3"] .cosm-sl[data-sl="fornace"] .sl-em, .cosm-sl[data-sl="fornace"][data-sl-heat="3"] .sl-em { animation: sl-shake .18s linear infinite; }
+@keyframes sl-shake { 50% { transform: scale(var(--sles, 1)) translate(.6cqw, -.4cqw); } }
+
+/* Impresa (esclusive): l'alloro attorno al sigillo, nel colore del pezzo */
+.cosm-sl[data-sl="impresa"] .sl-x { inset: 14% 4%; background: var(--slbc, #e5b443);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='%23000'%3E%3Cpath d='M50 92C27 90 12 72 12 50 12 34 19 21 30 13' fill='none' stroke='%23000' stroke-width='2'/%3E%3Cpath d='M50 92c23-2 38-20 38-42 0-16-7-29-18-37' fill='none' stroke='%23000' stroke-width='2'/%3E%3Cellipse cx='16' cy='60' rx='6' ry='2.6' transform='rotate(-60 16 60)'/%3E%3Cellipse cx='14' cy='44' rx='6' ry='2.6' transform='rotate(-85 14 44)'/%3E%3Cellipse cx='20' cy='29' rx='6' ry='2.6' transform='rotate(-115 20 29)'/%3E%3Cellipse cx='25' cy='75' rx='6' ry='2.6' transform='rotate(-35 25 75)'/%3E%3Cellipse cx='38' cy='86' rx='6' ry='2.6' transform='rotate(-15 38 86)'/%3E%3Cellipse cx='84' cy='60' rx='6' ry='2.6' transform='rotate(60 84 60)'/%3E%3Cellipse cx='86' cy='44' rx='6' ry='2.6' transform='rotate(85 86 44)'/%3E%3Cellipse cx='80' cy='29' rx='6' ry='2.6' transform='rotate(115 80 29)'/%3E%3Cellipse cx='75' cy='75' rx='6' ry='2.6' transform='rotate(35 75 75)'/%3E%3Cellipse cx='62' cy='86' rx='6' ry='2.6' transform='rotate(15 62 86)'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='%23000'%3E%3Cpath d='M50 92C27 90 12 72 12 50 12 34 19 21 30 13' fill='none' stroke='%23000' stroke-width='2'/%3E%3Cpath d='M50 92c23-2 38-20 38-42 0-16-7-29-18-37' fill='none' stroke='%23000' stroke-width='2'/%3E%3Cellipse cx='16' cy='60' rx='6' ry='2.6' transform='rotate(-60 16 60)'/%3E%3Cellipse cx='14' cy='44' rx='6' ry='2.6' transform='rotate(-85 14 44)'/%3E%3Cellipse cx='20' cy='29' rx='6' ry='2.6' transform='rotate(-115 20 29)'/%3E%3Cellipse cx='25' cy='75' rx='6' ry='2.6' transform='rotate(-35 25 75)'/%3E%3Cellipse cx='38' cy='86' rx='6' ry='2.6' transform='rotate(-15 38 86)'/%3E%3Cellipse cx='84' cy='60' rx='6' ry='2.6' transform='rotate(60 84 60)'/%3E%3Cellipse cx='86' cy='44' rx='6' ry='2.6' transform='rotate(85 86 44)'/%3E%3Cellipse cx='80' cy='29' rx='6' ry='2.6' transform='rotate(115 80 29)'/%3E%3Cellipse cx='75' cy='75' rx='6' ry='2.6' transform='rotate(35 75 75)'/%3E%3Cellipse cx='62' cy='86' rx='6' ry='2.6' transform='rotate(15 62 86)'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; }
+
+/* La tinta delle varianti di colore, sul disegno intero */
+.cosm-sl[data-tint] { filter: var(--tint); }
+
+/* ── Carta singola e ventaglio (shop, editor, pannello) ─────────────────── */
+.cosm-sl-card { position: relative; display: inline-block; vertical-align: middle; width: var(--slw, 110px); aspect-ratio: 2 / 3; border-radius: 8.5% / 5.7%; overflow: hidden;
+    background: #15161a; box-shadow: 0 10px 24px rgba(0, 0, 0, .45), 0 0 0 1px rgba(255, 255, 255, .06); flex: none; }
+.cosm-sl-card > .cosm-sl-def { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.cosm-sl-fan { --slw: 96px; position: relative; display: inline-block; width: calc(var(--slw) * 2.25); height: calc(var(--slw) * 1.75); perspective: 900px; }
+.cosm-sl-fan > .cosm-sl-card { position: absolute; left: 50%; bottom: 0; margin-left: calc(var(--slw) / -2); transform-origin: 50% 115%;
+    transform: rotateX(var(--ty, 0deg)) rotateY(var(--tx, 0deg)) rotate(var(--r, 0deg)) translateY(var(--y, 0)); transition: transform .35s cubic-bezier(.16, 1, .3, 1); }
+.cosm-sl-fan > .cosm-sl-card.is-l { --r: -16deg; --y: 6px; }
+.cosm-sl-fan > .cosm-sl-card.is-r { --r: 16deg; --y: 6px; }
+.cosm-sl-fan > .cosm-sl-card.is-c { --y: -6px; z-index: 2; }
+.cosm-sl-fan:hover > .cosm-sl-card.is-l { --r: -22deg; }
+.cosm-sl-fan:hover > .cosm-sl-card.is-r { --r: 22deg; }
+.cosm-sl-fan > .cosm-sl-card.is-c::after { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none;
+    background: linear-gradient(105deg, transparent calc(var(--gx, 30%) - 20%), rgba(255, 255, 255, .22) var(--gx, 30%), transparent calc(var(--gx, 30%) + 18%)); mix-blend-mode: soft-light; }
+
+@media (prefers-reduced-motion: reduce) {
+    .cosm-sl .sl-fx, .cosm-sl .sl-fx::before, .cosm-sl .sl-fx::after, .cosm-sl .sl-x, .cosm-sl .sl-x::before, .cosm-sl .sl-x::after, .cosm-sl .sl-em { animation: none !important; }
+    .cosm-sl-fan > .cosm-sl-card { transition: none; }
+}

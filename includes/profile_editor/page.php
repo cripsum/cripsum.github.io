@@ -285,6 +285,7 @@ $pflag = static fn(string $col, int $default = 1): bool => (int)($profile[$col] 
     <link rel="stylesheet" href="<?php echo pe_h(cripsum_asset('/assets/cosmetics/cosmetics.css')); ?>">
     <link rel="stylesheet" href="<?php echo pe_h(cripsum_asset('/assets/cosmetics/cosmetics-profile.css')); ?>">
     <link rel="stylesheet" href="<?php echo pe_h(cripsum_asset('/assets/cosmetics/wardrobe.css')); ?>">
+    <link rel="stylesheet" href="<?php echo pe_h(cripsum_asset('/assets/cosmetics/sleeves.css')); ?>">
     <link rel="stylesheet" href="<?php echo pe_h(cripsum_asset('/assets/cosmetics/editor-cosm.css')); ?>">
     <script src="<?php echo pe_h(cripsum_asset('/assets/cosmetics/cosmetics.js')); ?>" defer></script>
     <script src="<?php echo pe_h(cripsum_asset('/assets/cosmetics/tryon.js')); ?>" defer></script>

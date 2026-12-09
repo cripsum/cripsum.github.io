@@ -76,16 +76,47 @@ const MISSION_DUEL_EVENTS = ['play_ranked', 'win_ranked', 'duel_ultimate', 'duel
     'win_friend_challenge', 'beat_incubo', 'tower_floor_clear', 'tower_boss_clear'];
 const MISSION_TOWER_EVENTS = ['tower_floor_clear', 'tower_boss_clear'];
 
+/** Gli eventi delle missioni di GODO! (includes/godo/finish.php). */
+const MISSION_GODO_EVENTS = ['play_godo', 'win_godo', 'godo_catch', 'godo_stack'];
+
 /**
- * Le missioni dei duelli che per questo utente oggi sarebbero impossibili:
- *  - tutte, se i duelli non sono aperti a tutti o non ha tre personaggi;
+ * Vero se le missioni di GODO! oggi sono impossibili: migrazione non
+ * applicata o gioco ancora in beta (godo_settings.public diverso da 1).
+ * Lo staff in beta non le riceve lo stesso: le missioni sono per tutti.
+ */
+function missionGodoBlocked(mysqli $mysqli): bool
+{
+    try {
+        if (!auth_table_exists($mysqli, 'godo_settings')) {
+            return true;
+        }
+        $result = $mysqli->query("SELECT v FROM godo_settings WHERE k = 'public' LIMIT 1");
+        $row = $result ? $result->fetch_row() : null;
+        return (string)($row[0] ?? '0') !== '1';
+    } catch (Throwable $e) {
+        error_log('[missioni] filtro di GODO!: ' . $e->getMessage());
+        return true;
+    }
+}
+
+/**
+ * Le missioni che per questo utente oggi sarebbero impossibili:
+ *  - tutte quelle dei duelli, se i duelli non sono aperti a tutti o non ha tre personaggi;
  *  - quelle della Torre, se la Torre è spenta o l'ha già finita;
- *  - le sfide con gli amici, se non ha amici.
+ *  - le sfide con gli amici, se non ha amici;
+ *  - quelle di GODO!, finché il gioco è in beta (missionGodoBlocked).
  * Un errore qui non deve fermare la generazione: in quel caso non toglie niente.
  *
  * @return string[] eventi da togliere dal pool
  */
 function missionBlockedEvents(mysqli $mysqli, int $userId): array
+{
+    $godo = missionGodoBlocked($mysqli) ? MISSION_GODO_EVENTS : [];
+    return array_values(array_unique(array_merge(missionDuelBlockedEvents($mysqli, $userId), $godo)));
+}
+
+/** La parte dei duelli di missionBlockedEvents(). */
+function missionDuelBlockedEvents(mysqli $mysqli, int $userId): array
 {
     try {
         if (!auth_table_exists($mysqli, 'game_settings')) {

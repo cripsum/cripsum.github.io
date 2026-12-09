@@ -23,6 +23,8 @@ const COSM_KEYS_PROFILE = ['f', 'x', 'n', 'ti', 'k', 'e', 'b', 's', 'm', 'pb', '
 const COSM_KEYS_CHAT = ['f', 'n', 'ti', 'b', 'c'];
 const COSM_KEYS_CARD = ['f', 'n', 'ti', 'b', 'k'];
 const COSM_KEYS_ROW = ['f', 'n', 'ti', 'b'];
+/** GODO!: il retro delle carte (al tavolo, nello shop, nell'editor). I profili non lo chiedono. */
+const COSM_KEYS_SLEEVE = ['sl'];
 
 /** Un pezzo del render ripulito: modello, tavolozza, rarita' (e i nomi per il titolo). $slot: per i pezzi su misura (R8). */
 function cosm_public_piece($piece, bool $title = false, string $slot = ''): ?array
@@ -80,7 +82,7 @@ function cosm_public_clean($render, array $keys = COSM_KEYS_PROFILE): ?array
         return null;
     }
     $out = [];
-    $slotOf = ['f' => 'frame', 'x' => 'profile_fx', 'n' => 'name_style', 'k' => 'card_theme', 'c' => 'chat_flair', 'e' => 'entrance'];
+    $slotOf = ['f' => 'frame', 'x' => 'profile_fx', 'n' => 'name_style', 'k' => 'card_theme', 'c' => 'chat_flair', 'e' => 'entrance', 'sl' => 'card_sleeve'];
     foreach ($slotOf as $key => $slot) {
         if (in_array($key, $keys, true) && ($piece = cosm_public_piece($render[$key] ?? null, false, $slot)) !== null) {
             $out[$key] = $piece;

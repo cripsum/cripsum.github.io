@@ -113,6 +113,7 @@ $cosmJson = json_encode($cosmState, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLAS
     <?php /* La «Prova» (anteprima del profilo, chat, classifica: .ct-*) sta in wardrobe.css: serve anche senza la scheda Guardaroba. */ ?>
     <link rel="stylesheet" href="<?php echo cosm_h(cripsum_asset('/assets/cosmetics/wardrobe.css')); ?>">
     <link rel="stylesheet" href="<?php echo cosm_h(cripsum_asset('/assets/cosmetics/cosmetics-profile.css')); ?>">
+    <link rel="stylesheet" href="<?php echo cosm_h(cripsum_asset('/assets/cosmetics/sleeves.css')); ?>">
     <link rel="stylesheet" href="<?php echo cosm_h(cripsum_asset('/assets/cosmetics/shopgodos.css')); ?>">
     <script src="https://www.paypal.com/sdk/js?client-id=<?php echo urlencode(PAYPAL_CLIENT_ID); ?>&currency=EUR&locale=<?php echo $en ? 'en_US' : 'it_IT'; ?>"></script>
 </head>

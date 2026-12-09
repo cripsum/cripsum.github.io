@@ -26,6 +26,12 @@ $cosmBadgesPosition = (string)($profile['profile_badges_position'] ?? 'below_bio
 <div class="pe-cosm-grid" data-cosm-grid="chat_flair" hidden></div>
 <?php pe_group_end(); ?>
 
+<?php if (isset($mysqli) && function_exists('cosm_sleeve_ready') && cosm_sleeve_ready($mysqli)): ?>
+<?php pe_group('grp-cosm-sleeve', $tt('Sleeve GODO!', 'GODO! sleeve'), $tt('Il retro delle tue carte al tavolo di GODO!: lo vedono tutti nel tuo ventaglio.', 'The back of your cards at the GODO! table: everyone sees it in your fan.'), ['keywords' => 'sleeve retro carte godo gioco shop']); ?>
+<div class="pe-cosm-grid" data-cosm-grid="card_sleeve" hidden></div>
+<?php pe_group_end(); ?>
+<?php endif; ?>
+
 <?php pe_group('grp-cosm-entrance', $tt('Ingresso', 'Entrance'), $tt('Parte quando qualcuno apre il tuo profilo.', 'It plays when someone opens your profile.'), [
     'keywords' => 'ingresso entrata animazione shop',
     'action' => '<button type="button" class="pe-btn pe-btn-ghost" id="peCosmReplay" hidden><i class="fa-solid fa-play" aria-hidden="true"></i><span>' . pe_h($tt('Riproduci', 'Play')) . '</span></button>',

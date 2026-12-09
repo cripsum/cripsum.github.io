@@ -30,7 +30,7 @@
     /* ── Testi ─────────────────────────────────────────────────────────── */
     const L = en ? {
         rar: { comune: 'Common', raro: 'Rare', epico: 'Epic', leggendario: 'Legendary', mitico: 'Mythic' },
-        slot: { frame: ['Frame', 'Frames'], profile_fx: ['Profile effect', 'Effects'], name_style: ['Name style', 'Names'], title: ['Title', 'Titles'], card_theme: ['Card theme', 'Cards'], chat_flair: ['Chat effect', 'Chat'], entrance: ['Entrance', 'Entrances'], badge: ['Badge', 'Badges'] },
+        slot: { frame: ['Frame', 'Frames'], profile_fx: ['Profile effect', 'Effects'], name_style: ['Name style', 'Names'], title: ['Title', 'Titles'], card_theme: ['Card theme', 'Cards'], chat_flair: ['Chat effect', 'Chat'], entrance: ['Entrance', 'Entrances'], card_sleeve: ['GODO! sleeve', 'Sleeves'], badge: ['Badge', 'Badges'] },
         yours: 'Yours', short: (n) => `${n} short`, deal: (p) => `Deal −${p}%`, backSoon: 'Back soon', lastTime: (d) => `last seen ${d}`, soldOut: 'Sold out', soon: 'Coming soon', ended: 'Ended', earned: 'Earned, not sold', exclusive: 'Exclusive', off: 'Not for sale',
         setOfWeek: 'Set of the week', alsoShowcase: 'Also in the showcase', limited: 'Limited edition', inShowcase: 'In the showcase this week', showcaseCount: (n) => `${n} items · back in a few weeks`,
         tryOn: 'Try on', buySet: 'Buy the Set', openSet: 'Open the Set', equipSet: 'Equip the whole Set', wearingSet: 'You are wearing it', youHave: 'You have it',
@@ -54,7 +54,7 @@
         color: 'Colour', colors: (n) => `${n} colours`, colorOwned: 'yours',
     } : {
         rar: { comune: 'Comune', raro: 'Raro', epico: 'Epico', leggendario: 'Leggendario', mitico: 'Mitico' },
-        slot: { frame: ['Cornice', 'Cornici'], profile_fx: ['Effetto profilo', 'Effetti'], name_style: ['Stile nome', 'Nomi'], title: ['Titolo', 'Titoli'], card_theme: ['Tema card', 'Card'], chat_flair: ['Effetto chat', 'Chat'], entrance: ['Ingresso', 'Ingressi'], badge: ['Badge', 'Badge'] },
+        slot: { frame: ['Cornice', 'Cornici'], profile_fx: ['Effetto profilo', 'Effetti'], name_style: ['Stile nome', 'Nomi'], title: ['Titolo', 'Titoli'], card_theme: ['Tema card', 'Card'], chat_flair: ['Effetto chat', 'Chat'], entrance: ['Ingresso', 'Ingressi'], card_sleeve: ['Sleeve GODO!', 'Sleeve'], badge: ['Badge', 'Badge'] },
         yours: 'Tuo', short: (n) => `ti mancano ${n}`, deal: (p) => `Affare −${p}%`, backSoon: 'Torna presto', lastTime: (d) => `ultima volta il ${d}`, soldOut: 'Esaurito', soon: 'In arrivo', ended: 'Finito', earned: 'Si guadagna', exclusive: 'Esclusivo', off: 'Non in vendita',
         setOfWeek: 'Set della settimana', alsoShowcase: 'Anche in vetrina', limited: 'Edizione limitata', inShowcase: 'In vetrina questa settimana', showcaseCount: (n) => `${n} pezzi · tornano fra qualche settimana`,
         tryOn: 'Prova', buySet: 'Compra il Set', openSet: 'Apri il Set', equipSet: 'Equipaggia intero Set', wearingSet: 'Lo stai indossando', youHave: "Ce l'hai",
@@ -78,8 +78,8 @@
         color: 'Colore', colors: (n) => `${n} colori`, colorOwned: 'tuo',
     };
     const RANK = { comune: 0, raro: 1, epico: 2, leggendario: 3, mitico: 4 };
-    const SLOTS = ['frame', 'profile_fx', 'name_style', 'title', 'card_theme', 'chat_flair', 'entrance', 'badge'];
-    const ICON = { frame: 'fa-regular fa-circle', profile_fx: 'fa-solid fa-wand-magic-sparkles', name_style: 'fa-solid fa-font', title: 'fa-solid fa-tag', card_theme: 'fa-regular fa-id-card', chat_flair: 'fa-regular fa-message', entrance: 'fa-solid fa-door-open', badge: 'fa-solid fa-certificate' };
+    const SLOTS = ['frame', 'profile_fx', 'name_style', 'title', 'card_theme', 'chat_flair', 'entrance', 'card_sleeve', 'badge'];
+    const ICON = { frame: 'fa-regular fa-circle', profile_fx: 'fa-solid fa-wand-magic-sparkles', name_style: 'fa-solid fa-font', title: 'fa-solid fa-tag', card_theme: 'fa-regular fa-id-card', chat_flair: 'fa-regular fa-message', entrance: 'fa-solid fa-door-open', card_sleeve: 'fa-solid fa-clone', badge: 'fa-solid fa-certificate' };
 
     /* ── Utilita' ──────────────────────────────────────────────────────── */
     const esc = C.esc;
@@ -153,6 +153,8 @@
     // R8: i pezzi su misura portano la loro descrizione al canvas (data-fxd) e al pulsante dell'ingresso.
     const fxd = (p) => (p && p.t === 'su_misura' && p.d ? ` data-fxd="${esc(JSON.stringify(p.d))}"` : '');
 
+    if (C.sleeveTilt) C.sleeveTilt(document.body); // GODO!: i ventagli delle sleeve seguono il puntatore
+
     function preview(it) {
         const p = Try.piece(it);
         const look = S.loadout.render || {};
@@ -164,6 +166,8 @@
             case 'card_theme': return `<span class="sg-pv sg-mini cosm-k"${C.cardAttrs(p, true)}>${C.cardLayer(p, false)}${C.avatar(ME.avatar_s, 40, look.f, { lod: 's' })}<b>${esc(ME.name)}</b><small>@${esc(ME.username)}</small></span>`;
             case 'chat_flair': return `<span class="sg-pv sg-pv-chat"${C.flairAttrs(p)}><span class="cosm-fl-avatar">${C.avatar(ME.avatar_s, 30, look.f, { lod: 's' })}</span><span class="sg-pv-chat-body"><span class="sg-pv-chat-who"><span class="cosm-fl-name">${esc(ME.name)}</span><span class="cosm-fl-time">${en ? 'now' : 'ora'}</span></span><span class="cosm-fl-bubble">${esc(en ? 'anyone up for a duel?' : 'qualcuno per un duello?')}</span></span></span>`;
             case 'entrance': return `<span class="sg-pv sg-mini sg-pv-ent" data-ent="${esc(p.t)}">${C.avatar(ME.avatar_s, 44, look.f, { lod: 's' })}<b>${esc(ME.name)}</b><small>@${esc(ME.username)}</small></span><button type="button" class="sg-watch" data-sg-watch="${esc(p.t)}"${p.t === 'su_misura' && p.d ? ` data-sg-watchd="${esc(JSON.stringify(p.d))}"` : ''}${p.h ? ` data-sg-watcht="${esc(p.h)}"` : ''}><i class="fa-solid fa-play" aria-hidden="true"></i> ${esc(L.watch)}</button>`;
+            // GODO!: il retro delle carte, a ventaglio (si inclina col puntatore: C.sleeveTilt).
+            case 'card_sleeve': return `<span class="sg-pv sg-pv-sleeve">${C.sleeveFan(p)}</span>`;
             case 'badge': {
                 const art = it.badge_id && S.badge_art[it.badge_id] ? S.badge_art[it.badge_id] : null;
                 return `<span class="sg-pv sg-pv-badge"${art && art.color ? ` style="--bc:${esc(art.color)}"` : ''}>${art && art.img ? `<img src="${esc(art.img)}" alt="" loading="lazy">` : `<i class="${ICON.badge}" aria-hidden="true"></i>`}</span>`;
@@ -302,6 +306,7 @@
             case 'card_theme': return `<span class="sg-pc-card cosm-k"${C.cardAttrs(p, true)}>${C.cardLayer(p, false)}${C.avatar(ME.avatar_s || ME.avatar, 26, look.f, { lod: 's' })}</span>`;
             case 'chat_flair': return `<span class="sg-pc-chat"${C.flairAttrs(p)}><span class="cosm-fl-bubble">${esc(en ? 'hi all' : 'ciao a tutti')}</span></span>`;
             case 'entrance': return '<span class="sg-pc-ent"><i class="fa-solid fa-play" aria-hidden="true"></i></span>';
+            case 'card_sleeve': return `<span class="sg-pc-sleeve">${C.sleeveCard(p)}</span>`;
             default: return `<i class="${ICON[it.slot]}" aria-hidden="true"></i>`;
         }
     }
@@ -727,14 +732,15 @@
         const earn = isSet ? '' : earnHtml(it); // titoli-impresa: il blocco dice gia' come si ottengono
         const toggles = isSet ? `<div class="sg-toggles">${setPieces(set).map((p) => `<label class="nx-switch"><input type="checkbox" data-sg-piece="${p.id}"${D.on.has(p.id) ? ' checked' : ''}><i></i>${esc(p.name)}</label>`).join('')}</div>` : '';
         const partOf = !isSet && set ? `<button type="button" class="nx-link sg-partof" data-sg-open="set:${set.id}">${C.emblem(set.emblem)}${esc(L.partOf(set.name))}</button>` : '';
-        const showViews = isSet || it.slot !== 'badge';
+        // Badge e sleeve di GODO! non si provano sul profilo: si vede il pezzo (la sleeve a ventaglio, inclinabile).
+        const showViews = isSet || (it.slot !== 'badge' && it.slot !== 'card_sleeve');
         panelNode.dataset.r = isSet ? set.rarity : it.rarity;
         panelNode.innerHTML = `<header class="sg-dlg-head"><span class="sg-dlg-thumb">${thumb}</span><div><h2 id="sgDialogTitle">${isSet ? C.emblem(set.emblem) : ''}${esc(isSet ? set.name : it.name)}</h2><p>${esc(sub)}</p></div>
                 <button type="button" class="nx-icon-btn sg-dlg-x" data-sg-close aria-label="${esc(L.close)}"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></header>
             <div class="sg-dlg-body">
                 ${desc && !earn ? `<p class="sg-dlg-desc">${esc(desc)}</p>` : ''}${isSet ? colorPicker(setColorsOf(set), set.id, 'set') : colorPicker(colorsOf(it), it.id, 'item')}${partOf}${earn}
                 ${showViews ? `<div class="sg-views" role="tablist">${['profile', 'chat', 'board'].map((v) => `<button type="button" role="tab" class="sg-view" data-sg-view="${v}" aria-selected="${D.view === v}"><i class="${{ profile: 'fa-regular fa-user', chat: 'fa-regular fa-comments', board: 'fa-solid fa-ranking-star' }[v]}" aria-hidden="true"></i>${esc(L.views[v])}</button>`).join('')}</div>
-                <div class="sg-try" id="sgTry"></div>` : `<div class="sg-try sg-try-badge">${preview(it)}</div>`}
+                <div class="sg-try" id="sgTry"></div>` : `<div class="sg-try sg-try-badge${it.slot === 'card_sleeve' ? ' sg-try-sleeve' : ''}">${preview(it)}</div>`}
                 ${toggles}
                 ${showViews && ME.profile ? `<a class="sg-realtry" id="sgRealTry" href="${esc(realTryUrl())}" target="_blank" rel="noopener" title="${esc(L.realTryNote)}"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>${esc(L.realTry)}</a>` : ''}
                 <p class="sg-dlg-status"><i class="fa-regular fa-clock" aria-hidden="true"></i> ${esc(statusText())}</p>

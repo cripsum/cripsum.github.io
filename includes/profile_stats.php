@@ -82,6 +82,15 @@ function profile_stats_catalog(): array
         'daily_done'       => ['group' => 'duels', 'icon' => 'fa-solid fa-calendar-check', 'it' => 'Sfide del giorno centrate', 'en' => 'Daily challenges done', 'format' => 'number'],
         'ranked_streak'    => ['group' => 'duels', 'icon' => 'fa-solid fa-fire-flame-curved', 'it' => 'Ranked vinte di fila (record)', 'en' => 'Ranked win streak (best)', 'format' => 'number'],
 
+        // GODO! (godo_player_stats): come i duelli, solo dall'editor e nascoste finche' sono a zero.
+        // Contano solo le mani con altre persone al tavolo, non l'allenamento coi bot.
+        'godo_wins'        => ['group' => 'godo', 'icon' => 'fa-solid fa-clone', 'it' => 'Vittorie a GODO!', 'en' => 'GODO! wins', 'format' => 'number'],
+        'godo_winrate'     => ['group' => 'godo', 'icon' => 'fa-solid fa-chart-line', 'it' => 'Partite vinte a GODO!', 'en' => 'GODO! win rate', 'format' => 'percent'],
+        'godo_ruthless'    => ['group' => 'godo', 'icon' => 'fa-solid fa-skull', 'it' => 'Spietate vinte', 'en' => 'Ruthless wins', 'format' => 'number'],
+        'godo_streak'      => ['group' => 'godo', 'icon' => 'fa-solid fa-fire-flame-curved', 'it' => 'Vinte di fila a GODO! (record)', 'en' => 'GODO! win streak (best)', 'format' => 'number'],
+        'godo_catches'     => ['group' => 'godo', 'icon' => 'fa-solid fa-hand', 'it' => 'BECCATO! riusciti', 'en' => 'Successful catches', 'format' => 'number'],
+        'godo_chain'       => ['group' => 'godo', 'icon' => 'fa-solid fa-layer-group', 'it' => 'Cumulo più alto', 'en' => 'Biggest draw stack', 'format' => 'stack'],
+
         // Economia
         'godos'            => ['group' => 'economy', 'icon' => 'fa-solid fa-coins', 'image' => '/img/godos.png', 'it' => 'Godos', 'en' => 'Godos', 'format' => 'number'],
         'godos_earned'     => ['group' => 'economy', 'icon' => 'fa-solid fa-sack-dollar', 'image' => '/img/godos.png', 'it' => 'Godos guadagnati', 'en' => 'Godos earned', 'format' => 'number'],
@@ -99,6 +108,7 @@ function profile_stats_groups(string $lang = 'it'): array
         'social'     => $it ? 'Social e contenuti' : 'Social and content',
         'games'      => $it ? 'Giochi' : 'Games',
         'duels'      => $it ? 'Duelli' : 'Duels',
+        'godo'       => 'GODO!',
         'economy'    => $it ? 'Economia' : 'Economy',
     ];
 }
@@ -289,6 +299,14 @@ function profile_stats_raw(mysqli $mysqli, array $profile, array $keys, string $
         [$userId, $userId, $userId]
     ));
     $duelStats = static fn() => $once('duel_stats', static fn() => profile_stats_row($mysqli, 'SELECT rating, best_streak FROM game_player_stats WHERE user_id = ?', 'i', [$userId]));
+
+    // GODO!: una riga sola per tutte le sue statistiche (null se non ha mai giocato).
+    $godo = static fn() => $once('godo', static fn() => profile_stats_row(
+        $mysqli,
+        'SELECT games, wins, wins_ruthless, best_streak, catches, max_chain FROM godo_player_stats WHERE user_id = ?',
+        'i',
+        [$userId]
+    ));
 
     $catalogue = static fn(string $table) => $once('catalogue_' . $table, static fn() => profile_stats_scalar(
         $mysqli,
@@ -500,6 +518,23 @@ function profile_stats_raw(mysqli $mysqli, array $profile, array $keys, string $
                 $values[$key] = $stats && (int)$stats['best_streak'] > 0 ? (int)$stats['best_streak'] : null;
                 break;
 
+            // GODO!: nascoste finche' non c'e' niente da mostrare, anche se scelte.
+            case 'godo_wins':
+            case 'godo_ruthless':
+            case 'godo_streak':
+            case 'godo_catches':
+            case 'godo_chain':
+                $col = ['godo_wins' => 'wins', 'godo_ruthless' => 'wins_ruthless', 'godo_streak' => 'best_streak', 'godo_catches' => 'catches', 'godo_chain' => 'max_chain'][$key];
+                $row = $godo();
+                $values[$key] = $row && (int)$row[$col] > 0 ? (int)$row[$col] : null;
+                break;
+
+            case 'godo_winrate':
+                // Con meno di 5 partite la percentuale dice poco.
+                $row = $godo();
+                $values[$key] = $row && (int)$row['games'] >= 5 ? (int)round((int)$row['wins'] / (int)$row['games'] * 100) : null;
+                break;
+
             case 'pullspot_won':
                 $values[$key] = $daily('pullspot_won');
                 break;
@@ -591,6 +626,10 @@ function profile_stats_format(string $key, $raw, string $lang = 'it'): ?array
         case 'floor':
             return ['value' => (string)(int)$raw, 'unit' => '/100'];
 
+        case 'stack':
+            // Il cumulo di carte pesca di GODO!: «+12».
+            return ['value' => '+' . (int)$raw, 'unit' => ''];
+
         case 'percent':
             return ['value' => (string)(int)$raw, 'unit' => '%'];
 
@@ -653,6 +692,20 @@ function profile_stats_cards(mysqli $mysqli, array $profile, string $lang = 'it'
     return $cards;
 }
 
+/** GODO! e' installato (migrazione) e aperto a chi sta modificando il profilo. */
+function profile_stats_godo_open(mysqli $mysqli): bool
+{
+    if (!is_file(__DIR__ . '/godo/db.php')) {
+        return false;
+    }
+    try {
+        require_once __DIR__ . '/godo/db.php';
+        return godo_db_ready($mysqli) && godo_open_for($mysqli);
+    } catch (Throwable $e) {
+        return false;
+    }
+}
+
 /**
  * Il catalogo per l'editor, con il valore attuale di ogni statistica.
  *
@@ -661,6 +714,10 @@ function profile_stats_cards(mysqli $mysqli, array $profile, string $lang = 'it'
 function profile_stats_editor_catalog(mysqli $mysqli, array $profile, string $lang = 'it'): array
 {
     $catalog = profile_stats_catalog();
+    // GODO! nell'editor solo quando chi modifica puo' giocarci (in beta, lo staff).
+    if (!profile_stats_godo_open($mysqli)) {
+        $catalog = array_filter($catalog, static fn(array $def): bool => $def['group'] !== 'godo');
+    }
     $raw = profile_stats_raw($mysqli, $profile, array_keys($catalog), $lang);
     $out = [];
 
