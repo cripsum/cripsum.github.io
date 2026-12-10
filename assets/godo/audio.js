@@ -3,11 +3,14 @@
  * strappo, un colpo sordo, un accordo.
  *
  *   GODOSFX.play('play' | 'draw' | 'deal' | 'wild' | 'reverse' | 'skip' | 'stack' |
- *                'godo' | 'caught' | 'ko' | 'win' | 'lose' | 'hover' | 'tick' | 'shuffle' | 'turn' | 'error', arg)
+ *                'godo' | 'caught' | 'ko' | 'win' | 'lose' | 'hover' | 'tick' | 'shuffle' | 'turn' | 'error', arg, pan)
+ *   GODOSFX.ding(pan), clink(pan), purr(pan), mew(pan)   gli oggetti del tavolo (world.js)
+ *   GODOSFX.ambient('bar' | 'club' | 'salotto' | null)    il sottofondo della stanza (spento di default)
  *   GODOSFX.volume(0..1), GODOSFX.mute(bool)
  *
+ * pan: da -1 (sinistra) a 1 (destra), cosi' i suoni degli avversari arrivano dal loro posto.
  * Il contesto audio parte al primo tocco della pagina (i browser lo vogliono
- * cosi'). Volume e muto stanno nelle preferenze di GODO (localStorage).
+ * cosi'). Volume, muto e sottofondo stanno nelle preferenze di GODO (localStorage).
  */
 (function () {
     'use strict';
@@ -15,6 +18,7 @@
     let ctx = null;
     let master = null;
     let noiseBuf = null;
+    let pan = 0;
 
     function ensure() {
         if (!ctx) {
@@ -23,7 +27,7 @@
             ctx = new AC();
             master = ctx.createGain();
             master.connect(ctx.destination);
-            const len = ctx.sampleRate;
+            const len = ctx.sampleRate * 2;
             noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
             const data = noiseBuf.getChannelData(0);
             for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
@@ -32,7 +36,20 @@
         if (ctx.state === 'suspended') ctx.resume();
         return ctx;
     }
-    ['pointerdown', 'keydown'].forEach((ev) => window.addEventListener(ev, () => ensure(), { once: true, passive: true }));
+    ['pointerdown', 'keydown'].forEach((ev) => window.addEventListener(ev, () => { ensure(); if (amb.want && !amb.on) ambient(amb.want); }, { once: true, passive: true }));
+
+    /** L'uscita di un suono: col panner stereo se il suono arriva da un posto. */
+    function out(c, node, p) {
+        const v = p === undefined ? pan : p;
+        if (v && c.createStereoPanner) {
+            const sp = c.createStereoPanner();
+            sp.pan.value = Math.max(-1, Math.min(1, v));
+            node.connect(sp);
+            sp.connect(master);
+            return;
+        }
+        node.connect(master);
+    }
 
     function tone(o) {
         const c = ensure();
@@ -48,7 +65,7 @@
         g.gain.exponentialRampToValueAtTime(vol, t0 + (o.attack || 0.006));
         g.gain.exponentialRampToValueAtTime(0.0001, t0 + (o.dur || 0.15));
         osc.connect(g);
-        g.connect(master);
+        out(c, g, o.pan);
         osc.start(t0);
         osc.stop(t0 + (o.dur || 0.15) + 0.02);
     }
@@ -66,12 +83,12 @@
         f.Q.value = o.q || 1.2;
         const g = c.createGain();
         g.gain.setValueAtTime(0.0001, t0);
-        g.gain.exponentialRampToValueAtTime(o.vol || 0.2, t0 + 0.005);
+        g.gain.exponentialRampToValueAtTime(o.vol || 0.2, t0 + (o.attack || 0.005));
         g.gain.exponentialRampToValueAtTime(0.0001, t0 + (o.dur || 0.1));
         src.connect(f);
         f.connect(g);
-        g.connect(master);
-        src.start(t0, Math.random() * 0.5);
+        out(c, g, o.pan);
+        src.start(t0, Math.random() * 1.5);
         src.stop(t0 + (o.dur || 0.1) + 0.02);
     }
 
@@ -102,12 +119,118 @@
         error() { tone({ type: 'square', f: 220, dur: 0.09, vol: 0.06 }); },
     };
 
+    // ── Il sottofondo della stanza: tutto sintetizzato, molto basso, in loop ──
+    const amb = { want: null, on: null, nodes: [], timers: [] };
+    function stopAmbient() {
+        amb.timers.forEach((t) => clearTimeout(t));
+        amb.timers = [];
+        amb.nodes.forEach((n) => { try { n.stop ? n.stop() : n.disconnect(); } catch (e) { /* gia' fermo */ } });
+        amb.nodes = [];
+        amb.on = null;
+    }
+    /** Un rumore continuo filtrato (chiacchiericcio, pioggia, frigorifero). */
+    function bed(c, bus, o) {
+        const src = c.createBufferSource();
+        src.buffer = noiseBuf;
+        src.loop = true;
+        const f = c.createBiquadFilter();
+        f.type = o.filter || 'bandpass';
+        f.frequency.value = o.freq;
+        f.Q.value = o.q || 0.7;
+        const g = c.createGain();
+        g.gain.value = o.vol;
+        src.connect(f);
+        f.connect(g);
+        g.connect(bus);
+        src.start(0, Math.random() * 1.5);
+        amb.nodes.push(src);
+        return g;
+    }
+    function every(min, max, fn) {
+        const loop = () => {
+            if (!amb.on) return;
+            fn();
+            amb.timers.push(setTimeout(loop, min + Math.random() * (max - min)));
+        };
+        amb.timers.push(setTimeout(loop, min + Math.random() * (max - min)));
+    }
+    function ambient(room) {
+        amb.want = room || null;
+        if (!room) {
+            stopAmbient();
+            return;
+        }
+        const c = ensure();
+        if (!c) return;
+        if (amb.on === room) return;
+        stopAmbient();
+        amb.on = room;
+        const bus = c.createGain();
+        bus.gain.setValueAtTime(0, c.currentTime);
+        bus.gain.linearRampToValueAtTime(1, c.currentTime + 2);
+        bus.connect(master);
+        amb.nodes.push({ stop: () => bus.disconnect() });
+        if (room === 'bar') {
+            // chiacchiericcio lontano che sale e scende, qualche bicchiere
+            const a = bed(c, bus, { freq: 520, q: 0.6, vol: 0.05 });
+            const b = bed(c, bus, { freq: 1150, q: 1.1, vol: 0.022 });
+            every(1200, 2600, () => {
+                const t = c.currentTime;
+                a.gain.linearRampToValueAtTime(0.03 + Math.random() * 0.04, t + 1.2);
+                b.gain.linearRampToValueAtTime(0.01 + Math.random() * 0.025, t + 1.2);
+            });
+            every(4000, 11000, () => tone({ type: 'sine', f: 2300 + Math.random() * 900, dur: 0.35, vol: 0.022, pan: Math.random() * 1.6 - 0.8 }));
+        } else if (room === 'club') {
+            // pioggia sulla vetrata e un accordo basso lontano
+            bed(c, bus, { filter: 'highpass', freq: 2600, q: 0.5, vol: 0.035 });
+            every(70, 240, () => noise({ freq: 3500 + Math.random() * 2500, dur: 0.02, vol: 0.008 + Math.random() * 0.02, q: 2, pan: Math.random() * 2 - 1 }));
+            [55, 82.4, 110.2].forEach((f) => {
+                const o = c.createOscillator();
+                o.type = 'sawtooth';
+                o.frequency.value = f;
+                const lp = c.createBiquadFilter();
+                lp.type = 'lowpass';
+                lp.frequency.value = 240;
+                const g = c.createGain();
+                g.gain.value = 0.006;
+                o.connect(lp);
+                lp.connect(g);
+                g.connect(bus);
+                o.start();
+                amb.nodes.push(o);
+            });
+        } else {
+            // l'orologio, il frigorifero in cucina
+            bed(c, bus, { filter: 'lowpass', freq: 170, q: 0.8, vol: 0.05 });
+            const hum = c.createOscillator();
+            hum.frequency.value = 50;
+            const hg = c.createGain();
+            hg.gain.value = 0.006;
+            hum.connect(hg);
+            hg.connect(bus);
+            hum.start();
+            amb.nodes.push(hum);
+            let tick = false;
+            every(1000, 1000, () => {
+                tick = !tick;
+                tone({ type: 'square', f: tick ? 1900 : 1500, dur: 0.014, vol: 0.016, pan: 0.5 });
+            });
+        }
+    }
+
     window.GODOSFX = {
-        play(name, arg) {
+        play(name, arg, p) {
             try {
+                pan = p || 0;
                 if (SOUNDS[name]) SOUNDS[name](arg);
             } catch (e) { /* niente audio: niente di grave */ }
+            pan = 0;
         },
+        ding(p) { tone({ type: 'sine', f: 2637, dur: 1.1, vol: 0.12, pan: p }); tone({ type: 'sine', f: 3951, dur: 0.6, vol: 0.05, pan: p }); },
+        clink(p) { tone({ type: 'sine', f: 3100 + Math.random() * 500, dur: 0.4, vol: 0.06, pan: p }); tone({ type: 'sine', f: 4700, dur: 0.18, vol: 0.025, pan: p }); },
+        purr(p) { for (let i = 0; i < 6; i++) noise({ filter: 'lowpass', freq: 160, dur: 0.12, vol: 0.12, delay: i * 0.11, pan: p, attack: 0.04 }); },
+        mew(p) { tone({ type: 'triangle', f: 620, f2: 880, dur: 0.18, vol: 0.08, pan: p }); tone({ type: 'triangle', f: 880, f2: 520, dur: 0.3, vol: 0.08, delay: 0.17, pan: p }); },
+        ambient(room) { try { ambient(room); } catch (e) { /* niente audio */ } },
         volume(v) { prefs.vol = v; if (master) master.gain.value = prefs.mute ? 0 : v * 0.9; },
         mute(m) { prefs.mute = !!m; if (master) master.gain.value = m ? 0 : prefs.vol * 0.9; },
     };

@@ -12,6 +12,10 @@
  * Grafica: DOM + CSS 3D + SVG per carte e posti (cosi' i cosmetici del sito
  * entrano tali e quali), GSAP con Flip, Draggable e MotionPath per i
  * movimenti, un <canvas> 2D sopra a tutto solo per particelle e onde.
+ * Il tavolo e' un mondo 2.5D (world.js, arte in world-art.js): una stanza
+ * (Bar, Club o Salotto), il tavolo in prospettiva con mazzo, scarti e
+ * ventagli, gli oggetti da toccare; #gdt-center e #gdt-light ci vengono
+ * spostati dentro. Caveat (Google Fonts) serve solo alla scrittura a mano.
  * GSAP sta in locale (assets/godo/vendor/, 3.13.0); se non si carica si
  * prende dalla CDN.
  */
@@ -60,6 +64,11 @@ $gVendor = static fn(string $f) => cripsum_asset('/assets/godo/vendor/' . $f);
     <link rel="stylesheet" href="<?= $h(cripsum_asset('/assets/cosmetics/sleeves.css')) ?>">
     <link rel="stylesheet" href="<?= $h(cripsum_asset('/assets/godo/lobby.css')) ?>">
     <link rel="stylesheet" href="<?= $h(cripsum_asset('/assets/godo/table.css')) ?>">
+    <link rel="stylesheet" href="<?= $h(cripsum_asset('/assets/godo/world.css')) ?>">
+    <?php if ($gOpen && $gState): ?>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&display=swap">
+    <?php endif; ?>
     <?php cripsum_theme_head(); ?>
 </head>
 <body class="gdt">
@@ -160,6 +169,8 @@ $gVendor = static fn(string $f) => cripsum_asset('/assets/godo/vendor/' . $f);
     <script src="<?= $h(cripsum_asset('/assets/godo/common.js')) ?>"></script>
     <script src="<?= $h(cripsum_asset('/assets/godo/audio.js')) ?>"></script>
     <script src="<?= $h(cripsum_asset('/assets/godo/fx.js')) ?>"></script>
+    <script src="<?= $h(cripsum_asset('/assets/godo/world-art.js')) ?>"></script>
+    <script src="<?= $h(cripsum_asset('/assets/godo/world.js')) ?>"></script>
     <script src="<?= $h(cripsum_asset('/assets/godo/table.js')) ?>"></script>
 <?php endif; ?>
 </body>

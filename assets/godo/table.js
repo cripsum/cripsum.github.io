@@ -19,6 +19,10 @@
  * Grafica: DOM + CSS 3D + SVG (le carte sono in assets/godo/cards/), GSAP con
  * Flip, Draggable e MotionPath, canvas 2D solo per particelle (fx.js), suoni
  * sintetizzati (audio.js). «Riduci movimento» accorcia tutto.
+ *
+ * Il mondo 2.5D (world.js): mazzo, scarti, giro e ventagli stanno su un tavolo in prospettiva dentro una
+ * stanza (Bar, Club o Salotto). I nomi dei posti restano 2D e vanno dove il browser proietta i segnaposti
+ * del tavolo (placeSeats); gli eventi della mano muovono anche gli oggetti (campanello, clessidra, lampada).
  */
 (function () {
     'use strict';
@@ -36,6 +40,7 @@
     const Draggable = window.Draggable || null;
     const SFX = window.GODOSFX || { play() {} };
     const FX = window.GODOFX || { burst() {}, wave() {}, sparks() {}, confetti() {}, crack() {} };
+    const W = window.GODOWORLD || null;
     const $ = (s, r = document) => r.querySelector(s);
     const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -73,6 +78,8 @@
         sort: G.prefs.sort || 'color',
         closed: false,
         lastFetch: 0,
+        fanOf: {},
+        seatIdx: {},
     };
     const nowS = () => Date.now() / 1000 + S.skew;
 
@@ -186,7 +193,7 @@
 
     function seatHtml(p, mine) {
         return `<div class="gdt-seat${mine ? ' is-me' : ''}" data-seat="${p.seat}">
-            ${mine ? '' : '<div class="gdt-fan"></div>'}
+            ${mine || W ? '' : '<div class="gdt-fan"></div>'}
             <div class="gdt-av" data-pop="${p.seat}" role="button" tabindex="0" aria-label="${esc(p.name)}">${avatarHtml(p, 52)}${timerSvg}<span class="gdt-cnt">0</span></div>
             <div class="${mine ? 'gdt-me-col' : 'gdt-seat-col'}"><div class="gdt-nm">${G.nameHtml(p.name, p.cosm, true)}</div><div class="gdt-ti">${titleHtml(p.cosm)}</div><div class="gdt-chips"></div></div>
         </div>`;
@@ -195,6 +202,8 @@
     function layoutSeats() {
         D.seats.innerHTML = '';
         D.me.innerHTML = '';
+        S.fanOf = {};
+        S.seatIdx = {};
         const n = S.players.length;
         if (!n) return;
         const base = S.me !== null ? S.me : -1;
@@ -205,24 +214,91 @@
         }
         if (base < 0 && order.length < n) order.unshift(0);
         const k = order.length;
+        if (W) W.layout(k, { spect: base < 0 });
         order.forEach((s, i) => {
-            const pos = seatPos(i, k);
             const node = G.el(seatHtml(S.players[s], false));
-            node.style.left = pos.x + '%';
-            node.style.top = pos.y + '%';
+            S.seatIdx[s] = i;
+            if (W) {
+                // Il ventaglio di questo posto sta sul tavolo, non dentro il nome.
+                const fan = W.fanEl(i);
+                if (fan) {
+                    fan.dataset.seat = String(s);
+                    S.fanOf[s] = fan;
+                }
+            } else {
+                const pos = seatPos(i, k);
+                node.style.left = pos.x + '%';
+                node.style.top = pos.y + '%';
+            }
             D.seats.appendChild(node);
         });
+        D.seats.classList.toggle('is-many', k >= 7 || (k >= 5 && window.innerWidth < 700));
         if (base >= 0) {
             D.me.appendChild(G.el(seatHtml(S.players[base], true)));
             const rb = G.el(`<button type="button" class="gdt-react-btn" id="gdt-react" aria-label="${esc(t('react'))}" aria-haspopup="dialog">☺</button>`);
             D.me.appendChild(rb);
         }
-        aimFans();
+        if (W) placeSeats();
+        else aimFans();
+        updatePad();
         if (window.CripsumCosm) window.CripsumCosm.observe(D.table);
+    }
+
+    /**
+     * I nomi vanno dove il browser proietta il bordo del tavolo davanti a ogni posto; se due targhette si
+     * toccano si scostano di lato, e nessuna esce dallo schermo.
+     */
+    function placeSeats() {
+        if (!W) return;
+        const box = rect(D.seats);
+        const items = $$('.gdt-seat', D.seats).map((node) => {
+            const p = W.seatScreen(S.seatIdx[Number(node.dataset.seat)]);
+            const col = $('.gdt-seat-col', node);
+            const w = Math.max(64, col ? col.offsetWidth : 0, $('.gdt-av', node).offsetWidth);
+            return { node, x: p ? p.x - box.left : box.width / 2, y: p ? p.y - box.top : 80, w, h: node.offsetHeight };
+        });
+        const clamp = (it) => {
+            const half = it.w / 2 + 6;
+            it.x = Math.max(half, Math.min(box.width - half, it.x));
+            it.y = Math.max(it.h + 2, it.y);
+        };
+        const touch = (a, b) => Math.abs(a.y - b.y) < (a.h + b.h) / 2 && Math.abs(b.x - a.x) < (a.w + b.w) / 2 + 8;
+        items.forEach(clamp);
+        // Di lato: ogni coppia che si tocca si allarga; il bordo dello schermo ferma la spinta (e la rimanda indietro).
+        for (let it = 0; it < 16; it++) {
+            items.sort((a, b) => a.x - b.x);
+            let moved = false;
+            for (let j = 1; j < items.length; j++) {
+                const a = items[j - 1];
+                const b = items[j];
+                if (!touch(a, b)) continue;
+                const push = ((a.w + b.w) / 2 + 8 - (b.x - a.x)) / 2 + 0.5;
+                a.x -= push;
+                b.x += push;
+                clamp(a);
+                clamp(b);
+                moved = true;
+            }
+            if (!moved) break;
+        }
+        // Se due restano strette contro il bordo, quella piu' bassa scende quanto basta.
+        for (let i = 0; i < items.length; i++) {
+            for (let j = 0; j < items.length; j++) {
+                const a = items[i];
+                const b = items[j];
+                if (i === j || !touch(a, b) || b.y < a.y || (b.y === a.y && j < i)) continue;
+                b.y = a.y + b.h + 4;
+            }
+        }
+        items.forEach((it) => {
+            it.node.style.left = it.x.toFixed(1) + 'px';
+            it.node.style.top = it.y.toFixed(1) + 'px';
+        });
     }
 
     /** Ogni ventaglio guarda il centro del tavolo. */
     function aimFans() {
+        if (W) return;
         const c = center(rect(D.center));
         $$('.gdt-seat', D.seats).forEach((node) => {
             const fan = $('.gdt-fan', node);
@@ -235,11 +311,27 @@
     }
 
     const seatNode = (s) => document.querySelector(`.gdt-seat[data-seat="${s}"]`);
+    /** Il ventaglio coperto di un posto: sul tavolo nel mondo 2.5D, dentro il posto senza. */
+    const fanOf = (s) => (W ? S.fanOf[s] : $('.gdt-fan', seatNode(s) || document.body)) || null;
+    /** Da che parte arriva il suono di un posto (stereo). */
+    const panOf = (s) => (W && s !== S.me && S.seatIdx[s] !== undefined ? W.seatPan(S.seatIdx[s]) : 0);
     function seatRect(s) {
         const node = seatNode(s);
         if (!node) return rect(D.center);
         if (s === S.me) return rect(D.hand.parentElement);
-        const fan = $('.gdt-fan', node);
+        const fan = fanOf(s);
+        if (W && fan) {
+            // Sul tavolo 2.5D le carte vanno nel ventaglio appoggiato sul panno, non sul nome.
+            const cs = $$('.gc', fan).map(rect);
+            if (cs.length) {
+                const l = Math.min(...cs.map((c) => c.left)), t = Math.min(...cs.map((c) => c.top));
+                const rr = Math.max(...cs.map((c) => c.right)), b = Math.max(...cs.map((c) => c.bottom));
+                const w = Math.min(rr - l, cardW()), h = Math.min(b - t, cardW() * 1.5);
+                return { left: (l + rr) / 2 - w / 2, top: (t + b) / 2 - h / 2, width: w, height: h };
+            }
+            const f = rect(fan);
+            return { left: f.left - 12, top: f.top - 18, width: 24, height: 36 };
+        }
         const r = rect($('.gdt-av', node));
         if (fan) {
             const f = rect(fan);
@@ -252,7 +344,7 @@
     function renderFan(s, n) {
         const node = seatNode(s);
         if (!node || s === S.me) return;
-        const fan = $('.gdt-fan', node);
+        const fan = fanOf(s);
         $('.gdt-cnt', node).textContent = n;
         if (!fan) return;
         const m = Math.min(10, n);
@@ -374,6 +466,13 @@
         curDir = dir;
         D.app.classList.toggle('gdt-dir-ccw', dir < 0);
         if (!animate || G.reduced()) return;
+        if (W) {
+            // Il giro stampato sul panno: un giro intero, archi e punte specchiati insieme (world.css).
+            W.ring(dir, true);
+            const m = W.midScreen();
+            if (m) FX.sparks(m.x, m.y - rect(D.center).height / 3, '#ffffff', 18);
+            return;
+        }
         // Il Cambio Giro: un giro intero del cerchio nel verso nuovo, con le classi CSS sull'<svg> esterno.
         // Niente GSAP sul gruppo che gira gia' da solo: GSAP sugli elementi SVG riscrive l'origine della
         // trasformazione e la rotazione continua finirebbe attorno all'angolo in alto a sinistra.
@@ -407,12 +506,14 @@
             return;
         }
         D.stack.hidden = false;
-        D.stack.textContent = '+' + p.n;
+        D.stack.innerHTML = '<b>+' + p.n + '</b>';
         D.stack.classList.toggle('is-hot', p.n >= 8 && p.n < 16);
         D.stack.classList.toggle('is-inferno', p.n >= 16);
         if (shake && gsap) {
-            gsap.fromTo(D.stack, { scale: 1.45 }, { scale: 1, duration: dur(0.4), ease: 'elastic.out(1, 0.45)' });
-            gsap.fromTo(D.stack, { x: -6 }, { x: 0, duration: dur(0.4), ease: 'rough({ strength: 2, points: 12, clamp: true })' });
+            // L'animazione va sul numero: il riquadro ha la sua trasformazione (in piedi sul tavolo nel mondo 2.5D).
+            const sb = $('b', D.stack);
+            gsap.fromTo(sb, { scale: 1.45 }, { scale: 1, duration: dur(0.4), ease: 'elastic.out(1, 0.45)' });
+            gsap.fromTo(sb, { x: -6 }, { x: 0, duration: dur(0.4), ease: 'rough({ strength: 2, points: 12, clamp: true })' });
             const r = center(rect(D.stack));
             FX.sparks(r.x, r.y, p.n >= 16 ? '#ff2d10' : '#ff7a2e', 10 + Math.min(30, p.n));
         }
@@ -804,6 +905,15 @@
     }
 
     // ── Pulsanti delle mosse ─────────────────────────────────────────────
+    /** GODO! si puo' chiamare adesso (pulsante giallo e campanello sul tavolo). */
+    function canCallGodo(v) {
+        if (!v || S.me === null || !S.match || S.match.status !== 'active') return false;
+        const mine = v.seats ? v.seats[S.me] || {} : {};
+        if (mine.out) return false;
+        const n = (v.hand || []).length;
+        const myTurn = v.turn === S.me;
+        return v.myGodo !== 'called' && ((n === 1) || (n === 2 && myTurn && (v.playable || []).length && v.myGodo !== 'pre'));
+    }
     function renderActions() {
         const v = S.view;
         const box = D.actions;
@@ -844,8 +954,7 @@
             html += `<div class="gdt-turnhint">${esc(t('turn_of', pname(v.turn)))}</div>`;
             if ((v.jump || []).length) row.push(`<span class="gdt-pill">${esc(t('jump'))}</span>`);
         }
-        const n = (v.hand || []).length;
-        const showGodo = v.myGodo !== 'called' && ((n === 1) || (n === 2 && myTurn && (v.playable || []).length && v.myGodo !== 'pre'));
+        const showGodo = canCallGodo(v);
         if (showGodo) row.unshift(`<button type="button" class="gdt-godo" data-act="godo">${esc(t('godo'))}${v.myGodo === 'vuln' ? '<i class="gdt-godo-bar"></i>' : ''}</button>`);
         row.push(`<button type="button" class="gdt-ibtn" data-act="sort" aria-label="${esc(S.sort === 'color' ? t('sort_value') : t('sort_color'))}" title="${esc(S.sort === 'color' ? t('sort_value') : t('sort_color'))}">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`);
@@ -964,10 +1073,51 @@
         $('#gdt-btn-react').hidden = !(meM && meM.seat !== null);
         D.spect.textContent = '👁 ' + spect;
         D.spect.title = t('spectators');
+        if (W && !S.match) chooseRoom(true);
+        updatePad();
         if (membersChanged && S.match) {
             buildPlayers();
             refreshSeatCosm();
         }
+    }
+
+    /**
+     * La stanza della mano: quella scelta nelle impostazioni, o una a caso (la stessa per tutti al tavolo,
+     * diversa a ogni mano). Se cambia, i posti si rifanno; il sottofondo segue la stanza.
+     */
+    function chooseRoom(noLayout) {
+        if (!W || !S.room) return;
+        const changed = W.room(W.pickRoom(S.room.code, S.matchId || S.room.match || 0));
+        if (changed && !noLayout && S.players.length) {
+            layoutSeats();
+            if (S.shownView) reconcile(S.shownView, false);
+        }
+        SFX.ambient && SFX.ambient(G.prefs.amb ? W.current() : null);
+    }
+
+    /** Il blocco segnapunti: la serie (al meglio di 3, corsa ai 500) o la partita secca. */
+    function padRows() {
+        const room = S.room || {};
+        const fmt = room.rules ? room.rules.format : 'single';
+        const ser = room.series || {};
+        const people = S.players.length ? S.players : S.members.filter((m) => m.seat !== null).map((m) => ({ uid: m.uid, name: m.name, bot: m.bot }));
+        // Fuori gioco (barrati a matita): eliminati, chi ha lasciato il tavolo, e chi ha vinto quando la mano e' finita.
+        const v = S.match ? S.view : null;
+        const over = v && v.phase === 'over';
+        const winner = S.match && S.match.result ? S.match.result.winner : null;
+        return people.map((p) => {
+            const key = p.uid > 0 && !p.bot ? 'u' + p.uid : 'b' + p.name;
+            const val = fmt === 'p500' ? ((ser.points || {})[key] || 0) : ((ser.wins || {})[key] || 0);
+            const lead = ser.champion ? ser.champion === key : (ser.last && ser.last.winner === key);
+            const vs = v && p.seat !== undefined ? (v.seats || []).find((x) => x.seat === p.seat) : null;
+            const out = !!(vs && (vs.out || vs.auto === 'left')) || (over && winner !== null && winner === p.seat);
+            return [p.name, String(val), !!lead, out];
+        });
+    }
+    function updatePad() {
+        if (!W) return;
+        const fmt = S.room && S.room.rules ? S.room.rules.format : 'single';
+        W.pad('GODO! · ' + t('pad_' + fmt), padRows());
     }
 
     /** Il look delle persone e' cambiato (o e' arrivato): ridisegna foto e nomi senza toccare il resto. */
@@ -990,6 +1140,10 @@
         if (isNew) {
             if (targetCancel) targetCancel();
             S.matchId = mp.id;
+            if (W) {
+                W.reset();
+                chooseRoom(true);
+            }
             S.seq = -1;
             S.hand.forEach((h) => { const n = handNode(h.id); if (n && n._drag) n._drag.kill(); });
             S.hand = [];
@@ -1074,6 +1228,11 @@
         renderPeek(view);
         renderActions();
         syncInteract();
+        // Le targhette crescono quando arrivano i chip (BOT, GODO!, KO): si rimettono a posto. Il segnapunti barra chi esce.
+        if (W) {
+            placeSeats();
+            updatePad();
+        }
     }
 
     function setTurn(view) {
@@ -1105,6 +1264,17 @@
         if (key !== S.turnKey) {
             S.turnKey = key;
             if (!over && view.turn === S.me && S.me !== null) SFX.play('turn');
+        }
+        if (W) {
+            // La luce del turno sul panno davanti a chi gioca, e la clessidra col suo tempo.
+            let left = 0;
+            let total = 0;
+            if (!over && view.deadline) {
+                left = Math.max(0, view.deadline - nowS());
+                total = Math.max(left, (S.room && S.room.rules ? Number(S.room.rules.timer) : 15) + 2);
+            }
+            const who = over || view.turn === null || view.turn === undefined ? null : (view.turn === S.me ? -1 : (S.seatIdx[view.turn] ?? null));
+            W.turn(who, left, total);
         }
     }
 
@@ -1170,6 +1340,7 @@
         switch (e.t) {
             case 'deal': {
                 SFX.play('shuffle');
+                if (W) W.fx.deal();
                 const order = [];
                 const n = S.players.length;
                 for (let k = 1; k <= n; k++) order.push((e.dealer + k) % n);
@@ -1236,7 +1407,9 @@
                     pileAdd(c, true);
                     const p = center(pileR);
                     FX.burst(p.x, p.y, c.c === 'k' ? ['r', 'b', 'g', 'y'] : [c.c, 'w'], c.c === 'k' ? 34 : 18, c.c === 'k' ? 6 : 4);
-                    SFX.play(c.c === 'k' ? 'wild' : 'play');
+                    SFX.play(c.c === 'k' ? 'wild' : 'play', null, panOf(s));
+                    // Un jolly pesante fa oscillare la lampada.
+                    if (W && ['wd4', 'wrd4', 'wd6', 'wd10'].includes(c.v)) W.fx.wild();
                 }
                 const last = e.cards[e.cards.length - 1];
                 setColor(e.color, last.c === 'k');
@@ -1248,8 +1421,10 @@
                 const deckR = rect(D.deck);
                 const n = e.n;
                 const shown = Math.min(n, 12);
-                if (e.why === 'stack' || e.why === 'challenge') SFX.play('stack', n);
-                else SFX.play('draw');
+                if (e.why === 'stack' || e.why === 'challenge') SFX.play('stack', n, panOf(s));
+                else SFX.play('draw', null, panOf(s));
+                // +4, +10 e cumuli: tremano i bicchieri (e dal +10 Poppy apre un occhio).
+                if (W && n >= 4) W.fx.hit(n);
                 if (e.why === 'penalty') banner('+2', 'gdt-bn-bad gdt-bn-small', 0.3);
                 if (s === me) {
                     const cards = e.mine || [];
@@ -1294,17 +1469,19 @@
                 break;
             case 'stack':
                 setStack({ n: e.n }, true);
+                if (W && e.n >= 4) W.fx.hit(e.n);
                 SFX.play('stack', e.n);
                 seatPulse(e.to);
                 await sleep(dur(0.35) * 1000);
                 break;
             case 'reflect': {
                 SFX.play('wild');
+                if (W) W.fx.wild();
                 const from = seatNode(e.s) ? rect($('.gdt-av', seatNode(e.s))) : rect(D.center);
                 const c = center(from);
                 FX.wave(c.x, c.y, '#dce3ea', 140, 8);
                 banner(t('e_reflect', pname(e.s), pname(e.to)), 'gdt-bn-small', 0.6);
-                if (gsap) await to(D.stack, { scale: 1.3, duration: dur(0.2), yoyo: true, repeat: 1 });
+                if (gsap && $('b', D.stack)) await to($('b', D.stack), { scale: 1.3, duration: dur(0.2), yoyo: true, repeat: 1 });
                 break;
             }
             case 'challenge':
@@ -1451,7 +1628,8 @@
                 break;
             }
             case 'godo':
-                SFX.play('godo');
+                SFX.play('godo', null, panOf(e.s));
+                if (W) W.fx.bell();
                 await banner('GODO!', 'gdt-bn-godo', 0.55);
                 say(t('e_godo', pname(e.s)));
                 break;
@@ -1461,7 +1639,8 @@
                 say(t('e_caught', pname(e.s), pname(e.by)));
                 break;
             case 'ko': {
-                SFX.play('ko');
+                SFX.play('ko', null, panOf(e.s));
+                if (W && S.seatIdx[e.s] !== undefined && e.s !== me) W.fx.ko(S.seatIdx[e.s]);
                 const node = seatNode(e.s);
                 const r = node ? center(rect($('.gdt-av', node))) : center(rect(D.center));
                 FX.crack(r.x, r.y);
@@ -1497,7 +1676,9 @@
             case 'win': {
                 const win = e.s === me;
                 SFX.play(win ? 'win' : 'lose');
-                if (win) FX.confetti(160);
+                // Nel mondo 2.5D i coriandoli cadono sul tavolo e le monete vanno a chi ha vinto; senza, quelli di sempre.
+                const shown = W ? W.fx.win(win ? -1 : (S.seatIdx[e.s] ?? -1)) : false;
+                if (win && !shown) FX.confetti(160);
                 await banner(win ? t('you_win') : t('win_t', pname(e.s)), win ? 'gdt-bn-godo' : '', 0.9);
                 break;
             }
@@ -1531,6 +1712,7 @@
         D.handzone.style.visibility = inPlay && mp ? 'visible' : 'hidden';
         D.seats.style.visibility = inPlay && mp ? 'visible' : 'hidden';
         D.me.style.visibility = inPlay && mp ? 'visible' : 'hidden';
+        if (W) W.play(inPlay && !!mp);
         renderActions();
     }
 
@@ -1842,7 +2024,25 @@
             S.reactId = r.id;
             if (r.old) continue;
             bubble(r.uid, r.body);
+            tossReaction(r.uid, r.body);
         }
+    }
+    /** Durante la mano l'emoji (o lo sticker) si lancia anche sul tavolo, davanti a chi l'ha mandata. La nuvoletta resta. */
+    function tossReaction(uid, body) {
+        if (!W || !S.match || !S.room || S.room.status !== 'playing' || !D.end.hidden) return;
+        const p = S.players.find((x) => x.uid === uid);
+        if (!p) return;
+        const who = p.seat === S.me ? -1 : S.seatIdx[p.seat];
+        if (who === undefined) return;
+        const [type, ...rest] = String(body).split(':');
+        const value = rest.join(':');
+        let html = '';
+        if (type === 'e') html = esc(value);
+        else if (type === 's') {
+            const url = stickerUrl(value);
+            if (url) html = `<img src="${esc(url)}" alt="">`;
+        }
+        if (html) W.fx.toss(who, html);
     }
     /** La nuvoletta vicino alla foto di chi ha reagito o scritto. */
     /** Dove far comparire la nuvoletta: sala d'attesa e podio coprono il tavolo, li' vale la loro foto. */
@@ -1970,6 +2170,9 @@
             <div class="gdt-set-row"><span>${esc(t('sound'))}</span><button type="button" class="gdt-switch" role="switch" aria-checked="${!p.mute}" data-pref="mute"></button></div>
             <div class="gdt-set-row"><span>${esc(t('volume'))}</span><input type="range" min="0" max="1" step="0.05" value="${p.vol}" data-pref="vol"></div>
             <div class="gdt-set-row"><span>${esc(t('colorblind'))}</span><button type="button" class="gdt-switch" role="switch" aria-checked="${!!p.cb}" data-pref="cb"></button></div>
+            ${W ? `<div class="gdt-set-row"><span>${esc(t('ambience'))}</span><button type="button" class="gdt-switch" role="switch" aria-checked="${!!p.amb}" data-pref="amb"></button></div>
+            <div class="gdt-set-row gdt-set-col"><span>${esc(t('room_pick'))}</span><div class="gdt-tabs" role="group" aria-label="${esc(t('room_pick'))}">${['auto', 'bar', 'club', 'salotto'].map((r) => `<button type="button" data-pref="stanza" data-v="${r}" class="${(p.room || 'auto') === r ? 'is-on' : ''}" aria-pressed="${(p.room || 'auto') === r}">${esc(t('room_' + r))}</button>`).join('')}</div><small class="gdt-set-hint">${esc(t('room_auto_hint'))}</small></div>
+            <div class="gdt-set-row gdt-set-col"><span>${esc(t('quality'))}</span><div class="gdt-tabs" role="group" aria-label="${esc(t('quality'))}">${['auto', 'alta', 'media', 'bassa'].map((q) => `<button type="button" data-pref="q" data-v="${q}" class="${(p.q || 'auto') === q ? 'is-on' : ''}" aria-pressed="${(p.q || 'auto') === q}">${esc(t('q_' + q))}</button>`).join('')}</div></div>` : ''}
             ${S.room && S.room.me && S.room.me.host && S.room.status === 'lobby' ? `<div class="gdt-set-row"><span>${esc(t('settings'))}</span><button type="button" class="gdt-btn gdt-btn-sm" data-pref="room">${esc(t('settings'))}</button></div>` : ''}`, e.currentTarget);
         pop.addEventListener('click', (ev) => {
             const b = ev.target.closest('[data-pref]');
@@ -1981,6 +2184,23 @@
             } else if (b.dataset.pref === 'cb') {
                 p.cb = !p.cb;
                 b.setAttribute('aria-checked', String(p.cb));
+            } else if (b.dataset.pref === 'amb') {
+                p.amb = !p.amb;
+                b.setAttribute('aria-checked', String(p.amb));
+                if (SFX.ambient) SFX.ambient(p.amb && W ? W.current() : null);
+            } else if (b.dataset.pref === 'stanza' || b.dataset.pref === 'q') {
+                const group = b.parentElement;
+                $$('button', group).forEach((x) => { x.classList.toggle('is-on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
+                if (b.dataset.pref === 'stanza') {
+                    p.room = b.dataset.v;
+                    G.savePrefs();
+                    chooseRoom();
+                } else {
+                    p.q = b.dataset.v;
+                    G.savePrefs();
+                    W.quality(p.q);
+                }
+                return;
             } else if (b.dataset.pref === 'room') {
                 closePop();
                 openRoomSettings();
@@ -2025,18 +2245,58 @@
     }
 
     window.addEventListener('resize', () => {
-        if (!S.match) return;
+        if (!S.match) {
+            if (W) W.layout(0, {});
+            return;
+        }
         layoutSeats();
         if (S.shownView) reconcile(S.shownView, false);
         if (FX.resize) FX.resize();
     });
+
+    // ── Gli oggetti del tavolo che servono a giocare ─────────────────────
+    if (W) {
+        // Il campanello chiama GODO! quando si puo' (come il pulsante giallo); se no suona e basta.
+        W.on('bell', () => {
+            W.fx.bell();
+            if (canCallGodo(S.view)) {
+                SFX.play('godo');
+                act({ a: 'godo' }, true);
+            } else if (!S.bellHint) {
+                S.bellHint = true;
+                G.toast(t('bell_hint'));
+            }
+        });
+        // La scatola del mazzo: le regole della stanza.
+        W.on('box', (node) => {
+            const room = S.room || {};
+            openPop(`<p class="gdt-pop-t">${esc(t('rules_t'))}</p><p class="gdt-pop-txt">${esc(room.summary || '')}</p>`, node);
+        });
+        // Il segnapunti: la serie.
+        W.on('pad', (node) => {
+            const room = S.room || {};
+            const fmt = room.rules ? room.rules.format : 'single';
+            const rows = padRows();
+            const any = rows.some((r) => Number(r[1]) > 0);
+            const body = fmt === 'single' && !any
+                ? `<p class="gdt-pop-txt">${esc(t('pad_none'))}</p>`
+                : `<div class="gdt-series gdt-series-pop">${rows.map(([n, v, lead]) => `<div class="gdt-series-row${lead ? ' is-lead' : ''}"><span>${esc(n)}</span><b>${esc(v)}${fmt === 'p500' ? ' / 500' : ''}</b></div>`).join('')}</div>`;
+            openPop(`<p class="gdt-pop-t">${esc(t('pad_t'))} · ${esc(t('pad_' + fmt))}</p>${body}`, node);
+        });
+        // Qualita' cambiata: il tavolo si rifa', i posti tornano al loro posto.
+        W.on('relayout', () => {
+            if (!S.match) return;
+            layoutSeats();
+            if (S.shownView) reconcile(S.shownView, false);
+        });
+    }
 
     // ── Inizio ───────────────────────────────────────────────────────────
     const initial = JSON.parse(stateEl.textContent || 'null');
     if (!gsap) G.toast('GSAP non caricato: animazioni spente.', true);
     G.tips(document.getElementById('gdt-tip'));
     // Per le prove del banco (proposte-home/strumenti/godo): lo stato e due pezzi di interfaccia da chiamare a comando.
-    G.table = { view: () => S.view, busy: () => S.queueLen > 0 || S.inflight, me: () => S.me, room: () => S.room, match: () => S.match, ui: { pickColor, setDir } };
+    G.table = { view: () => S.view, busy: () => S.queueLen > 0 || S.inflight, me: () => S.me, room: () => S.room, match: () => S.match, ui: { pickColor, setDir }, world: () => (W ? W.state() : null) };
     if (initial) {
         applyPayload(initial, { initial: true });
         if (initial.chat) S.chatId = Math.max(S.chatId, ...initial.chat.map((m) => m.id), -1);

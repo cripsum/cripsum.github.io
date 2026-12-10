@@ -4,7 +4,7 @@
  *   GODO.t(k, ...a)   testo nella lingua della pagina (%s e %d in ordine)
  *   GODO.api(ep, body, query)  POST con JSON e CSRF se c'e' body, altrimenti GET
  *   GODO.card(c)      indirizzo del disegno di una carta
- *   GODO.prefs        preferenze salvate nel browser (daltonici, volume, muto)
+ *   GODO.prefs        preferenze salvate nel browser (daltonici, volume, muto, stanza, qualita', sottofondo)
  *   GODO.toast(msg, err)
  *   GODO.el(html)     un elemento da una stringa
  *
@@ -74,7 +74,9 @@
 
     // ── Preferenze ───────────────────────────────────────────────────────
     const PKEY = 'godo:prefs';
-    const prefs = Object.assign({ cb: false, vol: 0.6, mute: false, sort: 'color' }, (() => {
+    // room: auto|bar|club|salotto (auto = una stanza a caso a ogni mano, uguale per tutti al tavolo),
+    // q: auto|alta|media|bassa (qualita' grafica del tavolo), amb: il sottofondo della stanza (spento).
+    const prefs = Object.assign({ cb: false, vol: 0.6, mute: false, sort: 'color', room: 'auto', q: 'auto', amb: false }, (() => {
         try { return JSON.parse(localStorage.getItem(PKEY) || '{}'); } catch (e) { return {}; }
     })());
     function savePrefs() {
