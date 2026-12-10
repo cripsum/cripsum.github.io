@@ -940,7 +940,7 @@ function godo_members_view(mysqli $m, array $room, array $members): array
 /** Le parti del look che servono al tavolo (cornice, nome, titolo, badge, tema scheda, chat, sleeve). */
 function godo_cosm_keys(): array
 {
-    $keys = ['f', 'n', 'ti', 'b', 'k', 'c'];
+    $keys = ['f', 'n', 'ti', 'm', 'b', 'k', 'c']; // m: l'emblema del Set accanto al titolo (Risonanza)
     if (defined('COSM_KEYS_SLEEVE')) {
         $keys = array_merge($keys, COSM_KEYS_SLEEVE);
     }
@@ -1083,6 +1083,10 @@ const GODO_QUICK = ['gg', 'nice', 'oops', 'hurry', 'revenge', 'nooo', 'wow', 'so
  * reaction (emoji, sticker o frase nella nuvoletta: body = tipo:valore).
  * Uno al secondo per persona.
  */
+/** Quanti messaggi di chat e quante reazioni una persona puo' mandare in 10 secondi. */
+const GODO_CHAT_BURST = 5;
+const GODO_REACT_BURST = 8;
+
 function godo_message_send(mysqli $m, int $userId, int $roomId, string $kind, string $body): array
 {
     if (!in_array($kind, ['text', 'emoji', 'sticker', 'quick', 'reaction'], true)) {
@@ -1096,8 +1100,15 @@ function godo_message_send(mysqli $m, int $userId, int $roomId, string $kind, st
     if ($clean === null) {
         throw godo_user_error('Messaggio non valido.', 'Invalid message.', 400, 'BAD_BODY');
     }
-    if (godo_row($m, 'SELECT 1 FROM godo_room_messages WHERE user_id = ? AND room_id = ? AND created_at >= NOW() - INTERVAL 1 SECOND LIMIT 1', 'ii', [$userId, $roomId])) {
-        throw godo_user_error('Piano: un messaggio alla volta.', 'Slow down: one message at a time.', 429, 'RATE');
+    // Anti-spam a finestra: in 10 secondi al massimo GODO_CHAT_BURST messaggi di chat e GODO_REACT_BURST reazioni,
+    // contati a parte (una reazione non blocca la chat e viceversa). Prima era «uno al secondo» su created_at, che
+    // ha i secondi interi: due messaggi a 1,1 secondi di distanza potevano finire nello stesso secondo ed essere
+    // respinti, e una reazione subito dopo un messaggio spariva.
+    $isReaction = $kind === 'reaction';
+    $recent = (int)(godo_row($m, 'SELECT COUNT(*) AS n FROM godo_room_messages WHERE user_id = ? AND room_id = ? AND created_at >= NOW() - INTERVAL 10 SECOND AND '
+        . ($isReaction ? "kind = 'reaction'" : "kind <> 'reaction'"), 'ii', [$userId, $roomId])['n'] ?? 0);
+    if ($recent >= ($isReaction ? GODO_REACT_BURST : GODO_CHAT_BURST)) {
+        throw godo_user_error('Piano: aspetta qualche secondo.', 'Slow down: wait a few seconds.', 429, 'RATE');
     }
     $id = godo_insert($m, 'INSERT INTO godo_room_messages (room_id, user_id, kind, body) VALUES (?, ?, ?, ?)', 'iiss', [$roomId, $userId, $kind, $clean]);
     godo_stamp($roomId, $kind === 'reaction' ? ['r' => $id] : ['ch' => $id]);

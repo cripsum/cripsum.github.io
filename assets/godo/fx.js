@@ -27,7 +27,7 @@
     let last = 0;
 
     function resize() {
-        dpr = Math.min(2, window.devicePixelRatio || 1);
+        dpr = Math.max(0.5, Math.min(2, window.devicePixelRatio || 1));
         canvas.width = Math.round(window.innerWidth * dpr);
         canvas.height = Math.round(window.innerHeight * dpr);
         canvas.style.width = window.innerWidth + 'px';
@@ -35,6 +35,16 @@
     }
     resize();
     window.addEventListener('resize', resize);
+
+    /**
+     * Pulisce tutto il canvas, in pixel veri. La pulizia va fatta senza la scala del dpr: con lo zoom del
+     * browser sotto il 100% (dpr 0,8) un clearRect scalato copriva solo l'80% in alto a sinistra e fuori
+     * restavano le scie (gli anelli dell'onda del +4 su tutto lo schermo).
+     */
+    function clear() {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
 
     const col = (c) => COLORS[c] || c || '#fff';
     const rnd = (a, b) => a + Math.random() * (b - a);
@@ -49,8 +59,8 @@
     function frame(now) {
         const dt = Math.min(0.05, (now - last) / 1000);
         last = now;
+        clear();
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
         for (const w of waves) {
             w.t += dt;
             const k = w.t / w.life;
@@ -108,7 +118,7 @@
             requestAnimationFrame(frame);
         } else {
             running = false;
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            clear();
         }
     }
 

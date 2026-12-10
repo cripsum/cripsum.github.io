@@ -77,7 +77,7 @@
     const nowS = () => Date.now() / 1000 + S.skew;
 
     const D = {
-        app: $('#gdt-app'), table: $('#gdt-table'), light: $('#gdt-light'), center: $('#gdt-center'), ringRot: $('#gdt-ring-rot'),
+        app: $('#gdt-app'), table: $('#gdt-table'), light: $('#gdt-light'), center: $('#gdt-center'), ring: $('#gdt-ring'), ringRot: $('#gdt-ring-rot'),
         deck: $('#gdt-deck'), deckN: $('#gdt-deck-n'), pile: $('#gdt-pile'), chip: $('#gdt-colorchip'), stack: $('#gdt-stack'),
         seats: $('#gdt-seats'), me: $('#gdt-me'), handzone: $('#gdt-handzone'), hand: $('#gdt-hand'), actions: $('#gdt-actions'),
         banner: $('#gdt-banner'), peek: $('#gdt-peek'), wait: $('#gdt-wait'), end: $('#gdt-end'), layer: $('#gdt-layer'),
@@ -177,11 +177,18 @@
     }
     const myBack = () => backHtml(S.me !== null ? S.players[S.me] : null);
 
+    /** Il titolo sotto nome e badge, con l'emblema del Set davanti se ha la Risonanza (come nel resto del sito). */
+    function titleHtml(cosm) {
+        const Cs = window.CripsumCosm;
+        if (!cosm || !cosm.ti || !Cs) return '';
+        return (cosm.m && Cs.emblem ? Cs.emblem(cosm.m) : '') + Cs.title(cosm.ti, C.lang, { small: true });
+    }
+
     function seatHtml(p, mine) {
         return `<div class="gdt-seat${mine ? ' is-me' : ''}" data-seat="${p.seat}">
             ${mine ? '' : '<div class="gdt-fan"></div>'}
             <div class="gdt-av" data-pop="${p.seat}" role="button" tabindex="0" aria-label="${esc(p.name)}">${avatarHtml(p, 52)}${timerSvg}<span class="gdt-cnt">0</span></div>
-            <div class="${mine ? 'gdt-me-col' : ''}"><div class="gdt-nm">${G.nameHtml(p.name, p.cosm, true)}</div><div class="gdt-chips"></div></div>
+            <div class="${mine ? 'gdt-me-col' : 'gdt-seat-col'}"><div class="gdt-nm">${G.nameHtml(p.name, p.cosm, true)}</div><div class="gdt-ti">${titleHtml(p.cosm)}</div><div class="gdt-chips"></div></div>
         </div>`;
     }
 
@@ -365,17 +372,23 @@
             return;
         }
         curDir = dir;
-        if (animate && gsap && !G.reduced()) {
-            D.ringRot.classList.add('gdt-brake');
-            const c = center(rect(D.center));
-            FX.sparks(c.x, c.y - rect(D.center).height / 2, '#ffffff', 18);
-            gsap.fromTo(D.ringRot, { scale: 1 }, { scale: 1.06, duration: 0.18, yoyo: true, repeat: 1, transformOrigin: '50% 50%', onComplete: () => {
-                D.app.classList.toggle('gdt-dir-ccw', dir < 0);
-                D.ringRot.classList.remove('gdt-brake');
-            } });
-        } else {
-            D.app.classList.toggle('gdt-dir-ccw', dir < 0);
-        }
+        D.app.classList.toggle('gdt-dir-ccw', dir < 0);
+        if (!animate || G.reduced()) return;
+        // Il Cambio Giro: un giro intero del cerchio nel verso nuovo, con le classi CSS sull'<svg> esterno.
+        // Niente GSAP sul gruppo che gira gia' da solo: GSAP sugli elementi SVG riscrive l'origine della
+        // trasformazione e la rotazione continua finirebbe attorno all'angolo in alto a sinistra.
+        const ring = D.ring;
+        ring.classList.remove('is-flip-cw', 'is-flip-ccw');
+        void ring.getBoundingClientRect(); // riparte da capo anche con due Cambio Giro di fila
+        ring.classList.add(dir < 0 ? 'is-flip-ccw' : 'is-flip-cw');
+        const done = (ev) => {
+            if (ev.target !== ring) return;
+            ring.classList.remove('is-flip-cw', 'is-flip-ccw');
+            ring.removeEventListener('animationend', done);
+        };
+        ring.addEventListener('animationend', done);
+        const c = center(rect(D.center));
+        FX.sparks(c.x, c.y - rect(D.center).height / 2, '#ffffff', 18);
     }
     function setDeck(n) {
         D.deckN.textContent = n + ' ' + t('cards_n');
@@ -660,19 +673,53 @@
         return pop;
     }
 
+    /**
+     * La ruota dei colori: quattro spicchi ad anello attorno al sigillo, ognuno un <button> vero ritagliato
+     * (clip-path in percentuale, quindi nitido a ogni misura; il ritaglio vale anche per il clic).
+     * Entrata, uscita dello spicchio sotto il puntatore e scelta sono animazioni CSS (niente GSAP sui
+     * bottoni: si scontrava con la transizione del :hover e la ruota restava storta a meta').
+     */
+    const WHEEL = [['r', -135], ['b', -45], ['y', 45], ['g', 135]]; // spicchi in senso orario, angolo del centro
+    function wheelSlice(mid) {
+        const pts = [];
+        const gap = 3.2, rOut = 49, rIn = 30, steps = 14;
+        const a0 = mid - 45 + gap, a1 = mid + 45 - gap;
+        const at = (r, a) => (50 + r * Math.cos(a * Math.PI / 180)).toFixed(2) + '% ' + (50 + r * Math.sin(a * Math.PI / 180)).toFixed(2) + '%';
+        for (let k = 0; k <= steps; k++) pts.push(at(rOut, a0 + (a1 - a0) * k / steps));
+        for (let k = steps; k >= 0; k--) pts.push(at(rIn, a0 + 0.6 + (a1 - a0 - 1.2) * k / steps)); // il bordo interno un filo piu' stretto: lo spacco resta dritto
+        return 'polygon(' + pts.join(', ') + ')';
+    }
     function pickColor() {
         return new Promise((resolve) => {
             let chosen = null;
-            const btns = ['r', 'b', 'g', 'y'].map((c) => `<button type="button" data-c="${c}" class="gdt-cb-${c}" aria-label="${esc(t('c_' + c))}"><span class="gdt-cbm gdt-cb-${c}">${esc(t('c_' + c))}</span></button>`).join('');
-            const pop = openPop(`<p class="gdt-pop-t">${esc(t('pick_color'))}</p><div class="gdt-wheel">${btns}<div class="gdt-wheel-hub"><img src="/assets/godo/cards/emblem.svg" alt=""></div></div>
-                <button type="button" class="gdt-btn gdt-btn-sm" data-cancel style="width:100%">${esc(t('cancel'))}</button>`, null, { scrim: true, onClose: () => resolve(chosen) });
-            if (gsap && !G.reduced()) gsap.from($$('.gdt-wheel button', pop), { scale: 0.4, rotation: -40, opacity: 0, duration: 0.35, stagger: 0.04, ease: 'back.out(2)', transformOrigin: '50% 50%' });
+            const btns = WHEEL.map(([c, mid], i) => {
+                const rad = mid * Math.PI / 180;
+                const lx = (50 + 39.5 * Math.cos(rad)).toFixed(2), ly = (50 + 39.5 * Math.sin(rad)).toFixed(2);
+                const style = `--i:${i};--col:var(--c${c});--clip:${wheelSlice(mid)};--dx:${(Math.cos(rad) * 3.4).toFixed(2)}%;--dy:${(Math.sin(rad) * 3.4).toFixed(2)}%`;
+                return `<button type="button" data-c="${c}" style="${style}" aria-label="${esc(t('c_' + c))}"><span class="gdt-wheel-l" style="left:${lx}%;top:${ly}%"><i class="gdt-cbm gdt-cb-${c}"></i>${esc(t('c_' + c))}</span></button>`;
+            }).join('');
+            const pop = openPop(`<p class="gdt-pop-t">${esc(t('pick_color'))}</p><div class="gdt-wheel" role="group" aria-label="${esc(t('pick_color'))}">${btns}<div class="gdt-wheel-hub"><img src="/assets/godo/cards/emblem.svg" alt=""></div></div>
+                <button type="button" class="gdt-btn gdt-btn-sm gdt-wheel-x" data-cancel>${esc(t('cancel'))}</button>`, null, { scrim: true, cls: 'gdt-pop-wheel', onClose: () => resolve(chosen) });
+            const wheel = pop.querySelector('.gdt-wheel');
+            const buttons = $$('button[data-c]', wheel);
             pop.addEventListener('click', (e) => {
                 const b = e.target.closest('button[data-c]');
-                if (b) {
+                if (b && !chosen) {
                     chosen = b.dataset.c;
-                    closePop();
+                    wheel.style.setProperty('--pick', `var(--c${chosen})`);
+                    b.classList.add('is-picked');
+                    wheel.classList.add('is-done');
+                    setTimeout(closePop, G.reduced() ? 0 : 230);
                 } else if (e.target.closest('[data-cancel]')) closePop();
+            });
+            // Frecce: si gira attorno alla ruota (in senso orario con destra/giu').
+            wheel.addEventListener('keydown', (e) => {
+                const k = buttons.indexOf(document.activeElement);
+                if (k < 0) return;
+                const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+                if (!step) return;
+                e.preventDefault();
+                buttons[(k + step + buttons.length) % buttons.length].focus();
             });
         });
     }
@@ -851,6 +898,7 @@
         if (av && !e.target.closest('.is-target')) showPlayer(Number(av.dataset.pop), av);
         if (e.target.closest('#gdt-react')) openReactions(e.target.closest('#gdt-react'));
     });
+    $('#gdt-btn-react').addEventListener('click', (e) => openReactions(e.currentTarget));
 
     // ── Chiamate al server ───────────────────────────────────────────────
     async function act(body, light) {
@@ -911,6 +959,9 @@
         D.rules.textContent = room.summary || '';
         const spect = S.members.filter((m) => m.seat === null && m.uid).length;
         D.spect.hidden = spect === 0;
+        // Il ☺ in alto c'e' per chi e' seduto al tavolo, in ogni momento (partita, sala d'attesa, podio).
+        const meM = S.members.find((m) => m.uid === C.me);
+        $('#gdt-btn-react').hidden = !(meM && meM.seat !== null);
         D.spect.textContent = '👁 ' + spect;
         D.spect.title = t('spectators');
         if (membersChanged && S.match) {
@@ -929,6 +980,8 @@
             av.innerHTML = avatarHtml(p, 52);
             keep.forEach((k) => k && av.appendChild(k));
             $('.gdt-nm', node).innerHTML = G.nameHtml(p.name, p.cosm, true);
+            const ti = $('.gdt-ti', node);
+            if (ti) ti.innerHTML = titleHtml(p.cosm);
         });
     }
 
@@ -1496,7 +1549,7 @@
                 else if (!m.host) tags.push(`<span class="gdt-chip${m.ready ? ' gdt-chip-godo' : ''}">${esc(m.ready ? t('ready') : t('not_ready'))}</span>`);
                 if (!m.online) tags.push(`<span class="gdt-chip">${esc(t('away'))}</span>`);
                 const kick = isHost && m.uid !== C.me ? `<button type="button" class="gdt-ibtn gdt-ibtn-sm gdt-wseat-x" data-kick="${s}" aria-label="${esc(t('remove'))}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>` : '';
-                seats.push(`<div class="gdt-wseat">${kick}<div class="gdt-av" data-wpop="${m.uid || ''}">${avatarHtml(p, 52)}</div><div class="gdt-nm">${G.nameHtml(m.name, m.cosm, true)}</div><div class="gdt-wseat-tags">${tags.join('')}</div></div>`);
+                seats.push(`<div class="gdt-wseat">${kick}<div class="gdt-av" data-wpop="${m.uid || ''}">${avatarHtml(p, 52)}</div><div class="gdt-nm">${G.nameHtml(m.name, m.cosm, true)}</div><div class="gdt-ti">${titleHtml(m.cosm)}</div><div class="gdt-wseat-tags">${tags.join('')}</div></div>`);
             } else if (isHost) {
                 seats.push(`<div class="gdt-wseat is-empty"><span>${esc(t('empty_seat'))}</span>
                     <select data-botlevel="${s}" aria-label="${esc(t('add_bot'))}">${C.bots.map((b) => `<option value="${b}"${b === 'tattico' ? ' selected' : ''}>${esc(t('bot_' + b))}</option>`).join('')}</select>
@@ -1516,7 +1569,7 @@
         }
         if (isHost) foot.push(`<button type="button" class="gdt-btn gdt-btn-w" data-wait="start"${seated < 2 ? ' disabled' : ''}>${esc(t('start'))}</button>`);
         const link = location.origin + C.urls.room + String(room.code || '').replace('GODO-', '');
-        D.wait.innerHTML = `<div class="gdt-wait-box">
+        const html = `<div class="gdt-wait-box">
             <div class="gdt-wait-head"><div><div class="gdt-wait-code">${esc(room.code || '')}</div><div class="gdt-wait-sum">${esc(room.summary || '')} · ${esc(t('v_' + room.visibility))}</div></div>
                 <div class="gdt-wait-tools"><button type="button" class="gdt-btn gdt-btn-sm" data-wait="copy" data-link="${esc(link)}">${esc(t('copy_link'))}</button>
                 <button type="button" class="gdt-btn gdt-btn-sm" data-wait="invite">${esc(t('invite'))}</button>
@@ -1524,6 +1577,13 @@
             <div class="gdt-wait-seats">${seats.join('')}</div>
             <div class="gdt-wait-foot"><span class="gdt-wait-spect">${spect.length ? esc(t('spectators')) + ': ' + spect.map((m) => esc(m.name)).join(', ') : (seated < 2 ? esc(t('need2')) : '')}</span>
                 <div class="gdt-actions-row">${foot.join('')}</div></div></div>`;
+        // Ridisegna solo se e' cambiato qualcosa: a ogni aggiornamento si perdevano le nuvolette delle reazioni
+        // (e il fuoco sui bottoni). Quando cambia davvero, le nuvolette ancora vive tornano sulle foto giuste.
+        if (html === S.waitHtml) return;
+        const alive = $$('.gdt-bubble', D.wait).map((b) => [b.closest('[data-wpop]')?.dataset.wpop, b]);
+        D.wait.innerHTML = html;
+        S.waitHtml = html;
+        alive.forEach(([uid, b]) => { const av = uid && D.wait.querySelector(`[data-wpop="${uid}"]`); if (av) av.appendChild(b); });
         if (window.CripsumCosm) window.CripsumCosm.observe(D.wait);
     }
 
@@ -1636,7 +1696,7 @@
         const step = (s, place) => {
             const p = players[s];
             if (!p) return '<div></div>';
-            return `<div class="gdt-step gdt-step-${place}"><div class="gdt-av">${avatarHtml(p, 64)}</div><div class="gdt-nm">${G.nameHtml(p.name, p.cosm, true)}</div><div class="gdt-step-block">${place}</div></div>`;
+            return `<div class="gdt-step gdt-step-${place}"><div class="gdt-av" data-euid="${p.uid || ''}">${avatarHtml(p, 64)}</div><div class="gdt-nm">${G.nameHtml(p.name, p.cosm, true)}</div><div class="gdt-step-block">${place}</div></div>`;
         };
         const rk = res.ranking || [];
         const podium = `<div class="gdt-podium">${step(rk[1], 2)}${step(rk[0], 1)}${step(rk[2], 3)}</div>`;
@@ -1785,11 +1845,23 @@
         }
     }
     /** La nuvoletta vicino alla foto di chi ha reagito o scritto. */
-    function bubble(uid, body) {
+    /** Dove far comparire la nuvoletta: sala d'attesa e podio coprono il tavolo, li' vale la loro foto. */
+    function bubbleAnchor(uid) {
+        if (uid > 0 && !D.end.hidden) {
+            const a = D.end.querySelector(`[data-euid="${uid}"]`);
+            if (a) return a;
+        }
+        if (uid > 0 && !D.wait.hidden) {
+            const a = D.wait.querySelector(`[data-wpop="${uid}"]`);
+            if (a) return a;
+        }
         const p = S.players.find((x) => x.uid === uid);
         const node = p ? seatNode(p.seat) : null;
-        if (!node) return;
-        const av = $('.gdt-av', node);
+        return node ? $('.gdt-av', node) : null;
+    }
+    function bubble(uid, body) {
+        const av = bubbleAnchor(uid);
+        if (!av) return;
         const [type, ...rest] = String(body).split(':');
         const value = rest.join(':');
         let inner = '';
@@ -1839,15 +1911,21 @@
             }
         });
     }
-    function openReactions(anchor) {
-        openPicker(anchor, async (pick) => {
-            try {
-                await G.api('chat', { r: S.roomId, kind: 'reaction', body: pick });
-                bubble(C.me, pick);
-            } catch (e) {
-                G.toast(e.message, true);
+    async function sendReaction(pick, retry = true) {
+        try {
+            await G.api('chat', { r: S.roomId, kind: 'reaction', body: pick });
+            bubble(C.me, pick);
+        } catch (e) {
+            // Al limite (8 reazioni in 10 secondi) la reazione non si perde: riparte da sola poco dopo.
+            if (retry && e.code === 'RATE') {
+                setTimeout(() => sendReaction(pick, false), 2500);
+                return;
             }
-        });
+            G.toast(e.message, true);
+        }
+    }
+    function openReactions(anchor) {
+        openPicker(anchor, (pick) => sendReaction(pick));
     }
     $('#gdt-chat-pick').addEventListener('click', (e) => openPicker(e.currentTarget, async (pick) => {
         const [type, ...rest] = pick.split(':');
@@ -1957,7 +2035,8 @@
     const initial = JSON.parse(stateEl.textContent || 'null');
     if (!gsap) G.toast('GSAP non caricato: animazioni spente.', true);
     G.tips(document.getElementById('gdt-tip'));
-    G.table = { view: () => S.view, busy: () => S.queueLen > 0 || S.inflight, me: () => S.me, room: () => S.room, match: () => S.match };
+    // Per le prove del banco (proposte-home/strumenti/godo): lo stato e due pezzi di interfaccia da chiamare a comando.
+    G.table = { view: () => S.view, busy: () => S.queueLen > 0 || S.inflight, me: () => S.me, room: () => S.room, match: () => S.match, ui: { pickColor, setDir } };
     if (initial) {
         applyPayload(initial, { initial: true });
         if (initial.chat) S.chatId = Math.max(S.chatId, ...initial.chat.map((m) => m.id), -1);

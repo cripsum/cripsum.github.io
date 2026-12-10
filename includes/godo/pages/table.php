@@ -82,6 +82,9 @@ $gVendor = static fn(string $f) => cripsum_asset('/assets/godo/vendor/' . $f);
             </div>
             <div class="gdt-top-r">
                 <span class="gdt-pill" id="gdt-spect" hidden></span>
+                <button type="button" class="gdt-ibtn" id="gdt-btn-react" aria-label="<?= $h($gT('Reagisci', 'React')) ?>" aria-haspopup="dialog" hidden>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.5 14.2c.9 1.3 2.1 2 3.5 2s2.6-.7 3.5-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="9.2" cy="10" r="1.25" fill="currentColor"/><circle cx="14.8" cy="10" r="1.25" fill="currentColor"/></svg>
+                </button>
                 <button type="button" class="gdt-ibtn" id="gdt-btn-settings" aria-label="<?= $h($gT('Impostazioni', 'Settings')) ?>" aria-haspopup="dialog">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/><circle cx="16" cy="7" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="17" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/></svg>
                 </button>
