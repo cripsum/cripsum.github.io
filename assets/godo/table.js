@@ -100,9 +100,29 @@
     }
     const dur = (x) => x / speed();
     // .then() di GSAP non sostituisce gli onComplete gia' messi (quelli che tolgono le carte in volo).
+    // Un'animazione che un'altra interrompe (overwrite) non «finisce» mai: si va avanti anche quando viene
+    // interrotta, e comunque al piu' tardi poco dopo la sua durata (pagina in secondo piano, animazione persa).
     const done = (tl) => new Promise((res) => {
         if (!tl || !gsap || typeof tl.then !== 'function') return res();
-        tl.then(() => res());
+        let over = false;
+        let timer = 0;
+        const fin = () => {
+            if (over) return;
+            over = true;
+            clearTimeout(timer);
+            res();
+        };
+        tl.then(fin);
+        if (typeof tl.eventCallback === 'function') {
+            const prev = tl.eventCallback('onInterrupt');
+            tl.eventCallback('onInterrupt', function () {
+                if (typeof prev === 'function') prev.apply(this, arguments);
+                fin();
+            });
+        }
+        const total = (typeof tl.totalDuration === 'function' ? tl.totalDuration() : 1) + (typeof tl.delay === 'function' ? tl.delay() : 0);
+        const scale = typeof tl.timeScale === 'function' ? tl.timeScale() || 1 : 1;
+        timer = setTimeout(fin, Math.min(15000, (total / scale) * 1000 + 1500));
     });
     function to(target, vars) {
         if (!gsap) {
@@ -132,14 +152,45 @@
         return fake;
     }
 
-    /** La coda: un evento alla volta, mai due animazioni sovrapposte. */
+    /**
+     * La coda: un evento alla volta, mai due animazioni sovrapposte. Nessun evento la puo' fermare: un errore o
+     * un'animazione che non finisce (oltre QUEUE_LIMIT ms) si salta, e a coda vuota il tavolo si ricostruisce com'e'
+     * sul server (recover). Prima un'animazione interrotta lasciava la coda ferma per sempre: mano bloccata, gioco fermo.
+     */
+    const QUEUE_LIMIT = 20000;
     function enqueue(fn) {
         S.queueLen++;
-        S.queue = S.queue.then(() => fn()).catch((e) => console.error('[godo]', e)).then(() => {
+        S.queue = S.queue.then(() => {
+            let timer = 0;
+            const limit = new Promise((res) => { timer = setTimeout(() => { S.resync = true; console.error('[godo] evento troppo lungo: si va avanti'); res(); }, QUEUE_LIMIT); });
+            return Promise.race([Promise.resolve().then(fn), limit]).finally(() => clearTimeout(timer));
+        }).catch((e) => {
+            S.resync = true;
+            console.error('[godo]', e);
+        }).then(() => {
             S.queueLen--;
-            if (S.queueLen === 0) syncInteract();
+            if (S.queueLen === 0) {
+                if (S.resync) recover();
+                if (S.relayout) relayout();
+                syncInteract();
+            }
         });
         return S.queue;
+    }
+    /** Dopo un evento andato storto: via i resti delle animazioni, tavolo e mano come dice il server. */
+    function recover() {
+        S.resync = false;
+        try {
+            $$('.gdt-packet', D.layer).forEach((n) => n.remove());
+            $$(':scope > .gc', D.layer).forEach((n) => n.remove());
+            if (gsap) gsap.killTweensOf($$('.gc, .gc-in', D.hand));
+            S.hover = -1;
+            if (S.match) layoutSeats();
+            if (S.view || S.shownView) renderFull(S.view || S.shownView);
+        } catch (e) {
+            console.error('[godo] ripristino', e);
+        }
+        fetchState(true);
     }
 
     const rect = (el) => el.getBoundingClientRect();
@@ -499,12 +550,20 @@
     }
     /** La mia mano si raccoglie in un mazzetto e si gira a faccia in giu' (col retro della mia sleeve). */
     async function closeHand(d = 0.32) {
-        const nodes = $$('.gc', D.hand);
+        const nodes = $('.gc', D.hand);
         if (!nodes.length) return;
         const n = nodes.length;
+        const inners = nodes.map((nd) => $('.gc-in', nd)).filter(Boolean);
+        // Prima si fermano i movimenti in corso (ventaglio, inclinazione sotto il mouse): niente da sovrascrivere.
+        gsap.killTweensOf(nodes);
+        gsap.killTweensOf(inners);
+        S.hover = -1;
         nodes.forEach((nd) => { const b = $('.gc-b', nd); if (b) b.innerHTML = myBack(); });
-        await done(gsap.to(nodes, { x: (i) => (i - (n - 1) / 2) * 0.8, y: (i) => -i * 0.35, rotation: 0, scale: 1, duration: dur(d), ease: 'power3.inOut', stagger: { each: dur(0.01), from: 'edges' }, overwrite: 'auto' }));
-        await done(gsap.to(nodes.map((nd) => $('.gc-in', nd)), { rotationY: 180, duration: dur(0.26), ease: 'power2.inOut' }));
+        await done(gsap.to(nodes, { x: (i) => (i - (n - 1) / 2) * 0.8, y: (i) => -i * 0.35, rotation: 0, scale: 1, duration: dur(d), ease: 'power3.inOut', stagger: { each: dur(0.01), from: 'edges' } }));
+        await done(gsap.to(inners, { rotationY: 180, rotationX: 0, duration: dur(0.26), ease: 'power2.inOut' }));
+        // Coperte come dice il CSS (.is-down): se qualcosa le ridisegna adesso, restano coperte e si rigirano bene.
+        nodes.forEach((nd) => nd.classList.add('is-down'));
+        gsap.set(inners, { clearProps: 'transform' });
     }
     /** La mano nuova arriva coperta dal mazzetto, si apre a ventaglio e si gira carta per carta. */
     async function openHand(cards) {
@@ -558,6 +617,23 @@
         return s === S.me ? handPileRect() : seatRect(s);
     }
 
+    /**
+     * Le mani cambiano posto con l'animazione. Se qualcosa va storto si mette subito lo stato finale (mano nuova,
+     * ventagli giusti, nessun mazzetto in giro): il gioco non resta mai a meta'.
+     */
+    async function handsMove(run, e, counts) {
+        S.handMove = true;
+        try {
+            await run();
+        } catch (err) {
+            console.error('[godo] mani che cambiano posto', err);
+            $('.gdt-packet', D.layer).forEach((n) => n.remove());
+            if (e.mine) replaceHand(e.mine);
+            Object.keys(counts || {}).forEach((s) => renderFan(Number(s), counts[s]));
+        } finally {
+            S.handMove = false;
+        }
+    }
     /** Scambia Mano o 7: i due mazzetti si incrociano su due curve opposte. */
     async function animSwap(e) {
         if (!smooth()) {
@@ -883,7 +959,8 @@
 
     let hoverRaf = 0;
     D.handzone.addEventListener('pointermove', (e) => {
-        if (touch || e.pointerType === 'touch' || S.dragId) return;
+        // Mentre la coda lavora la mano e' delle animazioni: inclinarla o risistemarla sotto il mouse le interrompeva.
+        if (touch || e.pointerType === 'touch' || S.dragId || S.queueLen > 0) return;
         const node = e.target.closest && e.target.closest('.gc');
         const id = node && D.hand.contains(node) ? Number(node.dataset.id) : -1;
         if (node && D.hand.contains(node)) {
@@ -905,6 +982,10 @@
         }
     });
     D.handzone.addEventListener('pointerleave', () => {
+        if (S.queueLen > 0) {
+            S.hover = -1;
+            return;
+        }
         const prev = handNode(S.hover);
         if (prev && gsap) gsap.to($('.gc-in', prev), { rotationY: 0, rotationX: 0, duration: 0.3 });
         S.hover = -1;
@@ -926,6 +1007,11 @@
                 S.pressId = Number(node.dataset.id);
             },
             onDragStart() {
+                // Mentre la mano cambia posto (Scambia Mano, Vortice, Rimescola Tutto) le carte non si trascinano.
+                if (S.handMove) {
+                    this.endDrag();
+                    return;
+                }
                 S.dragId = Number(node.dataset.id);
                 if (gsap) gsap.to(node, { rotation: 0, scale: 1.08, duration: 0.15 });
             },
@@ -940,7 +1026,7 @@
                 if (hit && canPlayNow(id)) {
                     const ids = S.sel.includes(id) && S.sel.length > 1 ? S.sel.slice() : [id];
                     playCards(ids);
-                } else {
+                } else if (!S.handMove) {
                     layoutHand(true, 0.35);
                 }
             },
@@ -1786,15 +1872,15 @@
                 await banner(e.guilty ? t('e_challenge_ok', pname(e.target)) : t('e_challenge_no'), e.guilty ? 'gdt-bn-small' : 'gdt-bn-bad gdt-bn-small', 0.6);
                 break;
             case 'swap':
-                await animSwap(e);
+                await handsMove(() => animSwap(e), e, { [e.a]: e.na, [e.b]: e.nb });
                 say(t('e_swap', pname(e.a), pname(e.b)));
                 break;
             case 'rotate':
-                await animRotate(e);
+                await handsMove(() => animRotate(e), e, e.counts);
                 say(t('e_rotate'));
                 break;
             case 'shuffleAll':
-                await animShuffle(e);
+                await handsMove(() => animShuffle(e), e, e.counts);
                 say(t('e_shuffle'));
                 break;
             case 'steal': {
@@ -2668,14 +2754,24 @@
         setTimeout(poll, wait);
     }
 
-    window.addEventListener('resize', () => {
+    // Il tavolo si ridisegna quando cambia la finestra (sul telefono anche per la barra dell'indirizzo che compare e
+    // sparisce): mai nel mezzo di un'animazione, che si ritroverebbe senza ventagli e senza mano. Si aspetta la coda.
+    function relayout() {
+        S.relayout = false;
         if (!S.match) {
             if (W) W.layout(0, {});
             return;
         }
         layoutSeats();
         if (S.shownView) reconcile(S.shownView, false);
+    }
+    window.addEventListener('resize', () => {
         if (FX.resize) FX.resize();
+        if (S.queueLen > 0) {
+            S.relayout = true;
+            return;
+        }
+        relayout();
     });
 
     // ── Gli oggetti del tavolo che servono a giocare ─────────────────────
