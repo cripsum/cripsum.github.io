@@ -428,9 +428,16 @@
         const x = Math.sin(Number(id) * 12.9898) * 43758.5453;
         return (x - Math.floor(x)) * 26 - 13;
     }
+    /**
+     * Gli scarti si impilano nell'ordine in cui stanno: l'ultima carta arrivata sempre sopra. Prima il livello era
+     * «quante carte ci sono + 1»: dopo il rimescolo restava solo la cima (livello 7) e le prime carte giocate dopo
+     * (livelli 2, 3, 4...) le finivano sotto.
+     */
+    function pileOrder() {
+        Array.from(D.pile.children).forEach((n, i) => { n.style.zIndex = String(i + 1); });
+    }
     function pileAdd(c, animate = false) {
         const node = cardEl(c, true);
-        node.style.zIndex = String(D.pile.children.length + 1);
         D.pile.appendChild(node);
         const rot = hashRot(c.id);
         const off = { x: (hashRot(c.id * 7) / 13) * 4, y: (hashRot(c.id * 3) / 13) * 3 };
@@ -440,6 +447,7 @@
             set(node, { rotation: rot, x: off.x, y: off.y });
         }
         while (D.pile.children.length > 6) D.pile.firstElementChild.remove();
+        pileOrder();
     }
     function pileSync(top) {
         const want = (top || []).map((c) => c.id).join(',');
@@ -1638,6 +1646,7 @@
                 await Promise.all(jobs);
                 if (s !== me) renderFan(s, Math.max(0, countOf(s) - e.cards.length));
                 if (top) D.pile.appendChild(top);
+                pileOrder();
                 say(t('e_discard_all', pname(s), t('c_' + (e.cards[0] || {}).c)));
                 break;
             }
@@ -1674,6 +1683,7 @@
                     n.remove();
                     return fly(null, r, deckR, { faceUp: false, d: 0.4, delay: i * 0.04, arc: 20, fade: true });
                 }));
+                pileOrder(); // resta la cima, al primo livello: le carte giocate dopo le vanno sopra
                 say(t('reshuffle'));
                 break;
             }
