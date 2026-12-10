@@ -461,12 +461,14 @@
         },
         /**
          * Il giro stampato sul panno: due archi con le punte dritte sulla tangente. Il verso antiorario e' lo
-         * specchio del gruppo .gdw-giro-dir (archi e punte insieme), mai le punte da sole.
+         * specchio del gruppo .gdw-giro-dir (archi e punte insieme), mai le punte da sole. Lo specchio sta FUORI dal
+         * gruppo che gira: cosi' specchiato gira anche al contrario (dentro, le punte cambiavano verso ma gli archi
+         * continuavano a girare in senso orario).
          */
         ring(ink) {
             return `<svg class="gdt-ring gdw-giro" id="gdt-ring" viewBox="-100 -100 200 200" aria-hidden="true">
                 <circle class="gdw-giro-base" r="96" fill="none" stroke="${ink}" stroke-opacity=".22" stroke-width="1.2"/>
-                <g class="gdt-ring-rot" id="gdt-ring-rot"><g class="gdw-giro-dir">
+                <g class="gdw-giro-dir"><g class="gdt-ring-rot" id="gdt-ring-rot">
                     <path class="gdw-arco" d="M-60 -75A96 96 0 0 1 60 -75"/>
                     <path class="gdw-arco" d="M60 75A96 96 0 0 1 -60 75"/>
                     <path class="gdt-ring-arrow" d="M62.89 -81.01L68.59 -68.13L54.77 -70.86Z"/><path class="gdt-ring-arrow" d="M-62.89 81.01L-68.59 68.13L-54.77 70.86Z"/>

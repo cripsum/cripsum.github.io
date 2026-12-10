@@ -95,9 +95,12 @@ body.gdw-on .gdt-seats.is-many .gdt-seat { width: 96px; }
 .gdw .gdw-giro .gdt-ring-rot { transform-box: view-box; transform-origin: 0 0; animation: gdt-spin 24s linear infinite; }
 .gdw .gdw-arco { fill: none; stroke: var(--act); stroke-width: 3; stroke-linecap: round; opacity: .85; transition: stroke .6s; }
 .gdw .gdt-ring-arrow { fill: var(--act); stroke: var(--act); stroke-width: 1.2; stroke-linejoin: round; transform: none !important; transition: fill .6s, stroke .6s; }
-/* Verso antiorario: archi e punte specchiati insieme. Durante il Cambio Giro lo specchio scatta a meta' del giro veloce. */
+/* Verso antiorario: archi e punte specchiati insieme. Durante il Cambio Giro lo specchio scatta a meta' del giro veloce.
+   Lo specchio avvolge il gruppo che gira (world-art.js), quindi specchiato gira anche al contrario: niente
+   animation-direction: reverse qui (quello del tavolo piatto, table.css, lo rigirerebbe una seconda volta). */
 .gdw .gdw-giro-dir { transform-box: view-box; transform-origin: 0 0; transition: transform 0s .28s; }
 .gdt-dir-ccw .gdw .gdw-giro-dir { transform: scaleX(-1); }
+.gdt-dir-ccw .gdw .gdw-giro .gdt-ring-rot { animation-direction: normal; }
 .gdw .gdt-ring.is-flip-cw, .gdw .gdt-ring.is-flip-ccw { animation: gdt-ring-flip .9s var(--ease); }
 .gdw .gdt-deck { transform-style: preserve-3d; }
 .gdw .gdt-deck::after { box-shadow: 0 1px 0 #2a2824, 0 2px 0 #ece6d8, 0 3px 0 #b9b2a4, 0 4px 0 #ece6d8, 0 5px 0 #b9b2a4, 0 6px 0 #ece6d8, 0 7px 0 #9a9384, 0 12px 18px rgba(0, 0, 0, .5); }
