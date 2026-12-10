@@ -292,9 +292,8 @@ function godo_room_leave(mysqli $m, int $userId, int $roomId): array
             return ['left' => true, 'closed' => true];
         }
         if ((int)$room['host_id'] === $userId) {
-            // L'host nuovo: la prima persona seduta, altrimenti il primo spettatore.
-            $seated = godo_humans($rest, true);
-            $next = $seated[0] ?? $humans[0];
+            // L'host nuovo: chi e' entrato per primo dopo di lui (seduto o a guardare).
+            $next = godo_next_host($humans);
             godo_exec($m, 'UPDATE godo_rooms SET host_id = ? WHERE id = ?', 'ii', [(int)$next['user_id'], $roomId]);
         }
         // A mano in corso senza piu' persone sedute: la mano si chiude.
@@ -303,6 +302,48 @@ function godo_room_leave(mysqli $m, int $userId, int $roomId): array
         }
         godo_room_changed($m, $roomId, true);
         return ['left' => true];
+    });
+}
+
+/** Fra le persone rimaste, chi e' entrato per primo (l'ordine d'arrivo nella stanza: id della riga). */
+function godo_next_host(array $humans): array
+{
+    usort($humans, static fn($a, $b) => (int)$a['id'] <=> (int)$b['id']);
+    return $humans[0];
+}
+
+/** L'host passa il ruolo a un'altra persona della stanza (seduta o a guardare). */
+function godo_room_give_host(mysqli $m, int $userId, int $roomId, int $toUid): array
+{
+    return godo_tx($m, static function () use ($m, $userId, $roomId, $toUid): array {
+        $room = godo_room_row($m, $roomId, true);
+        if (!$room || (string)$room['status'] === 'closed') {
+            throw godo_user_error('Stanza non trovata.', 'Room not found.', 404, 'NO_ROOM');
+        }
+        godo_host_guard($room, $userId, false);
+        $to = godo_member_of(godo_room_members($m, $roomId, true), $toUid);
+        if ($toUid === $userId || !$to || $to['user_id'] === null) {
+            throw godo_user_error('Scegli una persona che e\' nella stanza.', 'Pick someone who is in the room.', 404, 'NOT_MEMBER');
+        }
+        godo_exec($m, 'UPDATE godo_rooms SET host_id = ? WHERE id = ?', 'ii', [$toUid, $roomId]);
+        // Il nuovo host non deve essere «pronto» (non serve a lui), e il vecchio torna un giocatore come gli altri.
+        godo_exec($m, 'UPDATE godo_room_players SET ready = 0 WHERE room_id = ? AND user_id = ?', 'ii', [$roomId, $userId]);
+        godo_room_changed($m, $roomId, true);
+        return ['ok' => true, 'host' => $toUid];
+    });
+}
+
+/** L'host chiude la stanza prima di cominciare: escono tutti (invece di uscire lui e lasciarla aperta). */
+function godo_room_shut(mysqli $m, int $userId, int $roomId): array
+{
+    return godo_tx($m, static function () use ($m, $userId, $roomId): array {
+        $room = godo_room_row($m, $roomId, true);
+        if (!$room || (string)$room['status'] === 'closed') {
+            return ['closed' => true];
+        }
+        godo_host_guard($room, $userId);
+        godo_room_close($m, $room);
+        return ['closed' => true];
     });
 }
 
@@ -405,24 +446,59 @@ function godo_room_bot_add(mysqli $m, int $userId, int $roomId, string $level): 
     });
 }
 
-/** Togliere un bot o allontanare una persona da un posto (torna spettatore). */
-function godo_room_kick(mysqli $m, int $userId, int $roomId, int $seat): array
+/**
+ * Togliere un bot o allontanare una persona da un posto (torna spettatore). $seat: il posto della stanza, oppure
+ * $uid: la persona (al tavolo il browser conosce le persone, non i posti della stanza). Anche a mano in corso,
+ * per chi e' AFK o disturba: da li' al suo posto gioca l'autopilota (mano persa) e lei guarda da spettatrice. I bot
+ * a mano in corso restano fino alla fine della mano.
+ */
+function godo_room_kick(mysqli $m, int $userId, int $roomId, int $seat, int $uid = 0): array
 {
-    return godo_tx($m, static function () use ($m, $userId, $roomId, $seat): array {
+    return godo_tx($m, static function () use ($m, $userId, $roomId, $seat, $uid): array {
         $room = godo_room_row($m, $roomId, true);
         if (!$room) {
             throw godo_user_error('Stanza non trovata.', 'Room not found.', 404, 'NO_ROOM');
         }
-        godo_host_guard($room, $userId);
-        $taken = godo_seats_taken(godo_room_members($m, $roomId, true));
-        $mb = $taken[$seat] ?? null;
+        godo_host_guard($room, $userId, false);
+        $playing = (string)$room['status'] === 'playing';
+        $members = godo_room_members($m, $roomId, true);
+        $mb = null;
+        if ($uid > 0) {
+            foreach ($members as $x) {
+                if ((int)$x['user_id'] === $uid && $x['seat'] !== null) {
+                    $mb = $x;
+                }
+            }
+        } else {
+            $mb = godo_seats_taken($members)[$seat] ?? null;
+        }
         if (!$mb || (int)$mb['user_id'] === $userId) {
             throw godo_user_error('Quel posto è libero.', 'That seat is empty.', 404, 'SEAT');
         }
         if ($mb['user_id'] === null) {
+            if ($playing) {
+                throw godo_user_error('Il bot si toglie a fine mano.', 'The bot can be removed when the hand ends.', 409, 'PLAYING');
+            }
             godo_exec($m, 'DELETE FROM godo_room_players WHERE id = ?', 'i', [(int)$mb['id']]);
         } else {
+            if ($playing && !empty($room['match_id'])) {
+                $match = godo_match_row($m, (int)$room['match_id'], true);
+                if ($match && (string)$match['status'] === 'active') {
+                    $st = godo_match_state($match);
+                    $eseat = godo_engine_seat($st, (int)$mb['user_id']);
+                    if ($eseat !== null) {
+                        $events = godo_kick($st, $eseat, time());
+                        if ($events) {
+                            godo_match_save($m, $match, $st, $events);
+                        }
+                    }
+                }
+            }
             godo_exec($m, 'UPDATE godo_room_players SET seat = NULL, ready = 0 WHERE id = ?', 'i', [(int)$mb['id']]);
+            // Come quando l'ultima persona se ne va: senza piu' persone sedute la mano non continua da sola.
+            if ($playing && !godo_humans(godo_room_members($m, $roomId, true), true)) {
+                godo_room_abort($m, godo_room_row($m, $roomId, true) ?: $room, 'abandoned');
+            }
         }
         godo_room_changed($m, $roomId, true);
         return ['ok' => true];
@@ -662,7 +738,8 @@ function godo_match_state(array $row): array
 function godo_engine_seat(array $st, int $userId): ?int
 {
     foreach ($st['seats'] as $i => $seat) {
-        if ((int)$seat['uid'] === $userId && $userId > 0 && empty($seat['bot'])) {
+        // Chi l'host ha tolto dal tavolo a mano in corso guarda da spettatore: niente carte, niente mosse.
+        if ((int)$seat['uid'] === $userId && $userId > 0 && empty($seat['bot']) && empty($seat['kicked'])) {
             return (int)$i;
         }
     }

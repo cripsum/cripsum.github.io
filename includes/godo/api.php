@@ -172,8 +172,12 @@ function godo_ep_room(mysqli $m, int $userId, array $in): array
             return godo_room_settings($m, $userId, $roomId, $in);
         case 'bot':
             return godo_room_bot_add($m, $userId, $roomId, godo_in_str($in, 'level', 12));
+        case 'host':
+            return godo_room_give_host($m, $userId, $roomId, godo_in_int($in, 'uid', 0));
+        case 'close':
+            return godo_room_shut($m, $userId, $roomId);
         case 'kick':
-            return godo_room_kick($m, $userId, $roomId, godo_in_int($in, 'seat', -1));
+            return godo_room_kick($m, $userId, $roomId, godo_in_int($in, 'seat', -1), godo_in_int($in, 'uid', 0));
         case 'seat':
             return godo_room_seat($m, $userId, $roomId, isset($in['seat']) && $in['seat'] !== null ? godo_in_int($in, 'seat', -1) : null);
         case 'ready':

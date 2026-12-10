@@ -80,6 +80,7 @@
         lastFetch: 0,
         fanOf: {},
         seatIdx: {},
+        rel: {}, // l'amicizia con ogni giocatore (relationship_status.php), per la scheda
     };
     const nowS = () => Date.now() / 1000 + S.skew;
 
@@ -421,6 +422,270 @@
         }
         if (opts.fade) t1.to(node, { opacity: 0, duration: dur(0.15) }, '>-0.12');
         return done(t1).then(() => node);
+    }
+
+    // ── Mani che passano di posto: mazzetti veri che viaggiano ──────────────
+    // Scambia Mano / 7, Vortice / 0, Rimescola Tutto. Il ventaglio di chi cede si chiude in un mazzetto (la mia mano
+    // si raccoglie e si gira), il mazzetto si solleva, viaggia su una curva fino al posto nuovo e li' si riapre.
+    // Prima volava una carta sola che svaniva a meta' strada e poi i ventagli cambiavano di colpo.
+    const tableMid = () => (W && W.midScreen && W.midScreen()) || center(rect(D.center));
+    const smooth = () => !!gsap && !G.reduced();
+
+    /** Un mazzetto coperto (fino a 6 strati: lo spessore dice quante carte) sopra a tutto, centrato in r. */
+    function packetEl(n, back, r) {
+        const w = cardW();
+        const layers = Math.max(1, Math.min(6, Math.ceil(n / 2)));
+        let html = '';
+        for (let i = 0; i < layers; i++) html += `<div class="gdt-pk-c" style="--i:${i}"><div class="gc is-down"><div class="gc-in"><div class="gc-f"></div><div class="gc-b">${back}</div></div></div></div>`;
+        const node = G.el(`<div class="gdt-packet" style="width:${w}px;height:${w * 1.5}px">${html}</div>`);
+        D.layer.appendChild(node);
+        const c = center(r);
+        set(node, { x: c.x - w / 2, y: c.y - w * 0.75, scale: Math.max(0.3, (r.width || w) / w), rotation: 0, opacity: 1 });
+        return node;
+    }
+    /**
+     * Il mazzetto va nel rettangolo toR. via: punti di passaggio (schermo); senza, una curva piegata di bend px.
+     * Si solleva verso chi guarda a meta' strada (scala piu' grande) e si posa all'arrivo.
+     */
+    function movePacket(node, toR, opts = {}) {
+        const w = cardW();
+        const b = center(toR);
+        const x0 = gsap.getProperty(node, 'x'), y0 = gsap.getProperty(node, 'y');
+        const s0 = gsap.getProperty(node, 'scale');
+        const s1 = opts.toScale || Math.max(0.3, (toR.width || w) / w);
+        const end = { x: b.x - w / 2, y: b.y - w * 0.75 };
+        let path;
+        if (opts.via) path = [{ x: x0, y: y0 }, ...opts.via.map((p) => ({ x: p.x - w / 2, y: p.y - w * 0.75 })), end];
+        else {
+            // Una curva sola, piegata di lato rispetto alla linea dritta (due mazzetti che si incrociano piegano opposti).
+            const dx = end.x - x0, dy = end.y - y0, len = Math.hypot(dx, dy) || 1;
+            const bend = opts.bend === undefined ? len * 0.22 : opts.bend;
+            // La curva resta dentro lo schermo (sul telefono il tavolo e' stretto).
+            const mx = Math.max(w * 0.1, Math.min(window.innerWidth - w * 1.1, (x0 + end.x) / 2 - (dy / len) * bend));
+            const my = Math.max(w * 0.1, Math.min(window.innerHeight - w * 1.6, (y0 + end.y) / 2 + (dx / len) * bend));
+            path = [{ x: x0, y: y0 }, { x: mx, y: my }, end];
+        }
+        const d = dur(opts.d || 0.85);
+        const t1 = gsap.timeline({ delay: opts.delay || 0 });
+        t1.to(node, { duration: d, ease: 'power2.inOut', motionPath: window.MotionPathPlugin ? { path, curviness: 1.2 } : undefined,
+            x: window.MotionPathPlugin ? undefined : end.x, y: window.MotionPathPlugin ? undefined : end.y, rotation: opts.rot || 0 }, 0);
+        // Si solleva verso chi guarda, poco se e' gia' grande (la mia mano): mai piu' di una carta e mezza.
+        const top = Math.min(1.5, Math.max(s0, s1) * (opts.lift || (Math.max(s0, s1) >= 0.85 ? 1.08 : 1.22)));
+        t1.to(node, { scale: top, duration: d * 0.45, ease: 'sine.out' }, 0);
+        t1.to(node, { scale: s1, duration: d * 0.55, ease: 'sine.inOut' }, d * 0.45);
+        return done(t1);
+    }
+    /** Il ventaglio coperto di un posto si chiude: le carte ruotano una sull'altra. */
+    function closeFan(s, d = 0.3) {
+        const fan = fanOf(s);
+        if (!fan || !fan.children.length) return Promise.resolve();
+        return to(Array.from(fan.children), { rotation: 0, x: 0, y: 0, duration: dur(d), ease: 'power2.in', stagger: { each: dur(0.01), from: 'edges' } });
+    }
+    /** Il ventaglio si riapre (dopo renderFan le carte partono chiuse e si aprono). */
+    function openFan(s, n, d = 0.45) {
+        renderFan(s, n);
+        const fan = fanOf(s);
+        if (!fan || !smooth()) return Promise.resolve();
+        const cards = Array.from(fan.children);
+        const rots = cards.map((c) => gsap.getProperty(c, 'rotation'));
+        set(cards, { rotation: 0 });
+        return done(gsap.to(cards, { rotation: (i) => rots[i], duration: dur(d), ease: 'back.out(1.5)', stagger: dur(0.012) }));
+    }
+    /** Dove si raccoglie la mia mano: una carta in piedi sul punto d'appoggio del ventaglio. */
+    function handPileRect() {
+        const o = rect(D.hand);
+        const w = cardW();
+        return { left: o.left - w / 2, top: o.top - w * 1.5, width: w, height: w * 1.5 };
+    }
+    /** La mia mano si raccoglie in un mazzetto e si gira a faccia in giu' (col retro della mia sleeve). */
+    async function closeHand(d = 0.32) {
+        const nodes = $$('.gc', D.hand);
+        if (!nodes.length) return;
+        const n = nodes.length;
+        nodes.forEach((nd) => { const b = $('.gc-b', nd); if (b) b.innerHTML = myBack(); });
+        await done(gsap.to(nodes, { x: (i) => (i - (n - 1) / 2) * 0.8, y: (i) => -i * 0.35, rotation: 0, scale: 1, duration: dur(d), ease: 'power3.inOut', stagger: { each: dur(0.01), from: 'edges' }, overwrite: 'auto' }));
+        await done(gsap.to(nodes.map((nd) => $('.gc-in', nd)), { rotationY: 180, duration: dur(0.26), ease: 'power2.inOut' }));
+    }
+    /** La mano nuova arriva coperta dal mazzetto, si apre a ventaglio e si gira carta per carta. */
+    async function openHand(cards) {
+        S.hand.slice().forEach((h) => handRemove(h.id));
+        S.sel = [];
+        cards.forEach((c) => {
+            const node = cardEl(c, false, myBack());
+            node.setAttribute('role', 'option');
+            D.hand.appendChild(node);
+            S.hand.push(c);
+            attachDrag(node);
+            set(node, { x: 0, y: 0, rotation: 0, scale: 1 });
+        });
+        layoutHand(true, 0.5);
+        await sleep(dur(0.32) * 1000);
+        const nodes = $$('.gc.is-down', D.hand);
+        await Promise.all(nodes.map((nd, i) => sleep(i * dur(0.03) * 1000).then(() => flipUp(nd, 0.3))));
+    }
+    /**
+     * Un gruppo di mani si sposta: moves = [{ from: posto, to: posto }], counts = carte nuove per posto, mine = la
+     * mia mano nuova (se mi tocca). path(from, to, a, b) da' le opzioni del viaggio (curva, punti di passaggio).
+     */
+    async function moveHands(moves, counts, mine, path) {
+        const me = S.me;
+        // 1. Si chiudono i ventagli (e la mia mano), poi al loro posto compaiono i mazzetti.
+        const froms = moves.map((m) => m.from);
+        await Promise.all(froms.map((s) => (s === me ? closeHand() : closeFan(s))));
+        const rects = {};
+        moves.forEach((m) => { rects[m.from] = s2rect(m.from); rects[m.to] = rects[m.to] || s2rect(m.to); });
+        const packs = moves.map((m) => {
+            const n = m.from === me ? S.hand.length : countOf(m.from);
+            return { m, node: packetEl(Math.max(1, n), backHtml(S.players[m.from]), rects[m.from]) };
+        });
+        froms.forEach((s) => {
+            if (s === me) { S.hand.slice().forEach((h) => handRemove(h.id)); } else renderFan(s, 0);
+        });
+        // 2. Il viaggio.
+        SFX.play('draw');
+        await Promise.all(packs.map(({ m, node }, i) => movePacket(node, rects[m.to], Object.assign({ delay: dur(0.04) * i }, path(m.from, m.to, center(rects[m.from]), center(rects[m.to]))))));
+        // 3. All'arrivo il mazzetto sparisce dentro il ventaglio che si apre (o nella mia mano).
+        const lands = packs.map(({ m, node }) => {
+            gsap.to(node, { opacity: 0, duration: dur(0.14), onComplete: () => node.remove() });
+            SFX.play('deal');
+            if (m.to === me) return openHand(mine || []);
+            return openFan(m.to, counts[m.to]);
+        });
+        await Promise.all(lands);
+    }
+    /** Il rettangolo di un posto pensato per il mazzetto: per me il punto della mano, per gli altri il ventaglio. */
+    function s2rect(s) {
+        return s === S.me ? handPileRect() : seatRect(s);
+    }
+
+    /** Scambia Mano o 7: i due mazzetti si incrociano su due curve opposte. */
+    async function animSwap(e) {
+        if (!smooth()) {
+            if (e.mine) replaceHand(e.mine);
+            renderFan(e.a, e.na);
+            renderFan(e.b, e.nb);
+            return;
+        }
+        SFX.play('shuffle');
+        const counts = { [e.a]: e.na, [e.b]: e.nb };
+        await moveHands([{ from: e.a, to: e.b }, { from: e.b, to: e.a }], counts, e.mine, () => ({ d: 0.9, rot: 0 }));
+    }
+    /** Vortice o 0: tutti i mazzetti girano attorno al tavolo, nel verso del giro, fino al posto dopo. */
+    async function animRotate(e) {
+        const seats = Object.keys(e.counts).map(Number);
+        if (!smooth() || seats.length < 2) {
+            if (e.mine) replaceHand(e.mine);
+            seats.forEach((s) => renderFan(s, e.counts[s]));
+            return;
+        }
+        SFX.play('shuffle');
+        const c = tableMid();
+        const moves = seats.map((s) => ({ from: s, to: seats[(seats.indexOf(s) + (e.dir > 0 ? 1 : seats.length - 1)) % seats.length] }));
+        await moveHands(moves, e.counts, e.mine, (from, to, a, b) => {
+            // Lungo l'arco attorno al centro: angoli e distanze tra partenza e arrivo, nel verso del giro
+            // (sullo schermo, con y in giu', il verso orario fa crescere l'angolo).
+            const a0 = Math.atan2(a.y - c.y, a.x - c.x), a1 = Math.atan2(b.y - c.y, b.x - c.x);
+            const r0 = Math.hypot(a.x - c.x, a.y - c.y), r1 = Math.hypot(b.x - c.x, b.y - c.y);
+            let dA = a1 - a0;
+            if (e.dir > 0) { while (dA <= 0) dA += Math.PI * 2; } else { while (dA >= 0) dA -= Math.PI * 2; }
+            const via = [1, 2].map((k) => {
+                const f = k / 3, ang = a0 + dA * f, rr = (r0 + (r1 - r0) * f) * 0.86;
+                return { x: c.x + Math.cos(ang) * rr, y: c.y + Math.sin(ang) * rr };
+            });
+            return { via, d: 1.05, rot: e.dir > 0 ? 8 : -8, lift: 1.15 };
+        });
+    }
+    /** Rimescola Tutto: tutte le mani al centro, un mazzo solo che si mescola, poi si distribuisce a tutti. */
+    async function animShuffle(e) {
+        const seats = Object.keys(e.counts).map(Number);
+        if (!smooth()) {
+            if (e.mine) replaceHand(e.mine);
+            seats.forEach((s) => renderFan(s, e.counts[s]));
+            return;
+        }
+        const me = S.me;
+        const w = cardW();
+        const c = tableMid();
+        const mid = { left: c.x - w / 2, top: c.y - w * 0.75, width: w, height: w * 1.5 };
+        // 1. Tutte le mani si chiudono e volano al centro.
+        await Promise.all(seats.map((s) => (s === me ? closeHand() : closeFan(s))));
+        const rects = {};
+        seats.forEach((s) => { rects[s] = s2rect(s); });
+        const total = seats.reduce((n, s) => n + (s === me ? S.hand.length : countOf(s)), 0);
+        const packs = seats.map((s) => packetEl(Math.max(1, s === me ? S.hand.length : countOf(s)), backHtml(S.players[s]), rects[s]));
+        seats.forEach((s) => { if (s === me) S.hand.slice().forEach((h) => handRemove(h.id)); else renderFan(s, 0); });
+        SFX.play('draw');
+        await Promise.all(packs.map((node, i) => movePacket(node, mid, { delay: dur(0.05) * i, d: 0.7, bend: 0, lift: 1.12, rot: (i % 2 ? 6 : -6) })));
+        const deck = packetEl(Math.max(12, total), backHtml(null), mid);
+        packs.forEach((node) => node.remove());
+        // 2. Il mazzo si divide in due, le carte cadono alternate dalle due meta' e si ricompone (due volte).
+        SFX.play('shuffle');
+        for (let round = 0; round < 2; round++) {
+            const L = packetEl(8, backHtml(null), mid);
+            const R = packetEl(8, backHtml(null), mid);
+            set(deck, { opacity: 0 });
+            await Promise.all([
+                to(L, { x: `-=${w * 0.62}`, rotation: -9, duration: dur(0.22), ease: 'power2.out' }),
+                to(R, { x: `+=${w * 0.62}`, rotation: 9, duration: dur(0.22), ease: 'power2.out' }),
+            ]);
+            const drops = [];
+            for (let k = 0; k < 10; k++) {
+                const from = k % 2 ? R : L;
+                const fr = from.getBoundingClientRect();
+                drops.push(fly(null, { left: fr.left, top: fr.top, width: w, height: w * 1.5 }, mid, { faceUp: false, back: backHtml(null), d: 0.2, delay: k * dur(0.035), arc: 14, rot: (k % 2 ? 3 : -3), fade: true }));
+            }
+            await Promise.all(drops);
+            await Promise.all([to(L, { x: `+=${w * 0.62}`, rotation: 0, duration: dur(0.18), ease: 'power2.in' }), to(R, { x: `-=${w * 0.62}`, rotation: 0, duration: dur(0.18), ease: 'power2.in' })]);
+            L.remove();
+            R.remove();
+            set(deck, { opacity: 1 });
+            await to(deck, { scale: 1.06, duration: dur(0.08), yoyo: true, repeat: 1, ease: 'sine.inOut' });
+        }
+        // 3. Si distribuisce, una carta a testa per giro, cominciando da chi viene dopo chi ha giocato la carta.
+        const ring = seats.filter((s) => s > e.s).concat(seats.filter((s) => s <= e.s));
+        const need = {};
+        ring.forEach((s) => { need[s] = e.counts[s] || 0; });
+        const got = {};
+        ring.forEach((s) => { got[s] = 0; });
+        const mine = (e.mine || []).slice();
+        const sum = ring.reduce((n, s) => n + need[s], 0);
+        const gap = Math.min(0.05, 1.6 / Math.max(1, sum));
+        const jobs = [];
+        let k = 0;
+        const handOrigin = handPileRect();
+        for (let r = 0, left = sum; left > 0; r++) {
+            for (const s of ring) {
+                if (r >= need[s]) continue;
+                left--;
+                const delay = k * dur(gap);
+                k++;
+                if (s === me) {
+                    const card = mine[r];
+                    jobs.push(fly(null, mid, handOrigin, { faceUp: false, back: myBack(), delay, d: 0.36, arc: 30, rot: 0 }).then((node) => {
+                        node.remove();
+                        if (!card) return;
+                        const nd = cardEl(card, false, myBack());
+                        nd.setAttribute('role', 'option');
+                        D.hand.appendChild(nd);
+                        S.hand.push(card);
+                        attachDrag(nd);
+                        set(nd, { x: 0, y: 0, rotation: 0, scale: 1 });
+                        layoutHand(true, 0.4);
+                        SFX.play('deal');
+                    }));
+                } else {
+                    jobs.push(fly(null, mid, rects[s], { faceUp: false, back: backHtml(S.players[s]), delay, d: 0.36, arc: 36, fade: true }).then(() => {
+                        got[s]++;
+                        renderFan(s, got[s]);
+                    }));
+                }
+            }
+        }
+        gsap.to(deck, { scale: 0.7, opacity: 0, duration: dur(gap * sum + 0.3), ease: 'power1.in', onComplete: () => deck.remove() });
+        await Promise.all(jobs);
+        await sleep(dur(0.2) * 1000);
+        const downs = $$('.gc.is-down', D.hand);
+        await Promise.all(downs.map((nd, i) => sleep(i * dur(0.03) * 1000).then(() => flipUp(nd, 0.3))));
     }
 
     // ── Scarti, mazzo, colore, verso, cumulo ─────────────────────────────
@@ -1073,7 +1338,10 @@
 
     function applyRoom(room) {
         const membersChanged = Array.isArray(room.members);
+        const wasHost = !!(S.room && S.room.me && S.room.me.host);
         S.room = Object.assign(S.room || {}, room);
+        // L'host me l'hanno passato (o e' uscito chi lo era): lo dico una volta.
+        if (S.rv !== undefined && S.rv >= 0 && !wasHost && room.me && room.me.host && S.room.status !== 'closed') G.toast(t('host_now'));
         S.rv = room.rv;
         if (membersChanged) S.members = room.members;
         D.code.textContent = room.code || 'GODO!';
@@ -1177,6 +1445,13 @@
         S.match = mp;
         S.view = mp.view;
         S.me = typeof mp.view.me === 'number' ? mp.view.me : null;
+        if (prevMe !== null && S.me === null && !isNew) {
+            // Tolto dal tavolo dall'host a mano in corso: le carte che aveva non sono piu' sue, si guarda da spettatore.
+            S.hand.forEach((h) => { const n = handNode(h.id); if (n && n._drag) n._drag.kill(); });
+            S.hand = [];
+            S.sel = [];
+            D.hand.innerHTML = '';
+        }
         if (isNew || prevMe !== S.me || !S.players.length) {
             buildPlayers();
             layoutSeats();
@@ -1510,54 +1785,18 @@
                 await banner(t('challenge'), 'gdt-bn-small', 0.3);
                 await banner(e.guilty ? t('e_challenge_ok', pname(e.target)) : t('e_challenge_no'), e.guilty ? 'gdt-bn-small' : 'gdt-bn-bad gdt-bn-small', 0.6);
                 break;
-            case 'swap': {
-                SFX.play('shuffle');
-                const ra = seatRect(e.a);
-                const rb = seatRect(e.b);
-                const pa = S.players[e.a];
-                const pb = S.players[e.b];
-                await Promise.all([
-                    fly(null, ra, rb, { faceUp: false, back: backHtml(pa), d: 0.7, arc: 120, bend: 80, fade: true }),
-                    fly(null, rb, ra, { faceUp: false, back: backHtml(pb), d: 0.7, arc: -60, bend: -80, fade: true }),
-                ]);
-                if (e.mine) replaceHand(e.mine);
-                renderFan(e.a, e.na);
-                renderFan(e.b, e.nb);
+            case 'swap':
+                await animSwap(e);
                 say(t('e_swap', pname(e.a), pname(e.b)));
                 break;
-            }
-            case 'rotate': {
-                SFX.play('shuffle');
-                const seats = Object.keys(e.counts).map(Number);
-                const c = center(rect(D.center));
-                const rad = rect(D.center).width / 2;
-                await Promise.all(seats.map((s) => {
-                    const from = seatRect(s);
-                    const nextS = seats[(seats.indexOf(s) + (e.dir > 0 ? 1 : seats.length - 1)) % seats.length];
-                    const toR = seatRect(nextS);
-                    const a1 = Math.atan2(center(from).y - c.y, center(from).x - c.x);
-                    const bend = Math.cos(a1 + Math.PI / 2) * rad * 0.4 * e.dir;
-                    return fly(null, from, toR, { faceUp: false, back: backHtml(S.players[s]), d: 0.8, arc: 20, bend, fade: true });
-                }));
-                if (e.mine) replaceHand(e.mine);
-                seats.forEach((s) => renderFan(s, e.counts[s]));
+            case 'rotate':
+                await animRotate(e);
                 say(t('e_rotate'));
                 break;
-            }
-            case 'shuffleAll': {
-                SFX.play('shuffle');
-                const seats = Object.keys(e.counts).map(Number);
-                const mid = rect(D.center);
-                const c = center(mid);
-                const box = { left: c.x - 20, top: c.y - 30, width: 40, height: 60 };
-                await Promise.all(seats.map((s, i) => fly(null, seatRect(s), box, { faceUp: false, d: 0.5, delay: i * 0.05, arc: 20, fade: true })));
-                FX.wave(c.x, c.y, '#ffffff', 200, 6);
-                await Promise.all(seats.map((s, i) => fly(null, box, seatRect(s), { faceUp: false, back: backHtml(S.players[s]), d: 0.5, delay: i * 0.05, arc: 40, fade: true })));
-                if (e.mine) replaceHand(e.mine);
-                seats.forEach((s) => renderFan(s, e.counts[s]));
+            case 'shuffleAll':
+                await animShuffle(e);
                 say(t('e_shuffle'));
                 break;
-            }
             case 'steal': {
                 SFX.play('draw');
                 const c = e.mine && e.mine[0] ? e.mine[0] : null;
@@ -1695,7 +1934,8 @@
                 if (e.on) say(t('e_afk', pname(e.s)));
                 break;
             case 'left':
-                say(t('e_left', pname(e.s)));
+                say(t(e.kick ? 'e_kicked' : 'e_left', pname(e.s)));
+                if (e.kick && (S.players[e.s] || {}).uid === C.me) G.toast(t('kicked_you'));
                 break;
             case 'done': {
                 // «Fino all'ultimo»: ha finito le carte, prende il suo posto e la mano continua senza di lui.
@@ -1792,6 +2032,11 @@
         const spect = S.members.filter((m) => m.seat === null && m.uid);
         const foot = [];
         foot.push(`<button type="button" class="gdt-btn gdt-btn-sm" data-wait="leave">${esc(t('leave'))}</button>`);
+        if (isHost) {
+            // L'host puo' passare il ruolo a un altro o chiudere la stanza invece di uscire e lasciarla aperta.
+            foot.push(`<button type="button" class="gdt-btn gdt-btn-sm" data-wait="givehost">${esc(t('host_give'))}</button>`);
+            foot.push(`<button type="button" class="gdt-btn gdt-btn-sm gdt-btn-bad" data-wait="shut">${esc(t('room_shut'))}</button>`);
+        }
         if (mySeat !== null && !isHost) {
             foot.push(`<button type="button" class="gdt-btn gdt-btn-sm" data-wait="stand">${esc(t('stand'))}</button>`);
             foot.push(`<button type="button" class="gdt-btn ${me && me.ready ? '' : 'gdt-btn-w'}" data-wait="ready">${esc(me && me.ready ? t('not_ready') : t('ready'))}</button>`);
@@ -1857,7 +2102,36 @@
         }
         if (w === 'invite') return openInvite(b);
         if (w === 'settings') return openRoomSettings();
+        if (w === 'givehost') return openGiveHost(b);
+        if (w === 'shut') {
+            if (!window.confirm(t('room_shut_q'))) return;
+            b.disabled = true;
+            try {
+                await G.api('room', { action: 'close', r: S.roomId });
+            } catch (err) {
+                G.toast(err.message, true);
+                b.disabled = false;
+                return;
+            }
+            location.href = C.urls.lobby;
+        }
     });
+
+    /** L'elenco delle persone della stanza (sedute e a guardare) a cui passare l'host, in ordine d'arrivo. */
+    function openGiveHost(anchor) {
+        const people = S.members.filter((m) => m.uid && m.uid !== C.me && !m.bot);
+        const html = people.length
+            ? `<div class="gdt-friends">${people.map((m) => `<button type="button" class="gdt-friend" data-host="${m.uid}">${avatarHtml({ name: m.name, avatar: m.avatar, cosm: m.cosm }, 28)}<span>${esc(m.name)}</span></button>`).join('')}</div>`
+            : `<p class="gdt-sub">${esc(t('host_none'))}</p>`;
+        const pop = openPop(`<p class="gdt-pop-t">${esc(t('host_give_t'))}</p>${html}`, anchor);
+        pop.addEventListener('click', async (e) => {
+            const b = e.target.closest('[data-host]');
+            if (!b) return;
+            const m = people.find((x) => x.uid === Number(b.dataset.host));
+            if (!m || !window.confirm(t('host_give_q', m.name))) return;
+            if (await roomCall({ action: 'host', uid: m.uid }, b)) closePop();
+        });
+    }
 
     async function openInvite(anchor) {
         let list = [];
@@ -2011,25 +2285,78 @@
             <div class="gdt-av">${avatarHtml(p, 72)}</div><div class="gdt-nm">${G.nameHtml(p.name, p.cosm, false)}</div>${title}
             <div class="gdt-ucard-stats" data-ustats>${p.bot ? 'BOT · ' + esc(t('bot_' + p.bot)) : '…'}</div>
             ${p.uid > 0 && p.uid !== C.me ? `<div class="gdt-ucard-act"><a class="gdt-btn gdt-btn-sm" href="/u/${encodeURIComponent(p.name)}" target="_blank" rel="noopener">${esc(t('profile'))}</a>
-                <button type="button" class="gdt-btn gdt-btn-sm gdt-btn-w" data-friend="${p.uid}">${esc(t('add_friend'))}</button></div>` : ''}</div></div>`, anchor, { cls: 'gdt-card-pop' });
+                <span data-frel>${friendBtn(S.rel[p.uid])}</span></div>` : ''}
+            ${canKick(p) ? `<div class="gdt-ucard-act"><button type="button" class="gdt-btn gdt-btn-sm gdt-btn-bad" data-kickuid="${p.uid}">${esc(t('kick'))}</button></div>` : ''}</div></div>`, anchor, { cls: 'gdt-card-pop' });
+        const kb = $('[data-kickuid]', pop);
+        if (kb) {
+            kb.addEventListener('click', async () => {
+                if (!window.confirm(t('kick_q', p.name))) return;
+                if (await roomCall({ action: 'kick', uid: p.uid }, kb)) closePop();
+            });
+        }
         if (p.uid > 0) {
             const winsEl = $('[data-ustats]', pop);
             const m = S.members.find((x) => x.uid === p.uid);
             winsEl.textContent = t('wins_godo') + ': ' + (m && typeof m.wins === 'number' ? m.wins : '—');
         }
+        if (!(p.uid > 0) || p.uid === C.me) return;
+        const slot = $('[data-frel]', pop);
+        const paint = (rel) => {
+            S.rel[p.uid] = rel;
+            if (slot.isConnected) slot.innerHTML = friendBtn(rel);
+        };
+        // Com'e' davvero adesso (amici, richiesta mandata o ricevuta, bloccati): il bottone giusto, mai «Aggiungi
+        // amico» a chi e' gia' amico. Quello che si sapeva gia' compare subito, poi si aggiorna.
+        friendRel(p.uid).then((rel) => paint(rel || { unknown: true }));
         pop.addEventListener('click', async (e) => {
-            const b = e.target.closest('[data-friend]');
-            if (!b) return;
+            const b = e.target.closest('[data-friend], [data-faccept]');
+            if (!b || b.disabled) return;
             b.disabled = true;
-            try {
-                const res = await fetch('/api/social/send_friend_request.php', { method: 'POST', credentials: 'same-origin',
-                    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': C.csrf, 'X-Cripsum-Lang': C.lang }, body: JSON.stringify({ receiver_id: Number(b.dataset.friend) }) });
-                const json = await res.json().catch(() => ({}));
-                G.toast(json.message || (json.error || '').toString() || '✓', !res.ok);
-            } catch (err) {
-                G.toast(t('conn_lost'), true);
-            }
+            const accept = b.hasAttribute('data-faccept');
+            const res = await socialPost(accept ? 'accept_friend_request.php' : 'send_friend_request.php', accept ? { sender_id: p.uid } : { receiver_id: p.uid });
+            G.toast(res.message || '✓', !res.ok);
+            if (res.ok) paint(accept || (res.data && res.data.status === 'accepted') ? { is_friend: true } : { friend_request_sent: true });
+            else paint((await friendRel(p.uid)) || { unknown: true });
         });
+    }
+    /**
+     * L'host puo' togliere dal tavolo una persona anche a mano in corso (AFK, disturba): da li' gioca l'autopilota
+     * al suo posto e lei guarda da spettatrice. Non i bot (si tolgono a fine mano) ne' chi e' gia' stato tolto.
+     */
+    function canKick(p) {
+        const room = S.room || {};
+        if (!(room.me && room.me.host) || room.status !== 'playing' || !(p.uid > 0) || p.uid === C.me || p.bot) return false;
+        const m = S.members.find((x) => x.uid === p.uid);
+        return !!(m && m.seat !== null && m.seat !== undefined);
+    }
+    /** Il bottone dell'amicizia nella scheda di un giocatore, dallo stato di relationship_status.php. */
+    function friendBtn(rel) {
+        if (!rel) return `<button type="button" class="gdt-btn gdt-btn-sm" disabled>…</button>`;
+        if (rel.is_friend) return `<button type="button" class="gdt-btn gdt-btn-sm" disabled data-fstate="friends">✓ ${esc(t('friends_yes'))}</button>`;
+        if (rel.friend_request_sent) return `<button type="button" class="gdt-btn gdt-btn-sm" disabled data-fstate="sent">${esc(t('friend_sent'))}</button>`;
+        if (rel.friend_request_received) return `<button type="button" class="gdt-btn gdt-btn-sm gdt-btn-w" data-faccept data-fstate="received">${esc(t('friend_accept'))}</button>`;
+        if (rel.unknown || rel.can_send_friend_request) return `<button type="button" class="gdt-btn gdt-btn-sm gdt-btn-w" data-friend data-fstate="add">${esc(t('add_friend'))}</button>`;
+        return ''; // bloccati, o la persona non accetta richieste
+    }
+    async function friendRel(uid) {
+        try {
+            const res = await fetch('/api/social/relationship_status.php?target_id=' + Number(uid), { credentials: 'same-origin', headers: { Accept: 'application/json', 'X-Cripsum-Lang': C.lang } });
+            const json = await res.json();
+            return json && json.success && json.data && json.data.relations ? json.data.relations[uid] || null : null;
+        } catch (e) {
+            return null;
+        }
+    }
+    async function socialPost(ep, body) {
+        try {
+            const res = await fetch('/api/social/' + ep, { method: 'POST', credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': C.csrf, 'X-Cripsum-Lang': C.lang }, body: JSON.stringify(body) });
+            const json = await res.json().catch(() => ({}));
+            // Gli errori arrivano come { error: { code, message } }: prima si vedeva «[object Object]».
+            return { ok: res.ok && json.success !== false, message: json.message || (json.error && json.error.message) || '', data: json.data || null };
+        } catch (e) {
+            return { ok: false, message: t('conn_lost') };
+        }
     }
 
     // ── Chat e reazioni ──────────────────────────────────────────────────

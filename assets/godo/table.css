@@ -77,6 +77,11 @@ body.gdt img { -webkit-user-drag: none; }
 .gdt-fx { position: fixed; inset: 0; z-index: 60; pointer-events: none; }
 .gdt-layer { position: fixed; inset: 0; z-index: 55; pointer-events: none; }
 .gdt-layer .gc { position: fixed; }
+/* Mazzetti in viaggio (Scambia Mano, Vortice, Rimescola Tutto): carte coperte una sull'altra, lo spessore dice quante. */
+.gdt-packet { position: fixed; left: 0; top: 0; pointer-events: none; will-change: transform; filter: drop-shadow(0 14px 18px rgba(0, 0, 0, .42)); }
+.gdt-packet .gdt-pk-c { position: absolute; inset: 0; transform: translate(calc(var(--i) * -0.8px), calc(var(--i) * -1.4px)); }
+.gdt-layer .gdt-packet .gc { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.gdt-packet .gc-b { box-shadow: 0 1px 0 rgba(0, 0, 0, .35); }
 
 /* ── Carta ────────────────────────────────────────────────────────────── */
 .gc { position: absolute; width: var(--cw); height: var(--ch); perspective: 900px; will-change: transform; }

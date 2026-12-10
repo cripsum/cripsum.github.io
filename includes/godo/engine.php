@@ -1343,7 +1343,8 @@ function godo_anim_seconds(array $events): int
     foreach ($events as $e) {
         $t += match ($e['t']) {
             'deal' => 3.0,
-            'swap', 'rotate', 'shuffleAll' => 2.0,
+            'swap', 'rotate' => 2.5,        // i mazzetti che viaggiano (table.js: animSwap, animRotate)
+            'shuffleAll' => 4.5,            // tutto al centro, si mescola, si ridistribuisce (animShuffle)
             'roulette' => 1.0 + 0.25 * count($e['cards'] ?? []),
             'ko', 'win' => 1.5,
             'draw' => min(2.0, 0.15 * (int)($e['n'] ?? 1)),
@@ -1460,6 +1461,30 @@ function godo_leave(array &$st, int $seat, int $now): array
     if ($st['phase'] !== 'over' && (int)$st['turn'] === $seat) {
         godo_set_deadline($st, $now, $events);
     }
+    return $events;
+}
+
+/**
+ * L'host toglie un giocatore dal tavolo a mano in corso (per esempio e' AFK): come se avesse lasciato il tavolo
+ * (gioca l'autopilota e la mano e' persa), e in piu' non e' piu' seduto: non vede le sue carte e non muove
+ * (godo_engine_seat salta i posti 'kicked'). Se aveva gia' finito le carte, il suo posto in classifica resta.
+ */
+function godo_kick(array &$st, int $seat, int $now): array
+{
+    if (!isset($st['seats'][$seat]) || $st['phase'] === 'over' || !empty($st['seats'][$seat]['kicked'])) {
+        return [];
+    }
+    $st['seats'][$seat]['kicked'] = 1;
+    if (!empty($st['seats'][$seat]['fin'])) {
+        return [['t' => 'left', 's' => $seat, 'kick' => 1]];
+    }
+    $events = godo_leave($st, $seat, $now);
+    foreach ($events as &$e) {
+        if ($e['t'] === 'left' && (int)$e['s'] === $seat) {
+            $e['kick'] = 1;
+        }
+    }
+    unset($e);
     return $events;
 }
 
