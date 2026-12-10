@@ -77,7 +77,7 @@ function godo_match_finish(mysqli $m, array $row, array $st): void
         $uid = empty($seat['bot']) && (int)$seat['uid'] > 0 ? (int)$seat['uid'] : null;
         godo_exec($m, 'INSERT IGNORE INTO godo_match_players (match_id, seat, user_id, place, cards_left, points, is_winner, stats_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
             'iiiiiiis', [$matchId, $i, $uid, ($place[$i] ?? $i) + 1, count($st['hands'][$i]), godo_hand_points($st['hands'][$i]), $i === $winner ? 1 : 0,
-                json_encode($st['stats'][$i] + ['out' => (int)$seat['out'], 'auto' => (string)($seat['auto'] ?? '')])]);
+                json_encode($st['stats'][$i] + ['out' => (int)$seat['out'] && empty($seat['fin']) ? 1 : 0, 'fin' => (int)($seat['fin'] ?? 0), 'auto' => (string)($seat['auto'] ?? '')])]);
     }
 
     godo_exec($m, "UPDATE godo_matches SET winner_user_id = ?, winner_seat = ?, finished_at = NOW(), series_end = ?, end_reason = 'win' WHERE id = ?", 'iiii',

@@ -19,6 +19,8 @@ declare(strict_types=1);
  *   call      manual | auto  (chiamata GODO!)
  *   hand      5 | 7 | 10
  *   format    single | bo3 | p500
+ *   end       all (si gioca fino all'ultimo: chi finisce le carte prende il suo posto e gli altri continuano)
+ *             | first (la mano finisce al primo che chiude); come il formato, non cambia il nome del preset
  *   timer     8 | 15 | 30 | 0 (nessuno: solo stanze private)
  *   chaos     [tipo => 0|1|2]
  *   scene     auto | bar | club | salotto  la stanza del tavolo 2.5D, uguale per tutti (auto = a caso a ogni
@@ -36,6 +38,7 @@ const GODO_RULE_CHOICES = [
     'call' => ['manual', 'auto'],
     'hand' => [5, 7, 10],
     'format' => ['single', 'bo3', 'p500'],
+    'end' => ['all', 'first'],
     'timer' => [8, 15, 30, 0],
     'scene' => ['auto', 'bar', 'club', 'salotto'],
 ];
@@ -48,10 +51,10 @@ function godo_rules_defaults(string $mode = 'classic'): array
     $chaos = array_fill_keys(GODO_CHAOS, 0);
     if ($mode === 'ruthless') {
         return ['mode' => 'ruthless', 'stack' => 'prog', 'draw' => 'until', 'sevenZero' => 'full', 'jumpIn' => 0, 'multi' => 0,
-            'challenge' => 0, 'mercy' => 25, 'finish' => 1, 'call' => 'manual', 'hand' => 7, 'format' => 'single', 'timer' => 15, 'scene' => 'auto', 'chaos' => $chaos];
+            'challenge' => 0, 'mercy' => 25, 'finish' => 1, 'call' => 'manual', 'hand' => 7, 'format' => 'single', 'end' => 'all', 'timer' => 15, 'scene' => 'auto', 'chaos' => $chaos];
     }
     return ['mode' => 'classic', 'stack' => 'off', 'draw' => 'one', 'sevenZero' => 'off', 'jumpIn' => 0, 'multi' => 0,
-        'challenge' => 1, 'mercy' => 0, 'finish' => 1, 'call' => 'manual', 'hand' => 7, 'format' => 'single', 'timer' => 15, 'scene' => 'auto', 'chaos' => $chaos];
+        'challenge' => 1, 'mercy' => 0, 'finish' => 1, 'call' => 'manual', 'hand' => 7, 'format' => 'single', 'end' => 'all', 'timer' => 15, 'scene' => 'auto', 'chaos' => $chaos];
 }
 
 /** I preset: regole complete (Personalizzata = quelle che manda l'host). */
@@ -120,8 +123,8 @@ function godo_rules_preset(array $rules): string
         $p = godo_preset_rules($preset);
         $same = true;
         foreach ($p as $k => $v) {
-            if (in_array($k, ['format', 'timer', 'scene'], true)) {
-                continue; // formato, timer e stanza non cambiano il nome del preset
+            if (in_array($k, ['format', 'end', 'timer', 'scene'], true)) {
+                continue; // formato, fine mano, timer e stanza non cambiano il nome del preset
             }
             if (($rules[$k] ?? null) !== $v) {
                 $same = false;
@@ -154,6 +157,7 @@ function godo_rule_labels(string $lang = 'it'): array
         'call' => ['manual' => $en ? 'Manual (+2)' : 'Manuale (+2)', 'auto' => $en ? 'Automatic' : 'Automatica'],
         'hand' => [5 => '5', 7 => '7', 10 => '10'],
         'format' => ['single' => $en ? 'Single game' : 'Partita secca', 'bo3' => 'Best of 3', 'p500' => $en ? 'Race to 500' : 'Corsa ai 500'],
+        'end' => ['all' => $en ? 'Play to the last' : "Fino all'ultimo", 'first' => $en ? 'First one out' : 'Al primo che chiude'],
         'timer' => [8 => '8s', 15 => '15s', 30 => '30s', 0 => $en ? 'None' : 'Nessuno'],
         'scene' => ['auto' => $en ? 'Random' : 'A caso', 'bar' => 'Bar', 'club' => 'Club', 'salotto' => $en ? 'Living room' : 'Salotto'],
         'preset' => [
@@ -180,6 +184,9 @@ function godo_rules_summary(array $rules, string $lang = 'it'): string
     $chaos = count(godo_rules_chaos_on($rules));
     if ($chaos > 0) {
         $parts[] = ($lang === 'en' ? 'Chaos ×' : 'Caos ×') . $chaos;
+    }
+    if (($rules['end'] ?? 'all') === 'first') {
+        $parts[] = $l['end']['first'];
     }
     $parts[] = $l['timer'][$rules['timer']];
     $scene = (string)($rules['scene'] ?? 'auto');

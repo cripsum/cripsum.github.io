@@ -123,7 +123,7 @@
     // Lo stesso modulo nella lobby («Crea una stanza») e al tavolo
     // («Impostazioni stanza» dell'host). Cambiando una regola il preset
     // diventa «Personalizzata», come sul server (godo_rules_preset).
-    const RULE_ORDER = ['mode', 'stack', 'draw', 'sevenZero', 'jumpIn', 'multi', 'challenge', 'mercy', 'finish', 'call', 'hand', 'format', 'timer'];
+    const RULE_ORDER = ['mode', 'stack', 'draw', 'sevenZero', 'jumpIn', 'multi', 'challenge', 'mercy', 'finish', 'call', 'hand', 'format', 'end', 'timer'];
     const FLAGS = ['jumpIn', 'multi', 'challenge', 'finish'];
     const clone = (o) => JSON.parse(JSON.stringify(o));
 
@@ -131,7 +131,7 @@
         for (const [p, pr] of Object.entries(C.presets || {})) {
             let same = true;
             for (const [k, v] of Object.entries(pr)) {
-                if (k === 'format' || k === 'timer' || k === 'scene') continue;
+                if (k === 'format' || k === 'end' || k === 'timer' || k === 'scene') continue;
                 if (JSON.stringify(rules[k]) !== JSON.stringify(v)) { same = false; break; }
             }
             if (same) return p;
@@ -166,6 +166,7 @@
                 if (key === 'timer') o = o.map(([v, l]) => [v, l, v === 0 && model.vis !== 'private']);
                 if (key === 'challenge' && r.mode === 'ruthless') o = o.map(([v, l]) => [v, l, true]);
                 const sub = key === 'mode' ? `<span class="gdp-rsub">${esc(r.mode === 'ruthless' ? t('mode_ruthless_sub') : t('mode_classic_sub'))}</span>`
+                    : key === 'end' ? `<span class="gdp-rsub">${esc((r.end || 'all') === 'first' ? t('end_first_sub') : t('end_all_sub'))}</span>`
                     : key === 'timer' && model.vis !== 'private' ? `<span class="gdp-rsub">${esc(t('timer_private'))}</span>` : '';
                 rules += `<div class="gdp-rule"><span class="gdp-rname">${esc(t('r_' + key))}${sub}</span>${seg(key, o, r[key])}</div>`;
             }
@@ -219,7 +220,7 @@
                 if (v !== 'private' && model.rules.timer === 0) model.rules.timer = 15;
             } else if (name === 'preset') {
                 if (v !== 'custom') {
-                    const keep = { format: model.rules.format, timer: model.rules.timer, scene: model.rules.scene || 'auto' };
+                    const keep = { format: model.rules.format, end: model.rules.end || 'all', timer: model.rules.timer, scene: model.rules.scene || 'auto' };
                     model.rules = Object.assign(clone(C.presets[v]), keep);
                 }
                 model.preset = v;

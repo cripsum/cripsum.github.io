@@ -150,6 +150,7 @@ function godo_new_round(array $players, array $rules, int $now, int $dealer = 0,
         'winner' => null,
         'ranking' => [],
         'koOrder' => [],
+        'finOrder' => [],   // chi ha finito le carte, in ordine (regola «Fino all'ultimo»)
         'peek' => null,
         'stats' => [],
     ];
@@ -725,8 +726,16 @@ function godo_play(array &$st, int $seat, array $action, int $now, array &$event
         }
     }
 
+    // Ha finito le carte e si gioca fino all'ultimo: prende il suo posto in classifica, esce dal giro e la
+    // carta fa comunque il suo effetto (sotto, con lui gia' fuori: il turno passa a chi viene dopo).
+    $fin = false;
+    if (!$st['hands'][$seat] && godo_keeps_going($st, $seat)) {
+        godo_finish_seat($st, $seat, $events);
+        $fin = true;
+    }
+
     // Ha finito le carte: la mano e' sua (un +N in chiusura si paga comunque).
-    if (!$st['hands'][$seat]) {
+    if (!$st['hands'][$seat] && !$fin) {
         $draw = 0;
         foreach ($cards as $c) {
             $draw += godo_draw_value($c);
@@ -770,7 +779,7 @@ function godo_play(array &$st, int $seat, array $action, int $now, array &$event
                 $st['dir'] = -(int)$st['dir'];
             }
             $events[] = ['t' => 'reverse', 'dir' => $st['dir'], 'n' => $k];
-            if ($active === 2) {
+            if ($active === 2 && !$fin) {
                 // In due il Cambio Giro vale come Stop: si rigioca subito.
                 $events[] = ['t' => 'skip', 's' => $seat, 'skipped' => [godo_next($st, $seat)]];
                 godo_advance($st, $seat, 2);
@@ -781,6 +790,10 @@ function godo_play(array &$st, int $seat, array $action, int $now, array &$event
 
         case 'skipall':
             $events[] = ['t' => 'skipall', 's' => $seat];
+            if ($fin) {
+                godo_advance($st, $seat); // ha chiuso: tocca a chi viene dopo
+                break;
+            }
             $st['turn'] = $seat;
             $st['phase'] = 'play';
             break;
@@ -810,8 +823,8 @@ function godo_play(array &$st, int $seat, array $action, int $now, array &$event
             if ($v === 'wrd4') {
                 $st['dir'] = -(int)$st['dir'];
                 $events[] = ['t' => 'reverse', 'dir' => $st['dir'], 'n' => 1];
-                // In due il Jolly Inverti +4 torna su chi l'ha giocato.
-                $to = $active === 2 ? $seat : godo_next($st, $seat);
+                // In due il Jolly Inverti +4 torna su chi l'ha giocato (se ha chiuso, va all'altro).
+                $to = $active === 2 && !$fin ? $seat : godo_next($st, $seat);
             } else {
                 $to = godo_next($st, $seat);
             }
@@ -857,7 +870,8 @@ function godo_play(array &$st, int $seat, array $action, int $now, array &$event
             break;
 
         case '7':
-            if (in_array($st['rules']['sevenZero'], ['seven', 'full'], true)) {
+            // Chi chiude con un 7 non scambia: non ha piu' una mano da dare.
+            if (!$fin && in_array($st['rules']['sevenZero'], ['seven', 'full'], true)) {
                 godo_swap_hands($st, $seat, $target, $events, 'seven');
             }
             godo_advance($st, $seat);
@@ -871,7 +885,8 @@ function godo_play(array &$st, int $seat, array $action, int $now, array &$event
             break;
 
         default:
-            if (godo_is_chaos($last)) {
+            // Le carte Caos con un bersaglio non fanno niente se chiudono la mano (il bersaglio non si sceglie).
+            if (godo_is_chaos($last) && !($fin && $needs !== null)) {
                 godo_chaos_effect($st, $seat, $last['v'], $target, $color, $now, $events);
             }
             godo_advance($st, $seat);
@@ -1121,31 +1136,121 @@ function godo_hand_points(array $hand): int
     return $sum;
 }
 
-/** Chiude la mano se qualcuno e' rimasto senza carte o e' l'ultimo sopravvissuto. */
+/** Regola «Fine mano: Fino all'ultimo»: chi finisce le carte prende il suo posto e gli altri continuano. */
+function godo_plays_on(array $st): bool
+{
+    // Le mani cominciate prima della regola non ce l'hanno: finiscono al primo, come allora.
+    return ($st['rules']['end'] ?? 'first') === 'all';
+}
+
+/** Fra questi posti c'e' ancora una persona che gioca davvero (non un bot, non chi ha lasciato il tavolo)? */
+function godo_humans_in(array $st, array $seats): bool
+{
+    foreach ($seats as $s) {
+        if (empty($st['seats'][$s]['bot']) && ($st['seats'][$s]['auto'] ?? '') !== 'left') {
+            return true;
+        }
+    }
+    return false;
+}
+
+/**
+ * $seat ha appena finito le carte: la mano va avanti senza di lui? Si', se si gioca fino all'ultimo, dopo di
+ * lui restano almeno due giocatori e fra loro almeno una persona (a guardare i bot finire la mano non si diverte
+ * nessuno: in quel caso si chiude subito e i bot si mettono in fila per punti).
+ */
+function godo_keeps_going(array $st, int $seat): bool
+{
+    if (!godo_plays_on($st)) {
+        return false;
+    }
+    $rest = array_values(array_filter(godo_active($st), static fn($s) => $s !== $seat));
+    return count($rest) >= 2 && godo_humans_in($st, $rest);
+}
+
+/** $seat ha finito le carte e la mano continua: prende il suo posto in classifica ed esce dal giro. */
+function godo_finish_seat(array &$st, int $seat, array &$events): void
+{
+    $st['finOrder'] = $st['finOrder'] ?? [];
+    if (in_array($seat, $st['finOrder'], true)) {
+        return;
+    }
+    if (!$st['finOrder']) {
+        // Corsa ai 500: chi chiude per primo prende i punti delle carte che gli altri hanno in mano in quel momento.
+        $pts = 0;
+        foreach ($st['hands'] as $s => $hand) {
+            if ($s !== $seat) {
+                $pts += godo_hand_points($hand);
+            }
+        }
+        $st['firstPts'] = $pts;
+    }
+    $st['finOrder'][] = $seat;
+    $st['seats'][$seat]['out'] = 1;
+    $st['seats'][$seat]['fin'] = count($st['finOrder']);
+    $st['godo'][$seat] = null;
+    if (($st['peek']['target'] ?? null) === $seat) {
+        $st['peek'] = null;
+    }
+    $events[] = ['t' => 'done', 's' => $seat, 'place' => count($st['finOrder'])];
+}
+
+/**
+ * Chiude la mano se qualcuno e' rimasto senza carte o e' l'ultimo sopravvissuto. Con «Fino all'ultimo» chi
+ * resta senza carte prende il suo posto e si va avanti finche' non resta un giocatore solo.
+ */
 function godo_check_end(array &$st, array &$events): void
 {
     if ($st['phase'] === 'over') {
         return;
     }
-    $active = godo_active($st);
-    foreach ($active as $s) {
+    foreach (godo_active($st) as $s) {
         if (!$st['hands'][$s]) {
+            if (godo_keeps_going($st, $s)) {
+                godo_finish_seat($st, $s, $events);
+                continue;
+            }
             godo_win($st, $s, $events);
             return;
         }
     }
+    $active = godo_active($st);
     if (count($active) === 1) {
         godo_win($st, $active[0], $events, 'last');
+        return;
+    }
+    if (!empty($st['finOrder']) && (!$active || !godo_humans_in($st, $active))) {
+        // Restano solo bot o chi ha lasciato il tavolo: la mano si chiude qui, gli altri in fila per punti.
+        godo_win($st, (int)($active[0] ?? $st['finOrder'][0]), $events, 'rest');
+        return;
+    }
+    // Il turno non resta mai a chi ha gia' finito.
+    $turn = (int)$st['turn'];
+    if (!empty($st['seats'][$turn]['fin'])) {
+        godo_advance($st, $turn);
     }
 }
 
+/**
+ * La mano e' finita. $seat: chi l'ha chiusa (ha finito le carte, o e' rimasto l'unico in gioco). Con «Fino
+ * all'ultimo» vince il primo che ha finito le carte e la classifica segue l'ordine di chiusura.
+ */
 function godo_win(array &$st, int $seat, array &$events, string $how = 'empty'): void
 {
     if ($st['phase'] === 'over') {
         return;
     }
+    $fin = array_values($st['finOrder'] ?? []);
+    if ($how === 'empty' && !in_array($seat, $fin, true)) {
+        $fin[] = $seat;
+    }
+    $winner = $fin ? (int)$fin[0] : $seat;
+    $st['finOrder'] = $fin;
+    foreach ($fin as $k => $s) {
+        $st['seats'][$s]['fin'] = $k + 1; // anche chi chiude la mano adesso ha il suo posto
+    }
     $st['phase'] = 'over';
-    $st['winner'] = $seat;
+    $st['winner'] = $winner;
     $st['pending'] = null;
     $st['drawnId'] = null;
     $st['peek'] = null;
@@ -1153,14 +1258,20 @@ function godo_win(array &$st, int $seat, array &$events, string $how = 'empty'):
     $total = 0;
     foreach ($st['hands'] as $s => $hand) {
         $points[$s] = godo_hand_points($hand);
-        if ($s !== $seat) {
+        if ($s !== $winner) {
             $total += $points[$s];
         }
     }
-    // Classifica: chi vince, poi chi ha meno punti in mano, poi gli eliminati (l'ultimo eliminato prima).
-    $alive = array_values(array_filter(godo_active($st), static fn($s) => $s !== $seat));
+    if (isset($st['firstPts'])) {
+        $total = (int)$st['firstPts']; // i punti di chi ha chiuso per primo, contati quando ha chiuso
+    }
+    // Classifica: chi ha finito le carte (in ordine), poi chi ha meno punti in mano, poi gli eliminati
+    // (l'ultimo eliminato prima).
+    $alive = array_values(array_filter(godo_active($st), static fn($s) => !in_array($s, $fin, true)));
     usort($alive, static fn($a, $b) => [$points[$a], count($st['hands'][$a])] <=> [$points[$b], count($st['hands'][$b])]);
-    $ranking = array_merge([$seat], $alive, array_reverse($st['koOrder']));
+    $ranking = $fin
+        ? array_merge($fin, $alive, array_reverse($st['koOrder']))
+        : array_merge([$seat], array_values(array_diff($alive, [$seat])), array_reverse($st['koOrder']));
     foreach (array_keys($st['seats']) as $s) {
         if (!in_array($s, $ranking, true)) {
             $ranking[] = $s;
@@ -1168,7 +1279,7 @@ function godo_win(array &$st, int $seat, array &$events, string $how = 'empty'):
     }
     $st['ranking'] = $ranking;
     $st['points'] = $total;
-    $events[] = ['t' => 'win', 's' => $seat, 'how' => $how, 'points' => $total, 'ranking' => $ranking,
+    $events[] = ['t' => 'win', 's' => $winner, 'by' => $seat, 'how' => $how, 'points' => $total, 'ranking' => $ranking,
         'hands' => array_map(static fn($h) => count($h), $st['hands']), 'awards' => godo_awards($st)];
 }
 
@@ -1338,9 +1449,15 @@ function godo_leave(array &$st, int $seat, int $now): array
     if (!isset($st['seats'][$seat]) || $st['phase'] === 'over') {
         return [];
     }
+    // Chi ha gia' finito le carte puo' andarsene: il suo posto in classifica resta (e la vittoria, se e' primo).
+    if (!empty($st['seats'][$seat]['fin'])) {
+        return [];
+    }
     $st['seats'][$seat]['auto'] = 'left';
     $events = [['t' => 'left', 's' => $seat]];
-    if ((int)$st['turn'] === $seat) {
+    // Se ha finito qualcuno e a giocare restano solo bot e autopilota, la mano si chiude qui.
+    godo_check_end($st, $events);
+    if ($st['phase'] !== 'over' && (int)$st['turn'] === $seat) {
         godo_set_deadline($st, $now, $events);
     }
     return $events;
@@ -1382,6 +1499,7 @@ function godo_view(array $st, ?int $viewer, int $now): array
             'seat' => $s,
             'n' => count($st['hands'][$s]),
             'out' => (int)$seat['out'],
+            'fin' => (int)($seat['fin'] ?? 0), // ha finito le carte: il suo posto (out vale 1 anche per lui)
             'auto' => (string)($seat['auto'] ?? ''),
             'bot' => $seat['bot'] ? (string)$seat['bot'] : null,
             'godo' => in_array($st['godo'][$s] ?? null, ['called', 'vuln'], true) ? $st['godo'][$s] : null,

@@ -318,7 +318,7 @@
             x = Math.max(0.06, Math.min(0.94, x));
             y = Math.max(0.05, Math.min(0.95, y));
         }
-        const attrs = ' data-gdw="glass"';
+        const attrs = ` data-gdw="glass" data-gdw-i="${i}"`; // i: il posto (k = il mio), per farlo tintinnare anche dagli altri
         if (S.room === 'bar') {
             flat(x, y, O.coaster(), { z: 2, s: M.ps, cls: 'gdw-coaster' });
             stand(x, y, O.glass(LIQ[i % LIQ.length]), { w: 46, cls: 'gdw-glass gdw-trema', attrs });
@@ -543,14 +543,14 @@
         const n = e.target.closest('[data-gdw]');
         if (!n) return;
         const k = n.dataset.gdw;
+        // Bicchieri e Poppy: lo vedono e lo sentono anche gli altri (table.js lo manda al tavolo).
         if (k === 'glass') {
-            once(n, 'is-trema', 500);
-            const SFX = window.GODOSFX;
-            if (SFX && SFX.clink) SFX.clink(panOf(n));
+            clink(n);
+            emit('poke', 'glass', Number(n.dataset.gdwI));
             return;
         }
         if (k === 'cat') {
-            petCat(n);
+            if (petCat(n)) emit('poke', 'cat');
             return;
         }
         emit(k, n, e);
@@ -562,8 +562,14 @@
             emit('pad', n, e);
         }
     });
+    function clink(n) {
+        once(n, 'is-trema', 500);
+        const SFX = window.GODOSFX;
+        if (SFX && SFX.clink) SFX.clink(panOf(n));
+    }
+    /** Una carezza a Poppy: alla terza se ne va. false se non c'e' piu'. */
     function petCat(n) {
-        if (S.cat.gone) return;
+        if (S.cat.gone) return false;
         S.cat.taps++;
         const SFX = window.GODOSFX;
         if (S.cat.taps >= 3) {
@@ -577,10 +583,33 @@
             n.classList.add('is-away');
             if (n._shadow) n._shadow.classList.add('is-away');
             setTimeout(() => { n.remove(); if (n._shadow) n._shadow.remove(); }, 1100);
-            return;
+            return true;
         }
         if (SFX && SFX.purr) SFX.purr(panOf(n));
         once(n, S.cat.taps === 1 ? 'is-ears' : 'is-awake', 1200);
+        return true;
+    }
+    /**
+     * Un oggetto toccato da un altro al tavolo: campanello, Poppy, un bicchiere (i: il posto del bicchiere, k = il
+     * mio). Restituisce false se qui quell'oggetto non c'e' (qualita' bassa, troppi posti, Poppy gia' andata via).
+     */
+    function poke(k, i) {
+        if (k === 'bell') {
+            if (!S.props.bell) return false;
+            fx.bell();
+            return true;
+        }
+        if (k === 'cat') {
+            const c = S.props.cat;
+            return c && c.isConnected ? petCat(c) : false;
+        }
+        if (k === 'glass') {
+            const g = root.querySelector(`[data-gdw="glass"][data-gdw-i="${Number(i)}"]`);
+            if (!g) return false;
+            clink(g);
+            return true;
+        }
+        return false;
     }
 
     // ── Qualita' grafica ────────────────────────────────────────────────────
@@ -683,7 +712,7 @@
         root, ROOMS,
         pickRoom, room: setRoom, current: () => S.room,
         layout, seatScreen, fanEl, midScreen, seatPan,
-        turn, pad, ring, fx, reset, play,
+        turn, pad, ring, fx, reset, play, poke,
         quality: (q) => { if (q === 'auto') { prefs().q = 'auto'; autoQuality(); } else setQuality(q); },
         q: () => S.q,
         on: (name, fn) => { handlers[name] = fn; },

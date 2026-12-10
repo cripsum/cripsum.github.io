@@ -179,8 +179,8 @@ function godo_rules_for_input(array $in, bool $private): array
 {
     $preset = (string)($in['preset'] ?? '');
     if ($preset !== '' && $preset !== 'custom' && ($rules = godo_preset_rules($preset)) !== null) {
-        // Dal preset si possono cambiare formato, timer e la stanza del tavolo.
-        foreach (['format', 'timer', 'scene'] as $k) {
+        // Dal preset si possono cambiare formato, fine mano, timer e la stanza del tavolo.
+        foreach (['format', 'end', 'timer', 'scene'] as $k) {
             if (isset($in['rules'][$k])) {
                 $rules[$k] = $in['rules'][$k];
             }
@@ -1080,12 +1080,14 @@ const GODO_QUICK = ['gg', 'nice', 'oops', 'hurry', 'revenge', 'nooo', 'wow', 'so
 /**
  * Un messaggio di chat o una reazione. kind: text (220 caratteri), emoji
  * (una sola), sticker (codice di chat_stickers), quick (frase rapida),
- * reaction (emoji, sticker o frase nella nuvoletta: body = tipo:valore).
- * Uno al secondo per persona.
+ * reaction (emoji, sticker o frase nella nuvoletta: body = tipo:valore;
+ * tipo o = un oggetto del tavolo toccato, che vedono e sentono tutti:
+ * o:bell, o:cat, o:glass<posto>, con *N se toccato N volte di fila).
  */
-/** Quanti messaggi di chat e quante reazioni una persona puo' mandare in 10 secondi. */
+/** Quanti messaggi di chat, reazioni e tocchi agli oggetti una persona puo' mandare in 10 secondi. */
 const GODO_CHAT_BURST = 5;
 const GODO_REACT_BURST = 8;
+const GODO_POKE_BURST = 12;
 
 function godo_message_send(mysqli $m, int $userId, int $roomId, string $kind, string $body): array
 {
@@ -1104,10 +1106,13 @@ function godo_message_send(mysqli $m, int $userId, int $roomId, string $kind, st
     // contati a parte (una reazione non blocca la chat e viceversa). Prima era «uno al secondo» su created_at, che
     // ha i secondi interi: due messaggi a 1,1 secondi di distanza potevano finire nello stesso secondo ed essere
     // respinti, e una reazione subito dopo un messaggio spariva.
+    // I tocchi agli oggetti (campanello, Poppy, bicchieri) hanno un conto loro: suonare il campanello non toglie reazioni.
     $isReaction = $kind === 'reaction';
+    $isPoke = $isReaction && str_starts_with($clean, 'o:');
+    $which = $isPoke ? "kind = 'reaction' AND body LIKE 'o:%'" : ($isReaction ? "kind = 'reaction' AND body NOT LIKE 'o:%'" : "kind <> 'reaction'");
     $recent = (int)(godo_row($m, 'SELECT COUNT(*) AS n FROM godo_room_messages WHERE user_id = ? AND room_id = ? AND created_at >= NOW() - INTERVAL 10 SECOND AND '
-        . ($isReaction ? "kind = 'reaction'" : "kind <> 'reaction'"), 'ii', [$userId, $roomId])['n'] ?? 0);
-    if ($recent >= ($isReaction ? GODO_REACT_BURST : GODO_CHAT_BURST)) {
+        . $which, 'ii', [$userId, $roomId])['n'] ?? 0);
+    if ($recent >= ($isPoke ? GODO_POKE_BURST : ($isReaction ? GODO_REACT_BURST : GODO_CHAT_BURST))) {
         throw godo_user_error('Piano: aspetta qualche secondo.', 'Slow down: wait a few seconds.', 429, 'RATE');
     }
     $id = godo_insert($m, 'INSERT INTO godo_room_messages (room_id, user_id, kind, body) VALUES (?, ?, ?, ?)', 'iiss', [$roomId, $userId, $kind, $clean]);
@@ -1119,6 +1124,9 @@ function godo_message_clean(mysqli $m, string $kind, string $body): ?string
 {
     if ($kind === 'reaction') {
         [$type, $value] = array_pad(explode(':', $body, 2), 2, '');
+        if ($type === 'o') {
+            return preg_match('/^(?:bell|cat|glass[0-7])(?:\*[1-5])?$/', $value) ? 'o:' . $value : null;
+        }
         $inner = godo_message_clean($m, $type === 'q' ? 'quick' : ($type === 's' ? 'sticker' : 'emoji'), $value);
         return $inner !== null && in_array($type, ['e', 's', 'q'], true) ? $type . ':' . $inner : null;
     }

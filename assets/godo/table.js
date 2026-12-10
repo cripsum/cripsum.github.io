@@ -933,7 +933,8 @@
         }
         const mine = v.seats[me] || {};
         if (mine.out) {
-            box.innerHTML = `<div class="gdt-turnhint">${esc(t('out_spect'))}</div>`;
+            // Ha finito le carte (o e' fuori per la Mercy): guarda il resto della mano, come uno spettatore.
+            box.innerHTML = `<div class="gdt-turnhint">${esc(mine.fin ? t('fin_spect', t('fin_place', mine.fin)) : t('out_spect'))} · ${esc(t('turn_of', pname(v.turn)))}</div>`;
             return;
         }
         if (mine.auto === 'afk' || mine.auto === 'away') {
@@ -1216,7 +1217,8 @@
             renderFan(s.seat, s.n);
             const node = seatNode(s.seat);
             if (!node) return;
-            node.classList.toggle('is-out', !!s.out);
+            node.classList.toggle('is-out', !!s.out && !s.fin);
+            node.classList.toggle('is-fin', !!s.fin);
             node.classList.toggle('is-one', s.n === 1 && !s.out);
             node.classList.toggle('sl-alert', s.n === 1 && !s.out); // sleeve «Aura»: diventa oro a una carta
             const mercy = S.room && S.room.rules ? Number(S.room.rules.mercy) : 0;
@@ -1225,7 +1227,8 @@
             if (s.seat === S.me) $('.gdt-cnt', node).textContent = s.n;
             const chips = [];
             if (s.godo === 'called') chips.push(`<span class="gdt-chip gdt-chip-godo">GODO!</span>`);
-            if (s.out) chips.push(`<span class="gdt-chip gdt-chip-ko">${esc(t('ko'))}</span>`);
+            if (s.fin) chips.push(`<span class="gdt-chip gdt-chip-fin">${esc(t('fin_place', s.fin))}</span>`);
+            else if (s.out) chips.push(`<span class="gdt-chip gdt-chip-ko">${esc(t('ko'))}</span>`);
             if (s.auto === 'afk') chips.push(`<span class="gdt-chip">AFK</span>`);
             if (s.auto === 'away') chips.push(`<span class="gdt-chip">${esc(t('away'))}</span>`);
             if (s.auto === 'left') chips.push(`<span class="gdt-chip">${esc(t('left'))}</span>`);
@@ -1684,11 +1687,34 @@
             case 'left':
                 say(t('e_left', pname(e.s)));
                 break;
+            case 'done': {
+                // «Fino all'ultimo»: ha finito le carte, prende il suo posto e la mano continua senza di lui.
+                const mine = e.s === me;
+                const place = t('fin_place', e.place);
+                SFX.play('win', null, panOf(e.s));
+                if (e.s === me) replaceHand([]);
+                renderFan(e.s, 0);
+                const node = seatNode(e.s);
+                const c = node ? center(rect($('.gdt-av', node))) : center(rect(D.center));
+                if (e.place === 1) {
+                    // Il primo vince la mano: coriandoli e monete adesso, non a fine mano.
+                    const shown = W ? W.fx.win(mine ? -1 : (S.seatIdx[e.s] ?? -1)) : false;
+                    if (mine && !shown) FX.confetti(120);
+                    else if (!shown) FX.burst(c.x, c.y, ['#F2C21A', '#f5f5f7'], 26, 5);
+                } else {
+                    FX.burst(c.x, c.y, ['#F2C21A', '#f5f5f7'], 18, 4);
+                }
+                await banner(mine ? t('you_done', place) : t('done_t', pname(e.s), place), e.place === 1 ? 'gdt-bn-godo' : '', 0.6);
+                say(t('e_done', pname(e.s), place));
+                break;
+            }
             case 'win': {
                 const win = e.s === me;
                 SFX.play(win ? 'win' : 'lose');
+                // Con «Fino all'ultimo» chi vince ha gia' festeggiato quando ha finito le carte: qui solo il cartello.
+                const early = e.by !== undefined && e.by !== e.s;
                 // Nel mondo 2.5D i coriandoli cadono sul tavolo e le monete vanno a chi ha vinto; senza, quelli di sempre.
-                const shown = W ? W.fx.win(win ? -1 : (S.seatIdx[e.s] ?? -1)) : false;
+                const shown = early || (W ? W.fx.win(win ? -1 : (S.seatIdx[e.s] ?? -1)) : false);
                 if (win && !shown) FX.confetti(160);
                 await banner(win ? t('you_win') : t('win_t', pname(e.s)), win ? 'gdt-bn-godo' : '', 0.9);
                 break;
@@ -1862,7 +1888,9 @@
     }
 
     async function leaveRoom() {
-        if (S.room && S.room.status === 'playing' && S.me !== null && !window.confirm(t('leave_q'))) return;
+        // Chi ha gia' finito le carte non perde niente: il suo posto in classifica resta.
+        const done = S.view && S.me !== null && ((S.view.seats || [])[S.me] || {}).fin;
+        if (S.room && S.room.status === 'playing' && S.me !== null && !window.confirm(t(done ? 'leave_fin_q' : 'leave_q'))) return;
         try {
             await G.api('room', { action: 'leave', r: S.roomId });
         } catch (e) { /* si esce comunque */ }
@@ -2034,10 +2062,61 @@
             if (r.id <= S.reactId) continue;
             S.reactId = r.id;
             if (r.old) continue;
+            if (String(r.body).startsWith('o:')) {
+                // Un oggetto del tavolo toccato da un altro: lo si vede e lo si sente anche qui (il mio l'ho gia' sentito).
+                if (r.uid !== C.me) replayPoke(r.uid, String(r.body).slice(2));
+                continue;
+            }
             bubble(r.uid, r.body);
             tossReaction(r.uid, r.body);
         }
     }
+    // ── Gli oggetti del tavolo toccati: li vedono e li sentono tutti ─────
+    // Campanello, Poppy e bicchieri. I tocchi di fila si raccolgono (al massimo 5 per volta) e partono insieme;
+    // chi li riceve li rifa' uno dopo l'altro. Al limite del server (GODO_POKE_BURST) si sentono solo qui.
+    const pokeQ = new Map();
+    let pokeT = 0;
+    function sendPoke(key) {
+        if (!S.roomId) return;
+        pokeQ.set(key, Math.min(5, (pokeQ.get(key) || 0) + 1));
+        if (!pokeT) pokeT = setTimeout(flushPokes, 350);
+    }
+    async function flushPokes() {
+        pokeT = 0;
+        const list = [...pokeQ.entries()];
+        pokeQ.clear();
+        for (const [key, n] of list) {
+            try {
+                await G.api('chat', { r: S.roomId, kind: 'reaction', body: 'o:' + key + (n > 1 ? '*' + n : '') });
+            } catch (e) {
+                // troppi di fila, o non sono nella stanza: resta un tocco mio
+            }
+        }
+    }
+    /** Il posto vero del bicchiere i del mondo (il mio e' l'ultimo, k) e viceversa. */
+    function glassSeat(i) {
+        const k = Object.keys(S.seatIdx).length;
+        if (S.me !== null && i === k) return S.me;
+        const hit = Object.entries(S.seatIdx).find(([, idx]) => idx === i);
+        return hit ? Number(hit[0]) : null;
+    }
+    function glassIdx(seat) {
+        if (seat === S.me) return Object.keys(S.seatIdx).length;
+        return S.seatIdx[seat];
+    }
+    function replayPoke(uid, value) {
+        if (!W) return;
+        const m = /^(bell|cat|glass([0-7]))(?:\*([1-5]))?$/.exec(value);
+        if (!m) return;
+        const k = m[2] !== undefined ? 'glass' : m[1];
+        const i = k === 'glass' ? glassIdx(Number(m[2])) : null;
+        if (k === 'glass' && (i === undefined || i === null)) return;
+        const n = Number(m[3] || 1);
+        for (let j = 0; j < n; j++) setTimeout(() => W.poke(k, i), j * 170);
+        // Chi suona il campanello si vede: la nuvoletta con la campanella vicino alla sua foto.
+        if (k === 'bell') bubble(uid, 'e:🔔');
+    }
+
     /** Durante la mano l'emoji (o lo sticker) si lancia anche sul tavolo, davanti a chi l'ha mandata. La nuvoletta resta. */
     function tossReaction(uid, body) {
         if (!W || !S.match || !S.room || S.room.status !== 'playing' || !D.end.hidden) return;
@@ -2270,10 +2349,22 @@
             if (canCallGodo(S.view)) {
                 SFX.play('godo');
                 act({ a: 'godo' }, true);
-            } else if (!S.bellHint) {
-                S.bellHint = true;
-                G.toast(t('bell_hint'));
+            } else {
+                sendPoke('bell'); // suona anche per gli altri
+                if (!S.bellHint) {
+                    S.bellHint = true;
+                    G.toast(t('bell_hint'));
+                }
             }
+        });
+        // Poppy e i bicchieri: il tocco parte anche verso gli altri (il mondo l'ha gia' fatto vedere e sentire qui).
+        W.on('poke', (k, i) => {
+            if (k === 'glass') {
+                const seat = glassSeat(i);
+                if (seat !== null) sendPoke('glass' + seat);
+                return;
+            }
+            sendPoke(k);
         });
         // La scatola del mazzo: le regole della stanza.
         W.on('box', (node) => {
