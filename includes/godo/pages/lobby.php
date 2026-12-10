@@ -65,7 +65,7 @@ $gFan = ['r-7', 'b-skip', 'k-wild', 'g-d2', 'y-0'];
     <main class="gdp-wrap" id="gdp-main">
         <header class="gdp-head">
             <div class="gdp-head-text">
-                <span class="gdp-kick">Cripsum™ Cards<?php if (!$gData['public']): ?> <span class="gdp-tag"><?= $h($gT('Beta staff', 'Staff beta')) ?></span><?php endif; ?></span>
+                <?php if (!$gData['public']): ?><span class="gdp-kick"><span class="gdp-tag"><?= $h($gT('Beta staff', 'Staff beta')) ?></span></span><?php endif; ?>
                 <h1 class="gdp-h1">GODO!</h1>
                 <p class="gdp-lead"><?= $h($gT('Da 2 a 8 giocatori. Resta senza carte per primo, e quando te ne rimane una chiama GODO! prima che ti becchino.', '2 to 8 players. Be the first to run out of cards, and when you are down to one, call GODO! before someone catches you.')) ?></p>
             </div>

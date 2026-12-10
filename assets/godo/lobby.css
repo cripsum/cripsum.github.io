@@ -40,6 +40,7 @@ body.gdp :focus-visible { outline: 2px solid var(--tx); outline-offset: 2px; }
 .gdp-kick { color: var(--tx2); font-size: 13px; font-weight: 500; display: inline-flex; align-items: center; gap: 10px; }
 .gdp-tag { height: 22px; padding: 0 9px; border-radius: 99px; border: 1px solid var(--line); font-size: 11.5px; display: inline-flex; align-items: center; color: var(--tx); }
 .gdp-h1 { font-size: 76px; font-weight: 600; letter-spacing: -0.035em; line-height: 1; margin: 12px 0 0; color: var(--tx); }
+.gdp-h1:first-child { margin-top: 0; }
 .gdp-lead { color: var(--tx2); font-size: 15.5px; line-height: 1.6; margin: 16px 0 0; }
 .gdp-h2 { font-size: 21px; font-weight: 600; letter-spacing: -0.01em; margin: 0; color: var(--tx); }
 .gdp-mut { color: var(--tx2); font-size: 13px; line-height: 1.5; margin: 8px 0 0; }
