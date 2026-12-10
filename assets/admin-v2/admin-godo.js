@@ -2,8 +2,10 @@
  * Pannello admin: GODO! (gruppo «GODO!»).
  *
  * L'interruttore beta / aperto a tutti, i premi in Godos con le regole
- * anti-farm (godo_settings), i numeri di oggi e le stanze aperte, che da
- * qui si possono chiudere. Tutto passa da /api/admin/godo.php.
+ * anti-farm (godo_settings), la musica di ogni stanza del tavolo (Bar, Club,
+ * Salotto: file caricati in audio/godo/ con upload_media.php), i numeri di oggi
+ * e le stanze aperte, che da qui si possono chiudere. Tutto passa da
+ * /api/admin/godo.php.
  */
 (() => {
     'use strict';
@@ -105,6 +107,25 @@
                 </form>
 
                 <div class="dz-card">
+                    <p class="dz-label">Musica delle stanze <small>· suona in loop al tavolo, sotto il sottofondo; chi gioca la può spegnere</small></p>
+                    <div class="gadm-music">
+                        ${Object.entries(view.music || {}).map(([room, m]) => `
+                            <div class="gadm-music-row" data-gadm-room="${e(room)}">
+                                <b>${e(m.label)}</b>
+                                ${m.url ? (m.missing
+                                    ? `<span class="admin-badge admin-badge--danger">File sparito: caricalo di nuovo</span>`
+                                    : `<audio controls preload="none" src="${e(m.url)}"></audio><small class="admin-muted">${e(m.url.split('/').pop())}</small>`)
+                                    : '<span class="admin-muted">Nessuna musica: c\'è solo il sottofondo.</span>'}
+                                <span class="gadm-music-act">
+                                    <label class="admin-btn"><i class="fa-solid fa-upload"></i> ${m.url ? 'Cambia' : 'Carica'}<input type="file" accept=".mp3,.ogg,.m4a,audio/mpeg,audio/ogg,audio/mp4" data-gadm-music-file hidden></label>
+                                    ${m.url ? '<button type="button" class="admin-btn" data-gadm-music-off><i class="fa-solid fa-xmark"></i> Togli</button>' : ''}
+                                </span>
+                            </div>`).join('')}
+                    </div>
+                    <p class="admin-muted">mp3, ogg o m4a, al massimo 15 MB. Meglio un brano che si ripete bene (inizio e fine che si attaccano).</p>
+                </div>
+
+                <div class="dz-card">
                     <p class="dz-label">Stanze aperte <small>· ${num(view.rooms.length)}, ${num(live)} in partita</small></p>
                     ${view.rooms.length ? `<table class="admin-table"><thead><tr><th>Codice</th><th>Stato</th><th>Host</th><th>Al tavolo</th><th>Aperta</th><th></th></tr></thead><tbody>
                         ${view.rooms.map((r) => `<tr>
@@ -172,7 +193,42 @@
         }
     });
 
+    // La musica di una stanza: si carica il file (upload_media.php, cartella «godo»), poi si salva per quella stanza.
+    root.addEventListener('change', async (event) => {
+        const input = event.target.closest('[data-gadm-music-file]');
+        if (!input || !input.files || !input.files[0]) return;
+        const room = input.closest('[data-gadm-room]').dataset.gadmRoom;
+        const file = input.files[0];
+        if (file.size > 15 * 1024 * 1024) {
+            showToast('Al massimo 15 MB.', true);
+            input.value = '';
+            return;
+        }
+        const fd = new FormData();
+        fd.append('file', file);
+        fd.append('type', 'audio');
+        fd.append('folder', 'godo');
+        const label = input.closest('label');
+        if (label) label.classList.add('is-loading');
+        try {
+            const res = await api('upload_media.php', { method: 'POST', body: fd });
+            await post({ action: 'music', room, url: res.url });
+        } catch (error) {
+            showToast(error.message, true);
+            if (label) label.classList.remove('is-loading');
+        }
+    });
+
     root.addEventListener('click', (event) => {
+        const off = event.target.closest('[data-gadm-music-off]');
+        if (off) {
+            const room = off.closest('[data-gadm-room]').dataset.gadmRoom;
+            confirmBox('Togliere la musica?', '<p class="admin-muted">Al tavolo resta solo il sottofondo della stanza. Il file resta sul server.</p>',
+                async () => {
+                    try { await post({ action: 'music', room, url: '' }); } catch (error) { showToast(error.message, true); }
+                });
+            return;
+        }
         const btn = event.target.closest('[data-gadm-close]');
         if (!btn) return;
         confirmBox(`Chiudere ${btn.dataset.code}?`,

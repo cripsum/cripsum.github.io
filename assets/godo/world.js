@@ -167,10 +167,12 @@
     }
 
     // ── La stanza ───────────────────────────────────────────────────────────
-    /** La stanza di questa mano: quella scelta nelle impostazioni, o una a caso uguale per tutti al tavolo. */
-    function pickRoom(code, matchId) {
-        const want = prefs().room;
-        if (ROOMS.includes(want)) return want;
+    /**
+     * La stanza di questa mano: quella che l'host ha scelto nelle regole (scene), o «a caso»: una per mano, uguale
+     * per tutti al tavolo perche' dipende solo dal codice della stanza e dalla mano.
+     */
+    function pickRoom(code, matchId, scene) {
+        if (ROOMS.includes(scene)) return scene;
         const key = String(code || '') + ':' + String(matchId || 0);
         let h = 2166136261;
         for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619) >>> 0;

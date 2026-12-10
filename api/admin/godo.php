@@ -11,6 +11,9 @@ require_once __DIR__ . '/../../includes/godo/store.php';
  * POST {action: 'save', ...}   salva premi e regole anti-farm (godo_settings).
  * POST {action: 'close', id}   chiude una stanza: la mano in corso si annulla,
  *                              senza premi ne' statistiche.
+ * POST {action: 'music', room, url}  la musica di una stanza del tavolo (bar, club,
+ *                              salotto): un file gia' caricato in /audio/godo/ (upload_media.php,
+ *                              folder «godo»), oppure url vuoto per toglierla.
  *
  * Tutto sta in godo_settings, letta da includes/godo/db.php: il gioco vede
  * le modifiche alla richiesta dopo, senza cache da svuotare.
@@ -24,6 +27,9 @@ const GODO_ADMIN_FIELDS = [
     'daily_cap' => [0, 10000, 'Il tetto giornaliero'],
     'min_moves' => [0, 60, 'Le mosse minime della mano'],
 ];
+
+/** Le stanze del tavolo 2.5D che possono avere una musica. */
+const GODO_ADMIN_ROOMS = ['bar' => 'Bar', 'club' => 'Club', 'salotto' => 'Salotto'];
 
 /** Il primo numero di una query di conteggio (colonna n). */
 function godo_admin_count(mysqli $m, string $sql, string $types = '', array $params = []): int
@@ -81,9 +87,16 @@ function godo_admin_view(mysqli $m): array
         ];
     }
 
+    $music = [];
+    foreach (GODO_ADMIN_ROOMS as $room => $label) {
+        $url = (string)($set['music_' . $room] ?? '');
+        $music[$room] = ['label' => $label, 'url' => $url, 'missing' => $url !== '' && !is_file(__DIR__ . '/../..' . $url)];
+    }
+
     return [
         'ready' => true,
         'public' => $set['public'] === '1',
+        'music' => $music,
         'settings' => $settings,
         'limits' => array_map(static fn(array $f): array => ['min' => $f[0], 'max' => $f[1]], GODO_ADMIN_FIELDS),
         'numbers' => $numbers,
@@ -146,6 +159,27 @@ try {
                 admin_log($mysqli, $godoAdminId, 'godo_settings', null, $changes);
             }
             admin_ok(godo_admin_view($mysqli) + ['message' => $changes ? 'Premi di GODO! salvati.' : 'Nessuna modifica da salvare.']);
+            break;
+
+        case 'music':
+            $room = (string)($input['room'] ?? '');
+            if (!isset(GODO_ADMIN_ROOMS[$room])) {
+                admin_fail('Stanza non valida.', 422);
+            }
+            $url = trim((string)($input['url'] ?? ''));
+            if ($url !== '') {
+                // Solo un file caricato dal pannello nella cartella della musica di GODO!.
+                if (!preg_match('~^/audio/godo/[A-Za-z0-9_.-]{1,160}\.(?:mp3|ogg|m4a)$~', $url) || str_contains($url, '..')) {
+                    admin_fail('Musica: carica un file mp3, ogg o m4a dal pannello.', 422);
+                }
+                if (!is_file(__DIR__ . '/../..' . $url)) {
+                    admin_fail('Il file di musica non c\'è sul server: caricalo di nuovo.', 404);
+                }
+            }
+            godo_setting_set($mysqli, 'music_' . $room, $url);
+            admin_log($mysqli, $godoAdminId, 'godo_music', null, ['stanza' => $room, 'file' => $url !== '' ? $url : '(nessuna)']);
+            $label = GODO_ADMIN_ROOMS[$room];
+            admin_ok(godo_admin_view($mysqli) + ['message' => $url !== '' ? "Musica del $label salvata." : "Musica del $label tolta."]);
             break;
 
         case 'close':

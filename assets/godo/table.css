@@ -234,6 +234,9 @@ body.gdt img { -webkit-user-drag: none; }
 
 /* ── Finestre: colore, bersaglio, impostazioni, scheda, reazioni ───────── */
 .gdt-pop { position: fixed; z-index: 70; padding: 16px; border-radius: 20px; background: #161618; border: 1px solid var(--s3); box-shadow: 0 24px 56px rgba(0, 0, 0, .6); color: var(--tx); font-family: var(--font); pointer-events: auto; }
+/* Finestre al centro (impostazioni della stanza): centrate dal CSS, mai oltre lo schermo; se il contenuto e' piu' alto scorre dentro.
+   translate e' una proprieta' a parte: l'entrata animata (GSAP su transform) non la tocca. */
+.gdt-pop.is-center { left: 50%; top: 50%; translate: -50% -50%; max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow: auto; overscroll-behavior: contain; }
 .gdt-pop-t { font-size: 14px; font-weight: 600; margin: 0 0 12px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .gdt-scrim { position: fixed; inset: 0; z-index: 65; background: rgba(0, 0, 0, .45); pointer-events: auto; }
 /* La ruota dei colori: spicchi ad anello (clip-path dal JS), il sigillo al centro che prende il colore sotto il puntatore. */

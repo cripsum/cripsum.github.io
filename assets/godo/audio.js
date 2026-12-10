@@ -5,7 +5,8 @@
  *   GODOSFX.play('play' | 'draw' | 'deal' | 'wild' | 'reverse' | 'skip' | 'stack' |
  *                'godo' | 'caught' | 'ko' | 'win' | 'lose' | 'hover' | 'tick' | 'shuffle' | 'turn' | 'error', arg, pan)
  *   GODOSFX.ding(pan), clink(pan), purr(pan), mew(pan)   gli oggetti del tavolo (world.js)
- *   GODOSFX.ambient('bar' | 'club' | 'salotto' | null)    il sottofondo della stanza (spento di default)
+ *   GODOSFX.ambient('bar' | 'club' | 'salotto' | null)    il sottofondo della stanza (acceso di default)
+ *   GODOSFX.music(url | null)                            la musica della stanza caricata dallo staff, in loop
  *   GODOSFX.volume(0..1), GODOSFX.mute(bool)
  *
  * pan: da -1 (sinistra) a 1 (destra), cosi' i suoni degli avversari arrivano dal loro posto.
@@ -218,6 +219,50 @@
         }
     }
 
+    // ── La musica della stanza: un file caricato dallo staff (pannello GODO!), in loop e piano sotto gli effetti ──
+    const mus = { el: null, url: null, fade: 0, pending: false };
+    const musVol = () => (prefs.mute ? 0 : Math.max(0, Math.min(1, prefs.vol)) * 0.42);
+    function fadeTo(el, target, ms, done) {
+        clearInterval(mus.fade);
+        const from = el.volume;
+        const t0 = Date.now();
+        mus.fade = setInterval(() => {
+            const k = Math.min(1, (Date.now() - t0) / ms);
+            el.volume = Math.max(0, Math.min(1, from + (target - from) * k));
+            if (k >= 1) {
+                clearInterval(mus.fade);
+                if (done) done();
+            }
+        }, 50);
+    }
+    function music(url) {
+        if (url === mus.url) return;
+        const old = mus.el;
+        mus.url = url || null;
+        mus.el = null;
+        if (old) fadeTo(old, 0, 700, () => { old.pause(); old.removeAttribute('src'); old.load(); });
+        if (!url) return;
+        const el = new Audio(url);
+        el.loop = true;
+        el.preload = 'auto';
+        el.volume = 0;
+        mus.el = el;
+        const start = () => {
+            if (mus.el !== el) return;
+            el.play().then(() => {
+                mus.pending = false;
+                fadeTo(el, musVol(), 1600);
+            }).catch(() => { mus.pending = true; }); // il browser vuole un tocco prima: riparte al primo
+        };
+        start();
+    }
+    ['pointerdown', 'keydown'].forEach((ev) => window.addEventListener(ev, () => {
+        if (mus.pending && mus.el) {
+            mus.pending = false;
+            mus.el.play().then(() => fadeTo(mus.el, musVol(), 1600)).catch(() => { mus.pending = true; });
+        }
+    }, { passive: true }));
+
     window.GODOSFX = {
         play(name, arg, p) {
             try {
@@ -231,7 +276,10 @@
         purr(p) { for (let i = 0; i < 6; i++) noise({ filter: 'lowpass', freq: 160, dur: 0.12, vol: 0.12, delay: i * 0.11, pan: p, attack: 0.04 }); },
         mew(p) { tone({ type: 'triangle', f: 620, f2: 880, dur: 0.18, vol: 0.08, pan: p }); tone({ type: 'triangle', f: 880, f2: 520, dur: 0.3, vol: 0.08, delay: 0.17, pan: p }); },
         ambient(room) { try { ambient(room); } catch (e) { /* niente audio */ } },
-        volume(v) { prefs.vol = v; if (master) master.gain.value = prefs.mute ? 0 : v * 0.9; },
-        mute(m) { prefs.mute = !!m; if (master) master.gain.value = m ? 0 : prefs.vol * 0.9; },
+        music(url) { try { music(url); } catch (e) { /* niente musica */ } },
+        /** Per le prove del banco: che musica c'e' e se suona. */
+        musicState: () => ({ url: mus.url, playing: !!(mus.el && !mus.el.paused), volume: mus.el ? Math.round(mus.el.volume * 100) / 100 : 0, waiting: mus.pending }),
+        volume(v) { prefs.vol = v; if (master) master.gain.value = prefs.mute ? 0 : v * 0.9; if (mus.el) { clearInterval(mus.fade); mus.el.volume = musVol(); } },
+        mute(m) { prefs.mute = !!m; if (master) master.gain.value = m ? 0 : prefs.vol * 0.9; if (mus.el) { clearInterval(mus.fade); mus.el.volume = musVol(); } },
     };
 })();

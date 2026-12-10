@@ -747,16 +747,19 @@
         const pop = G.el(`<div class="gdt-pop ${opts.cls || ''}" role="dialog" aria-modal="${opts.scrim ? 'true' : 'false'}">${html}</div>`);
         if (scrim) document.body.appendChild(scrim);
         document.body.appendChild(pop);
-        const r = pop.getBoundingClientRect();
-        let x = window.innerWidth / 2 - r.width / 2;
-        let y = window.innerHeight / 2 - r.height / 2;
         if (anchor) {
+            const r = pop.getBoundingClientRect();
             const a = anchor.getBoundingClientRect();
-            x = Math.max(10, Math.min(window.innerWidth - r.width - 10, a.left + a.width / 2 - r.width / 2));
-            y = a.top - r.height - 10 < 10 ? a.bottom + 10 : a.top - r.height - 10;
+            const x = Math.max(10, Math.min(window.innerWidth - r.width - 10, a.left + a.width / 2 - r.width / 2));
+            const y = a.top - r.height - 10 < 10 ? a.bottom + 10 : a.top - r.height - 10;
+            pop.style.left = x + 'px';
+            pop.style.top = Math.max(10, Math.min(window.innerHeight - r.height - 10, y)) + 'px';
+        } else {
+            // Senza un punto d'appoggio la finestra sta al centro dello schermo, e ci resta anche quando il contenuto
+            // arriva dopo (il modulo delle regole si disegna dentro subito dopo): la centra il CSS, non una misura
+            // presa a finestra ancora vuota.
+            pop.classList.add('is-center');
         }
-        pop.style.left = x + 'px';
-        pop.style.top = Math.max(10, Math.min(window.innerHeight - r.height - 10, y)) + 'px';
         if (gsap && !G.reduced()) gsap.fromTo(pop, { opacity: 0, scale: 0.92, y: 8 }, { opacity: 1, scale: 1, y: 0, duration: 0.22, ease: 'back.out(2)' });
         const onKey = (e) => { if (e.key === 'Escape') closePop(); };
         const onDown = (e) => { if (!pop.contains(e.target) && !(anchor && anchor.contains(e.target))) closePop(); };
@@ -1082,17 +1085,25 @@
     }
 
     /**
-     * La stanza della mano: quella scelta nelle impostazioni, o una a caso (la stessa per tutti al tavolo,
-     * diversa a ogni mano). Se cambia, i posti si rifanno; il sottofondo segue la stanza.
+     * La stanza della mano: quella che l'host ha scelto nelle regole («Stanza» in Impostazioni stanza), o una a caso
+     * (la stessa per tutti al tavolo, diversa a ogni mano). Se cambia, i posti si rifanno; sottofondo e musica la seguono.
      */
     function chooseRoom(noLayout) {
         if (!W || !S.room) return;
-        const changed = W.room(W.pickRoom(S.room.code, S.matchId || S.room.match || 0));
+        const scene = S.room.rules ? S.room.rules.scene : 'auto';
+        const changed = W.room(W.pickRoom(S.room.code, S.matchId || S.room.match || 0, scene));
         if (changed && !noLayout && S.players.length) {
             layoutSeats();
             if (S.shownView) reconcile(S.shownView, false);
         }
-        SFX.ambient && SFX.ambient(G.prefs.amb ? W.current() : null);
+        roomSound();
+    }
+    /** Il sottofondo sintetizzato e la musica caricata dallo staff per questa stanza (se c'e'), ognuno col suo interruttore. */
+    function roomSound() {
+        if (!W) return;
+        const room = W.current();
+        if (SFX.ambient) SFX.ambient(G.prefs.amb ? room : null);
+        if (SFX.music) SFX.music(G.prefs.mus && C.music && C.music[room] ? C.music[room] : null);
     }
 
     /** Il blocco segnapunti: la serie (al meglio di 3, corsa ai 500) o la partita secca. */
@@ -2171,7 +2182,7 @@
             <div class="gdt-set-row"><span>${esc(t('volume'))}</span><input type="range" min="0" max="1" step="0.05" value="${p.vol}" data-pref="vol"></div>
             <div class="gdt-set-row"><span>${esc(t('colorblind'))}</span><button type="button" class="gdt-switch" role="switch" aria-checked="${!!p.cb}" data-pref="cb"></button></div>
             ${W ? `<div class="gdt-set-row"><span>${esc(t('ambience'))}</span><button type="button" class="gdt-switch" role="switch" aria-checked="${!!p.amb}" data-pref="amb"></button></div>
-            <div class="gdt-set-row gdt-set-col"><span>${esc(t('room_pick'))}</span><div class="gdt-tabs" role="group" aria-label="${esc(t('room_pick'))}">${['auto', 'bar', 'club', 'salotto'].map((r) => `<button type="button" data-pref="stanza" data-v="${r}" class="${(p.room || 'auto') === r ? 'is-on' : ''}" aria-pressed="${(p.room || 'auto') === r}">${esc(t('room_' + r))}</button>`).join('')}</div><small class="gdt-set-hint">${esc(t('room_auto_hint'))}</small></div>
+            ${C.music && Object.keys(C.music).length ? `<div class="gdt-set-row"><span>${esc(t('music'))}</span><button type="button" class="gdt-switch" role="switch" aria-checked="${!!p.mus}" data-pref="mus"></button></div>` : ''}
             <div class="gdt-set-row gdt-set-col"><span>${esc(t('quality'))}</span><div class="gdt-tabs" role="group" aria-label="${esc(t('quality'))}">${['auto', 'alta', 'media', 'bassa'].map((q) => `<button type="button" data-pref="q" data-v="${q}" class="${(p.q || 'auto') === q ? 'is-on' : ''}" aria-pressed="${(p.q || 'auto') === q}">${esc(t('q_' + q))}</button>`).join('')}</div></div>` : ''}
             ${S.room && S.room.me && S.room.me.host && S.room.status === 'lobby' ? `<div class="gdt-set-row"><span>${esc(t('settings'))}</span><button type="button" class="gdt-btn gdt-btn-sm" data-pref="room">${esc(t('settings'))}</button></div>` : ''}`, e.currentTarget);
         pop.addEventListener('click', (ev) => {
@@ -2184,22 +2195,19 @@
             } else if (b.dataset.pref === 'cb') {
                 p.cb = !p.cb;
                 b.setAttribute('aria-checked', String(p.cb));
-            } else if (b.dataset.pref === 'amb') {
-                p.amb = !p.amb;
-                b.setAttribute('aria-checked', String(p.amb));
-                if (SFX.ambient) SFX.ambient(p.amb && W ? W.current() : null);
-            } else if (b.dataset.pref === 'stanza' || b.dataset.pref === 'q') {
+            } else if (b.dataset.pref === 'amb' || b.dataset.pref === 'mus') {
+                const k = b.dataset.pref;
+                p[k] = !p[k];
+                b.setAttribute('aria-checked', String(p[k]));
+                G.savePrefs();
+                roomSound();
+                return;
+            } else if (b.dataset.pref === 'q') {
                 const group = b.parentElement;
                 $$('button', group).forEach((x) => { x.classList.toggle('is-on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
-                if (b.dataset.pref === 'stanza') {
-                    p.room = b.dataset.v;
-                    G.savePrefs();
-                    chooseRoom();
-                } else {
-                    p.q = b.dataset.v;
-                    G.savePrefs();
-                    W.quality(p.q);
-                }
+                p.q = b.dataset.v;
+                G.savePrefs();
+                W.quality(p.q);
                 return;
             } else if (b.dataset.pref === 'room') {
                 closePop();

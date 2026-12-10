@@ -134,7 +134,26 @@ const GODO_SETTINGS_DEFAULTS = [
     'daily_cap' => '400',
     'min_moves' => '8',
     'cleanup_at' => '0',
+    // La musica di ogni stanza del tavolo 2.5D: /audio/godo/<file> caricato dal pannello, vuoto = nessuna.
+    'music_bar' => '',
+    'music_club' => '',
+    'music_salotto' => '',
 ];
+
+/** Le musiche delle stanze che ci sono davvero: [stanza => url]. */
+function godo_music_urls(mysqli $m): array
+{
+    $out = [];
+    $set = godo_settings($m);
+    foreach (['bar', 'club', 'salotto'] as $room) {
+        $url = (string)($set['music_' . $room] ?? '');
+        if ($url !== '' && preg_match('~^/audio/godo/[A-Za-z0-9_.-]{1,160}\.(?:mp3|ogg|m4a)$~', $url) && !str_contains($url, '..')
+            && is_file(__DIR__ . '/../..' . $url)) {
+            $out[$room] = $url;
+        }
+    }
+    return $out;
+}
 
 function godo_settings(mysqli $m, bool $fresh = false): array
 {

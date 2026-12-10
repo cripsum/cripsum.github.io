@@ -4,7 +4,7 @@
  *   GODO.t(k, ...a)   testo nella lingua della pagina (%s e %d in ordine)
  *   GODO.api(ep, body, query)  POST con JSON e CSRF se c'e' body, altrimenti GET
  *   GODO.card(c)      indirizzo del disegno di una carta
- *   GODO.prefs        preferenze salvate nel browser (daltonici, volume, muto, stanza, qualita', sottofondo)
+ *   GODO.prefs        preferenze salvate nel browser (daltonici, volume, muto, qualita', sottofondo, musica)
  *   GODO.toast(msg, err)
  *   GODO.el(html)     un elemento da una stringa
  *
@@ -74,9 +74,9 @@
 
     // ── Preferenze ───────────────────────────────────────────────────────
     const PKEY = 'godo:prefs';
-    // room: auto|bar|club|salotto (auto = una stanza a caso a ogni mano, uguale per tutti al tavolo),
-    // q: auto|alta|media|bassa (qualita' grafica del tavolo), amb: il sottofondo della stanza (spento).
-    const prefs = Object.assign({ cb: false, vol: 0.6, mute: false, sort: 'color', room: 'auto', q: 'auto', amb: false }, (() => {
+    // q: auto|alta|media|bassa (qualita' grafica del tavolo), amb: il sottofondo della stanza, mus: la musica della
+    // stanza (accesi tutti e due; la stanza la sceglie l'host nelle regole, per tutti).
+    const prefs = Object.assign({ cb: false, vol: 0.6, mute: false, sort: 'color', q: 'auto', amb: true, mus: true }, (() => {
         try { return JSON.parse(localStorage.getItem(PKEY) || '{}'); } catch (e) { return {}; }
     })());
     function savePrefs() {
@@ -131,7 +131,7 @@
         for (const [p, pr] of Object.entries(C.presets || {})) {
             let same = true;
             for (const [k, v] of Object.entries(pr)) {
-                if (k === 'format' || k === 'timer') continue;
+                if (k === 'format' || k === 'timer' || k === 'scene') continue;
                 if (JSON.stringify(rules[k]) !== JSON.stringify(v)) { same = false; break; }
             }
             if (same) return p;
@@ -184,6 +184,8 @@
                 <div class="gdp-field gdp-field-row"><span class="gdp-lab">${esc(t('players'))}</span>
                     <div class="gdp-step"><button type="button" data-max="-1" aria-label="−"${model.max <= minMax ? ' disabled' : ''}>−</button><strong>${model.max}</strong><button type="button" data-max="1" aria-label="+"${model.max >= 8 ? ' disabled' : ''}>+</button></div></div>
                 <div class="gdp-field"><span class="gdp-lab">${esc(t('preset'))}</span>${seg('preset', presetOpts, model.preset)}</div>
+                ${(C.choices || {}).scene ? `<div class="gdp-field"><span class="gdp-lab">${esc(t('room_pick'))}</span>${seg('scene', ruleOptions('scene'), r.scene || 'auto')}
+                    <p class="gdp-mut">${esc((r.scene || 'auto') === 'auto' ? t('room_auto_hint') : t('room_fixed_hint'))}</p></div>` : ''}
                 <details class="gdp-house" ${model.open ? 'open' : ''}><summary><span>${esc(t('house'))}</span><span class="gdp-mut">${esc(t('house_sub'))}</span></summary>
                     <div class="gdp-rules">${rules}</div></details>
                 <details class="gdp-house" ${model.chaosOpen ? 'open' : ''} data-chaos-box><summary><span>${esc(t('chaos'))}</span><span class="gdp-mut">${esc(t('chaos_sub'))}</span></summary>
@@ -217,10 +219,13 @@
                 if (v !== 'private' && model.rules.timer === 0) model.rules.timer = 15;
             } else if (name === 'preset') {
                 if (v !== 'custom') {
-                    const keep = { format: model.rules.format, timer: model.rules.timer };
+                    const keep = { format: model.rules.format, timer: model.rules.timer, scene: model.rules.scene || 'auto' };
                     model.rules = Object.assign(clone(C.presets[v]), keep);
                 }
                 model.preset = v;
+            } else if (name === 'scene') {
+                // La stanza del tavolo non e' una regola di gioco: niente «Personalizzata», niente regole aperte.
+                model.rules.scene = v;
             } else if (name.startsWith('chaos:')) {
                 model.rules.chaos[name.slice(6)] = Number(v);
                 model.preset = detectPreset(model.rules);

@@ -179,8 +179,8 @@ function godo_rules_for_input(array $in, bool $private): array
 {
     $preset = (string)($in['preset'] ?? '');
     if ($preset !== '' && $preset !== 'custom' && ($rules = godo_preset_rules($preset)) !== null) {
-        // Dal preset si possono cambiare formato e timer.
-        foreach (['format', 'timer'] as $k) {
+        // Dal preset si possono cambiare formato, timer e la stanza del tavolo.
+        foreach (['format', 'timer', 'scene'] as $k) {
             if (isset($in['rules'][$k])) {
                 $rules[$k] = $in['rules'][$k];
             }

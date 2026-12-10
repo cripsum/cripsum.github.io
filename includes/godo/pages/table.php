@@ -48,6 +48,7 @@ if ($gState) {
     $gConfig['stickers'] = function_exists('cc_custom_stickers') ? array_slice(cc_custom_stickers($mysqli), 0, 120) : [];
     $gConfig['emojis'] = ['🔥', '😂', '😭', '😱', '👏', '💀', '😎', '🤡', '😈', '🙏', '❤️', '🎉', '👀', '🤯', '😤', '🥶', '🫡', '🤝'];
     $gConfig['gsapCdn'] = 'https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/';
+    $gConfig['music'] = godo_music_urls($mysqli); // la musica di ogni stanza, se lo staff l'ha caricata
 }
 $gVendor = static fn(string $f) => cripsum_asset('/assets/godo/vendor/' . $f);
 ?>

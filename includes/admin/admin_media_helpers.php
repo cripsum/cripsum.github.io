@@ -17,10 +17,10 @@ const ADMIN_MEDIA_FOLDERS = ['negozio', 'merch', 'download', 'gacha', 'personagg
 
 /**
  * Cartelle di audio/ in cui carica il pannello (la musica dei player del
- * team, le musiche delle ultimate dei duelli). Gli audio storici nella
+ * team, le musiche delle ultimate dei duelli, la musica delle stanze di GODO!). Gli audio storici nella
  * radice di audio/ restano fuori, come le immagini nella radice di img/.
  */
-const ADMIN_AUDIO_FOLDERS = ['esports', 'ultimates', 'shop'];
+const ADMIN_AUDIO_FOLDERS = ['esports', 'ultimates', 'shop', 'godo'];
 
 /**
  * Cartelle di vid/ in cui carica il pannello (i video degli edit, le clip

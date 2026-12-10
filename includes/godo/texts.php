@@ -177,6 +177,8 @@ function godo_ui_texts(): array
         'room_club' => ['Club', 'Club'],
         'room_salotto' => ['Salotto', 'Living room'],
         'room_auto_hint' => ['A caso: a ogni mano una stanza diversa, la stessa per tutti al tavolo.', 'Random: a different room every hand, the same for everyone at the table.'],
+        'room_fixed_hint' => ['Tutti al tavolo giocano in questa stanza.', 'Everyone at the table plays in this room.'],
+        'music' => ['Musica della stanza', 'Room music'],
         'quality' => ['Qualità grafica', 'Graphics quality'],
         'q_auto' => ['Automatica', 'Automatic'],
         'q_alta' => ['Alta', 'High'],

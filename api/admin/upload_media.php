@@ -193,6 +193,14 @@ if ($cosmetic) {
     }
 }
 
+// La musica delle stanze di GODO! suona in loop al tavolo: formati che ogni browser legge, al massimo 15 MB.
+if ($type === 'audio' && $subFolder === 'godo/') {
+    $allowedExtensions = ['mp3', 'ogg', 'm4a'];
+    if ($file['size'] > 15 * 1024 * 1024) {
+        admin_fail('Musica di GODO!: al massimo 15 MB (mp3, ogg o m4a).');
+    }
+}
+
 // Le emoji custom finiscono nelle chat e nelle reazioni: GIF/animate fino a 5 MB, statiche fino a 3 MB.
 if ($subFolder === 'emojis/') {
     $emojiMax = $isAnimImg ? 5 : 3;
