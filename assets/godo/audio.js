@@ -220,46 +220,78 @@
     }
 
     // ── La musica della stanza: un file caricato dallo staff (pannello GODO!), in loop e piano sotto gli effetti ──
-    const mus = { el: null, url: null, fade: 0, pending: false };
+    // Una traccia sola alla volta: cambiando stanza quella di prima sfuma e si ferma, la nuova sale. Ogni traccia ha
+    // la sua sfumatura (el._fade): con un timer solo per tutte, la salita della nuova cancellava la discesa della
+    // vecchia, che restava accesa a meta' volume, e a ogni cambio di stanza se ne aggiungeva un'altra.
+    const mus = { el: null, url: null, pending: false, old: new Set() };
     const musVol = () => (prefs.mute ? 0 : Math.max(0, Math.min(1, prefs.vol)) * 0.42);
     function fadeTo(el, target, ms, done) {
-        clearInterval(mus.fade);
+        clearInterval(el._fade);
         const from = el.volume;
         const t0 = Date.now();
-        mus.fade = setInterval(() => {
+        el._fade = setInterval(() => {
             const k = Math.min(1, (Date.now() - t0) / ms);
             el.volume = Math.max(0, Math.min(1, from + (target - from) * k));
             if (k >= 1) {
-                clearInterval(mus.fade);
+                clearInterval(el._fade);
+                el._fade = 0;
                 if (done) done();
             }
         }, 50);
     }
+    /** Ferma del tutto una traccia (anche se stava ancora caricando). */
+    function stopTrack(el) {
+        clearInterval(el._fade);
+        el._fade = 0;
+        mus.old.delete(el);
+        try {
+            el.pause();
+            el.removeAttribute('src');
+            el.load();
+        } catch (e) { /* gia' ferma */ }
+    }
     function music(url) {
+        url = url || null;
         if (url === mus.url) return;
-        const old = mus.el;
-        mus.url = url || null;
+        const prev = mus.el;
+        mus.url = url;
         mus.el = null;
-        if (old) fadeTo(old, 0, 700, () => { old.pause(); old.removeAttribute('src'); old.load(); });
+        mus.pending = false;
+        // Due cambi di fila: quelle che stavano ancora sfumando si fermano subito.
+        mus.old.forEach((el) => stopTrack(el));
+        if (prev) {
+            if (prev.paused) stopTrack(prev);
+            else {
+                mus.old.add(prev);
+                fadeTo(prev, 0, 700, () => stopTrack(prev));
+            }
+        }
         if (!url) return;
         const el = new Audio(url);
         el.loop = true;
         el.preload = 'auto';
         el.volume = 0;
         mus.el = el;
-        const start = () => {
-            if (mus.el !== el) return;
-            el.play().then(() => {
-                mus.pending = false;
-                fadeTo(el, musVol(), 1600);
-            }).catch(() => { mus.pending = true; }); // il browser vuole un tocco prima: riparte al primo
-        };
-        start();
+        el.play().then(() => {
+            // Il file e' arrivato dopo un altro cambio di stanza: questa non deve piu' suonare.
+            if (mus.el !== el) {
+                stopTrack(el);
+                return;
+            }
+            mus.pending = false;
+            fadeTo(el, musVol(), 1600);
+        }).catch(() => {
+            if (mus.el === el) mus.pending = true; // il browser vuole un tocco prima: riparte al primo
+        });
     }
     ['pointerdown', 'keydown'].forEach((ev) => window.addEventListener(ev, () => {
-        if (mus.pending && mus.el) {
+        const el = mus.el;
+        if (mus.pending && el) {
             mus.pending = false;
-            mus.el.play().then(() => fadeTo(mus.el, musVol(), 1600)).catch(() => { mus.pending = true; });
+            el.play().then(() => {
+                if (mus.el !== el) stopTrack(el);
+                else fadeTo(el, musVol(), 1600);
+            }).catch(() => { if (mus.el === el) mus.pending = true; });
         }
     }, { passive: true }));
 
@@ -278,8 +310,9 @@
         ambient(room) { try { ambient(room); } catch (e) { /* niente audio */ } },
         music(url) { try { music(url); } catch (e) { /* niente musica */ } },
         /** Per le prove del banco: che musica c'e' e se suona. */
-        musicState: () => ({ url: mus.url, playing: !!(mus.el && !mus.el.paused), volume: mus.el ? Math.round(mus.el.volume * 100) / 100 : 0, waiting: mus.pending }),
-        volume(v) { prefs.vol = v; if (master) master.gain.value = prefs.mute ? 0 : v * 0.9; if (mus.el) { clearInterval(mus.fade); mus.el.volume = musVol(); } },
-        mute(m) { prefs.mute = !!m; if (master) master.gain.value = m ? 0 : prefs.vol * 0.9; if (mus.el) { clearInterval(mus.fade); mus.el.volume = musVol(); } },
+        musicState: () => ({ url: mus.url, playing: !!(mus.el && !mus.el.paused), volume: mus.el ? Math.round(mus.el.volume * 100) / 100 : 0, waiting: mus.pending,
+            fading: [...mus.old].filter((el) => !el.paused).length }),
+        volume(v) { prefs.vol = v; if (master) master.gain.value = prefs.mute ? 0 : v * 0.9; if (mus.el) { clearInterval(mus.el._fade); mus.el.volume = musVol(); } },
+        mute(m) { prefs.mute = !!m; if (master) master.gain.value = m ? 0 : prefs.vol * 0.9; if (mus.el) { clearInterval(mus.el._fade); mus.el.volume = musVol(); } },
     };
 })();
