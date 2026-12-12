@@ -47,6 +47,9 @@ if ($gState) {
     $gConfig['me_name'] = (string)($_SESSION['username'] ?? '');
     $gConfig['stickers'] = function_exists('cc_custom_stickers') ? array_slice(cc_custom_stickers($mysqli), 0, 120) : [];
     $gConfig['emojis'] = ['🔥', '😂', '😭', '😱', '👏', '💀', '😎', '🤡', '😈', '🙏', '❤️', '🎉', '👀', '🤯', '😤', '🥶', '🫡', '🤝'];
+    // Le emoji del sito (Pannello › Community › Emoji custom), le stesse delle chat, e le frasi rapide dal database.
+    $gConfig['siteEmojis'] = function_exists('cc_custom_emojis') ? array_map(static fn($e) => ['code' => (string)$e['code'], 'url' => (string)$e['url']], cc_custom_emojis($mysqli)) : [];
+    $gConfig['quick'] = godo_phrases_view($mysqli, $gLang);
     $gConfig['gsapCdn'] = 'https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/';
     $gConfig['music'] = godo_music_urls($mysqli); // la musica di ogni stanza, se lo staff l'ha caricata
 }
@@ -129,6 +132,7 @@ $gVendor = static fn(string $f) => cripsum_asset('/assets/godo/vendor/' . $f);
             <div class="gdt-actions" id="gdt-actions"></div>
             <div class="gdt-banner" id="gdt-banner" aria-live="assertive"></div>
             <div class="gdt-peek" id="gdt-peek" hidden></div>
+            <div class="gdt-watched" id="gdt-watched" role="status" hidden></div>
             <div class="gdt-wait" id="gdt-wait" hidden></div>
             <div class="gdt-end" id="gdt-end" hidden></div>
             <canvas class="gdt-fx" id="gdt-fx" aria-hidden="true"></canvas>
@@ -172,6 +176,7 @@ $gVendor = static fn(string $f) => cripsum_asset('/assets/godo/vendor/' . $f);
     <script src="<?= $h(cripsum_asset('/assets/godo/fx.js')) ?>"></script>
     <script src="<?= $h(cripsum_asset('/assets/godo/world-art.js')) ?>"></script>
     <script src="<?= $h(cripsum_asset('/assets/godo/world.js')) ?>"></script>
+    <script src="<?= $h(cripsum_asset('/assets/godo/props.js')) ?>"></script>
     <script src="<?= $h(cripsum_asset('/assets/godo/table.js')) ?>"></script>
 <?php endif; ?>
 </body>

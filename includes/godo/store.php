@@ -1132,6 +1132,13 @@ function godo_messages_since(mysqli $m, int $roomId, int $since, bool $reactions
             WHERE m.room_id = ? AND $kind ORDER BY m.id DESC LIMIT " . ($reactions ? 1 : 40), 'i', [$roomId]))
         : godo_rows($m, "SELECT m.id, m.user_id, m.kind, m.body, m.created_at, u.username FROM godo_room_messages m LEFT JOIN utenti u ON u.id = m.user_id
             WHERE m.room_id = ? AND m.id > ? AND $kind ORDER BY m.id LIMIT 60", 'ii', [$roomId, $since]);
+    // Le frasi rapide viaggiano col loro testo: chi ha la pagina aperta da prima non conosce quelle aggiunte dopo.
+    $phrase = static function (array $r) use ($m): array {
+        $body = (string)$r['body'];
+        $key = (string)$r['kind'] === 'quick' ? $body : ((string)$r['kind'] === 'reaction' && str_starts_with($body, 'q:') ? substr($body, 2) : '');
+        $text = $key !== '' ? godo_phrase_text($m, $key) : null;
+        return $text !== null ? ['txt' => $text] : [];
+    };
     if ($reactions && $since < 0) {
         // Al primo caricamento solo l'id dell'ultima, niente nuvolette vecchie.
         return array_map(static fn($r) => ['id' => (int)$r['id'], 'old' => 1], $rows);
@@ -1141,9 +1148,9 @@ function godo_messages_since(mysqli $m, int $roomId, int $since, bool $reactions
         require_once __DIR__ . '/../cosmetics/public.php';
         $cosm = cosm_public_renders($m, array_map(static fn($r) => (int)$r['user_id'], $rows), ['n', 'c', 'b']);
     }
-    return array_map(static function ($r) use ($cosm) {
+    return array_map(static function ($r) use ($cosm, $phrase) {
         $out = ['id' => (int)$r['id'], 'uid' => (int)$r['user_id'], 'name' => (string)($r['username'] ?? ''), 'kind' => (string)$r['kind'],
-            'body' => (string)$r['body'], 'at' => strtotime((string)$r['created_at'])];
+            'body' => (string)$r['body'], 'at' => strtotime((string)$r['created_at'])] + $phrase($r);
         if (isset($cosm[(int)$r['user_id']])) {
             $out['cosm'] = $cosm[(int)$r['user_id']];
         }
@@ -1151,12 +1158,67 @@ function godo_messages_since(mysqli $m, int $roomId, int $since, bool $reactions
     }, $rows);
 }
 
-/** Le frasi rapide (si salva la chiave, il browser la mostra nella lingua di chi legge). */
-const GODO_QUICK = ['gg', 'nice', 'oops', 'hurry', 'revenge', 'nooo', 'wow', 'sorry'];
+/**
+ * Le frasi della chat rapida. Stanno nella tabella godo_phrases (Pannello › GODO! › «Frasi della chat rapida», o un INSERT):
+ * si salva la chiave p<id> e chi legge vede il testo nella sua lingua. Queste sono quelle di partenza: valgono finche'
+ * la migrazione 2026_12_18_godo_frasi.sql non c'e', e per i messaggi mandati prima.
+ */
+const GODO_QUICK = [
+    'gg' => ['GG!', 'GG!'],
+    'nice' => ['Bella mossa!', 'Nice move!'],
+    'oops' => ['Ops…', 'Oops…'],
+    'hurry' => ['Dai, muoviti!', 'Come on, hurry!'],
+    'revenge' => ['Me la lego al dito', 'I\'ll remember this'],
+    'nooo' => ['Nooo!', 'Nooo!'],
+    'wow' => ['Wow!', 'Wow!'],
+    'sorry' => ['Scusa!', 'Sorry!'],
+];
+/** Quante frasi ci stanno e quanto puo' essere lunga una (le controlla il pannello). */
+const GODO_PHRASES_MAX = 40;
+const GODO_PHRASE_LEN = 60;
+
+/** Le frasi che si possono mandare, in ordine: [chiave => [italiano, inglese]]. */
+function godo_phrases(mysqli $m, bool $fresh = false): array
+{
+    static $list = null;
+    if ($list !== null && !$fresh) {
+        return $list;
+    }
+    if (!rt_has_table($m, 'godo_phrases')) {
+        return $list = GODO_QUICK;
+    }
+    $list = [];
+    foreach (godo_rows($m, 'SELECT id, text_it, text_en FROM godo_phrases ORDER BY sort_order, id LIMIT ' . GODO_PHRASES_MAX) as $r) {
+        $it = trim((string)$r['text_it']);
+        $en = trim((string)$r['text_en']);
+        if ($it !== '' || $en !== '') {
+            $list['p' . (int)$r['id']] = [$it !== '' ? $it : $en, $en !== '' ? $en : $it]; // una lingua sola: vale per tutt'e due
+        }
+    }
+    return $list;
+}
+
+/** Le frasi per il pannello della pagina: [{k, t}] nella lingua data. */
+function godo_phrases_view(mysqli $m, string $lang): array
+{
+    $i = $lang === 'en' ? 1 : 0;
+    $out = [];
+    foreach (godo_phrases($m) as $key => $pair) {
+        $out[] = ['k' => (string)$key, 't' => $pair[$i]];
+    }
+    return $out;
+}
+
+/** Il testo di una frase mandata, nella lingua di chi chiama (null se non c'e' piu'). */
+function godo_phrase_text(mysqli $m, string $key): ?string
+{
+    $pair = godo_phrases($m)[$key] ?? GODO_QUICK[$key] ?? null;
+    return $pair ? rt_t($pair[0], $pair[1]) : null;
+}
 
 /**
  * Un messaggio di chat o una reazione. kind: text (220 caratteri), emoji
- * (una sola), sticker (codice di chat_stickers), quick (frase rapida),
+ * (una sola, o :codice: di una emoji del sito), sticker (codice di chat_stickers), quick (frase rapida),
  * reaction (emoji, sticker o frase nella nuvoletta: body = tipo:valore;
  * tipo o = un oggetto del tavolo toccato, che vedono e sentono tutti:
  * o:bell, o:cat, o:glass<posto>, con *N se toccato N volte di fila).
@@ -1208,7 +1270,7 @@ function godo_message_clean(mysqli $m, string $kind, string $body): ?string
         return $inner !== null && in_array($type, ['e', 's', 'q'], true) ? $type . ':' . $inner : null;
     }
     if ($kind === 'quick') {
-        return in_array($body, GODO_QUICK, true) ? $body : null;
+        return preg_match('/^[a-z0-9]{1,16}$/', $body) && godo_phrase_text($m, $body) !== null ? $body : null;
     }
     if ($kind === 'sticker') {
         if (!preg_match('/^[a-z0-9_-]{1,64}$/i', $body) || !rt_has_table($m, 'chat_stickers')) {
@@ -1217,6 +1279,11 @@ function godo_message_clean(mysqli $m, string $kind, string $body): ?string
         return godo_row($m, 'SELECT 1 FROM chat_stickers WHERE code = ? LIMIT 1', 's', [$body]) ? $body : null;
     }
     if ($kind === 'emoji') {
+        // Una emoji del sito (tabella game_emojis, quella delle chat): viaggia come :codice:.
+        if (preg_match('/^:([A-Za-z0-9_-]{1,40}):$/', $body, $hit)) {
+            $row = rt_has_table($m, 'game_emojis') ? godo_row($m, 'SELECT code FROM game_emojis WHERE code = ? LIMIT 1', 's', [$hit[1]]) : null;
+            return $row ? ':' . $row['code'] . ':' : null;
+        }
         // Un emoji (con modificatori e unioni), niente testo.
         return $body !== '' && mb_strlen($body) <= 12 && !preg_match('/[\p{L}\p{N}<>]/u', $body) ? $body : null;
     }

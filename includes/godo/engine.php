@@ -39,6 +39,8 @@ const GODO_ENGINE_VERSION = 1;
 const GODO_BOT_DELAY = 1;       // secondi «di pensiero» di un bot (piu' l'animazione)
 const GODO_TURN_SLACK = 2;      // secondi in piu' sul timer per le animazioni
 const GODO_PEEK_SECONDS = 5;
+/** In piu' prima che le carte si vedano: la lente che passa sulla mano (table.js: animPeek). */
+const GODO_PEEK_LEAD = 2;
 const GODO_TIMEOUTS_AFK = 2;    // timeout di fila prima che subentri l'autopilota
 
 final class GodoMoveError extends RuntimeException
@@ -999,7 +1001,7 @@ function godo_chaos_effect(array &$st, int $seat, string $kind, int $target, str
             $events[] = ['t' => 'steal', 's' => $seat, 'target' => $target, '_p' => [$seat => [$card], $target => [$card]]];
             return;
         case 'xray':
-            $until = $now + GODO_PEEK_SECONDS;
+            $until = $now + GODO_PEEK_LEAD + GODO_PEEK_SECONDS;
             $st['peek'] = ['by' => $seat, 'target' => $target, 'until' => $until];
             $events[] = ['t' => 'peek', 's' => $seat, 'target' => $target, 'until' => $until, '_p' => [$seat => $st['hands'][$target]]];
             return;
@@ -1345,10 +1347,12 @@ function godo_anim_seconds(array $events): int
             'deal' => 3.0,
             'swap', 'rotate' => 2.5,        // i mazzetti che viaggiano (table.js: animSwap, animRotate)
             'shuffleAll' => 4.5,            // tutto al centro, si mescola, si ridistribuisce (animShuffle)
-            'roulette' => 1.0 + 0.25 * count($e['cards'] ?? []),
+            'roulette' => 2.0 + min(2.8, 0.28 * count($e['cards'] ?? [])),
+            'steal', 'gift', 'bomb' => 2.5,  // la calamita, il pacco, la miccia e le gocce (table.js)
+            'reflect', 'peek' => 2.0,        // lo specchio, la lente
             'ko', 'win' => 1.5,
             'draw' => min(2.0, 0.15 * (int)($e['n'] ?? 1)),
-            'reshuffle', 'reflect', 'challenge', 'bomb' => 1.0,
+            'reshuffle', 'challenge' => 1.0,
             default => 0.25,
         };
     }
@@ -1558,6 +1562,10 @@ function godo_view(array $st, ?int $viewer, int $now): array
         $peek = $st['peek'];
         if ($peek && (int)$peek['by'] === $viewer && $now < (int)$peek['until'] && isset($st['hands'][$peek['target']])) {
             $view['peek'] = ['target' => (int)$peek['target'], 'until' => (int)$peek['until'], 'cards' => $st['hands'][$peek['target']]];
+        }
+        // Chi e' osservato lo sa: chi gli guarda le carte e fino a quando (l'avviso sopra alla sua mano).
+        if ($peek && (int)$peek['target'] === $viewer && $now < (int)$peek['until']) {
+            $view['watched'] = ['by' => (int)$peek['by'], 'until' => (int)$peek['until']];
         }
     }
     if ($st['phase'] === 'over') {

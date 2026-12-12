@@ -5197,6 +5197,10 @@ html:root .admin-alt-filter-toggle.is-on i {
 .gadm-top img { width: 2rem; height: 2rem; border-radius: 50%; object-fit: cover; }
 .gadm-top span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 /* La musica delle stanze del tavolo: una riga per stanza, il lettore e i pulsanti. */
+.gadm-phrases { display: grid; gap: .5rem; margin: 0 0 .8rem; }
+.gadm-phrase { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto; gap: .5rem; align-items: center; }
+.gadm-phrase-move { display: flex; gap: .3rem; }
+.gadm-phrase .admin-btn { padding-inline: .7rem; }
 .gadm-music { display: grid; gap: .6rem; margin: 0 0 .6rem; }
 .gadm-music-row { display: grid; grid-template-columns: 6rem minmax(0, 1fr) auto; align-items: center; gap: .4rem .9rem; padding: .7rem .9rem; border-radius: 16px; background: var(--nx-surface-2, #1f1f21); }
 .gadm-music-row audio { width: 100%; height: 2.2rem; }
@@ -5207,5 +5211,9 @@ html:root .admin-alt-filter-toggle.is-on i {
 @media (max-width: 700px) {
     .gadm-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .gadm-music-row { grid-template-columns: minmax(0, 1fr); }
+    .gadm-phrase { grid-template-columns: auto minmax(0, 1fr) auto; padding: .6rem; border-radius: 16px; background: var(--nx-surface-2, #1f1f21); }
+    .gadm-phrase [data-k="en"] { grid-column: 2; }
+    .gadm-phrase-move { grid-row: 1 / span 2; flex-direction: column; }
+    .gadm-phrase [data-gadm-phrase-del] { grid-column: 3; grid-row: 1; }
     .gadm-music-row small, .gadm-music-act { grid-column: auto; grid-row: auto; }
 }

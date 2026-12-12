@@ -82,6 +82,37 @@ body.gdt img { -webkit-user-drag: none; }
 .gdt-packet .gdt-pk-c { position: absolute; inset: 0; transform: translate(calc(var(--i) * -0.8px), calc(var(--i) * -1.4px)); }
 .gdt-layer .gdt-packet .gc { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 .gdt-packet .gc-b { box-shadow: 0 1px 0 rgba(0, 0, 0, .35); }
+/* Gli oggetti delle carte Caos (props.js, mossi da table.js): calamita, specchio, lente, pacco, bomba. */
+.gdt-prop { position: fixed; left: 0; top: 0; pointer-events: none; will-change: transform; filter: drop-shadow(0 10px 12px rgba(0, 0, 0, .42)); }
+.gdt-prop > svg { position: relative; display: block; width: 100%; height: 100%; overflow: visible; }
+.gdt-prop .gp-forza { opacity: 0; }
+.gdt-prop.is-pull .gp-forza { opacity: 1; }
+.gdt-prop.is-pull .gp-forza path { animation: gp-forza .34s linear infinite; }
+.gdt-prop.is-pull .gp-forza path + path { animation-delay: -.17s; }
+@keyframes gp-forza { from { transform: translateY(9px); opacity: 0; } 50% { opacity: .9; } to { transform: translateY(-5px); opacity: 0; } }
+/* La carta attaccata ai poli della calamita. */
+.gdt-prop-card { position: absolute; left: 50%; top: 74%; width: var(--cw); height: var(--ch); margin-left: calc(var(--cw) / -2); visibility: hidden; }
+.gdt-layer .gdt-prop-card .gc { position: absolute; left: 0; top: 0; }
+.gdt-prop .gp-lampo { transform: translateX(-70px) rotate(18deg); }
+.gdt-prop.is-hit .gp-lampo { animation: gp-lampo .5s cubic-bezier(.3, .6, .4, 1); }
+@keyframes gp-lampo { to { transform: translateX(74px) rotate(18deg); } }
+.gdt-prop.is-stack { display: grid; place-items: center; }
+.gdt-prop .gdt-stack { position: static; transform: none; }
+.gdt-prop .gp-occhio { transform-box: fill-box; transform-origin: 50% 50%; }
+.gdt-prop.is-blink .gp-occhio { animation: gp-occhio .26s ease-in-out; }
+@keyframes gp-occhio { 50% { transform: scaleY(.08); } }
+.gdt-prop .gp-dentro { opacity: 0; }
+.gdt-prop.is-open .gp-dentro { opacity: 1; }
+.gdt-prop .gp-coperchio { transform-box: fill-box; transform-origin: 96% 96%; transition: transform .34s var(--ease); }
+.gdt-prop.is-open .gp-coperchio { transform: translate(5px, -7px) rotate(46deg); }
+.gdt-prop .gp-miccia { stroke-dasharray: 100; }
+.gdt-prop .gp-scintilla > g { animation: gp-scintilla .16s steps(2) infinite; }
+@keyframes gp-scintilla { from { transform: scale(1) rotate(0deg); } to { transform: scale(.78) rotate(40deg); } }
+.gdt-prop.is-puff { border-radius: 50%; filter: none; }
+.gdt-prop.is-drop-ink { border-radius: 50%; box-shadow: inset -2px -3px 0 rgba(0, 0, 0, .2), inset 2px 2px 0 rgba(255, 255, 255, .35); filter: drop-shadow(0 6px 6px rgba(0, 0, 0, .4)); }
+/* Il sigillo su una foto: salta il turno, colpito dalla bomba, salvo. */
+.gdt-seal { position: absolute; inset: -6px; display: grid; place-items: center; z-index: 6; pointer-events: none; }
+.gdt-seal svg { width: 74px; height: 74px; }
 
 /* ── Carta ────────────────────────────────────────────────────────────── */
 .gc { position: absolute; width: var(--cw); height: var(--ch); perspective: 900px; will-change: transform; }
@@ -138,6 +169,8 @@ body.gdt img { -webkit-user-drag: none; }
 .gdt-colorchip { position: absolute; left: 50%; top: calc(50% + var(--ch) / 2 + 18px); transform: translateX(-50%); height: 26px; padding: 0 12px 0 8px; border-radius: 99px;
     display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600; background: rgba(10, 10, 11, .78); border: 1px solid var(--line); white-space: nowrap; }
 .gdt-colorchip i { position: relative; width: 14px; height: 14px; border-radius: 4px; background: var(--act); }
+.gdt-colorchip.is-new i { animation: gdt-chip-new .5s var(--ease); }
+@keyframes gdt-chip-new { 0% { transform: scale(.3) rotate(-90deg); } 60% { transform: scale(1.45); } }
 .gdt-stack { position: absolute; left: 50%; top: calc(50% - var(--ch) / 2 - 46px); transform: translateX(calc(-50% + var(--cw) / 2 + 14px)); z-index: 6;
     min-width: 54px; height: 38px; padding: 0 12px; border-radius: 12px; display: grid; place-items: center; font-size: 20px; font-weight: 700; letter-spacing: -.01em;
     background: #1a0f0c; color: #ffd08a; border: 1.5px solid #ff7a2e; font-variant-numeric: tabular-nums; }
@@ -189,8 +222,11 @@ body.gdt img { -webkit-user-drag: none; }
 .gdt-fan .gc .gc-b { box-shadow: 0 2px 5px rgba(0, 0, 0, .5); }
 .gdt-bubble { position: absolute; bottom: calc(100% - 6px); left: 50%; transform: translateX(-50%); z-index: 20; padding: 8px 12px; border-radius: 16px 16px 16px 4px; background: var(--tx); color: #0a0a0b;
     font-size: 13px; font-weight: 600; white-space: nowrap; box-shadow: 0 10px 24px rgba(0, 0, 0, .45); pointer-events: none; }
+.gdt-bubble.is-below { bottom: auto; top: calc(100% - 4px); border-radius: 4px 16px 16px 16px; }
 .gdt-bubble img { width: 64px; height: 64px; object-fit: contain; display: block; }
 .gdt-bubble.is-emoji { font-size: 30px; line-height: 1; padding: 6px 10px; background: var(--s2); }
+.gdt-bubble.is-emoji img.gdt-ce { width: 44px; height: 44px; }
+.gdt-bubble:not(.is-emoji) img.gdt-ce { display: inline-block; width: 20px; height: 20px; margin: -2px 1px; vertical-align: middle; }
 
 /* Il mio posto */
 .gdt-me { position: absolute; left: 22px; bottom: calc(var(--ch) + 64px); z-index: 22; display: flex; align-items: center; gap: 10px; }
@@ -237,6 +273,18 @@ body.gdt img { -webkit-user-drag: none; }
 .gdt-peek-cards { display: flex; flex-wrap: wrap; gap: 6px; max-width: min(620px, 86vw); }
 .gdt-peek-cards img { width: 44px; height: auto; border-radius: 4px; }
 .gdt-peek-bar { height: 3px; margin-top: 12px; border-radius: 3px; background: var(--tx); transform-origin: 0 50%; }
+
+/* Ti stanno guardando le carte: l'avviso sopra alla mano, con l'occhio che si guarda intorno e il tempo che resta. */
+.gdt-watched { position: absolute; left: 50%; bottom: calc(var(--ch) * 1.42 + 34px); translate: -50% 0; z-index: 26; pointer-events: none; overflow: hidden; display: flex; align-items: center; gap: 9px;
+    max-width: calc(100vw - 24px); padding: 8px 16px 9px 11px; border-radius: 99px; background: #f5f5f7; color: #0a0a0b; font-size: 13.5px; font-weight: 600; white-space: nowrap; box-shadow: 0 10px 24px rgba(0, 0, 0, .45); }
+.gdt-watched span { overflow: hidden; text-overflow: ellipsis; }
+.gdt-watched svg { flex: none; width: 34px; height: 25px; overflow: visible; }
+.gdt-watched i { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--cb); transform-origin: 0 50%; }
+.gdt-watched .gp-occhio { transform-box: fill-box; transform-origin: 50% 50%; animation: gdt-occhio 2.4s ease-in-out infinite; }
+.gdt-watched .gp-iride { animation: gdt-iride 2.4s cubic-bezier(.6, 0, .2, 1) infinite; }
+@keyframes gdt-occhio { 0%, 44%, 54%, 100% { transform: scaleY(1); } 49% { transform: scaleY(.08); } }
+@keyframes gdt-iride { 0%, 100% { transform: translateX(-7px); } 42% { transform: translateX(-7px); } 56%, 92% { transform: translateX(7px); } }
+.gdt-handzone.is-two ~ .gdt-watched { bottom: calc(var(--ch) * 2.1 + 34px); }
 
 /* ── Finestre: colore, bersaglio, impostazioni, scheda, reazioni ───────── */
 .gdt-pop { position: fixed; z-index: 70; padding: 16px; border-radius: 20px; background: #161618; border: 1px solid var(--s3); box-shadow: 0 24px 56px rgba(0, 0, 0, .6); color: var(--tx); font-family: var(--font); pointer-events: auto; }
@@ -291,14 +339,21 @@ body.gdt img { -webkit-user-drag: none; }
 .gdt-tabs { display: flex; gap: 4px; padding: 3px; border-radius: 99px; background: #0f0f11; border: 1px solid var(--line); margin-bottom: 12px; }
 .gdt-tabs button { flex: 1; height: 30px; border-radius: 99px; font-size: 12.5px; font-weight: 500; color: var(--tx2); }
 .gdt-tabs button.is-on { background: var(--s3); color: var(--tx); }
-.gdt-grid-pick { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; max-height: 240px; overflow: auto; }
+/* Il pannello di emoji, sticker e frasi: larghezza sua fin da subito, l'elenco scorre dentro. */
+.gdt-pop-picker { width: min(348px, calc(100vw - 20px)); padding: 14px 14px 10px; }
+.gdt-pop-picker .gdt-tabs { margin-bottom: 10px; }
+.gdt-picks { max-height: min(296px, calc(100vh - 150px)); max-height: min(296px, calc(100dvh - 150px)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #48484a transparent; padding-bottom: 4px; }
+.gdt-picks-t { margin: 0; padding: 4px 4px 6px; font-size: 11.5px; font-weight: 600; color: var(--tx2); position: sticky; top: 0; z-index: 1; background: #161618; }
+.gdt-grid-pick + .gdt-picks-t { margin-top: 6px; }
+.gdt-grid-pick { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
 .gdt-grid-pick button { height: 44px; border-radius: 10px; font-size: 24px; display: grid; place-items: center; }
 .gdt-grid-pick button:hover { background: var(--s2); }
 .gdt-grid-pick.is-stickers { grid-template-columns: repeat(4, 1fr); }
 .gdt-grid-pick.is-stickers button { height: 66px; }
 .gdt-grid-pick img { width: 56px; height: 56px; object-fit: contain; }
+.gdt-grid-pick img.gdt-ce { width: 30px; height: 30px; }
 .gdt-quick { display: grid; gap: 6px; }
-.gdt-quick button { height: 38px; border-radius: 10px; border: 1px solid var(--line); font-size: 13.5px; font-weight: 500; text-align: left; padding: 0 12px; }
+.gdt-quick button { min-height: 38px; border-radius: 10px; border: 1px solid var(--line); font-size: 13.5px; font-weight: 500; line-height: 1.3; text-align: left; padding: 8px 12px; overflow-wrap: anywhere; }
 .gdt-quick button:hover { background: var(--s2); }
 /* La scheda di un giocatore: il tema della sua card */
 .gdt-card-pop { width: min(320px, calc(100vw - 24px)); padding: 0; overflow: hidden; }
@@ -372,6 +427,8 @@ body.gdt img { -webkit-user-drag: none; }
 .gdt-msg-t { font-size: 13.5px; line-height: 1.45; color: var(--tx); word-wrap: break-word; }
 .gdt-msg-t.is-emoji { font-size: 30px; line-height: 1.1; }
 .gdt-msg-t img { width: 96px; height: 96px; object-fit: contain; display: block; }
+.gdt-msg-t img.gdt-ce { display: inline-block; width: 22px; height: 22px; margin: -2px 1px; vertical-align: middle; }
+.gdt-msg-t.is-emoji img.gdt-ce { width: 44px; height: 44px; margin: 2px 0; }
 .gdt-chat-form { display: flex; align-items: center; gap: 8px; padding: 12px; padding-bottom: max(12px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
 .gdt-chat-form input { flex: 1; height: 38px; border-radius: 99px; border: 1px solid var(--line); background: #0a0a0b; color: var(--tx); padding: 0 14px; font: 14px var(--font); user-select: text; -webkit-user-select: text; }
 .gdt-chat-form input:focus { outline: none; border-color: var(--tx3); }
@@ -398,6 +455,10 @@ body.gdt img { -webkit-user-drag: none; }
     .gdt-seat { width: 96px; }
     .gdt-av { width: 48px; height: 48px; }
     .gdt-av > img, .gdt-av .cosm-av, .gdt-av .godo-av, .gdt-av .gdt-bot { width: 40px !important; height: 40px !important; }
+    .gdt-seal svg { width: 58px; height: 58px; }
+    /* In mezzo, piu' in alto della mia foto e dei pulsanti. */
+    .gdt-watched { bottom: calc(var(--ch) + 158px); font-size: 12.5px; padding: 7px 14px 8px 10px; }
+    .gdt-handzone.is-two ~ .gdt-watched { bottom: calc(var(--ch) * 2.1 + 104px); }
     .gdt-nm { font-size: 11.5px; max-width: 96px; }
     .gdt-me { left: 10px; bottom: calc(var(--ch) + 60px); }
     .gdt-actions { right: 10px; bottom: calc(var(--ch) + 60px); }
@@ -410,4 +471,5 @@ body.gdt img { -webkit-user-drag: none; }
     .gdt-ring-rot, .gdt-ring, .gdt-cnt, .gdt-catch, .gdt-seat.is-target .gdt-av, .gdt-wheel, .gdt-wheel button, .gdt-wheel-hub { animation: none !important; }
     .gdt-wheel button, .gdt-ring-arrow { transition: none; }
     .gdt-light { transition: none; }
+    .gdt-watched .gp-occhio, .gdt-watched .gp-iride { animation: none; }
 }

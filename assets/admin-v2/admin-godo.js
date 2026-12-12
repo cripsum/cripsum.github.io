@@ -2,7 +2,8 @@
  * Pannello admin: GODO! (gruppo «GODO!»).
  *
  * L'interruttore beta / aperto a tutti, i premi in Godos con le regole
- * anti-farm (godo_settings), la musica di ogni stanza del tavolo (Bar, Club,
+ * anti-farm (godo_settings), le frasi della chat rapida (godo_phrases), la
+ * musica di ogni stanza del tavolo (Bar, Club,
  * Salotto: file caricati in audio/godo/ con upload_media.php), i numeri di oggi
  * e le stanze aperte, che da qui si possono chiudere. Tutto passa da
  * /api/admin/godo.php.
@@ -21,6 +22,7 @@
     if (!root) return;
 
     let view = null;
+    let draft = null; // le frasi modificate e non ancora salvate: restano anche se il resto della pagina si ridisegna
 
     const num = (v) => Number(v || 0).toLocaleString('it-IT');
     const ago = (ts) => {
@@ -55,6 +57,37 @@
         FIELDS.forEach(([key]) => { out[key] = Number($(`[name="${key}"]`, root)?.value || 0); });
         return out;
     };
+
+    /** Le frasi della chat rapida: una riga per frase, nell'ordine in cui si vedono al tavolo. */
+    const phraseRow = (p, i, n) => `
+        <div class="gadm-phrase" data-gadm-phrase data-id="${Number(p.id || 0)}">
+            <span class="gadm-phrase-move">
+                <button type="button" class="admin-btn" data-gadm-move="-1" aria-label="Sposta su"${i === 0 ? ' disabled' : ''}><i class="fa-solid fa-arrow-up"></i></button>
+                <button type="button" class="admin-btn" data-gadm-move="1" aria-label="Sposta giù"${i === n - 1 ? ' disabled' : ''}><i class="fa-solid fa-arrow-down"></i></button>
+            </span>
+            <input type="text" class="admin-input" data-k="it" maxlength="${Number(view.phrase_limits.length)}" placeholder="Italiano" aria-label="Frase ${i + 1} in italiano" value="${e(p.it)}">
+            <input type="text" class="admin-input" data-k="en" maxlength="${Number(view.phrase_limits.length)}" placeholder="Inglese (vuoto = come in italiano)" aria-label="Frase ${i + 1} in inglese" value="${e(p.en)}">
+            <button type="button" class="admin-btn" data-gadm-phrase-del aria-label="Togli la frase ${i + 1}"><i class="fa-solid fa-xmark"></i></button>
+        </div>`;
+    const phrasesCard = () => {
+        if (!view.phrases) {
+            return `<div class="dz-card"><p class="dz-label">Frasi della chat rapida</p>
+                <p class="admin-muted">Applica la migrazione 2026_12_18_godo_frasi.sql per aggiungerle e cambiarle da qui. Intanto al tavolo ci sono le otto di partenza.</p></div>`;
+        }
+        const list = draft || view.phrases;
+        return `<div class="dz-card">
+            <p class="dz-label">Frasi della chat rapida <small>· la scheda «Frasi» del pannello emoji al tavolo, ${num(list.length)} su ${num(view.phrase_limits.count)}</small></p>
+            <div class="gadm-phrases">${list.length ? list.map((p, i) => phraseRow(p, i, list.length)).join('') : '<p class="admin-muted">Nessuna frase: la scheda «Frasi» resta vuota.</p>'}</div>
+            <div class="dz-actions">
+                <button type="button" class="admin-btn" data-gadm-phrase-add${list.length >= view.phrase_limits.count ? ' disabled' : ''}><i class="fa-solid fa-plus"></i> Aggiungi una frase</button>
+                <button type="button" class="admin-btn admin-btn--primary" data-gadm-phrases-save><i class="fa-solid fa-floppy-disk"></i> Salva le frasi</button>
+                ${draft ? '<span class="admin-muted">Modifiche da salvare</span>' : ''}
+            </div>
+        </div>`;
+    };
+    const readPhrases = () => Array.from(root.querySelectorAll('[data-gadm-phrase]')).map((row) => ({
+        id: Number(row.dataset.id) || 0, it: $('[data-k="it"]', row).value, en: $('[data-k="en"]', row).value,
+    }));
 
     const render = () => {
         if (!view.ready) {
@@ -125,6 +158,8 @@
                     <p class="admin-muted">mp3, ogg o m4a, al massimo 15 MB. Meglio un brano che si ripete bene (inizio e fine che si attaccano).</p>
                 </div>
 
+                ${phrasesCard()}
+
                 <div class="dz-card">
                     <p class="dz-label">Stanze aperte <small>· ${num(view.rooms.length)}, ${num(live)} in partita</small></p>
                     ${view.rooms.length ? `<table class="admin-table"><thead><tr><th>Codice</th><th>Stato</th><th>Host</th><th>Al tavolo</th><th>Aperta</th><th></th></tr></thead><tbody>
@@ -178,6 +213,10 @@
     });
 
     root.addEventListener('input', (event) => {
+        if (event.target.closest('[data-gadm-phrase]')) {
+            draft = readPhrases();
+            return;
+        }
         if (!event.target.closest('[data-gadm-form]')) return;
         const box = $('[data-gadm-example]', root);
         if (box) box.innerHTML = example(formValues());
@@ -217,6 +256,43 @@
             showToast(error.message, true);
             if (label) label.classList.remove('is-loading');
         }
+    });
+
+    // Le frasi: aggiungi, sposta, togli; si salvano tutte insieme.
+    root.addEventListener('click', async (event) => {
+        const add = event.target.closest('[data-gadm-phrase-add]');
+        const del = event.target.closest('[data-gadm-phrase-del]');
+        const move = event.target.closest('[data-gadm-move]');
+        const save = event.target.closest('[data-gadm-phrases-save]');
+        if (!add && !del && !move && !save) return;
+        const list = readPhrases();
+        if (save) {
+            save.disabled = true;
+            try {
+                const body = { action: 'phrases', items: list };
+                draft = list;
+                view = await api('godo.php', { method: 'POST', body });
+                draft = null;
+                render();
+                showToast(view.message);
+            } catch (error) {
+                save.disabled = false;
+                showToast(error.message, true);
+            }
+            return;
+        }
+        const row = event.target.closest('[data-gadm-phrase]');
+        const i = row ? Array.from(root.querySelectorAll('[data-gadm-phrase]')).indexOf(row) : -1;
+        if (add) list.push({ id: 0, it: '', en: '' });
+        if (del) list.splice(i, 1);
+        if (move) {
+            const to = i + Number(move.dataset.gadmMove);
+            if (to < 0 || to >= list.length) return;
+            list.splice(to, 0, list.splice(i, 1)[0]);
+        }
+        draft = list;
+        render();
+        if (add) $('[data-gadm-phrase]:last-child [data-k="it"]', root)?.focus();
     });
 
     root.addEventListener('click', (event) => {

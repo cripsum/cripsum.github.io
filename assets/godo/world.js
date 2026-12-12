@@ -465,6 +465,17 @@
     const fx = {
         /** Un jolly pesante o uno Specchio: la lampada oscilla. */
         wild() { sway(); },
+        /** Il colore scelto con una carta nera: un velo che si allarga sul panno attorno agli scarti e svanisce. */
+        paint(c) {
+            if (reduced()) return;
+            const felt = $('.gdw-panno', tela);
+            if (!felt) return;
+            $$('.gdw-tinta', felt).forEach((n) => n.remove());
+            const n = el('<i class="gdw-tinta"></i>');
+            n.style.setProperty('--c', { r: '#E52521', b: '#1E64D8', g: '#35b862', y: '#F2C21A' }[c] || '#fff');
+            felt.appendChild(n);
+            setTimeout(() => n.remove(), 1100);
+        },
         /** +4, +10 e cumuli grossi: tremano i bicchieri; dal +10 Poppy apre un occhio. */
         hit(n) {
             if (n >= 4) $$('.gdw-trema', cose).forEach((g, i) => setTimeout(() => once(g, 'is-trema', 700), i * 30));

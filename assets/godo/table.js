@@ -90,7 +90,7 @@
         seats: $('#gdt-seats'), me: $('#gdt-me'), handzone: $('#gdt-handzone'), hand: $('#gdt-hand'), actions: $('#gdt-actions'),
         banner: $('#gdt-banner'), peek: $('#gdt-peek'), wait: $('#gdt-wait'), end: $('#gdt-end'), layer: $('#gdt-layer'),
         chat: $('#gdt-chat'), chatList: $('#gdt-chat-list'), chatForm: $('#gdt-chat-form'), chatIn: $('#gdt-chat-in'),
-        code: $('#gdt-code'), rules: $('#gdt-rules'), spect: $('#gdt-spect'), unread: $('#gdt-unread'), say: $('#gdt-say'),
+        watched: $('#gdt-watched'), code: $('#gdt-code'), rules: $('#gdt-rules'), spect: $('#gdt-spect'), unread: $('#gdt-unread'), say: $('#gdt-say'),
     };
 
     // ── Animazioni: GSAP o, senza, tutto istantaneo ──────────────────────
@@ -181,7 +181,9 @@
     function recover() {
         S.resync = false;
         try {
-            $$('.gdt-packet', D.layer).forEach((n) => n.remove());
+            S.gift = null;
+            D.stack.style.visibility = '';
+            $$('.gdt-packet, .gdt-prop', D.layer).forEach((n) => n.remove());
             $$(':scope > .gc', D.layer).forEach((n) => n.remove());
             if (gsap) gsap.killTweensOf($$('.gc, .gc-in', D.hand));
             S.hover = -1;
@@ -370,7 +372,9 @@
     function seatRect(s) {
         const node = seatNode(s);
         if (!node) return rect(D.center);
-        if (s === S.me) return rect(D.hand.parentElement);
+        // Il mio: una carta in piedi dove poggia la mano. Era tutta la fascia in basso: una carta che partiva da li' (Furto)
+        // diventava grande quanto lo schermo.
+        if (s === S.me) return handPileRect();
         const fan = fanOf(s);
         if (W && fan) {
             // Sul tavolo 2.5D le carte vanno nel ventaglio appoggiato sul panno, non sul nome.
@@ -453,17 +457,23 @@
         D.layer.appendChild(node);
         const a = center(from);
         const b = center(toR);
-        const sx = Math.max(0.3, (from.width || w) / w);
-        const ex = Math.max(0.3, (toR.width || w) / w);
+        // Mai piu' grande di una carta e mezza, qualunque rettangolo arrivi.
+        const sx = Math.max(0.3, Math.min(1.5, (from.width || w) / w));
+        const ex = Math.max(0.3, Math.min(1.5, (toR.width || w) / w));
         set(node, { x: a.x - w / 2, y: a.y - w * 0.75, scale: opts.fromScale || sx, rotation: opts.fromRot || 0 });
         if (!gsap) {
             node.remove();
             return Promise.resolve();
         }
         const t1 = gsap.timeline({ onComplete: () => { if (!opts.keep) node.remove(); } });
+        if (opts.delay) {
+            // In attesa del suo momento non si vede: prima stavano tutte impilate in piedi sopra al mazzo.
+            node.style.visibility = 'hidden';
+            t1.call(() => { node.style.visibility = ''; }, [], opts.delay);
+        }
         const midX = (a.x + b.x) / 2 + (opts.bend || 0);
         const midY = Math.min(a.y, b.y) - (opts.arc === undefined ? 90 : opts.arc);
-        const motion = window.MotionPathPlugin
+        const motion = window.MotionPathPlugin && opts.arc !== null // arc null: dritta
             ? { motionPath: { path: [{ x: a.x - w / 2, y: a.y - w * 0.75 }, { x: midX - w / 2, y: midY - w * 0.75 }, { x: b.x - w / 2, y: b.y - w * 0.75 }], curviness: 1.25 } }
             : { x: b.x - w / 2, y: b.y - w * 0.75 };
         t1.to(node, Object.assign({ duration: dur(opts.d || 0.55), ease: opts.ease || 'power2.inOut', rotation: opts.rot === undefined ? (Math.random() * 30 - 15) : opts.rot, scale: opts.toScale || ex }, motion), opts.delay || 0);
@@ -480,7 +490,8 @@
     // si raccoglie e si gira), il mazzetto si solleva, viaggia su una curva fino al posto nuovo e li' si riapre.
     // Prima volava una carta sola che svaniva a meta' strada e poi i ventagli cambiavano di colpo.
     const tableMid = () => (W && W.midScreen && W.midScreen()) || center(rect(D.center));
-    const smooth = () => !!gsap && !G.reduced();
+    // A scheda nascosta niente scene: si mette subito lo stato finale, cosi' tornando la partita non e' rimasta indietro.
+    const smooth = () => !!gsap && !G.reduced() && !document.hidden;
 
     /** Un mazzetto coperto (fino a 6 strati: lo spessore dice quante carte) sopra a tutto, centrato in r. */
     function packetEl(n, back, r) {
@@ -550,7 +561,7 @@
     }
     /** La mia mano si raccoglie in un mazzetto e si gira a faccia in giu' (col retro della mia sleeve). */
     async function closeHand(d = 0.32) {
-        const nodes = $('.gc', D.hand);
+        const nodes = $$('.gc', D.hand);
         if (!nodes.length) return;
         const n = nodes.length;
         const inners = nodes.map((nd) => $('.gc-in', nd)).filter(Boolean);
@@ -614,7 +625,7 @@
     }
     /** Il rettangolo di un posto pensato per il mazzetto: per me il punto della mano, per gli altri il ventaglio. */
     function s2rect(s) {
-        return s === S.me ? handPileRect() : seatRect(s);
+        return seatRect(s);
     }
 
     /**
@@ -627,7 +638,7 @@
             await run();
         } catch (err) {
             console.error('[godo] mani che cambiano posto', err);
-            $('.gdt-packet', D.layer).forEach((n) => n.remove());
+            $$('.gdt-packet', D.layer).forEach((n) => n.remove());
             if (e.mine) replaceHand(e.mine);
             Object.keys(counts || {}).forEach((s) => renderFan(Number(s), counts[s]));
         } finally {
@@ -764,6 +775,406 @@
         await Promise.all(downs.map((nd, i) => sleep(i * dur(0.03) * 1000).then(() => flipUp(nd, 0.3))));
     }
 
+    // ── Le altre carte Caos: oggetti veri sul tavolo (assets/godo/props.js) ──
+    // Calamita, specchio, lente, pacco e bomba partono dagli scarti (dove e' caduta la carta), fanno il loro lavoro
+    // davanti ai posti giusti e spariscono. Niente onde o carte grandi quanto lo schermo: prima il Furto subito da me
+    // faceva volare una carta larga quanto tutta la fascia della mano (il posto «mio» era quel rettangolo li').
+    const P = window.GODOPROPS || null;
+    const staged = () => smooth() && !!P;
+
+    /** Un oggetto sopra al tavolo, centrato in p (schermo). */
+    function propEl(html, w, h, p, cls = '') {
+        const node = G.el(`<div class="gdt-prop ${cls}" style="width:${w.toFixed(1)}px;height:${h.toFixed(1)}px">${html}</div>`);
+        D.layer.appendChild(node);
+        set(node, { xPercent: -50, yPercent: -50, x: p.x, y: p.y });
+        return node;
+    }
+    /** run riceve make(): gli oggetti che crea spariscono sempre alla fine, anche se qualcosa va storto a meta'. */
+    async function withProps(run) {
+        const made = [];
+        try {
+            await run((...a) => { const n = propEl(...a); made.push(n); return n; });
+        } finally {
+            made.forEach((n) => n.remove());
+        }
+    }
+    /** Sposta un oggetto in p su una curva dolce (bend: quanto piega di lato, in px; positivo e negativo piegano opposti). */
+    function glide(node, p, o = {}) {
+        const x0 = gsap.getProperty(node, 'x'), y0 = gsap.getProperty(node, 'y');
+        const dx = p.x - x0, dy = p.y - y0, len = Math.hypot(dx, dy) || 1;
+        const bend = o.bend === undefined ? len * 0.16 : o.bend;
+        const mid = { x: (x0 + p.x) / 2 - (dy / len) * bend, y: (y0 + p.y) / 2 + (dx / len) * bend - (o.arc || 0) };
+        const vars = { duration: dur(o.d || 0.6), ease: o.ease || 'power2.inOut' };
+        if (window.MotionPathPlugin) vars.motionPath = { path: [{ x: x0, y: y0 }, mid, { x: p.x, y: p.y }], curviness: 1.2 };
+        else Object.assign(vars, { x: p.x, y: p.y });
+        ['rotation', 'scale', 'opacity'].forEach((k) => { if (o[k] !== undefined) vars[k] = o[k]; });
+        return to(node, vars);
+    }
+    /**
+     * Un punto davanti a un posto, a d px dalle sue carte verso il centro del tavolo, sempre dentro lo schermo.
+     * rot: di quanto girare un oggetto che guarda in basso perche' guardi le carte di quel posto.
+     */
+    function before(s, d) {
+        const w = cardW();
+        const c = center(s2rect(s));
+        const m = tableMid();
+        const a = Math.atan2(m.y - c.y, m.x - c.x);
+        const x = Math.max(w * 0.8, Math.min(window.innerWidth - w * 0.8, c.x + Math.cos(a) * d));
+        const y = Math.max(w * 0.9, Math.min(window.innerHeight - w * 0.9, c.y + Math.sin(a) * d));
+        return { x, y, rot: (Math.atan2(c.y - y, c.x - x) * 180) / Math.PI - 90 };
+    }
+    const boxAt = (p, w) => ({ left: p.x - w / 2, top: p.y - w * 0.75, width: w, height: w * 1.5 });
+    /** L'angolo b espresso nel giro piu' vicino ad a: si gira sempre dalla parte corta. */
+    const nearTurn = (a, b) => b + Math.round((a - b) / 360) * 360;
+    /** Le carte di un posto, dalla prima all'ultima: le mie o quelle coperte del ventaglio. */
+    const cardsOf = (s) => (s === S.me ? S.hand.map((c) => handNode(c.id)).filter(Boolean) : Array.from((fanOf(s) || { children: [] }).children));
+
+    /** Furto: la calamita va davanti alla vittima, una carta si stacca, ci resta attaccata e viaggia fino a chi ruba. */
+    async function animSteal(e) {
+        const me = S.me;
+        const c = e.mine && e.mine[0] ? e.mine[0] : null;
+        const lose = () => {
+            if (e.target !== me) renderFan(e.target, Math.max(0, countOf(e.target) - 1));
+            else {
+                if (c) handRemove(c.id);
+                layoutHand(true, 0.35);
+            }
+        };
+        if (!staged()) {
+            lose();
+            if (e.s !== me) renderFan(e.s, countOf(e.s) + 1);
+            else if (c) {
+                handAdd(c);
+                layoutHand(true);
+            }
+            return;
+        }
+        await withProps(async (make) => {
+            const w = cardW();
+            const cs = 0.85;
+            const mine = e.target === me; // me la rubano: la carta la vedo, le altre viaggiano coperte
+            const back = backHtml(S.players[e.target]);
+            const a = before(e.target, w * (mine ? 2.3 : 1.85));
+            const mag = make(`<div class="gdt-prop-card" style="--cw:${(w * cs).toFixed(1)}px;--ch:${(w * cs * 1.5).toFixed(1)}px"></div>${P.magnet()}`, w * 1.5, w * 1.71, center(rect(D.pile)), 'is-magnet');
+            const slot = $('.gdt-prop-card', mag);
+            slot.appendChild(cardEl(mine ? c : null, mine && !!c, back));
+            // 1. Esce dalla carta appena giocata e punta la mano della vittima.
+            set(mag, { scale: 0.2, rotation: nearTurn(a.rot, 0) });
+            SFX.play('draw');
+            await Promise.all([glide(mag, a, { d: 0.5, rotation: a.rot }), to(mag, { scale: 1, duration: dur(0.4), ease: 'back.out(1.7)' })]);
+            // 2. Tira: le carte tremano verso di lei.
+            mag.classList.add('is-pull');
+            SFX.play('magnet', null, panOf(e.target));
+            const shaken = cardsOf(e.target).map((n) => (mine ? $('.gc-in', n) : n)).filter(Boolean);
+            await Promise.all([
+                to(shaken, { x: 'random(-2.4, 2.4)', duration: dur(0.05), repeat: 7, repeatRefresh: true, ease: 'none' }),
+                to(mag, { rotation: a.rot + 3, duration: dur(0.07), repeat: 5, yoyo: true, ease: 'sine.inOut' }),
+            ]);
+            if (mine) gsap.set(shaken, { clearProps: 'transform' });
+            else set(shaken, { x: 0 });
+            // 3. Una carta si stacca e ci si attacca.
+            const at = center(rect(slot));
+            const node = mine && c ? handNode(c.id) : null;
+            const list = cardsOf(e.target);
+            const from = node ? rect(node) : rect(list[Math.floor(list.length / 2)] || D.center);
+            const opts = { faceUp: mine && !!c, back, d: 0.3, arc: null, ease: 'power2.in', rot: a.rot, toScale: cs, keep: true };
+            if (node) Object.assign(opts, { fromScale: 1, fromRot: gsap.getProperty(node, 'rotation') });
+            lose();
+            const stuck = await fly(mine ? c : null, from, boxAt(at, w * cs), opts);
+            stuck.remove();
+            slot.style.visibility = 'visible';
+            mag.classList.remove('is-pull');
+            SFX.play('clack', null, panOf(e.target));
+            await to(mag, { scale: 1.12, duration: dur(0.07), yoyo: true, repeat: 1, ease: 'sine.out' });
+            // 4. Il viaggio fino a chi ruba, e la carta cade nella sua mano.
+            const b = before(e.s, w * (e.s === me ? 2.6 : 2));
+            await glide(mag, b, { d: 0.65, rotation: nearTurn(a.rot, b.rot) });
+            const p = center(rect(slot));
+            slot.style.visibility = 'hidden';
+            const gone = to(mag, { scale: 0.3, opacity: 0, duration: dur(0.28), ease: 'power2.in' });
+            if (e.s === me) {
+                if (c) {
+                    const nd = handAdd(c, boxAt(p, w * cs));
+                    layoutHand(true, 0.4);
+                    await sleep(dur(0.3) * 1000);
+                    await flipUp(nd, 0.3);
+                }
+            } else {
+                await fly(mine ? c : null, boxAt(p, w * cs), seatRect(e.s), { faceUp: mine && !!c, back, d: 0.26, arc: null, fromRot: b.rot, rot: b.rot, fade: true, ease: 'power2.in' });
+                renderFan(e.s, countOf(e.s) + 1);
+            }
+            SFX.play('deal');
+            await gone;
+        });
+    }
+
+    /** Specchio: lo scudo si alza davanti a chi l'ha giocato, il cumulo ci sbatte contro e rimbalza su chi l'ha mandato. */
+    async function animReflect(e) {
+        if (!staged()) {
+            banner(t('e_reflect', pname(e.s), pname(e.to)), 'gdt-bn-small', 0.6);
+            return;
+        }
+        const n = Number(e.n) || 0;
+        const from = center(rect(D.stack.hidden ? D.pile : D.stack));
+        D.stack.style.visibility = 'hidden';
+        try {
+            await withProps(async (make) => {
+                const w = cardW();
+                const m = before(e.s, w * (e.s === S.me ? 2.4 : 1.35));
+                const mir = make(P.mirror(), w * 1.6, w * 2.04, m, 'is-mirror');
+                const num = make(`<div class="gdt-stack${n >= 16 ? ' is-inferno' : n >= 8 ? ' is-hot' : ''}"><b>+${n}</b></div>`, 90, 42, from, 'is-stack');
+                gsap.set(mir, { scale: 0.4, rotationY: -100, opacity: 0, transformPerspective: 700 });
+                SFX.play('draw', null, panOf(e.s));
+                // Se l'ho giocato io so gia' cosa succede, e la scritta starebbe sotto allo specchio.
+                if (e.s !== S.me) banner(t('e_reflect', pname(e.s), pname(e.to)), 'gdt-bn-small gdt-bn-low', 0.8);
+                await Promise.all([
+                    to(mir, { scale: 1, rotationY: 0, opacity: 1, duration: dur(0.42), ease: 'back.out(1.5)' }),
+                    to(num, { scale: 1.2, duration: dur(0.36), ease: 'sine.out' }),
+                ]);
+                // Il cumulo prende la rincorsa e parte verso lo specchio.
+                const back = { x: from.x + (from.x - m.x) * 0.08, y: from.y + (from.y - m.y) * 0.08 };
+                await glide(num, back, { d: 0.16, bend: 0, ease: 'sine.out' });
+                await glide(num, m, { d: 0.3, bend: 0, ease: 'power3.in' });
+                // L'urto: lo specchio arretra, il riflesso lo attraversa.
+                mir.classList.add('is-hit');
+                SFX.play('glass', null, panOf(e.s));
+                FX.sparks(m.x, m.y, '#ffffff', 9);
+                const len = Math.hypot(m.x - from.x, m.y - from.y) || 1;
+                const kick = { x: ((m.x - from.x) / len) * 14, y: ((m.y - from.y) / len) * 14 };
+                to(mir, { x: '+=' + kick.x, y: '+=' + kick.y, duration: dur(0.09), ease: 'power2.out' })
+                    .then(() => to(mir, { x: m.x, y: m.y, duration: dur(0.5), ease: 'elastic.out(1, 0.45)' }));
+                // Rimbalza su chi l'aveva mandato.
+                const dest = before(e.to, w * (e.to === S.me ? 1.5 : 0.5));
+                await glide(num, dest, { d: 0.55, ease: 'power1.out', scale: 1.35 });
+                seatPulse(e.to, '#ff7a2e');
+                SFX.play('stack', n, panOf(e.to));
+                await Promise.all([
+                    to(num, { scale: 0.5, opacity: 0, duration: dur(0.24), ease: 'power2.in' }),
+                    to(mir, { scale: 0.5, rotationY: 80, opacity: 0, duration: dur(0.28), ease: 'power2.in' }),
+                ]);
+            });
+        } finally {
+            D.stack.style.visibility = '';
+        }
+    }
+
+    /** Sbirciata: la lente con l'occhio passa sulle carte del bersaglio, che si sollevano una dopo l'altra. */
+    async function animPeek(e) {
+        const me = S.me;
+        const show = () => {
+            if (!e.mine) return;
+            S.view = Object.assign({}, S.view, { peek: { target: e.target, until: e.until, cards: e.mine } });
+            renderPeek(S.view);
+        };
+        const cards = cardsOf(e.target);
+        // Chi e' osservato lo sa subito, e resta scritto finche' dura (renderWatched).
+        if (e.target === me) renderWatched({ by: e.s, until: e.until });
+        if (!staged() || !cards.length) {
+            show();
+            return;
+        }
+        await withProps(async (make) => {
+            const w = cardW();
+            const mine = e.target === me;
+            const start = center(rect(D.pile));
+            const lens = make(P.lens(), w * (mine ? 2.1 : 1.7), w * (mine ? 2.1 : 1.7), start, 'is-lens');
+            gsap.set(lens, { xPercent: -40.8, yPercent: -40.8, transformOrigin: '40.8% 40.8%', scale: 0.2, rotation: -40 });
+            const spot = (n) => { const r = center(rect(n)); return { x: r.x, y: r.y - (mine ? w * 0.2 : 0) }; };
+            let a = spot(cards[0]);
+            let b = spot(cards[cards.length - 1]);
+            if (a.x > b.x) [a, b] = [b, a];
+            if (!mine && e.s !== me) banner(t('e_peek', pname(e.s), pname(e.target)), 'gdt-bn-small gdt-bn-low', 1);
+            SFX.play('draw', null, panOf(e.s));
+            await Promise.all([glide(lens, a, { d: 0.5, rotation: 0 }), to(lens, { scale: 1, duration: dur(0.42), ease: 'back.out(1.6)' })]);
+            lens.classList.add('is-blink');
+            SFX.play('peek', null, panOf(e.target));
+            // La passata: la pupilla segue, le carte sotto la lente si alzano un momento.
+            const sweep = 0.85;
+            const iris = $('.gp-iride', lens);
+            const order = cards.slice().sort((n1, n2) => center(rect(n1)).x - center(rect(n2)).x);
+            const lift = mine ? w * 0.16 : (parseFloat(getComputedStyle(order[0]).width) || 30) * 0.3;
+            const rise = order.map((n, i) => {
+                const rot = mine ? 0 : (gsap.getProperty(n, 'rotation') * Math.PI) / 180;
+                return to(mine ? $('.gc-in', n) : n, { x: Math.sin(rot) * lift, y: -Math.cos(rot) * lift, duration: dur(0.17), yoyo: true, repeat: 1, ease: 'sine.inOut',
+                    delay: dur((sweep * 0.8 * i) / Math.max(1, order.length - 1)) });
+            });
+            await Promise.all([
+                to(lens, { x: b.x, y: b.y, duration: dur(sweep), ease: 'sine.inOut',
+                    onUpdate() { if (iris) iris.setAttribute('transform', `translate(${(-8 + 16 * this.progress()).toFixed(1)} ${(2 - 4 * Math.sin(this.progress() * Math.PI)).toFixed(1)})`); } }),
+                ...rise,
+            ]);
+            if (mine) gsap.set(order.map((n) => $('.gc-in', n)), { clearProps: 'transform' });
+            if (e.mine) {
+                // Le vedo io: le carte escono dalla lente e si dispongono nel riquadro.
+                show();
+                const o = { x: gsap.getProperty(lens, 'x'), y: gsap.getProperty(lens, 'y') };
+                const imgs = $$('.gdt-peek-cards img', D.peek);
+                const spots = imgs.map((n) => center(rect(n)));
+                gsap.fromTo(D.peek, { opacity: 0 }, { opacity: 1, duration: dur(0.2), clearProps: 'opacity' });
+                to(lens, { scale: 0.3, opacity: 0, duration: dur(0.3), ease: 'power2.in' });
+                await done(gsap.fromTo(imgs, { x: (i) => o.x - spots[i].x, y: (i) => o.y - spots[i].y, scale: 0.5, rotation: (i) => (i % 2 ? 14 : -14), opacity: 0 },
+                    { x: 0, y: 0, scale: 1, rotation: 0, opacity: 1, duration: dur(0.46), ease: 'back.out(1.2)', stagger: dur(Math.min(0.05, 0.5 / imgs.length)), clearProps: 'transform,opacity' }));
+                return;
+            }
+            // Gli altri vedono solo la lente che torna da chi l'ha usata.
+            await glide(lens, before(e.s, w * 0.4), { d: 0.42, scale: 0.35, opacity: 0.2, ease: 'power2.in' });
+        });
+    }
+
+    // Il pacco resta sul tavolo, aperto, finche' le 2 carte non ne sono uscite (evento «draw» col motivo gift).
+    function closeGift(now) {
+        const g = S.gift;
+        S.gift = null;
+        if (!g) return;
+        if (now || !smooth()) {
+            g.remove();
+            return;
+        }
+        gsap.to(g, { scale: 0.4, opacity: 0, duration: dur(0.26), ease: 'power2.in', overwrite: 'auto', onComplete: () => g.remove() });
+    }
+    /** Regalo: il pacco vola dal posto di chi lo manda, si posa davanti a chi lo riceve e si apre. */
+    async function animGift(e) {
+        closeGift(true);
+        if (!staged()) return;
+        const w = cardW();
+        const a = before(e.s, w * (e.s === S.me ? 1.9 : 1.1));
+        const b = before(e.target, w * (e.target === S.me ? 2 : 1.45));
+        const box = propEl(P.gift(), w * 1.6, w * 1.64, a, 'is-gift');
+        S.gift = box;
+        set(box, { scale: 0.2, rotation: -14 });
+        SFX.play('draw', null, panOf(e.s));
+        await to(box, { scale: 1, rotation: -6, duration: dur(0.34), ease: 'back.out(1.9)' });
+        const len = Math.hypot(b.x - a.x, b.y - a.y);
+        await Promise.all([
+            glide(box, b, { d: 0.7, bend: 0, arc: Math.min(w * 1.5, len * 0.35), rotation: 5, ease: 'power1.inOut' }),
+            to(box, { scale: 1.16, duration: dur(0.35), yoyo: true, repeat: 1, ease: 'sine.inOut' }),
+        ]);
+        // Si posa: schiacciata e rimbalzo, poi il coperchio trema e salta.
+        SFX.play('thud', null, panOf(e.target));
+        gsap.set(box, { transformOrigin: '50% 92%' });
+        await to(box, { scaleX: 1.14, scaleY: 0.82, rotation: 0, duration: dur(0.09), ease: 'power2.out' });
+        await to(box, { scaleX: 1, scaleY: 1, duration: dur(0.42), ease: 'elastic.out(1.1, 0.4)' });
+        await to(box, { rotation: 3.5, duration: dur(0.06), yoyo: true, repeat: 3, ease: 'sine.inOut' });
+        box.classList.add('is-open');
+        const top = rect(box);
+        FX.burst(top.left + top.width / 2, top.top + top.height * 0.35, ['r', 'y', 'w'], 14, 3.2);
+        SFX.play('pop', null, panOf(e.target));
+        await sleep(dur(0.2) * 1000);
+    }
+    /** Da dove escono le carte pescate: il pacco aperto, se sono un Regalo, o il mazzo. */
+    function drawFrom(e) {
+        if (e.why !== 'gift' || !S.gift) return rect(D.deck);
+        const r = rect(S.gift);
+        return boxAt({ x: r.left + r.width / 2, y: r.top + r.height * 0.4 }, cardW() * 0.45);
+    }
+
+    /**
+     * Bomba Silenziosa: la miccia si consuma sopra al tavolo, la bomba si sgonfia in nuvolette del colore scelto e una
+     * goccia va da ogni avversario: macchia chi non ha il colore (e pesca), si ferma sul sigillo di chi ce l'ha.
+     */
+    async function animBomb(e) {
+        const hit = e.hit || [];
+        const seats = (S.view && S.view.seats) || [];
+        const others = S.players.map((p) => p.seat).filter((s) => s !== e.s && (hit.includes(s) || !(seats[s] || {}).out));
+        if (!staged()) {
+            hit.forEach((s) => seatPulse(s, COL[e.color]));
+            return;
+        }
+        await withProps(async (make) => {
+            const w = cardW();
+            const m = tableMid();
+            const at = { x: m.x, y: m.y - w * 0.95 };
+            const bomb = make(P.bomb(e.color), w * 1.75, w * 1.79, center(rect(D.pile)), 'is-bomb');
+            set(bomb, { scale: 0.2, rotation: 40 });
+            SFX.play('draw');
+            await Promise.all([glide(bomb, at, { d: 0.46, rotation: 0 }), to(bomb, { scale: 1, duration: dur(0.42), ease: 'back.out(1.6)' })]);
+            // La miccia.
+            const wick = $('.gp-miccia', bomb), spark = $('.gp-scintilla', bomb);
+            const total = wick && wick.getTotalLength ? wick.getTotalLength() : 0;
+            SFX.play('fuse');
+            const burn = { k: 0 };
+            await Promise.all([
+                done(gsap.to(burn, { k: 1, duration: dur(0.75), ease: 'none', onUpdate() {
+                    if (!total) return;
+                    wick.style.strokeDashoffset = (-100 * burn.k).toFixed(1);
+                    const p = wick.getPointAtLength(total * burn.k);
+                    spark.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`);
+                } })),
+                to(bomb, { scale: 1.1, duration: dur(0.125), yoyo: true, repeat: 5, ease: 'sine.inOut' }),
+            ]);
+            // Silenziosa: si gonfia e si scioglie in nuvolette, nessuno scoppio.
+            SFX.play('pop');
+            await to(bomb, { scaleX: 1.28, scaleY: 1.2, duration: dur(0.1), ease: 'power2.out' });
+            to(bomb, { scale: 0.5, opacity: 0, duration: dur(0.14), ease: 'power2.in' });
+            for (let i = 0; i < 11; i++) {
+                const ang = (i / 11) * Math.PI * 2 + Math.random() * 0.4, far = w * (0.5 + Math.random() * 0.55), sz = w * (0.34 + Math.random() * 0.34);
+                const puff = make('', sz, sz, at, 'is-puff');
+                puff.style.background = i % 3 ? P.COL[e.color] : P.LIGHT[e.color];
+                set(puff, { scale: 0.3 });
+                gsap.to(puff, { x: at.x + Math.cos(ang) * far, y: at.y + Math.sin(ang) * far * 0.8, scale: 1.15, duration: dur(0.5), ease: 'power2.out' });
+                gsap.to(puff, { opacity: 0, scale: 0.6, duration: dur(0.28), delay: dur(0.24 + Math.random() * 0.12), ease: 'power1.in' });
+            }
+            banner(t('e_bomb', t('c_' + e.color)), 'gdt-bn-small gdt-bn-low', 0.8);
+            await Promise.all(others.map(async (s, i) => {
+                const node = seatNode(s);
+                if (!node) return;
+                const av = $('.gdt-av', node);
+                const drop = make('', w * 0.26, w * 0.26, at, 'is-drop-ink');
+                drop.style.background = P.COL[e.color];
+                set(drop, { scale: 0.4 });
+                await sleep(dur(0.05 * i) * 1000);
+                await glide(drop, center(rect(av)), { d: 0.5, bend: 0, arc: w * 0.7, scale: 1, ease: 'power1.in' });
+                drop.remove();
+                const bad = hit.includes(s);
+                SFX.play(bad ? 'splash' : 'tick', null, panOf(s));
+                await seatSeal(s, bad ? P.splat(e.color) : P.check(), bad ? 0.3 : 0.4);
+            }));
+        });
+    }
+
+    /** Jolly Roulette: le carte si girano una accanto all'altra sopra al tavolo finche' esce il colore, poi vanno tutte a chi le tiene. */
+    async function animRoulette(e) {
+        const n = e.cards.length;
+        const me = S.me;
+        if (!n) return;
+        if (!smooth()) {
+            if (e.s === me) {
+                e.cards.forEach((c) => handAdd(c));
+                layoutHand(false);
+            } else renderFan(e.s, countOf(e.s) + n);
+            return;
+        }
+        const w = cardW();
+        const m = tableMid();
+        const deckR = rect(D.deck);
+        const step = n > 1 ? Math.min(w * 0.46, (Math.min(window.innerWidth * 0.8, w * 9) - w) / (n - 1)) : 0;
+        const gap = Math.min(0.28, 2.8 / n); // tante carte: si girano piu' in fretta, mai oltre tre secondi
+        const spot = (i) => ({ x: m.x + (i - (n - 1) / 2) * step, y: m.y - w * 1.5 });
+        const nodes = await Promise.all(e.cards.map((c, i) => fly(c, deckR, boxAt(spot(i), w * 0.92), { faceUp: false, flip: true, d: 0.36, arc: 22, rot: i % 2 ? 2 : -2, delay: i * dur(gap), keep: true })
+            .then((nd) => { SFX.play('tick'); return nd; })));
+        const last = e.cards[n - 1];
+        if (last.c === e.color) {
+            const p = spot(n - 1);
+            FX.burst(p.x, p.y, [e.color, 'w'], 14, 3.4);
+            SFX.play('wild', null, panOf(e.s));
+            await to(nodes[n - 1], { y: '-=' + (w * 0.2).toFixed(1), scale: 1.06, duration: dur(0.16), yoyo: true, repeat: 1, ease: 'sine.out' });
+        }
+        await sleep(dur(0.25) * 1000);
+        SFX.play('draw', null, panOf(e.s));
+        if (e.s === me) {
+            const o = rect(D.hand);
+            const rects = nodes.map((nd) => center(rect(nd)));
+            nodes.forEach((nd) => nd.remove());
+            e.cards.forEach((c, i) => set(handAdd(c), { x: rects[i].x - o.left, y: rects[i].y - o.top + w * 0.75, rotation: 0, scale: 0.92 }));
+            layoutHand(true, 0.55);
+            await sleep(dur(0.5) * 1000);
+            return;
+        }
+        const end = center(seatRect(e.s));
+        await Promise.all(nodes.map((nd, i) => to(nd, { x: end.x - w / 2, y: end.y - w * 0.75, rotation: 0, scale: 0.4, duration: dur(0.4), delay: dur((0.4 * i) / n), ease: 'power2.in' }).then(() => nd.remove())));
+        renderFan(e.s, countOf(e.s) + n);
+    }
+
     // ── Scarti, mazzo, colore, verso, cumulo ─────────────────────────────
     function hashRot(id) {
         const x = Math.sin(Number(id) * 12.9898) * 43758.5453;
@@ -802,8 +1213,16 @@
         if (c) D.app.classList.add('gdt-act-' + c);
         D.chip.innerHTML = c ? `<i class="gdt-cbm gdt-cb-${c}"></i>${esc(t('c_' + c))}` : '';
         if (wave && c) {
-            const p = center(rect(D.pile));
-            FX.wave(p.x, p.y, COL[c], Math.max(window.innerWidth, window.innerHeight) * 0.45, 14);
+            // Il colore nuovo si allarga sul panno attorno agli scarti (world.js, dentro al tavolo). Prima era un cerchio
+            // di 14 px largo quasi quanto lo schermo, a ogni carta nera.
+            D.chip.classList.remove('is-new');
+            void D.chip.offsetWidth;
+            D.chip.classList.add('is-new');
+            if (W) W.fx.paint(c);
+            else {
+                const p = center(rect(D.pile));
+                FX.wave(p.x, p.y, COL[c], cardW() * 2, 5);
+            }
         }
     }
     let curDir = 1;
@@ -1100,19 +1519,39 @@
         if (popClose) popClose();
         popClose = null;
     }
+    /**
+     * La finestra sopra (o sotto) al pulsante che l'ha aperta, sempre tutta dentro lo schermo. Si rimisura quando cambia
+     * misura (schede del pannello emoji, immagini che arrivano): prima la si piazzava una volta sola, con la larghezza
+     * che aveva prima di averne una, e dal pulsante in alto a destra il pannello finiva fuori.
+     */
+    function placePop(pop, a) {
+        const w = pop.offsetWidth, h = pop.offsetHeight; // misure vere: la scala dell'entrata animata non conta
+        const x = Math.max(10, Math.min(window.innerWidth - w - 10, a.left + a.width / 2 - w / 2));
+        const y = a.top - h - 10 < 10 ? a.bottom + 10 : a.top - h - 10;
+        pop.style.left = x + 'px';
+        pop.style.top = Math.max(10, Math.min(window.innerHeight - h - 10, y)) + 'px';
+    }
     function openPop(html, anchor, opts = {}) {
         closePop();
         const scrim = opts.scrim ? G.el('<div class="gdt-scrim"></div>') : null;
         const pop = G.el(`<div class="gdt-pop ${opts.cls || ''}" role="dialog" aria-modal="${opts.scrim ? 'true' : 'false'}">${html}</div>`);
         if (scrim) document.body.appendChild(scrim);
         document.body.appendChild(pop);
+        let watch = null;
+        let place = null;
         if (anchor) {
-            const r = pop.getBoundingClientRect();
-            const a = anchor.getBoundingClientRect();
-            const x = Math.max(10, Math.min(window.innerWidth - r.width - 10, a.left + a.width / 2 - r.width / 2));
-            const y = a.top - r.height - 10 < 10 ? a.bottom + 10 : a.top - r.height - 10;
-            pop.style.left = x + 'px';
-            pop.style.top = Math.max(10, Math.min(window.innerHeight - r.height - 10, y)) + 'px';
+            let at = anchor.getBoundingClientRect();
+            place = () => {
+                // Il pulsante puo' essere stato ridisegnato nel frattempo: resta l'ultimo posto buono.
+                if (anchor.isConnected) at = anchor.getBoundingClientRect();
+                placePop(pop, at);
+            };
+            place();
+            if (window.ResizeObserver) {
+                watch = new ResizeObserver(place);
+                watch.observe(pop);
+            }
+            window.addEventListener('resize', place);
         } else {
             // Senza un punto d'appoggio la finestra sta al centro dello schermo, e ci resta anche quando il contenuto
             // arriva dopo (il modulo delle regole si disegna dentro subito dopo): la centra il CSS, non una misura
@@ -1127,6 +1566,8 @@
         popClose = () => {
             document.removeEventListener('keydown', onKey);
             document.removeEventListener('pointerdown', onDown);
+            if (watch) watch.disconnect();
+            if (place) window.removeEventListener('resize', place);
             pop.remove();
             if (scrim) scrim.remove();
             if (opts.onClose) opts.onClose();
@@ -1569,6 +2010,7 @@
     /** Il tavolo come dice il server, senza animazioni (o con un riassestamento morbido). */
     function reconcile(view, soft) {
         S.shownView = view;
+        closeGift();
         setColor(view.color);
         setDir(view.dir, false);
         setDeck(view.deck);
@@ -1609,6 +2051,7 @@
         });
         setTurn(view);
         renderPeek(view);
+        renderWatched(view.watched);
         renderActions();
         syncInteract();
         // Le targhette crescono quando arrivano i chip (BOT, GODO!, KO): si rimettono a posto. Il segnapunti barra chi esce.
@@ -1667,12 +2110,48 @@
         if (v) D.deck.classList.toggle('can-draw', v.turn === S.me && (v.phase === 'play' || v.phase === 'stack') && S.queueLen === 0);
     }
 
+    /**
+     * L'avviso a chi e' osservato (Sbirciata): chi gli guarda le carte e per quanto ancora. Sta sopra alla mano per
+     * tutto il tempo; se intanto un altro usa la sua Sbirciata, quello gia' aperto resta fino alla fine.
+     */
+    function renderWatched(w) {
+        const now = nowS();
+        const over = S.view && S.view.phase === 'over';
+        const shown = !D.watched.hidden && D.watched._match === S.matchId && D.watched._until > now;
+        if (S.me === null || over || !w || w.until <= now) {
+            if (S.me === null || over || !shown) D.watched.hidden = true;
+            return;
+        }
+        const key = w.by + ':' + w.until;
+        if (shown && D.watched.dataset.key === key) return;
+        const left = w.until - now;
+        D.watched.dataset.key = key;
+        D.watched._match = S.matchId;
+        D.watched._until = w.until;
+        D.watched.innerHTML = `${P ? P.eye() : ''}<span>${esc(t('watched_t', pname(w.by)))}</span><i></i>`;
+        D.watched.hidden = false;
+        if (gsap) {
+            if (!G.reduced()) gsap.fromTo(D.watched, { opacity: 0, y: 14, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.32, ease: 'back.out(1.8)', overwrite: 'auto' });
+            gsap.fromTo($('i', D.watched), { scaleX: 1 }, { scaleX: 0, duration: left, ease: 'none' });
+        }
+        clearTimeout(D.watched._t);
+        D.watched._t = setTimeout(() => { D.watched.hidden = true; }, left * 1000);
+    }
+
     function renderPeek(view) {
         if (!view.peek || view.peek.until <= nowS()) {
+            // Un'altra Sbirciata al tavolo non chiude la mia: resta aperta fino al suo tempo.
+            if (!D.peek.hidden && D.peek._match === S.matchId && D.peek._until > nowS() && view.phase !== 'over') return;
             D.peek.hidden = true;
             return;
         }
         const left = view.peek.until - nowS();
+        // Gia' aperta con le stesse carte: resta com'e' (l'animazione d'ingresso non riparte da capo).
+        const key = view.peek.target + ':' + view.peek.until;
+        if (!D.peek.hidden && D.peek.dataset.key === key) return;
+        D.peek.dataset.key = key;
+        D.peek._match = S.matchId;
+        D.peek._until = view.peek.until;
         D.peek.hidden = false;
         D.peek.innerHTML = `<div class="gdt-peek-t"><span>${esc(t('peek_t', pname(view.peek.target)))}</span><span>${Math.ceil(left)}s</span></div>
             <div class="gdt-peek-cards">${view.peek.cards.map((c) => `<img src="${esc(G.card(c))}" alt="${esc(cardLabel(c))}">`).join('')}</div><div class="gdt-peek-bar"></div>`;
@@ -1685,6 +2164,8 @@
     function banner(text, cls = '', hold = 0.7) {
         const node = G.el(`<div class="gdt-bn ${cls}">${esc(text)}</div>`);
         D.banner.appendChild(node);
+        // gdt-bn-low: sotto al mazzo e agli scarti (in alto coprirebbe la foto di chi sta di fronte).
+        if (cls.includes('gdt-bn-low')) node.style.marginTop = Math.round(rect(D.chip).bottom + 8 - rect(D.banner).top) + 'px';
         if (!gsap) {
             setTimeout(() => node.remove(), 900);
             return Promise.resolve();
@@ -1703,16 +2184,16 @@
             FX.burst(c.x, c.y, color, 14, 3);
         }
     }
-    function seatSeal(s, svg) {
+    function seatSeal(s, svg, hold = 0.35) {
         const node = seatNode(s);
         if (!node || !gsap) return Promise.resolve();
         const av = $('.gdt-av', node);
-        const seal = G.el(`<span style="position:absolute;inset:-6px;display:grid;place-items:center;z-index:6;pointer-events:none">${svg}</span>`);
+        const seal = G.el(`<span class="gdt-seal">${svg}</span>`);
         av.appendChild(seal);
         const t1 = gsap.timeline({ onComplete: () => seal.remove() });
         t1.fromTo(seal, { scale: 2.2, opacity: 0 }, { scale: 1, opacity: 1, duration: dur(0.25), ease: 'power3.in' })
             .call(() => seatPulse(s))
-            .to(seal, { opacity: 0, duration: dur(0.3) }, '+=' + dur(0.35));
+            .to(seal, { opacity: 0, duration: dur(0.3) }, '+=' + dur(hold));
         return done(t1);
     }
     const SKIP_SVG = '<svg viewBox="0 0 64 64" width="70" height="70"><circle cx="32" cy="32" r="24" fill="none" stroke="#ff453a" stroke-width="7"/><path d="M15 15l34 34" stroke="#ff453a" stroke-width="7" stroke-linecap="round"/></svg>';
@@ -1720,6 +2201,8 @@
 
     async function animate(e) {
         const me = S.me;
+        // Il pacco del Regalo resta solo finche' ne escono le carte (in mezzo il mazzo puo' rimescolarsi).
+        if (S.gift && e.t !== 'reshuffle' && !(e.t === 'draw' && e.why === 'gift')) closeGift();
         switch (e.t) {
             case 'deal': {
                 SFX.play('shuffle');
@@ -1777,8 +2260,11 @@
                     const c = e.cards[i];
                     let from;
                     let fromScale;
+                    let fromRot = 0;
                     if (s === me && handNode(c.id)) {
                         from = rect(handNode(c.id));
+                        fromScale = 1;
+                        fromRot = gsap ? gsap.getProperty(handNode(c.id), 'rotation') : 0;
                         handRemove(c.id);
                         layoutHand(true, 0.35);
                     } else {
@@ -1786,10 +2272,10 @@
                         fromScale = 0.45;
                         renderFan(s, Math.max(0, countOf(s) - 1));
                     }
-                    await fly(c, from, pileR, { faceUp: s === me, flip: s !== me, d: 0.48, fromScale, rot: hashRot(c.id), arc: 70, ease: 'power3.inOut' });
+                    await fly(c, from, pileR, { faceUp: s === me, flip: s !== me, d: 0.48, fromScale, fromRot, rot: hashRot(c.id), arc: 70, ease: 'power3.inOut' });
                     pileAdd(c, true);
                     const p = center(pileR);
-                    FX.burst(p.x, p.y, c.c === 'k' ? ['r', 'b', 'g', 'y'] : [c.c, 'w'], c.c === 'k' ? 34 : 18, c.c === 'k' ? 6 : 4);
+                    FX.burst(p.x, p.y, c.c === 'k' ? ['r', 'b', 'g', 'y'] : [c.c, 'w'], 18, c.c === 'k' ? 4.4 : 4);
                     SFX.play(c.c === 'k' ? 'wild' : 'play', null, panOf(s));
                     // Un jolly pesante fa oscillare la lampada.
                     if (W && ['wd4', 'wrd4', 'wd6', 'wd10'].includes(c.v)) W.fx.wild();
@@ -1801,7 +2287,7 @@
             }
             case 'draw': {
                 const s = e.s;
-                const deckR = rect(D.deck);
+                const deckR = drawFrom(e); // il mazzo, o il pacco aperto di un Regalo
                 const n = e.n;
                 const shown = Math.min(n, 12);
                 if (e.why === 'stack' || e.why === 'challenge') SFX.play('stack', n, panOf(s));
@@ -1857,16 +2343,11 @@
                 seatPulse(e.to);
                 await sleep(dur(0.35) * 1000);
                 break;
-            case 'reflect': {
-                SFX.play('wild');
+            case 'reflect':
                 if (W) W.fx.wild();
-                const from = seatNode(e.s) ? rect($('.gdt-av', seatNode(e.s))) : rect(D.center);
-                const c = center(from);
-                FX.wave(c.x, c.y, '#dce3ea', 140, 8);
-                banner(t('e_reflect', pname(e.s), pname(e.to)), 'gdt-bn-small', 0.6);
-                if (gsap && $('b', D.stack)) await to($('b', D.stack), { scale: 1.3, duration: dur(0.2), yoyo: true, repeat: 1 });
+                await animReflect(e);
+                say(t('e_reflect', pname(e.s), pname(e.to)));
                 break;
-            }
             case 'challenge':
                 await banner(t('challenge'), 'gdt-bn-small', 0.3);
                 await banner(e.guilty ? t('e_challenge_ok', pname(e.target)) : t('e_challenge_no'), e.guilty ? 'gdt-bn-small' : 'gdt-bn-bad gdt-bn-small', 0.6);
@@ -1883,76 +2364,26 @@
                 await handsMove(() => animShuffle(e), e, e.counts);
                 say(t('e_shuffle'));
                 break;
-            case 'steal': {
-                SFX.play('draw');
-                const c = e.mine && e.mine[0] ? e.mine[0] : null;
-                if (e.target === me && c) handRemove(c.id);
-                await fly(e.s === me ? c : null, seatRect(e.target), seatRect(e.s), { faceUp: e.s === me, d: 0.6, arc: 80, fade: e.s !== me });
-                if (e.s === me && c) {
-                    handAdd(c);
-                    layoutHand(true);
-                } else {
-                    renderFan(e.s, countOf(e.s) + 1);
-                }
-                if (e.target !== me) renderFan(e.target, Math.max(0, countOf(e.target) - 1));
-                else layoutHand(true);
+            case 'steal':
+                await animSteal(e);
                 say(t('e_steal', pname(e.s), pname(e.target)));
                 break;
-            }
             case 'peek':
                 say(t('e_peek', pname(e.s), pname(e.target)));
-                if (e.mine) {
-                    S.view = Object.assign({}, S.view, { peek: { target: e.target, until: e.until, cards: e.mine } });
-                    renderPeek(S.view);
-                }
+                await animPeek(e);
                 break;
-            case 'gift': {
-                SFX.play('godo');
-                const from = center(seatRect(e.s));
-                const toC = center(seatRect(e.target));
-                const gift = G.el('<div style="position:fixed;left:0;top:0;font-size:40px;z-index:56">🎁</div>');
-                D.layer.appendChild(gift);
-                if (gsap) await to(gift, { startAt: { x: from.x - 20, y: from.y - 20, scale: 0.4 }, x: toC.x - 20, y: toC.y - 20, scale: 1.2, duration: dur(0.6), ease: 'power2.inOut' });
-                gift.remove();
+            case 'gift':
                 say(t('e_gift', pname(e.s), pname(e.target)));
+                await animGift(e);
                 break;
-            }
-            case 'bomb': {
-                SFX.play('ko');
-                const c = center(rect(D.center));
-                FX.wave(c.x, c.y, COL[e.color], Math.max(window.innerWidth, window.innerHeight) * 0.6, 18);
-                FX.burst(c.x, c.y, [e.color, 'w'], 40, 7);
-                (e.hit || []).forEach((s) => seatPulse(s, COL[e.color]));
-                banner(t('e_bomb', t('c_' + e.color)), 'gdt-bn-small', 0.4);
-                await sleep(dur(0.6) * 1000);
+            case 'bomb':
+                say(t('e_bomb', t('c_' + e.color)));
+                await animBomb(e);
                 break;
-            }
-            case 'roulette': {
-                const mid = rect(D.center);
-                const c = center(mid);
-                const box = { left: c.x - cardW() / 2, top: c.y - cardW() * 0.75 - 30, width: cardW(), height: cardW() * 1.5 };
-                const deckR = rect(D.deck);
-                for (let i = 0; i < e.cards.length; i++) {
-                    const card = e.cards[i];
-                    SFX.play('tick');
-                    const hit = card.c === e.color;
-                    const node = await fly(card, deckR, box, { faceUp: false, flip: true, d: 0.28, arc: 10, rot: 0, keep: true });
-                    if (hit) {
-                        FX.burst(c.x, c.y - 30, [e.color, 'w'], 30, 5);
-                        SFX.play('wild');
-                    }
-                    if (node && gsap) await to(node, { x: '+=' + (center(seatRect(e.s)).x - c.x), y: '+=' + (center(seatRect(e.s)).y - c.y), scale: 0.4, opacity: 0, duration: dur(0.3), ease: 'power2.in', onComplete: () => node.remove() });
-                    else if (node) node.remove();
-                    if (e.s === me) {
-                        handAdd(card);
-                        layoutHand(true, 0.3);
-                    } else {
-                        renderFan(e.s, countOf(e.s) + 1);
-                    }
-                }
+            case 'roulette':
+                await animRoulette(e);
                 say(t('e_roulette', pname(e.s), e.cards.length));
                 break;
-            }
             case 'discardAll': {
                 const s = e.s;
                 const pileR = rect(D.pile);
@@ -2450,16 +2881,31 @@
         const s = (C.stickers || []).find((x) => x.code === code);
         return s ? s.url : null;
     }
-    function quickText(k) {
-        return t('q_' + k);
+    /** Una frase rapida: il testo lo manda il server col messaggio (txt), o e' nell'elenco della pagina. */
+    function quickText(k, txt) {
+        return txt || ((C.quick || []).find((q) => q.k === k) || {}).t || '…';
     }
+    // Le emoji del sito viaggiano come :codice:, come nelle chat di Cripsum.
+    const CODE = /:([A-Za-z0-9_-]{1,40}):/g;
+    const siteEmoji = (code) => (C.siteEmojis || []).find((x) => x.code === code) || null;
+    const emojiImg = (e) => `<img class="gdt-ce" src="${esc(e.url)}" alt=":${esc(e.code)}:" title=":${esc(e.code)}:" loading="lazy">`;
+    /** Una emoji sola: l'immagine se e' del sito, il carattere se no. */
+    function emojiHtml(v) {
+        const e = siteEmoji(String(v).replace(/^:|:$/g, ''));
+        return e && /^:.+:$/.test(v) ? emojiImg(e) : esc(v);
+    }
+    /** Il testo di un messaggio, con le emoji del sito al posto dei loro codici. */
+    const textHtml = (s) => esc(s).replace(CODE, (all, code) => { const e = siteEmoji(code); return e ? emojiImg(e) : all; });
+    /** Quanto e' lungo da leggere: una emoji del sito conta come una lettera. */
+    const textLen = (s) => String(s).replace(CODE, (all, code) => (siteEmoji(code) ? '•' : all)).length;
     function msgBody(m) {
         if (m.kind === 'sticker') {
             const url = stickerUrl(m.body);
             return url ? `<img src="${esc(url)}" alt="${esc(m.body)}" loading="lazy">` : esc(m.body);
         }
-        if (m.kind === 'quick') return esc(quickText(m.body));
-        return esc(m.body);
+        if (m.kind === 'quick') return esc(quickText(m.body, m.txt));
+        if (m.kind === 'emoji') return emojiHtml(m.body);
+        return textHtml(m.body);
     }
     function applyChat(list) {
         if (!list.length) return;
@@ -2473,7 +2919,7 @@
                 <div class="gdt-msg-t${m.kind === 'emoji' ? ' is-emoji' : ''}">${msgBody(m)}</div></div></li>`);
             D.chatList.appendChild(row);
             added++;
-            if (m.kind !== 'text' || m.body.length < 40) bubble(m.uid, m.kind === 'emoji' ? 'e:' + m.body : m.kind === 'sticker' ? 's:' + m.body : m.kind === 'quick' ? 'q:' + m.body : 't:' + m.body);
+            if (m.kind !== 'text' || textLen(m.body) < 40) bubble(m.uid, m.kind === 'emoji' ? 'e:' + m.body : m.kind === 'sticker' ? 's:' + m.body : m.kind === 'quick' ? 'q:' + m.body : 't:' + m.body, m.txt);
         }
         while (D.chatList.children.length > 80) D.chatList.firstElementChild.remove();
         D.chatList.scrollTop = D.chatList.scrollHeight;
@@ -2490,7 +2936,7 @@
                 if (r.uid !== C.me) replayPoke(r.uid, String(r.body).slice(2));
                 continue;
             }
-            bubble(r.uid, r.body);
+            bubble(r.uid, r.body, r.txt);
             tossReaction(r.uid, r.body);
         }
     }
@@ -2550,7 +2996,7 @@
         const [type, ...rest] = String(body).split(':');
         const value = rest.join(':');
         let html = '';
-        if (type === 'e') html = esc(value);
+        if (type === 'e') html = emojiHtml(value);
         else if (type === 's') {
             const url = stickerUrl(value);
             if (url) html = `<img src="${esc(url)}" alt="">`;
@@ -2572,7 +3018,7 @@
         const node = p ? seatNode(p.seat) : null;
         return node ? $('.gdt-av', node) : null;
     }
-    function bubble(uid, body) {
+    function bubble(uid, body, txt) {
         const av = bubbleAnchor(uid);
         if (!av) return;
         const [type, ...rest] = String(body).split(':');
@@ -2580,20 +3026,26 @@
         let inner = '';
         let cls = '';
         if (type === 'e') {
-            inner = esc(value);
+            inner = emojiHtml(value);
             cls = ' is-emoji';
         } else if (type === 's') {
             const url = stickerUrl(value);
             inner = url ? `<img src="${esc(url)}" alt="">` : esc(value);
             cls = ' is-emoji';
         } else if (type === 'q') {
-            inner = esc(quickText(value));
+            inner = esc(quickText(value, txt));
         } else {
-            inner = esc(value.length > 38 ? value.slice(0, 36) + '…' : value);
+            inner = textHtml(value);
         }
         $$('.gdt-bubble', av).forEach((b) => b.remove());
         const b = G.el(`<div class="gdt-bubble${cls}">${inner}</div>`);
         av.appendChild(b);
+        // Chi siede in cima al tavolo o contro un bordo: la nuvoletta va sotto la foto, e mai fuori dallo schermo.
+        const top = D.table.contains(av) ? rect(D.table).top : 0;
+        if (rect(b).top < top + 4) b.classList.add('is-below');
+        const br = rect(b);
+        const side = Math.max(8 - br.left, 0) || Math.min(window.innerWidth - 8 - br.right, 0);
+        if (side) b.style.marginLeft = side.toFixed(0) + 'px';
         if (gsap && !G.reduced()) gsap.fromTo(b, { scale: 0.4, y: 10, opacity: 0 }, { scale: 1, y: 0, opacity: 1, duration: 0.3, ease: 'back.out(2.4)' });
         setTimeout(() => { if (gsap) gsap.to(b, { opacity: 0, y: -8, duration: 0.3, onComplete: () => b.remove() }); else b.remove(); }, 3500);
     }
@@ -2601,15 +3053,20 @@
     function pickerHtml(tab) {
         const tabs = [['emoji', t('emoji')], ['stickers', t('stickers')], ['quick', t('phrases')]];
         let body = '';
-        if (tab === 'emoji') body = `<div class="gdt-grid-pick">${(C.emojis || []).map((e) => `<button type="button" data-pick="e:${esc(e)}">${esc(e)}</button>`).join('')}</div>`;
+        if (tab === 'emoji') {
+            const site = C.siteEmojis || [];
+            const std = `<div class="gdt-grid-pick">${(C.emojis || []).map((e) => `<button type="button" data-pick="e:${esc(e)}">${esc(e)}</button>`).join('')}</div>`;
+            body = site.length
+                ? `<p class="gdt-picks-t">${esc(t('emoji_site'))}</p><div class="gdt-grid-pick is-site">${site.map((e) => `<button type="button" data-pick="e::${esc(e.code)}:" title=":${esc(e.code)}:" aria-label="${esc(e.code)}">${emojiImg(e)}</button>`).join('')}</div><p class="gdt-picks-t">${esc(t('emoji_std'))}</p>${std}`
+                : std;
+        }
         else if (tab === 'stickers') body = (C.stickers || []).length ? `<div class="gdt-grid-pick is-stickers">${C.stickers.map((s) => `<button type="button" data-pick="s:${esc(s.code)}" title="${esc(s.name)}"><img src="${esc(s.url)}" alt="${esc(s.name)}" loading="lazy"></button>`).join('')}</div>` : '<p class="gdt-sub">—</p>';
-        else body = `<div class="gdt-quick">${(C.quick || []).map((q) => `<button type="button" data-pick="q:${esc(q)}">${esc(quickText(q))}</button>`).join('')}</div>`;
-        return `<div class="gdt-tabs" role="tablist">${tabs.map(([k, l]) => `<button type="button" role="tab" aria-selected="${k === tab}" class="${k === tab ? 'is-on' : ''}" data-tab="${k}">${esc(l)}</button>`).join('')}</div>${body}`;
+        else body = (C.quick || []).length ? `<div class="gdt-quick">${C.quick.map((q) => `<button type="button" data-pick="q:${esc(q.k)}">${esc(q.t)}</button>`).join('')}</div>` : '<p class="gdt-sub">—</p>';
+        return `<div class="gdt-tabs" role="tablist">${tabs.map(([k, l]) => `<button type="button" role="tab" aria-selected="${k === tab}" class="${k === tab ? 'is-on' : ''}" data-tab="${k}">${esc(l)}</button>`).join('')}</div><div class="gdt-picks">${body}</div>`;
     }
     function openPicker(anchor, onPick) {
         let tab = 'emoji';
-        const pop = openPop(pickerHtml(tab), anchor);
-        pop.style.width = 'min(340px, calc(100vw - 20px))';
+        const pop = openPop(pickerHtml(tab), anchor, { cls: 'gdt-pop-picker' });
         pop.addEventListener('click', (e) => {
             const tb = e.target.closest('[data-tab]');
             if (tb) {
@@ -2828,7 +3285,7 @@
     if (!gsap) G.toast('GSAP non caricato: animazioni spente.', true);
     G.tips(document.getElementById('gdt-tip'));
     // Per le prove del banco (proposte-home/strumenti/godo): lo stato e due pezzi di interfaccia da chiamare a comando.
-    G.table = { view: () => S.view, busy: () => S.queueLen > 0 || S.inflight, me: () => S.me, room: () => S.room, match: () => S.match, ui: { pickColor, setDir }, world: () => (W ? W.state() : null) };
+    G.table = { view: () => S.view, busy: () => S.queueLen > 0 || S.inflight, queue: () => S.queueLen, me: () => S.me, room: () => S.room, match: () => S.match, ui: { pickColor, setDir }, world: () => (W ? W.state() : null) };
     if (initial) {
         applyPayload(initial, { initial: true });
         if (initial.chat) S.chatId = Math.max(S.chatId, ...initial.chat.map((m) => m.id), -1);

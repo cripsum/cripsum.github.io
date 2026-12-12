@@ -3,7 +3,8 @@
  * strappo, un colpo sordo, un accordo.
  *
  *   GODOSFX.play('play' | 'draw' | 'deal' | 'wild' | 'reverse' | 'skip' | 'stack' |
- *                'godo' | 'caught' | 'ko' | 'win' | 'lose' | 'hover' | 'tick' | 'shuffle' | 'turn' | 'error', arg, pan)
+ *                'godo' | 'caught' | 'ko' | 'win' | 'lose' | 'hover' | 'tick' | 'shuffle' | 'turn' | 'error' |
+ *                'magnet' | 'clack' | 'glass' | 'peek' | 'thud' | 'pop' | 'fuse' | 'splash' (le carte Caos), arg, pan)
  *   GODOSFX.ding(pan), clink(pan), purr(pan), mew(pan)   gli oggetti del tavolo (world.js)
  *   GODOSFX.ambient('bar' | 'club' | 'salotto' | null)    il sottofondo della stanza (acceso di default)
  *   GODOSFX.music(url | null)                            la musica della stanza caricata dallo staff, in loop
@@ -118,6 +119,15 @@
         win() { [523, 659, 784, 1047, 1319].forEach((f, i) => tone({ type: 'triangle', f, dur: 0.5, vol: 0.13, delay: i * 0.09 })); },
         lose() { [392, 330, 262].forEach((f, i) => tone({ type: 'triangle', f, dur: 0.4, vol: 0.1, delay: i * 0.12 })); },
         error() { tone({ type: 'square', f: 220, dur: 0.09, vol: 0.06 }); },
+        // Le carte Caos: la calamita che tira e la carta che ci si attacca, lo specchio, la lente, il pacco, la bomba.
+        magnet() { tone({ type: 'sine', f: 95, f2: 190, dur: 0.42, vol: 0.16, attack: 0.08 }); tone({ type: 'triangle', f: 190, f2: 380, dur: 0.42, vol: 0.05, attack: 0.1 }); },
+        clack() { noise({ freq: 2400, dur: 0.035, vol: 0.3, q: 1.6 }); tone({ type: 'triangle', f: 880, f2: 420, dur: 0.07, vol: 0.12 }); },
+        glass() { [1760, 2637, 3520].forEach((f, i) => tone({ type: 'sine', f, dur: 0.5 - i * 0.1, vol: 0.07 - i * 0.015, delay: i * 0.012 })); noise({ freq: 5200, dur: 0.05, vol: 0.12, q: 0.8 }); },
+        peek() { tone({ type: 'sine', f: 520, f2: 780, dur: 0.3, vol: 0.07, attack: 0.05 }); tone({ type: 'sine', f: 780, f2: 620, dur: 0.35, vol: 0.05, delay: 0.28, attack: 0.05 }); },
+        thud() { tone({ type: 'sine', f: 150, f2: 70, dur: 0.16, vol: 0.28 }); noise({ freq: 500, dur: 0.06, vol: 0.12, filter: 'lowpass' }); },
+        pop() { tone({ type: 'sine', f: 260, f2: 620, dur: 0.1, vol: 0.18 }); noise({ freq: 1400, freq2: 500, dur: 0.16, vol: 0.1, q: 0.6 }); },
+        fuse() { noise({ filter: 'highpass', freq: 3800, dur: 0.75, vol: 0.06, q: 0.6, attack: 0.1 }); },
+        splash() { noise({ freq: 900, freq2: 260, dur: 0.16, vol: 0.22, q: 0.8 }); tone({ type: 'sine', f: 240, f2: 110, dur: 0.14, vol: 0.14 }); },
     };
 
     // ── Il sottofondo della stanza: tutto sintetizzato, molto basso, in loop ──

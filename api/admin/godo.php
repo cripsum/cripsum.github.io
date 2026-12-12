@@ -15,7 +15,10 @@ require_once __DIR__ . '/../../includes/godo/store.php';
  *                              salotto): un file gia' caricato in /audio/godo/ (upload_media.php,
  *                              folder «godo»), oppure url vuoto per toglierla.
  *
- * Tutto sta in godo_settings, letta da includes/godo/db.php: il gioco vede
+ * POST {action: 'phrases', items}  le frasi della chat rapida, tutta la lista in ordine: [{id?, it, en}].
+ *                              Chi non c'e' piu' nella lista si cancella (tabella godo_phrases).
+ *
+ * Il resto sta in godo_settings, letta da includes/godo/db.php: il gioco vede
  * le modifiche alla richiesta dopo, senza cache da svuotare.
  */
 
@@ -87,6 +90,13 @@ function godo_admin_view(mysqli $m): array
         ];
     }
 
+    // Le frasi della chat rapida: null finche' la tabella non c'e' (il tavolo usa quelle di partenza).
+    $phrases = null;
+    if (rt_has_table($m, 'godo_phrases')) {
+        $phrases = array_map(static fn($r) => ['id' => (int)$r['id'], 'it' => (string)$r['text_it'], 'en' => (string)$r['text_en']],
+            godo_rows($m, 'SELECT id, text_it, text_en FROM godo_phrases ORDER BY sort_order, id'));
+    }
+
     $music = [];
     foreach (GODO_ADMIN_ROOMS as $room => $label) {
         $url = (string)($set['music_' . $room] ?? '');
@@ -97,6 +107,8 @@ function godo_admin_view(mysqli $m): array
         'ready' => true,
         'public' => $set['public'] === '1',
         'music' => $music,
+        'phrases' => $phrases,
+        'phrase_limits' => ['count' => GODO_PHRASES_MAX, 'length' => GODO_PHRASE_LEN],
         'settings' => $settings,
         'limits' => array_map(static fn(array $f): array => ['min' => $f[0], 'max' => $f[1]], GODO_ADMIN_FIELDS),
         'numbers' => $numbers,
@@ -180,6 +192,50 @@ try {
             admin_log($mysqli, $godoAdminId, 'godo_music', null, ['stanza' => $room, 'file' => $url !== '' ? $url : '(nessuna)']);
             $label = GODO_ADMIN_ROOMS[$room];
             admin_ok(godo_admin_view($mysqli) + ['message' => $url !== '' ? "Musica del $label salvata." : "Musica del $label tolta."]);
+            break;
+
+        case 'phrases':
+            if (!rt_has_table($mysqli, 'godo_phrases')) {
+                admin_fail('Manca la tabella delle frasi: applica la migrazione 2026_12_18_godo_frasi.sql.', 409);
+            }
+            $items = $input['items'] ?? null;
+            if (!is_array($items)) {
+                admin_fail('Lista delle frasi non valida.', 422);
+            }
+            if (count($items) > GODO_PHRASES_MAX) {
+                admin_fail('Al massimo ' . GODO_PHRASES_MAX . ' frasi.', 422);
+            }
+            $clean = static fn($v): string => trim((string)preg_replace('/[\p{Cc}\s]+/u', ' ', is_string($v) ? $v : ''));
+            $list = [];
+            foreach (array_values($items) as $i => $item) {
+                $it = $clean($item['it'] ?? '');
+                $en = $clean($item['en'] ?? '');
+                if ($it === '') {
+                    admin_fail('Frase ' . ($i + 1) . ': manca il testo in italiano.', 422, ['row' => $i]);
+                }
+                if (mb_strlen($it) > GODO_PHRASE_LEN || mb_strlen($en) > GODO_PHRASE_LEN) {
+                    admin_fail('Frase ' . ($i + 1) . ': al massimo ' . GODO_PHRASE_LEN . ' caratteri.', 422, ['row' => $i]);
+                }
+                $list[] = [max(0, (int)($item['id'] ?? 0)), $it, $en];
+            }
+            godo_tx($mysqli, static function () use ($mysqli, $list): void {
+                $have = array_map(static fn($r) => (int)$r['id'], godo_rows($mysqli, 'SELECT id FROM godo_phrases FOR UPDATE'));
+                $keep = [];
+                foreach ($list as $i => [$id, $it, $en]) {
+                    $order = ($i + 1) * 10;
+                    if ($id > 0 && in_array($id, $have, true) && !in_array($id, $keep, true)) {
+                        godo_exec($mysqli, 'UPDATE godo_phrases SET text_it = ?, text_en = ?, sort_order = ? WHERE id = ?', 'ssii', [$it, $en, $order, $id]);
+                        $keep[] = $id;
+                    } else {
+                        $keep[] = godo_insert($mysqli, 'INSERT INTO godo_phrases (text_it, text_en, sort_order) VALUES (?, ?, ?)', 'ssi', [$it, $en, $order]);
+                    }
+                }
+                foreach (array_diff($have, $keep) as $id) {
+                    godo_exec($mysqli, 'DELETE FROM godo_phrases WHERE id = ?', 'i', [$id]);
+                }
+            });
+            admin_log($mysqli, $godoAdminId, 'godo_phrases', null, ['frasi' => count($list)]);
+            admin_ok(godo_admin_view($mysqli) + ['message' => 'Frasi della chat rapida salvate.']);
             break;
 
         case 'close':
