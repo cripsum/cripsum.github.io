@@ -41,6 +41,8 @@ require_once __DIR__ . '/rewind_sections_2026.php';
 
 /** Versione dello schema del payload. Cambiarla invalida le cache esistenti. */
 const REWIND_PAYLOAD_VERSION = 2;
+/** Il disegno dell'anteprima dei link (api/rewind/card.php): da alzare quando cambia. */
+const REWIND_OG_VERSION = 2;
 
 /**
  * Per quanto tempo un Rewind generato resta valido prima di essere rifatto.
@@ -2090,6 +2092,71 @@ function rewind_enable_share(mysqli $mysqli, int $userId, string $periodKey): ?s
     return $ok ? $token : null;
 }
 
+// ─────────────────────────────────────────────────────────────
+//  LA CARD SCELTA
+// ─────────────────────────────────────────────────────────────
+
+const REWIND_CARD_TEMPLATES = ['manifesto', 'biglietto', 'carta', 'scontrino', 'top5'];
+const REWIND_CARD_STATS = ['ore', 'pull', 'torre', 'godo', 'msg', 'giorni', 'dle', 'ach', 'nuovi', 'ora'];
+
+/**
+ * La card come la sceglie la storia: «modello,colore,formato,stat.stat.stat,top5»
+ * (assets/rewind/rewind-cards.js, RW.cardStyle). Null se non e' una scelta valida.
+ */
+function rewind_card_style_clean(string $style): ?string
+{
+    $parts = explode(',', trim($style));
+    if (count($parts) !== 5) {
+        return null;
+    }
+    [$tpl, $color, $format, $stats, $top5] = $parts;
+    if (!in_array($tpl, REWIND_CARD_TEMPLATES, true) || !in_array($color, ['0', '1', '2'], true)
+        || !in_array($format, ['story', 'post'], true) || !in_array($top5, ['posti', 'personaggi'], true)) {
+        return null;
+    }
+    $keys = array_values(array_unique(array_filter(explode('.', $stats), static fn(string $k): bool => in_array($k, REWIND_CARD_STATS, true))));
+    if ($keys === [] || count($keys) > 3) {
+        return null;
+    }
+    $clean = implode(',', [$tpl, $color, $format, implode('.', $keys), $top5]);
+
+    return strlen($clean) <= 48 ? $clean : null;
+}
+
+/** La card scelta per quel periodo, o '' se non l'ha ancora scelta (o manca la colonna). */
+function rewind_card_style_get(mysqli $mysqli, int $userId, string $periodKey): string
+{
+    $row = rewind_row(
+        $mysqli,
+        'SELECT card_style FROM user_rewind WHERE utente_id = ? AND period_key = ? LIMIT 1',
+        'is',
+        [$userId, $periodKey]
+    );
+
+    return (string)($row['card_style'] ?? '');
+}
+
+/** Ricorda la card scelta. Vale per il Rewind di quel periodo, anche per il link pubblico. */
+function rewind_card_style_save(mysqli $mysqli, int $userId, string $periodKey, string $style): bool
+{
+    $style = rewind_card_style_clean($style);
+    if ($style === null || !rewind_available($mysqli)) {
+        return false;
+    }
+
+    return rewind_try(static function () use ($mysqli, $userId, $periodKey, $style): bool {
+        $stmt = $mysqli->prepare('UPDATE user_rewind SET card_style = ? WHERE utente_id = ? AND period_key = ?');
+        if (!$stmt) {
+            return false;
+        }
+        $stmt->bind_param('sis', $style, $userId, $periodKey);
+        $ok = $stmt->execute();
+        $stmt->close();
+
+        return $ok;
+    }, false);
+}
+
 /** Revoca il link pubblico. Il token viene azzerato, non riutilizzato. */
 function rewind_disable_share(mysqli $mysqli, int $userId, string $periodKey): bool
 {
@@ -2146,7 +2213,12 @@ function rewind_load_shared(mysqli $mysqli, string $token): ?array
         $stmt->close();
     }
 
-    return rewind_public_payload($payload);
+    $public = rewind_public_payload($payload);
+    // a parte: senza la colonna (migrazione non ancora fatta) il link funziona lo stesso
+    $style = rewind_row($mysqli, 'SELECT card_style FROM user_rewind WHERE share_token = ? LIMIT 1', 's', [$token]);
+    $public['card_style'] = rewind_card_style_clean((string)($style['card_style'] ?? '')) ?? '';
+
+    return $public;
 }
 
 /**
@@ -2158,6 +2230,8 @@ function rewind_load_shared(mysqli $mysqli, string $token): ?array
  */
 function rewind_public_payload(array $payload): array
 {
+    // del quiz resta solo la classifica dei propri personaggi: serve alla card «Top 5»
+    $topCharacters = $payload['quiz']['characters']['top'] ?? null;
     unset(
         $payload['social']['top_partner'],
         $payload['social']['busiest_day'],
@@ -2172,6 +2246,10 @@ function rewind_public_payload(array $payload): array
     // la scaletta pubblica non ha GoonLand, il rivale ne' la persona della chat
     if (isset($payload['story']) && is_array($payload['story'])) {
         $payload['story'] = array_values(array_filter($payload['story'], static fn($id) => !in_array($id, ['cap-goon', 'goon', 'rivale', 'persona-chat', 'quiz-ore', 'quiz-pg', 'quiz-gioco'], true)));
+    }
+
+    if (is_array($topCharacters)) {
+        $payload['quiz'] = ['characters' => ['top' => array_values($topCharacters)]];
     }
 
     $payload['is_public_view'] = true;

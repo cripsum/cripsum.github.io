@@ -3,10 +3,10 @@
 /**
  * Cripsum™ — API Rewind: condivisione
  *
- * Attiva o revoca il link pubblico del proprio Rewind.
+ * Attiva o revoca il link pubblico del proprio Rewind, e ricorda la card scelta.
  *
  * Endpoint : POST /api/rewind/share.php
- * Body     : {"action": "enable"|"disable", "period": "r365"|"all"}
+ * Body     : {"action": "enable"|"disable"|"style", "period": "r365"|"all", "style": "..."}
  * Auth     : sessione PHP + token CSRF
  *
  * Pubblicare un Rewind è un'azione visibile all'esterno, quindi passa da una
@@ -81,6 +81,18 @@ if ($action === 'enable') {
         'token'     => $token,
         'url'       => rewind_share_url($token, $lang),
     ]);
+    exit;
+}
+
+if ($action === 'style') {
+    // la card scelta nella storia: la ritrova chi torna e la vede chi apre il link
+    $style = rewind_card_style_clean((string)($input['style'] ?? ''));
+    if ($style === null) {
+        http_response_code(400);
+        echo json_encode(['error' => rewind_msg('bad_action', $lang)]);
+        exit;
+    }
+    echo json_encode(['ok' => rewind_card_style_save($mysqli, $userId, $periodKey, $style)]);
     exit;
 }
 

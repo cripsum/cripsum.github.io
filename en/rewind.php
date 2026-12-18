@@ -67,7 +67,9 @@ $rwEdition = (int)(rewind_free_window()['year'] ?? date('Y'));
         window.CRIPSUM_CSRF = '<?php echo rw_h(function_exists('csrf_token') ? csrf_token() : ''); ?>';
     </script>
     <script src="<?php echo rewind_asset('/assets/rewind/rewind-engine.js'); ?>" defer></script>
+    <script src="<?php echo rewind_asset('/assets/rewind/rewind-data.js'); ?>" defer></script>
     <script src="<?php echo rewind_asset('/assets/rewind/rewind-cards.js'); ?>" defer></script>
+    <script src="<?php echo rewind_asset('/assets/rewind/rewind-export.js'); ?>" defer></script>
     <script src="<?php echo rewind_asset('/assets/rewind/rewind-slides.js'); ?>" defer></script>
     <script src="<?php echo rewind_asset('/assets/rewind/rewind-slides-2.js'); ?>" defer></script>
     <script src="<?php echo rewind_asset('/assets/rewind/rewind.js'); ?>" defer></script>

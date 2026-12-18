@@ -4,11 +4,18 @@
  * Cripsum™ — Rewind pubblico
  *
  * Serve un Rewind condiviso tramite il suo token: cripsum.com/rewind/<token>
+ * (anche /it/rewind/<token> e /en/rewind/<token>, dalla lingua di chi l'ha
+ * condiviso).
+ *
+ * La pagina mostra la card che la persona ha scelto nella storia, in grande,
+ * con i momenti salienti del suo anno e l'invito a fare il proprio. La card e
+ * i momenti li disegna assets/rewind/rewind-public.js con lo stesso codice
+ * della storia (rewind-data.js e rewind-cards.js).
  *
  * Il payload passa da rewind_public_payload(), che toglie tutto ciò che non
- * riguarda solo chi condivide — il nome dell'amico più chattato, il saldo
- * Godos, il calendario giorno per giorno. Chi apre il link vede il racconto,
- * non la vita di qualcun altro.
+ * riguarda solo chi condivide — il nome dell'amico più chattato, il rivale, il
+ * saldo Godos, il calendario giorno per giorno, GoonLand. Chi apre il link
+ * vede il riepilogo, non la vita di qualcun altro.
  *
  * La pagina non richiede una sessione: il token è l'unica autorizzazione, ed
  * è revocabile in qualsiasi momento dal proprietario.
@@ -19,7 +26,6 @@ require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/includes/functions.php';
 require_once __DIR__ . '/includes/rewind_helpers.php';
 require_once __DIR__ . '/includes/cripsum_og.php';
-require_once __DIR__ . '/includes/theme.php';
 
 $token = (string)($_GET['token'] ?? '');
 // Un link condiviso porta gia' il prefisso di lingua di chi lo ha creato
@@ -46,31 +52,42 @@ function rwp_h(mixed $value): string
     return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
-$displayName = (string)($payload['user']['display_name'] ?? '');
+$t = static fn(string $it, string $en): string => $isEn ? $en : $it;
+
+$window = rewind_free_window();
+$edition = (int)($window['year'] ?? date('Y'));
+$displayName = (string)($payload['user']['display_name'] ?? ($payload['user']['username'] ?? ''));
+$username = (string)($payload['user']['username'] ?? '');
 $personaName = (string)($payload['persona'][$isEn ? 'name_en' : 'name_it'] ?? '');
 $hours = (int)($payload['time']['hours'] ?? 0);
+$allTime = ($payload['period']['key'] ?? '') === 'all';
 
 $ogTitle = $payload
-    ? ($isEn
-        ? $displayName . ' — Cripsum Rewind'
-        : 'Il Rewind di ' . $displayName)
-    : 'Cripsum Rewind';
+    ? $t('Il Rewind ' . $edition . ' di ' . $displayName, $displayName . '’s Rewind ' . $edition)
+    : 'Rewind ' . $edition . ' · cripsum.com';
 
 $ogDescription = $payload
-    ? ($isEn
-        ? sprintf('%s · %d hours on Cripsum this year.', $personaName, $hours)
-        : sprintf('%s · %d ore su Cripsum quest\'anno.', $personaName, $hours))
-    : ($isEn ? 'This Rewind is not available.' : 'Questo Rewind non è disponibile.');
+    ? ($personaName !== '' ? $personaName . ' · ' : '') . ($allTime
+        ? $t($hours . ' ore su cripsum.com, da sempre.', $hours . ' hours on cripsum.com, all time.')
+        : $t($hours . ' ore su cripsum.com negli ultimi 365 giorni.', $hours . ' hours on cripsum.com in the last 365 days.'))
+    : $t('Questo Rewind non è disponibile.', 'This Rewind is not available.');
+
+// Sotto il pulsante: aperto a tutti adesso, oppure solo con Premium.
+if (!empty($window['active'])) {
+    $ctaNote = $t('Il Rewind ' . $edition . ' è aperto a tutti dal ' . rewind_free_window_label('it') . '.', 'Rewind ' . $edition . ' is open to everyone, ' . rewind_free_window_label('en') . '.');
+} else {
+    $ctaNote = $t('Con Premium lo rivedi quando vuoi, anche da sempre.', 'With Premium you can watch it any time, all time too.');
+}
 ?>
 <!DOCTYPE html>
-<html lang="<?php echo $lang; ?>"<?php echo cripsum_theme_html_attr(); ?>>
+<html lang="<?php echo $lang; ?>" class="rp-html">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title><?php echo rwp_h($ogTitle); ?></title>
     <meta name="description" content="<?php echo rwp_h($ogDescription); ?>">
-    <meta name="theme-color" content="#0a0a0b">
+    <meta name="theme-color" content="#0d0d0e">
 
     <meta property="og:site_name" content="Cripsum™">
     <meta property="og:type" content="website">
@@ -80,14 +97,15 @@ $ogDescription = $payload
     <meta name="twitter:card" content="summary_large_image">
     <?php if ($payload !== null): ?>
         <?php
-        // L'immagine di anteprima è generata da api/rewind/card.php. Se sul
-        // server manca GD quell'endpoint reindirizza da solo all'immagine
-        // statica, quindi il tag resta valido in ogni caso.
-        $cardUrl = 'https://cripsum.com/api/rewind/card.php?token=' . rawurlencode($token) . '&lang=' . $lang;
+        // L'anteprima la disegna api/rewind/card.php (senza GD rimanda da
+        // sola all'immagine del sito). v= cambia quando cambia il disegno:
+        // Discord e WhatsApp tengono le anteprime per indirizzo.
+        $cardUrl = 'https://cripsum.com/api/rewind/card.php?token=' . rawurlencode($token) . '&lang=' . $lang . '&v=' . REWIND_OG_VERSION;
         ?>
         <meta property="og:image" content="<?php echo rwp_h($cardUrl); ?>">
         <meta property="og:image:width" content="1200">
         <meta property="og:image:height" content="630">
+        <meta property="og:image:alt" content="<?php echo rwp_h($ogTitle); ?>">
         <meta name="twitter:image" content="<?php echo rwp_h($cardUrl); ?>">
     <?php endif; ?>
 
@@ -95,92 +113,63 @@ $ogDescription = $payload
     <meta name="robots" content="noindex, nofollow">
 
     <link rel="icon" href="/img/Susremaster.png" type="image/png">
-    <link href="https://fonts.googleapis.com/css?family=Poppins:400,600,700,800,900" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.2.0/css/all.min.css">
-    <link rel="stylesheet" href="<?php echo rewind_asset('/assets/rewind/old/rewind.css'); ?>">
-    <?php cripsum_theme_head(); ?>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&amp;display=block">
+    <link rel="stylesheet" href="<?php echo rewind_asset('/assets/rewind/rewind.css'); ?>">
 
-    <script>
-        window.CRIPSUM_LANG = '<?php echo $lang; ?>';
-        window.CRIPSUM_REWIND_PUBLIC = true;
-        window.CRIPSUM_REWIND_DATA = <?php
-            // JSON_HEX_* impedisce che una stringa nel payload chiuda il tag
-            // <script> o apra markup, anche se un nome contenesse "</script>".
-            echo $payload
-                ? json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT)
-                : 'null';
-        ?>;
-    </script>
-    <script src="<?php echo rewind_asset('/assets/rewind/old/rewind.js'); ?>" defer></script>
+    <?php if ($payload !== null): ?>
+        <script>
+            window.CRIPSUM_LANG = '<?php echo $lang; ?>';
+            window.CRIPSUM_REWIND_EDITION = <?php echo $edition; ?>;
+            window.CRIPSUM_REWIND_DATA = <?php
+                // JSON_HEX_* impedisce che una stringa nel payload chiuda il tag
+                // <script> o apra markup, anche se un nome contenesse "</script>".
+                echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+            ?>;
+        </script>
+        <script src="<?php echo rewind_asset('/assets/rewind/rewind-engine.js'); ?>" defer></script>
+        <script src="<?php echo rewind_asset('/assets/rewind/rewind-data.js'); ?>" defer></script>
+        <script src="<?php echo rewind_asset('/assets/rewind/rewind-cards.js'); ?>" defer></script>
+        <script src="<?php echo rewind_asset('/assets/rewind/rewind-public.js'); ?>" defer></script>
+    <?php endif; ?>
 </head>
 
-<body class="rw-page">
+<body class="rp-body">
+
+    <header class="rp-top">
+        <a class="rp-brand" href="/<?php echo $lang; ?>/home"><b>cripsum.com</b> <span>Rewind <?php echo $edition; ?></span></a>
+        <a class="rp-btn rp-btn--ghost" href="/<?php echo $lang; ?>/rewind"><?php echo rwp_h($t('Fai il tuo Rewind', 'Make your Rewind')); ?></a>
+    </header>
 
 <?php if ($payload === null): ?>
 
-    <div class="rw-boot" style="position:fixed">
-        <div>
-            <p class="rw-title" style="font-size:1.5rem">
-                <?php echo $isEn ? 'This Rewind is not available.' : 'Questo Rewind non è disponibile.'; ?>
-            </p>
-            <p class="rw-lead">
-                <?php echo $isEn
-                    ? 'The link may have been revoked by its owner.'
-                    : 'Il link potrebbe essere stato revocato da chi lo ha creato.'; ?>
-            </p>
-            <div class="rw-actions">
-                <a class="rw-btn" href="/<?php echo $lang; ?>/home">
-                    <?php echo $isEn ? 'Go to Cripsum' : 'Vai su Cripsum'; ?>
-                </a>
-            </div>
+    <main class="rp rp--empty">
+        <p class="rp-kick"><?php echo rwp_h('Rewind ' . $edition); ?></p>
+        <h1 class="rp-title"><?php echo rwp_h($t('Questo Rewind non c’è più.', 'This Rewind is gone.')); ?></h1>
+        <p class="rp-lead"><?php echo rwp_h($t('Chi l’ha condiviso potrebbe aver tolto il link. Il tuo, invece, ti aspetta.', 'Whoever shared it may have removed the link. Yours is waiting for you, though.')); ?></p>
+        <div class="rp-actions">
+            <a class="rp-btn" href="/<?php echo $lang; ?>/rewind"><?php echo rwp_h($t('Fai il tuo Rewind', 'Make your Rewind')); ?></a>
+            <p class="rp-note"><?php echo rwp_h($ctaNote); ?></p>
         </div>
-    </div>
+    </main>
 
 <?php else: ?>
 
-    <div class="rw-boot" data-rw-boot>
-        <div>
-            <div class="rw-boot__spinner" aria-hidden="true"></div>
-            <p class="rw-boot__text"><?php echo $isEn ? 'Loading...' : 'Caricamento...'; ?></p>
+    <main class="rp" data-rp>
+        <div class="rp-text">
+            <p class="rp-kick" data-rp-kick></p>
+            <h1 class="rp-title"><?php echo rwp_h($t('Il Rewind di', 'The Rewind of')); ?> <span>@<?php echo rwp_h($username); ?></span></h1>
+            <p class="rp-lead" data-rp-lead></p>
         </div>
-    </div>
-
-    <main class="rw-stage" data-rw-root>
-        <div class="rw-bg-layer" data-rw-bg>
-        </div>
-        <div class="rw-grain" aria-hidden="true"></div>
-
-        <div class="rw-progress" data-rw-progress aria-hidden="true"></div>
-
-        <div class="rw-topbar">
-            <span class="rw-topbar__brand">
-                <i class="fa-solid fa-clock-rotate-left"></i>
-                <?php echo rwp_h($displayName); ?>
-            </span>
-            <!-- Il controllo audio viene montato qui dal JS: se la
-                 musica non e' disponibile lo slot resta vuoto. -->
-            <div class="rw-topbar__actions" data-rw-audio-slot>
-                <button type="button" class="rw-iconbtn" data-rw-playpause
-                        aria-pressed="false"
-                        aria-label="<?php echo $isEn ? 'Pause the story' : 'Metti in pausa lo scorrimento'; ?>">
-                    <i class="fa-solid fa-pause"></i>
-                </button>
-                <a class="rw-iconbtn" href="/<?php echo $lang; ?>/home" aria-label="Cripsum">
-                    <i class="fa-solid fa-house"></i>
-                </a>
+        <div class="rp-stage" data-rp-stage></div>
+        <div class="rp-side">
+            <div class="rp-actions">
+                <a class="rp-btn" href="/<?php echo $lang; ?>/rewind"><?php echo rwp_h($t('Fai il tuo Rewind', 'Make your Rewind')); ?>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+                <p class="rp-note"><?php echo rwp_h($ctaNote); ?></p>
             </div>
+            <ol class="rp-moments" data-rp-moments></ol>
         </div>
-
-        <button type="button" class="rw-tap rw-tap--prev" data-rw-prev
-                aria-label="<?php echo $isEn ? 'Previous' : 'Precedente'; ?>"></button>
-        <button type="button" class="rw-tap rw-tap--next" data-rw-next
-                aria-label="<?php echo $isEn ? 'Next' : 'Successiva'; ?>"></button>
-
-        <div class="rw-slides" data-rw-slides></div>
-
-        <p class="rw-hint" data-rw-hint>
-            <?php echo $isEn ? 'Tap to continue' : 'Tocca per continuare'; ?>
-        </p>
     </main>
 
 <?php endif; ?>

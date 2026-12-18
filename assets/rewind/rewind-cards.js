@@ -203,6 +203,27 @@
 
     RW.cardOrder = ['manifesto', 'biglietto', 'carta', 'scontrino', 'top5'];
 
+    /** Le scelte in una riga, come le salva il server: «modello,colore,formato,stat.stat.stat,top5». */
+    RW.cardStyle = (o) => [o.tpl, o.color, o.format, o.stats.join('.'), o.top5].join(',');
+
+    /** Le scelte salvate, tenendo solo quello che questa persona puo' avere. */
+    RW.readCardStyle = (d, saved) => {
+        const [tpl, color, format, stats, top5] = String(saved || '').split(',');
+        const have = RW.cardStats(d).map((x) => x.key);
+        const kept = String(stats || '').split('.').filter((k) => have.includes(k)).slice(0, 3);
+        const lists = { posti: d.pages.length > 0, personaggi: d.topChars.length > 0 };
+        const o = {
+            tpl: T[tpl] ? tpl : 'manifesto',
+            color: Math.min(2, Math.max(0, Number(color) || 0)),
+            format: format === 'post' ? 'post' : 'story',
+            stats: kept.length ? kept : RW.defaultCardStats(d),
+            top5: lists[top5] ? top5 : (lists.posti ? 'posti' : 'personaggi'),
+        };
+        // la Top 5 c'e' solo se c'e' una classifica da mettere
+        if (o.tpl === 'top5' && !lists.posti && !lists.personaggi) o.tpl = 'manifesto';
+        return o;
+    };
+
     /** Crea la card come elemento, alla grandezza vera. */
     RW.renderCard = (d, o) => {
         const t = T[o.tpl];
@@ -233,17 +254,10 @@
 
     RW.mountPicker = (el, api) => {
         const d = api.data;
-        const saved = String(api.player.memo.cardStyle || '').split(',');
-        const state = {
-            tpl: T[saved[0]] ? saved[0] : 'manifesto',
-            color: Math.min(2, Math.max(0, Number(saved[1]) || 0)),
-            format: saved[2] === 'post' ? 'post' : 'story',
-            stats: RW.defaultCardStats(d),
-            top5: d.pages.length ? 'posti' : 'personaggi',
-        };
-        // la Top 5 c'e' solo se c'e' una classifica da mettere
+        const state = RW.readCardStyle(d, api.player.memo.cardStyle);
         const order = RW.cardOrder.filter((k) => k !== 'top5' || d.pages.length || d.topChars.length);
-        if (!order.includes(state.tpl)) state.tpl = 'manifesto';
+        // chi prepara l'immagine in anticipo (rewind.js) sa sempre cosa c'e' sulla card
+        const changed = () => { if (RW.onCardState) RW.onCardState(state); };
         const stage = el.querySelector('[data-stage]');
         const tabs = el.querySelector('[data-tabs]');
         const dots = el.querySelector('[data-dots]');
@@ -322,29 +336,37 @@
                 state.color = 0;
                 paintControls();
                 swap('tpl', dir);
+                changed();
             } else if (t.dataset.color != null && Number(t.dataset.color) !== state.color && !busy) {
                 state.color = Number(t.dataset.color);
                 paintControls();
                 swap('color');
+                changed();
             } else if (t.dataset.format && t.dataset.format !== state.format && !busy) {
                 state.format = t.dataset.format;
                 paintControls();
                 swap('format');
+                changed();
             } else if (t.dataset.act === 'dati') {
                 toggleSheet(true);
             } else if (t.dataset.act === 'chiudi') {
                 toggleSheet(false);
             } else if (t.dataset.stat) {
                 const k = t.dataset.stat;
-                if (state.stats.includes(k)) {
-                    if (state.stats.length > 1) state.stats = state.stats.filter((x) => x !== k);
+                if (k === 'posti' || k === 'personaggi') {
+                    if (state.top5 === k) return;
+                    state.top5 = k;
+                } else if (state.stats.includes(k)) {
+                    if (state.stats.length < 2) return;
+                    state.stats = state.stats.filter((x) => x !== k);
                 } else {
                     state.stats = [...state.stats.slice(-2), k];
                 }
                 paintSheet();
                 swap('format');
+                changed();
             } else if (t.dataset.act) {
-                // R4: immagine vera (canvas), condivisione e salvataggio dello stile
+                // immagine, condivisione e link: rewind.js
                 if (RW.onCardAction) RW.onCardAction(t.dataset.act, state, toast);
             }
         });
@@ -365,11 +387,19 @@
             state.color = 0;
             paintControls();
             swap('tpl', dx < 0 ? 1 : -1);
+            changed();
         });
 
         const sheet = el.querySelector('[data-sheet]');
         const paintSheet = () => {
-            sheet.querySelector('[data-chips]').innerHTML = RW.cardStats(d).map((s) => `<button type="button" class="pk-chip hit${state.stats.includes(s.key) ? ' is-on' : ''}" data-stat="${s.key}">${esc(s.label)}<b>${esc(s.value)}</b></button>`).join('');
+            const top5 = state.tpl === 'top5';
+            sheet.querySelector('h4').textContent = top5 ? L('Quale classifica', 'Which ranking') : L('Cosa metti sulla card', 'What goes on your card');
+            sheet.querySelector('p').textContent = top5 ? L('Dove hai passato l\'anno o i personaggi usciti di piu\'.', 'Where you spent the year, or the characters you pulled most.') : L('Scegline fino a tre. La card si aggiorna subito.', 'Pick up to three. The card updates right away.');
+            const chips = top5
+                ? [d.pages.length && ['posti', L('Dove sei stato', 'Where you went')], d.topChars.length && ['personaggi', L('I tuoi personaggi', 'Your characters')]].filter(Boolean)
+                    .map(([k, label]) => `<button type="button" class="pk-chip hit${state.top5 === k ? ' is-on' : ''}" data-stat="${k}">${label}</button>`)
+                : RW.cardStats(d).map((s) => `<button type="button" class="pk-chip hit${state.stats.includes(s.key) ? ' is-on' : ''}" data-stat="${s.key}">${esc(s.label)}<b>${esc(s.value)}</b></button>`);
+            sheet.querySelector('[data-chips]').innerHTML = chips.join('');
         };
         const toggleSheet = (on) => {
             paintSheet();
@@ -389,6 +419,7 @@
 
         paintControls();
         current = make();
+        changed();
         current.animate([{ transform: 'translateY(30%) rotate(6deg) scale(.8)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 1200, delay: 250, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' });
 
         return {

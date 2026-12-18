@@ -111,6 +111,8 @@ $window = $access['window'] ?? [];
 echo json_encode([
     'ok'     => true,
     'rewind' => $payload,
+    // la card scelta l'ultima volta (rewind-cards.js, RW.cardStyle)
+    'card_style' => rewind_card_style_get($mysqli, $userId, $periodKey),
     // cosa puo' scegliere chi guarda, e fino a quando e' aperto a tutti
     'access' => [
         'period'     => $periodKey,
