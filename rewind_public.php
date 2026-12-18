@@ -97,7 +97,7 @@ $ogDescription = $payload
     <link rel="icon" href="/img/Susremaster.png" type="image/png">
     <link href="https://fonts.googleapis.com/css?family=Poppins:400,600,700,800,900" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.2.0/css/all.min.css">
-    <link rel="stylesheet" href="<?php echo rewind_asset('/assets/rewind/rewind.css'); ?>">
+    <link rel="stylesheet" href="<?php echo rewind_asset('/assets/rewind/old/rewind.css'); ?>">
     <?php cripsum_theme_head(); ?>
 
     <script>
@@ -111,7 +111,7 @@ $ogDescription = $payload
                 : 'null';
         ?>;
     </script>
-    <script src="<?php echo rewind_asset('/assets/rewind/rewind.js'); ?>" defer></script>
+    <script src="<?php echo rewind_asset('/assets/rewind/old/rewind.js'); ?>" defer></script>
 </head>
 
 <body class="rw-page">

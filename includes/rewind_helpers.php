@@ -1992,6 +1992,18 @@ function rewind_story_plan(array $payload): array
     if ((int)($payload['games']['animespot_played'] ?? 0) > 0) $c3[] = 'animespot';
     // la domanda ha senso solo se poi si vede il gioco giusto
     if ($c3 === ['quiz-gioco']) $c3 = [];
+    // e il gioco piu' giocato viene subito dopo la domanda: e' li' che si
+    // scopre se avevi indovinato
+    if ($c3 !== [] && $c3[0] === 'quiz-gioco') {
+        $slideOf = ['godo' => 'godo', 'duelli' => 'duelli', 'cripsumdle' => 'dle', 'pullspot' => 'pullspot', 'animespot' => 'animespot', 'torre' => 'torre'];
+        $mostSlide = $slideOf[$payload['quiz']['games']['most'] ?? ''] ?? null;
+        if ($mostSlide !== null && in_array($mostSlide, $c3, true)) {
+            $rest = array_values(array_filter($c3, static fn($id) => $id !== 'quiz-gioco' && $id !== $mostSlide));
+            $c3 = array_merge(['quiz-gioco', $mostSlide], $rest);
+        } else {
+            array_shift($c3);
+        }
+    }
     $chapters['c3'] = $c3;
 
     $c4 = [];

@@ -67,26 +67,59 @@ function rewind_section_months(array $calendar): array
 
 // ── Collezione per rarita' ───────────────────────────────────
 
-/** Quanti personaggi hai per rarita', su quanti ne esistono. */
+/**
+ * Quanti personaggi hai per «scaffale», su quanti ne esistono: le stesse
+ * fasce dell'inventario, cioe' ogni rarita' seguita dalla sua versione
+ * limitata (Segreto → Segreto limitato → The One).
+ *
+ * Il limitato e' un flag (personaggi.limitato); sui database piu' vecchi
+ * c'e' solo la categoria «limited»: si prova prima l'uno, poi l'altra.
+ */
 function rewind_section_rarities(mysqli $mysqli, int $userId): array
 {
-    $rows = rewind_rows(
-        $mysqli,
-        'SELECT p.`rarità` AS rarita, COUNT(*) AS total, SUM(up.personaggio_id IS NOT NULL) AS owned
-         FROM personaggi p
-         LEFT JOIN utenti_personaggi up ON up.personaggio_id = p.id AND up.utente_id = ?
-         GROUP BY p.`rarità`',
-        'i',
-        [$userId]
-    );
+    $queries = [
+        'COALESCE(p.limitato, 0)',
+        "(LOWER(COALESCE(p.categoria, '')) IN ('limited', 'limitato'))",
+        '0',
+    ];
+
+    $rows = [];
+    foreach ($queries as $limited) {
+        $rows = rewind_rows(
+            $mysqli,
+            "SELECT p.`rarità` AS rarita, $limited AS lim, COUNT(*) AS total, SUM(up.personaggio_id IS NOT NULL) AS owned
+             FROM personaggi p
+             LEFT JOIN utenti_personaggi up ON up.personaggio_id = p.id AND up.utente_id = ?
+             GROUP BY p.`rarità`, lim",
+            'i',
+            [$userId]
+        );
+        if ($rows !== []) {
+            break;
+        }
+    }
 
     $order = ['comune', 'raro', 'epico', 'leggendario', 'speciale', 'segreto', 'theone'];
+    $rank = static function (string $rarity, bool $limited) use ($order): int {
+        $i = array_search($rarity, $order, true);
+        return ($i === false ? 50 : $i) * 2 + ($limited ? 1 : 0);
+    };
+
     $out = [];
     foreach ($rows as $row) {
-        $out[(string)$row['rarita']] = ['key' => (string)$row['rarita'], 'owned' => (int)$row['owned'], 'total' => (int)$row['total']];
+        $rarity = (string)$row['rarita'];
+        $limited = (int)$row['lim'] === 1;
+        $key = $limited ? $rarity . '_limited' : $rarity;
+        $out[$key] = [
+            'key'     => $key,
+            'rarity'  => $rarity,
+            'limited' => $limited,
+            'owned'   => (int)$row['owned'],
+            'total'   => (int)$row['total'],
+            'rank'    => $rank($rarity, $limited),
+        ];
     }
-    $rank = static function (string $k) use ($order): int { $i = array_search($k, $order, true); return $i === false ? 99 : $i; };
-    uksort($out, static fn($a, $b) => $rank((string)$a) <=> $rank((string)$b));
+    uasort($out, static fn($a, $b) => $a['rank'] <=> $b['rank']);
 
     return array_values($out);
 }
