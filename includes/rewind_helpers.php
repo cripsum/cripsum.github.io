@@ -37,9 +37,10 @@
 
 require_once __DIR__ . '/security_helpers.php';
 require_once __DIR__ . '/stats_tracker.php';
+require_once __DIR__ . '/rewind_sections_2026.php';
 
 /** Versione dello schema del payload. Cambiarla invalida le cache esistenti. */
-const REWIND_PAYLOAD_VERSION = 1;
+const REWIND_PAYLOAD_VERSION = 2;
 
 /**
  * Per quanto tempo un Rewind generato resta valido prima di essere rifatto.
@@ -416,12 +417,36 @@ function rewind_build(mysqli $mysqli, int $userId, array $period): array
     $payload['games']        = rewind_try(fn() => rewind_section_games($mysqli, $userId, $period), [], 'games');
     $payload['content']      = rewind_try(fn() => rewind_section_content($mysqli, $userId, $period), [], 'content');
     $payload['economy']      = rewind_try(fn() => rewind_section_economy($mysqli, $userId, $period), [], 'economy');
+    // ── Rewind 2026 (includes/rewind_sections_2026.php) ──
+    // la modalita' maggiorenni decide se GoonLand esiste nel Rewind
+    $payload['user']['adult'] = rewind_count($mysqli, 'SELECT COALESCE(nsfw, 0) FROM utenti WHERE id = ?', 'i', [$userId]) === 1;
+    $payload['months']       = rewind_try(fn() => rewind_section_months($payload['calendar'] ?? []), [], 'months');
+    $payload['rarities']     = rewind_try(fn() => rewind_section_rarities($mysqli, $userId), [], 'rarities');
+    $payload['events']       = rewind_try(fn() => rewind_section_events($mysqli, $userId, $period), [], 'events');
+    $payload['godo']         = rewind_try(fn() => rewind_section_godo($mysqli, $userId, $period), [], 'godo');
+    $payload['tower']        = rewind_try(fn() => rewind_section_tower($mysqli, $userId, $period), [], 'tower');
+    $payload['duels']        = rewind_try(fn() => rewind_section_duels($mysqli, $userId, $period), [], 'duels');
+    $payload['cripsumdle']   = rewind_try(fn() => rewind_section_cripsumdle($mysqli, $userId, $period), [], 'cripsumdle');
+    $payload['rival']        = rewind_try(fn() => rewind_section_rival($mysqli, $userId, $period), null, 'rival');
+    $payload['shop']         = rewind_try(fn() => rewind_section_shop($mysqli, $userId, $period), [], 'shop');
+    $payload['goon']         = rewind_try(fn() => rewind_section_goon($mysqli, $userId, $period, !empty($payload['user']['adult'])), [], 'goon');
+    if (isset($payload['achievements']) && is_array($payload['achievements'])) {
+        $payload['achievements']['icons'] = rewind_try(fn() => rewind_achievement_icons($mysqli, $userId, $period), [], 'achievement_icons');
+    }
+    $payload['quiz'] = [
+        'hours'      => rewind_hour_guesses((int)($payload['time']['hours'] ?? 0), $userId),
+        'characters' => rewind_try(fn() => rewind_character_choices($mysqli, $userId, $period), [], 'quiz_characters'),
+        'games'      => rewind_game_choices($payload),
+    ];
+    $payload['community']    = rewind_try(fn() => rewind_section_community($mysqli, $userId, $period, $payload), [], 'community');
+
     $payload['ranking']      = rewind_try(fn() => rewind_section_ranking($mysqli, $userId, $period, $payload), [], 'ranking');
 
     $payload = rewind_normalize_media($payload);
 
     $payload['persona'] = rewind_persona($payload);
     $payload['slides']  = rewind_slide_plan($payload);
+    $payload['story']   = rewind_story_plan($payload);
 
     return $payload;
 }
@@ -989,7 +1014,13 @@ function rewind_section_achievements(mysqli $mysqli, int $userId, array $period)
     ) ?? [];
 
     $totalUnlocked = rewind_count($mysqli, 'SELECT COUNT(*) FROM utenti_achievement WHERE utente_id = ?', 'i', [$userId]);
-    $catalogue = rewind_count($mysqli, 'SELECT COUNT(*) FROM achievement');
+    // Solo quelli ancora attivi: gli achievement spenti (per esempio quelli di
+    // Subway, tolto a dicembre 2026) non si possono piu' sbloccare e non
+    // devono abbassare la percentuale. Senza la colonna si contano tutti.
+    $catalogue = rewind_count($mysqli, 'SELECT COUNT(*) FROM achievement WHERE attivo = 1');
+    if ($catalogue === 0) {
+        $catalogue = rewind_count($mysqli, 'SELECT COUNT(*) FROM achievement');
+    }
 
     // Quanti utenti hanno almeno un achievement: è il denominatore giusto
     // per dire "solo il 2% ce l'ha", meglio del totale iscritti.
@@ -1662,6 +1693,13 @@ function rewind_persona(array $payload): array
             + min(30, (int)($time['longest_streak'] ?? 0) * 2),
 
         'fantasma' => ((int)($time['days_active'] ?? 0) < 20 && (int)($time['hours'] ?? 0) < 5) ? 50 : 0,
+
+        // Rewind 2026: la Torre e GODO!
+        'scalatore' => min(70, (int)($payload['tower']['cleared'] ?? 0) * 2.5)
+            + min(30, (int)($payload['tower']['best'] ?? 0) / 2),
+
+        'baro' => min(70, (int)($payload['godo']['hands'] ?? 0) * 1.2)
+            + min(30, (int)($payload['godo']['won'] ?? 0) * 2),
     ];
 
     arsort($scores);
@@ -1674,6 +1712,10 @@ function rewind_persona(array $payload): array
     $persona = $catalogue[$slug] ?? $catalogue['esploratore'];
     $persona['slug'] = $slug;
     $persona['score'] = (int)($scores[$slug] ?? 0);
+    // fondo scuro pieno e un accento acceso: niente sfumature
+    $flat = rewind_persona_palette();
+    $persona['bg'] = $flat[$slug][0] ?? '#14183a';
+    $persona['ac'] = $flat[$slug][1] ?? '#d6f442';
 
     // Icona disegnata a mano, se c'e'. Il file viene cercato per nome
     // dell'archetipo: img/rewind/nottambulo.png e cosi' via. Se manca,
@@ -1682,6 +1724,25 @@ function rewind_persona(array $payload): array
     $persona['image'] = is_file($custom) ? '/img/rewind/' . $slug . '.png' : null;
 
     return $persona;
+}
+
+/** Fondo e accento di ogni archetipo nel Rewind 2026. */
+function rewind_persona_palette(): array
+{
+    return [
+        'nottambulo'    => ['#14183a', '#d6f442'],
+        'collezionista' => ['#3a2c06', '#fbbf24'],
+        'sociale'       => ['#0c3a32', '#14c3a5'],
+        'competitivo'   => ['#3d0f0b', '#ff3b2b'],
+        'architetto'    => ['#0b2c44', '#38bdf8'],
+        'completista'   => ['#1f2a0a', '#d6f442'],
+        'creatore'      => ['#3d1d06', '#ff8b1f'],
+        'maratoneta'    => ['#301207', '#ff6a3d'],
+        'fantasma'      => ['#1c1f24', '#c9d1db'],
+        'esploratore'   => ['#08303a', '#5fe0ff'],
+        'scalatore'     => ['#18233a', '#f2ede3'],
+        'baro'          => ['#2d0b18', '#ff8b1f'],
+    ];
 }
 
 /** @return array<string,array<string,string>> */
@@ -1768,6 +1829,24 @@ function rewind_persona_catalogue(): array
             'color'   => '#94a3b8',
             'color_2' => '#1e293b',
             'icon'    => 'fa-solid fa-ghost',
+        ],
+        'scalatore' => [
+            'name_it' => 'Lo Scalatore',
+            'name_en' => 'The Climber',
+            'desc_it' => 'Un piano alla volta, senza guardare giù. La Torre per te non ha una cima, ha solo il prossimo boss.',
+            'desc_en' => 'One floor at a time, never looking down. The Tower has no top for you, only the next boss.',
+            'color'   => '#f2ede3',
+            'color_2' => '#18233a',
+            'icon'    => 'fa-solid fa-chess-rook',
+        ],
+        'baro' => [
+            'name_it' => 'Il Baro',
+            'name_en' => 'The Card Shark',
+            'desc_it' => 'Al tavolo di GODO! sei quello da tenere d\'occhio. Carte che arrivano al momento giusto, e nessuno che sa come.',
+            'desc_en' => 'At the GODO! table you are the one to watch. Cards that land at the right moment, and nobody knows how.',
+            'color'   => '#ff8b1f',
+            'color_2' => '#2d0b18',
+            'icon'    => 'fa-solid fa-clone',
         ],
         'esploratore' => [
             'name_it' => 'L\'Esploratore',
@@ -1864,6 +1943,93 @@ function rewind_slide_plan(array &$payload): array
     $slides[] = 'card';
 
     return $slides;
+}
+
+/**
+ * La scaletta del Rewind 2026: quali slide e in che ordine.
+ *
+ * Una slide senza dati salta, e un capitolo senza slide salta con la sua
+ * copertina. Chi ha usato poco il sito vede un Rewind corto ma pieno.
+ * Gli identificativi sono quelli di assets/rewind/ (uno per slide).
+ *
+ * @return array<int,string>
+ */
+function rewind_story_plan(array $payload): array
+{
+    $has = static fn(string $section) => !empty($payload[$section]['has_data']);
+    $story = ['intro'];
+
+    $chapters = [];
+
+    $c1 = [];
+    if ((int)($payload['time']['seconds'] ?? 0) > 0) {
+        if (count($payload['quiz']['hours'] ?? []) === 3 && (int)($payload['time']['hours'] ?? 0) >= 2) $c1[] = 'quiz-ore';
+        $c1[] = 'ore';
+    }
+    if ($has('hours'))                                         $c1[] = 'orario';
+    if ((int)($payload['calendar']['total_days'] ?? 0) > 3)   $c1[] = 'calendario';
+    if ($has('months'))                                        $c1[] = 'mesi';
+    if (count($payload['pages']['top'] ?? []) >= 3)            $c1[] = 'posti';
+    $chapters['c1'] = $c1;
+
+    $c2 = [];
+    if ($has('gacha'))                                         $c2[] = 'pull';
+    if (!empty($payload['gacha']['best_pull']) || !empty($payload['collection']['rarest'])) $c2[] = 'colpo';
+    if (count($payload['quiz']['characters']['choices'] ?? []) === 3) $c2[] = 'quiz-pg';
+    if (!empty($payload['collection']['most_pulled']) && (int)($payload['collection']['most_pulled']['pulls'] ?? 0) >= 2) $c2[] = 'compagno';
+    if ($has('collection'))                                    $c2[] = 'collezione';
+    if ($has('events'))                                        $c2[] = 'eventi';
+    $chapters['c2'] = $c2;
+
+    $c3 = [];
+    if (count($payload['quiz']['games']['options'] ?? []) >= 2) $c3[] = 'quiz-gioco';
+    if ($has('godo'))                                          $c3[] = 'godo';
+    if ($has('tower'))                                         $c3[] = 'torre';
+    if ($has('duels'))                                         $c3[] = 'duelli';
+    if (!empty($payload['rival']))                             $c3[] = 'rivale';
+    if ($has('cripsumdle'))                                    $c3[] = 'dle';
+    if ((int)($payload['games']['pullspot_played'] ?? 0) > 0)  $c3[] = 'pullspot';
+    if ((int)($payload['games']['animespot_played'] ?? 0) > 0) $c3[] = 'animespot';
+    // la domanda ha senso solo se poi si vede il gioco giusto
+    if ($c3 === ['quiz-gioco']) $c3 = [];
+    $chapters['c3'] = $c3;
+
+    $c4 = [];
+    if ($has('social'))                                        $c4[] = 'messaggi';
+    if (!empty($payload['social']['top_partner']))             $c4[] = 'persona-chat';
+    if ($has('content'))                                       $c4[] = 'post';
+    if (!empty($payload['content']['best_post']) || !empty($payload['content']['top_rimasto'])) $c4[] = 'post-top';
+    if ($has('profile'))                                       $c4[] = 'profilo';
+    $chapters['c4'] = $c4;
+
+    $c5 = [];
+    if ($has('achievements'))                                  $c5[] = 'achievement';
+    if ($has('missions'))                                      $c5[] = 'missioni';
+    if ($has('economy'))                                       $c5[] = 'godos';
+    if ($has('shop'))                                          $c5[] = 'shop';
+    if ($has('ranking'))                                       $c5[] = 'classifica';
+    $chapters['c5'] = $c5;
+
+    // GoonLand esiste solo con la modalita' maggiorenni
+    $chapters['goon'] = (!empty($payload['user']['adult']) && $has('goon')) ? ['goon'] : [];
+
+    foreach ($chapters as $key => $slides) {
+        if ($slides === []) {
+            continue;
+        }
+        $story[] = 'cap-' . $key;
+        foreach ($slides as $id) {
+            $story[] = $id;
+        }
+    }
+
+    $story[] = 'cap-c6';
+    if ($has('community')) $story[] = 'tutti';
+    $story[] = 'archetipo';
+    $story[] = 'riepilogo';
+    $story[] = 'card';
+
+    return $story;
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -1985,8 +2151,16 @@ function rewind_public_payload(array $payload): array
         $payload['social']['busiest_day'],
         $payload['economy']['balance'],
         $payload['profile']['views_in_period'],
-        $payload['calendar']['days']
+        $payload['calendar']['days'],
+        $payload['rival'],
+        $payload['goon'],
+        $payload['quiz'],
+        $payload['user']['adult']
     );
+    // la scaletta pubblica non ha GoonLand, il rivale ne' la persona della chat
+    if (isset($payload['story']) && is_array($payload['story'])) {
+        $payload['story'] = array_values(array_filter($payload['story'], static fn($id) => !in_array($id, ['cap-goon', 'goon', 'rivale', 'persona-chat', 'quiz-ore', 'quiz-pg', 'quiz-gioco'], true)));
+    }
 
     $payload['is_public_view'] = true;
 
@@ -2096,6 +2270,7 @@ function rewind_maybe_precompute(mysqli $mysqli, int $batch = 2): void
 
     try {
         rewind_recompute_aggregates($mysqli, 'all');
+        rewind_recompute_aggregates($mysqli, REWIND_EDITION_PERIOD);
         rewind_precompute_batch($mysqli, $batch);
     } catch (Throwable $e) {
         error_log('[rewind_maybe_precompute] ' . $e->getMessage());
@@ -2125,14 +2300,14 @@ function rewind_precompute_batch(mysqli $mysqli, int $limit = 10): int
          ORDER BY r.generated_at IS NOT NULL, r.generated_at ASC
          LIMIT ' . max(1, min(100, $limit)),
         's',
-        ['all']
+        [REWIND_EDITION_PERIOD]
     );
 
     $done = 0;
     foreach ($rows as $row) {
         $userId = (int)$row['utente_id'];
         try {
-            rewind_get_or_build($mysqli, $userId, 'all', true);
+            rewind_get_or_build($mysqli, $userId, REWIND_EDITION_PERIOD, true);
             $done++;
         } catch (Throwable $e) {
             error_log('[rewind_precompute_batch] utente ' . $userId . ': ' . $e->getMessage());

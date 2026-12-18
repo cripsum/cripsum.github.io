@@ -337,6 +337,10 @@ usort($scored, static fn (array $a, array $b): int => ($b['_match_score'] ?? 0) 
 $topSlice = array_slice($scored, 0, min(6, count($scored)));
 $pick = $topSlice[array_rand($topSlice)];
 
+// un quiz completato, per il Rewind
+require_once __DIR__ . '/../../includes/stats_tracker.php';
+stats_track($mysqli, $userId, 'goon_quiz');
+
 gl_json([
     'ok' => true,
     'result' => [

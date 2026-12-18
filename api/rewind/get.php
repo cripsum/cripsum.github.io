@@ -6,7 +6,7 @@
  * Restituisce il Rewind dell'utente autenticato, generandolo se la copia in
  * cache è scaduta.
  *
- * Endpoint : GET /api/rewind/get.php[?period=r365|2026][&refresh=1]
+ * Endpoint : GET /api/rewind/get.php[?period=r365|all][&refresh=1]
  * Auth     : sessione PHP
  * Response : JSON
  */
@@ -68,10 +68,9 @@ if (!rewind_available($mysqli)) {
     exit;
 }
 
-$periodKey = (string)($_GET['period'] ?? 'all');
-if (!preg_match('/^(all|r365|\d{4})$/', $periodKey)) {
-    $periodKey = 'all';
-}
+// Il periodo: chi non e' Premium ha solo quello dell'edizione (gli ultimi
+// 365 giorni); i Premium e lo staff scelgono anche «da sempre».
+$periodKey = rewind_pick_period($access, isset($_GET['period']) ? (string)$_GET['period'] : null);
 
 // Una rigenerazione forzata è cara: la concediamo al massimo ogni cinque
 // minuti per sessione, così un pulsante premuto a ripetizione non diventa
@@ -108,4 +107,21 @@ if ($payload === null) {
 // asincrona e l'utente non aspetta questa parte.
 rewind_maybe_precompute($mysqli);
 
-echo json_encode(['ok' => true, 'rewind' => $payload], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+$window = $access['window'] ?? [];
+echo json_encode([
+    'ok'     => true,
+    'rewind' => $payload,
+    // cosa puo' scegliere chi guarda, e fino a quando e' aperto a tutti
+    'access' => [
+        'period'     => $periodKey,
+        'periods'    => $access['periods'],
+        'can_choose' => $access['can_choose'],
+        'reason'     => $access['reason'],
+        'edition'    => (int)($window['year'] ?? date('Y')),
+        'window'     => [
+            'active'  => !empty($window['active']),
+            'ends_at' => (int)($window['end'] ?? 0),
+            'label'   => rewind_free_window_label($lang),
+        ],
+    ],
+], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);

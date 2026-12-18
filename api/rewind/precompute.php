@@ -43,6 +43,7 @@ cripsum_release_session();
 $limit = isset($_POST['limit']) ? max(1, min(200, (int)$_POST['limit'])) : 25;
 
 $aggregates = rewind_recompute_aggregates($mysqli, 'all');
+$aggregates = rewind_recompute_aggregates($mysqli, REWIND_EDITION_PERIOD) && $aggregates;
 $rebuilt = rewind_precompute_batch($mysqli, $limit);
 
 echo json_encode([

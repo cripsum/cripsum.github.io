@@ -6,7 +6,7 @@
  * Attiva o revoca il link pubblico del proprio Rewind.
  *
  * Endpoint : POST /api/rewind/share.php
- * Body     : {"action": "enable"|"disable", "period": "all"}
+ * Body     : {"action": "enable"|"disable", "period": "r365"|"all"}
  * Auth     : sessione PHP + token CSRF
  *
  * Pubblicare un Rewind è un'azione visibile all'esterno, quindi passa da una
@@ -62,10 +62,8 @@ if (!rewind_user_can_view($mysqli)) {
     exit;
 }
 
-$periodKey = (string)($input['period'] ?? 'all');
-if (!preg_match('/^(all|r365|\d{4})$/', $periodKey)) {
-    $periodKey = 'all';
-}
+// stesso periodo che l'utente puo' vedere: niente link a un Rewind che non potrebbe aprire
+$periodKey = rewind_pick_period(rewind_access($mysqli), isset($input['period']) ? (string)$input['period'] : null);
 
 $action = (string)($input['action'] ?? '');
 

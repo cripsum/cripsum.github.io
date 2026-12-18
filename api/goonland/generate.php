@@ -96,6 +96,9 @@ if ($action === 'click') {
             $up->execute();
             $up->close();
         }
+        // anche giorno per giorno, per il Rewind (il totale qui sopra non ha date)
+        require_once __DIR__ . '/../../includes/stats_tracker.php';
+        stats_track($mysqli, $userId, 'goon_clicks');
     }
 
     $myClicks = 0;

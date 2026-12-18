@@ -93,6 +93,13 @@ const STATS_METRICS = [
     'cripsumdle_first_try'   => 'cripsumdle_first_try',
     'cripsumdle_daily_won'   => 'cripsumdle_daily_won',
     'cripsumdle_zoom_won'    => 'cripsumdle_zoom_won',
+
+    // GoonLand (migrations/2026_12_19_rewind_2026.sql): prima c'era solo il
+    // totale dei click in utenti.clickgoon, senza date
+    'goon_clicks'            => 'goon_clicks',
+    'goon_smash'             => 'goon_smash',
+    'goon_pass'              => 'goon_pass',
+    'goon_quiz'              => 'goon_quiz',
 ];
 
 /** Metriche che vanno tenute al massimo raggiunto invece che sommate. */
@@ -123,6 +130,8 @@ const STATS_PAGE_KEYS = [
     'missions',
     'pullspot',
     'animespot',
+    'cripsumdle',
+    'godo',
     'game',
     'gambling',
     'goonland',
@@ -135,6 +144,11 @@ const STATS_PAGE_KEYS = [
     'merch',
     'donazioni',
     'impostazioni',
+    'classifica',
+    'esports',
+    'lore',
+    'chisiamo',
+    'bot',
     'altro',
 ];
 
@@ -616,6 +630,16 @@ function stats_page_key_from_path(string $path): string
         'achievements' => 'achievements',
         'pullspot'     => 'pullspot',
         'animespot'    => 'animespot',
+        // Pagine arrivate dopo il Rewind: senza queste righe finivano tra gli
+        // alias dei profili e il loro tempo veniva contato come «Profili».
+        'cripsumdle'   => 'cripsumdle',
+        'godo'         => 'godo',
+        'classifica'   => 'classifica',
+        'ohpy'         => 'esports',
+        'lore'         => 'lore',
+        'chisiamo'     => 'chisiamo',
+        'candidatura-chisiamo' => 'chisiamo',
+        'bot'          => 'bot',
         'missions'     => 'missions',
         'game'         => 'game',
         // I Duelli 2.0 (prima stavano in /game): senza questa riga
@@ -1156,29 +1180,110 @@ function stats_get_totals(mysqli $mysqli, int $userId): array
 const REWIND_OPEN_TO_EVERYONE = false;
 
 /**
- * Finestra aperta a tutti, come MM-GG, estremi inclusi.
+ * Finestra aperta a tutti, come MM-GG, estremi inclusi. Vale solo come
+ * ripiego finche' migrations/2026_12_19_rewind_2026.sql non e' applicata:
+ * dopo, le date stanno nella tabella rewind_edizioni e si cambiano dal
+ * pannello admin.
  *
  * Se la fine viene prima dell'inizio la finestra scavalca il capodanno e
  * rewind_free_window() se ne accorge da sola.
  */
-const REWIND_FREE_WINDOW_START = '09-23';
-const REWIND_FREE_WINDOW_END   = '09-30';
+const REWIND_FREE_WINDOW_START = '12-20';
+const REWIND_FREE_WINDOW_END   = '01-03';
+
+/** Periodo dei dati dell'edizione quando la tabella non lo dice. */
+const REWIND_EDITION_PERIOD = 'r365';
+
+/** Periodi che si possono chiedere. */
+const REWIND_PERIODS = ['r365', 'all'];
 
 /**
- * Estremi della finestra libera più vicina al momento dato.
+ * L'edizione del Rewind che conta in questo momento: quella in corso,
+ * altrimenti la prossima, altrimenti l'ultima chiusa.
+ *
+ * Letta una volta per richiesta. Null se la tabella non c'e' ancora o non
+ * contiene edizioni attive: allora valgono le costanti qui sopra.
+ *
+ * @return array{anno:int,start:int,end:int,period:string}|null
+ */
+function rewind_edition(?mysqli $mysqli = null, ?int $now = null): ?array
+{
+    static $rows = null;
+    $now = $now ?? time();
+
+    if ($rows === null) {
+        $rows = [];
+        $mysqli = $mysqli ?? ($GLOBALS['mysqli'] ?? null);
+        if ($mysqli instanceof mysqli) {
+            try {
+                $res = @$mysqli->query('SELECT anno, apre_il, chiude_il, period_key FROM rewind_edizioni WHERE attiva = 1');
+                if ($res instanceof mysqli_result) {
+                    while ($r = $res->fetch_assoc()) {
+                        $start = strtotime((string)$r['apre_il']);
+                        $end = strtotime((string)$r['chiude_il']);
+                        if ($start === false || $end === false || $end < $start) {
+                            continue;
+                        }
+                        $period = in_array($r['period_key'], REWIND_PERIODS, true) ? (string)$r['period_key'] : REWIND_EDITION_PERIOD;
+                        $rows[] = ['anno' => (int)$r['anno'], 'start' => $start, 'end' => $end, 'period' => $period];
+                    }
+                    $res->free();
+                }
+            } catch (Throwable $e) {
+                // tabella assente: si resta sulle costanti
+            }
+        }
+    }
+
+    if ($rows === []) {
+        return null;
+    }
+
+    $current = null;
+    $next = null;
+    $last = null;
+    foreach ($rows as $r) {
+        if ($now >= $r['start'] && $now <= $r['end']) {
+            $current = $r;
+        } elseif ($r['start'] > $now) {
+            if ($next === null || $r['start'] < $next['start']) $next = $r;
+        } elseif ($last === null || $r['end'] > $last['end']) {
+            $last = $r;
+        }
+    }
+
+    return $current ?? $next ?? $last;
+}
+
+/**
+ * Estremi della finestra libera piu' vicina al momento dato.
  *
  * Torna sempre una finestra sola: quella in corso se ci siamo dentro,
- * altrimenti la prossima. Le date sono a mezzanotte sull'orologio del
- * server, che il progetto tiene su Europe/Rome.
+ * altrimenti la prossima (o, con la tabella, l'ultima chiusa se non ce n'e'
+ * una nuova in calendario). Le date sono sull'orologio del server, che il
+ * progetto tiene su Europe/Rome.
  *
- * @return array{start:int, end:int, active:bool, year:int}
+ * @return array{start:int, end:int, active:bool, closed:bool, year:int, period:string}
  */
 function rewind_free_window(?int $now = null): array
 {
     $now = $now ?? time();
+
+    $edition = rewind_edition(null, $now);
+    if ($edition !== null) {
+        return [
+            'start'  => $edition['start'],
+            'end'    => $edition['end'],
+            'active' => $now >= $edition['start'] && $now <= $edition['end'],
+            'closed' => $now > $edition['end'],
+            'year'   => $edition['anno'],
+            'period' => $edition['period'],
+        ];
+    }
+
     $year = (int)date('Y', $now);
 
-    // La finestra che scavalca il capodanno (es. 28-12 → 03-01) può essere
+    // La finestra che scavalca il capodanno (20-12 → 03-01) puo' essere
     // quella cominciata l'anno scorso: si guarda anche indietro di un anno.
     $crossesYear = REWIND_FREE_WINDOW_END < REWIND_FREE_WINDOW_START;
 
@@ -1198,13 +1303,15 @@ function rewind_free_window(?int $now = null): array
                 'start'  => $start,
                 'end'    => $end,
                 'active' => $now >= $start,
+                'closed' => false,
                 'year'   => $startYear,
+                'period' => REWIND_EDITION_PERIOD,
             ];
         }
     }
 
     // Non dovrebbe succedere: il ciclo arriva sempre all'anno prossimo.
-    return ['start' => 0, 'end' => 0, 'active' => false, 'year' => $year];
+    return ['start' => 0, 'end' => 0, 'active' => false, 'closed' => false, 'year' => $year, 'period' => REWIND_EDITION_PERIOD];
 }
 
 /** Vero se in questo momento il Rewind è aperto a tutti. */
@@ -1214,40 +1321,62 @@ function rewind_free_window_active(?int $now = null): bool
 }
 
 /**
- * Perché questo utente può (o non può) aprire il Rewind.
+ * Perché questo utente può (o non può) aprire il Rewind, e su quali periodi.
  *
- * @return array{can_view:bool, reason:string, is_premium:bool, window:array}
+ *   - staff e Premium: sempre, e scelgono fra «ultimo anno» e «da sempre»;
+ *   - tutti gli altri: solo durante la finestra, solo sul periodo
+ *     dell'edizione (gli ultimi 365 giorni).
+ *
+ * @return array{can_view:bool, reason:string, is_premium:bool, window:array, periods:array<int,string>, default_period:string, can_choose:bool}
  */
 function rewind_access(?mysqli $mysqli = null): array
 {
     $window = rewind_free_window();
     $premium = rewind_is_premium($mysqli);
+    $edition = $window['period'] ?? REWIND_EDITION_PERIOD;
 
-    $decide = static fn(bool $can, string $reason): array => [
-        'can_view'   => $can,
-        'reason'     => $reason,
-        'is_premium' => $premium,
-        'window'     => $window,
-    ];
+    $decide = static function (bool $can, string $reason, array $periods) use ($premium, $window, $edition): array {
+        $default = in_array($edition, $periods, true) ? $edition : ($periods[0] ?? $edition);
+        return [
+            'can_view'       => $can,
+            'reason'         => $reason,
+            'is_premium'     => $premium,
+            'window'         => $window,
+            'periods'        => $periods,
+            'default_period' => $default,
+            'can_choose'     => count($periods) > 1,
+        ];
+    };
 
     if (REWIND_OPEN_TO_EVERYONE) {
-        return $decide(true, 'open');
+        return $decide(true, 'open', REWIND_PERIODS);
     }
 
     $role = $_SESSION['ruolo'] ?? '';
     if ($role === 'admin' || $role === 'owner') {
-        return $decide(true, 'staff');
+        return $decide(true, 'staff', REWIND_PERIODS);
     }
 
     if ($premium) {
-        return $decide(true, 'premium');
+        return $decide(true, 'premium', REWIND_PERIODS);
     }
 
     if (!empty($window['active'])) {
-        return $decide(true, 'free_window');
+        return $decide(true, 'free_window', [$edition]);
     }
 
-    return $decide(false, 'locked');
+    return $decide(false, 'locked', []);
+}
+
+/** Il periodo da servire, tra quello chiesto e quelli permessi. */
+function rewind_pick_period(array $access, ?string $wanted): string
+{
+    $wanted = (string)$wanted;
+    if ($wanted !== '' && in_array($wanted, $access['periods'] ?? [], true)) {
+        return $wanted;
+    }
+
+    return (string)($access['default_period'] ?? REWIND_EDITION_PERIOD);
 }
 
 /**
@@ -1333,9 +1462,15 @@ function rewind_locked_message(string $lang = 'it'): string
 
     $dates = rewind_free_window_label($lang);
 
+    if (!empty($window['closed'])) {
+        return $isEn
+            ? 'Rewind ' . $window['year'] . ' is over. With Premium you can watch it again whenever you like, even all-time.'
+            : 'Il Rewind ' . $window['year'] . ' si è chiuso. Con Premium lo rivedi quando vuoi, anche da sempre.';
+    }
+
     return $isEn
-        ? 'Cripsum Rewind is a Premium feature. It opens for everyone from ' . $dates . '.'
-        : 'Cripsum Rewind è una funzione Premium. Torna aperto a tutti dal ' . $dates . '.';
+        ? 'Rewind ' . $window['year'] . ' opens for everyone from ' . $dates . '. With Premium you can watch it any time.'
+        : 'Il Rewind ' . $window['year'] . ' si apre a tutti dal ' . $dates . '. Con Premium lo vedi quando vuoi.';
 }
 
 /**

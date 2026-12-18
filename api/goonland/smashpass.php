@@ -45,6 +45,10 @@ if ($action === 'vote') {
     $smashPct = null;
     $totalVotes = 0;
 
+    // il voto personale, per il Rewind: la tabella qui sotto tiene solo i totali
+    require_once __DIR__ . '/../../includes/stats_tracker.php';
+    stats_track($mysqli, $userId, $decision === 'smash' ? 'goon_smash' : 'goon_pass');
+
     if (gl_table_exists($mysqli, 'goonland_votes')) {
         $isSmash = $decision === 'smash' ? 1 : 0;
         $isPass = $decision === 'pass' ? 1 : 0;
