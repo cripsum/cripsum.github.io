@@ -228,6 +228,24 @@ if (!function_exists('sc_settings')) {
     }
 
     /**
+     * Ospiti Discord che un utente ha mutato per sé. Nella chat globale un
+     * ospite ha un id negativo (-id di `discord_chat_guests`): così non può
+     * mai essere scambiato per un utente del sito.
+     */
+    function sc_muted_guests(mysqli $mysqli, int $userId): array
+    {
+        if (!rt_has_table($mysqli, 'discord_chat_guest_mutes')) {
+            return [];
+        }
+        $stmt = $mysqli->prepare('SELECT discord_guest_id FROM discord_chat_guest_mutes WHERE muter_id = ?');
+        $stmt->bind_param('i', $userId);
+        $stmt->execute();
+        $ids = array_map(static fn($row) => -(int)$row[0], $stmt->get_result()->fetch_all(MYSQLI_NUM));
+        $stmt->close();
+        return $ids;
+    }
+
+    /**
      * Ricalcola chi va nascosto a un utente nella chat globale (bloccati nei
      * due versi, più i mutati) e lo scrive nel suo timbro: il controllo
      * senza database lo trova lì, senza una query a ogni giro.
@@ -245,7 +263,7 @@ if (!function_exists('sc_settings')) {
             }
             $stmt->close();
         }
-        $ids = array_values(array_unique($ids));
+        $ids = array_values(array_unique(array_merge($ids, sc_muted_guests($mysqli, $userId))));
 
         rt_update('u:' . $userId, static function (array $data) use ($ids): array {
             $data['hidden'] = $ids;

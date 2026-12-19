@@ -518,6 +518,11 @@ body.gc-page {
     gap: 8px;
 }
 
+.gc-head__discord {
+    margin: 0 4px 0 0;
+    font-size: 0.95em;
+}
+
 .gc-words {
     display: flex;
     flex-wrap: wrap;

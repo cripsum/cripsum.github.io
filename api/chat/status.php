@@ -33,6 +33,7 @@ chat_run(static function () use ($mysqli, $userId, $chatUser): void {
     gc_presence_touch($userId, gc_presence_entry($chatUser));
     gc_online_refresh($mysqli);
     gc_restore_pinned($mysqli);
+    gc_restore_settings($mysqli);
     $hidden = sc_refresh_hidden($mysqli, $userId);
 
     $stamp = rt_read('g');

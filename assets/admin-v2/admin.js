@@ -1070,6 +1070,13 @@
         unban_user: ['fa-solid fa-unlock', 'Ban rimosso'],
         warn_user: ['fa-solid fa-triangle-exclamation', 'Warn emesso'],
         revoke_warn: ['fa-solid fa-rotate-left', 'Warn revocato'],
+        mute_user: ['fa-solid fa-comment-slash', 'Mute in chat globale'],
+        unmute_user: ['fa-solid fa-comment', 'Mute tolto'],
+        chat_timeout: ['fa-solid fa-comment-slash', 'Mute dalla chat'],
+        chat_timeout_remove: ['fa-solid fa-comment', 'Mute tolto dalla chat'],
+        chat_delete_message: ['fa-solid fa-comment-slash', 'Messaggio rimosso dalla chat'],
+        chat_media_on: ['fa-solid fa-photo-film', 'File in chat globale accesi'],
+        chat_media_off: ['fa-solid fa-photo-film', 'File in chat globale spenti'],
         appeal_accept: ['fa-solid fa-scale-balanced', 'Ricorso accolto'],
         appeal_reject: ['fa-solid fa-scale-balanced', 'Ricorso respinto'],
         add_staff_note: ['fa-solid fa-note-sticky', 'Nota staff aggiunta'],
@@ -1230,7 +1237,7 @@
     const logMatchesCategory = (action, cat) => {
         if (!cat || cat === 'all') return true;
         const a = String(action || '');
-        if (cat === 'moderation') return /^(warn_|revoke_warn|add_staff_note|ban_|unban_|update_report|approve_|unapprove_|delete_shitpost|delete_toprimasti|community_settings)/.test(a);
+        if (cat === 'moderation') return /^(warn_|revoke_warn|mute_|unmute_|chat_|add_staff_note|ban_|unban_|update_report|approve_|unapprove_|delete_shitpost|delete_toprimasti|community_settings)/.test(a);
         if (cat === 'users') return /^(update_user|lookup_user|adjust_balance|add_character|remove_character|add_achievement|remove_achievement|add_badge|remove_badge|export_users|create_message)/.test(a);
         if (cat === 'content') return /^(news_|emoji_|sticker_|chisiamo_|edits_|esports_|save_home_slide|delete_home_slide|reorder_home_slides|create_achievement|update_achievement|delete_achievement)/.test(a);
         if (cat === 'games') return /^(duel_|gacha_|shop_|create_character|update_character|delete_character)/.test(a);

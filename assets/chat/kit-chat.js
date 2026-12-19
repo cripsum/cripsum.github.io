@@ -43,6 +43,7 @@
         msg_sent: { it: 'Inviato', en: 'Sent' },
         msg_unread_divider: { it: 'Nuovi messaggi', en: 'New messages' },
         msg_new_pill: { it: '{n} nuovi', en: '{n} new' },
+        msg_discord: { it: 'Scritto su Discord', en: 'Written on Discord' },
         msg_reply_gone: { it: 'Messaggio non disponibile', en: 'Message unavailable' },
         act_react: { it: 'Reagisci', en: 'React' },
         act_reply: { it: 'Rispondi', en: 'Reply' },
@@ -935,15 +936,22 @@
             if (showAuthor) {
                 article.appendChild(continues
                     ? h('span', { class: 'ck-msg__avatar ck-msg__avatar--gap', 'aria-hidden': 'true' })
-                    : h('a', { class: 'ck-msg__avatar', href: K.safeUrl(author.url), dataset: { action: 'user', userId: author.id }, tabindex: '-1' },
-                        h('img', { src: K.safeUrl(author.avatar, '/img/abdul.jpg'), alt: '', loading: 'lazy' })));
+                    : (author.guest
+                        // Un ospite Discord non ha un profilo da aprire. La sua
+                        // foto sta su Discord: se l'ha cambiata, quella vecchia non c'è più.
+                        ? h('span', { class: 'ck-msg__avatar' }, h('img', { src: K.safeUrl(author.avatar, '/img/abdul.jpg'), alt: '', loading: 'lazy', referrerpolicy: 'no-referrer',
+                            onError: (event) => { if (!event.target.src.endsWith('/img/abdul.jpg')) event.target.src = '/img/abdul.jpg'; } }))
+                        : h('a', { class: 'ck-msg__avatar', href: K.safeUrl(author.url), dataset: { action: 'user', userId: author.id }, tabindex: '-1' },
+                            h('img', { src: K.safeUrl(author.avatar, '/img/abdul.jpg'), alt: '', loading: 'lazy' }))));
             }
 
             const main = h('div', { class: 'ck-msg__main' });
 
             if (showAuthor && !continues) {
                 main.appendChild(h('div', { class: 'ck-msg__meta' },
-                    h('a', { class: 'ck-msg__name', href: K.safeUrl(author.url), dataset: { action: 'user', userId: author.id } }, author.name || author.username || ''),
+                    author.guest
+                        ? h('span', { class: 'ck-msg__name' }, author.name, h('i', { class: 'fa-brands fa-discord ck-discord', title: t('msg_discord'), 'aria-label': t('msg_discord'), role: 'img' }))
+                        : h('a', { class: 'ck-msg__name', href: K.safeUrl(author.url), dataset: { action: 'user', userId: author.id } }, author.name || author.username || ''),
                     author.premium ? K.premiumGem() : null,
                     K.roleBadge(author.role),
                     author.badge ? h('span', { class: 'ck-user-badge', title: author.badge.name },
@@ -1067,6 +1075,8 @@
             const foot = h('span', { class: 'ck-msg__foot' });
             if (message.pinned) foot.appendChild(icon('fa-solid fa-thumbtack', 'ck-msg__flag'));
             if (message.favorite) foot.appendChild(icon('fa-solid fa-star', 'ck-msg__flag'));
+            // L'account è del sito, il messaggio è stato scritto su Discord.
+            if (message.fromDiscord && !message.deleted) foot.appendChild(h('i', { class: 'fa-brands fa-discord ck-msg__flag', title: t('msg_discord'), 'aria-label': t('msg_discord'), role: 'img' }));
             if (message.edited && !message.deleted) foot.appendChild(h('span', { class: 'ck-msg__edited' }, t('msg_edited')));
             foot.appendChild(h('time', null, message.status === 'sending' ? t('msg_sending') : K.formatTime(message.ts)));
             if (message.mine && !message.deleted && (message.status === 'sent' || message.status === 'read')) {
@@ -1235,7 +1245,8 @@
 
             const tools = h('div', { class: 'ck-composer__tools' });
             if (this.options.attachments) {
-                tools.appendChild(h('button', { type: 'button', class: 'ck-icon-btn', title: t('cmp_attach'), 'aria-label': t('cmp_attach'), onClick: () => this.fileInput.click() }, icon('fa-solid fa-paperclip')));
+                this.attachBtn = h('button', { type: 'button', class: 'ck-icon-btn', title: t('cmp_attach'), 'aria-label': t('cmp_attach'), onClick: () => this.fileInput.click() }, icon('fa-solid fa-paperclip'));
+                tools.appendChild(this.attachBtn);
             }
             if (this.options.gif) {
                 this.gifBtn = h('button', { type: 'button', class: 'ck-icon-btn ck-icon-btn--text', title: t('cmp_gif'), 'aria-label': t('cmp_gif'), onClick: () => this.togglePanel('gif') }, 'GIF');
@@ -1417,6 +1428,17 @@
         clearFiles() {
             this.files = [];
             this.paintFiles();
+        }
+
+        /** Accende o spegne gli allegati di una riga che li prevede. */
+        setAttachments(on) {
+            if (!this.attachBtn) return;
+            this.options.attachments = !!on;
+            this.attachBtn.hidden = !on;
+            if (!on && this.files.length) {
+                this.clearFiles();
+                this.refreshSend();
+            }
         }
 
         paintFiles() {
@@ -1699,11 +1721,11 @@
     }
 
     /** Zona di rilascio dei file su un'area della pagina. */
-    function dropZone(area, onFiles) {
+    function dropZone(area, onFiles, allowed) {
         let depth = 0;
         const overlay = h('div', { class: 'ck-drop', hidden: true }, h('div', null, icon('fa-solid fa-cloud-arrow-up'), h('strong', null, t('cmp_drop'))));
         area.appendChild(overlay);
-        const hasFiles = (event) => [...(event.dataTransfer?.types || [])].includes('Files');
+        const hasFiles = (event) => (!allowed || allowed()) && [...(event.dataTransfer?.types || [])].includes('Files');
 
         area.addEventListener('dragenter', (event) => {
             if (!hasFiles(event)) return;

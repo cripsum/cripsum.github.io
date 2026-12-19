@@ -20,13 +20,8 @@ chat_run(static function () use ($mysqli, $userId, $chatUser): void {
         throw new ChatError(rt_t('Le segnalazioni non sono disponibili.', 'Reports are not available.'), 503);
     }
 
-    $stmt = $mysqli->prepare('SELECT m.user_id, m.message, m.deleted_at, u.username FROM messages m LEFT JOIN utenti u ON u.id = m.user_id WHERE m.id = ? LIMIT 1');
-    $stmt->bind_param('i', $messageId);
-    $stmt->execute();
-    $row = $stmt->get_result()->fetch_assoc();
-    $stmt->close();
-
-    if (!$row || !empty($row['deleted_at'])) {
+    $row = gc_one($mysqli, $messageId);
+    if (!$row || $row['is_deleted']) {
         throw new ChatError(rt_t('Messaggio non trovato.', 'Message not found.'), 404);
     }
     if ((int)$row['user_id'] === $userId) {
@@ -48,14 +43,23 @@ chat_run(static function () use ($mysqli, $userId, $chatUser): void {
     $stmt->execute();
     $stmt->close();
 
+    // Di un messaggio con file lo staff deve sapere anche quali: il testo da
+    // solo può essere vuoto.
+    $files = $row['attachments'];
+    $snippet = trim((string)($row['message'] ?? ''));
+    if ($files) {
+        $names = array_map(static fn($f) => gc_media_label($f['file_type']) . ': ' . $f['file_name'], $files);
+        $snippet = trim($snippet . "\n" . implode("\n", $names));
+    }
+
     try {
         require_once __DIR__ . '/../../includes/discord_notify.php';
         if (function_exists('notifyDiscordSupportReport')) {
             notifyDiscordSupportReport('chat', [
                 'target_id' => $messageId,
                 'target_name' => "Messaggio Chat #{$messageId}",
-                'target_author' => $row['username'] ?? "ID #{$row['user_id']}",
-                'content_snippet' => $row['message'] ?? '',
+                'target_author' => $row['username'] . ($row['guest'] ? ' (Discord)' : ''),
+                'content_snippet' => $snippet,
                 'target_url' => 'https://cripsum.com/it/global-chat?message=' . $messageId,
                 'reason' => $reason,
                 'reporter_id' => $userId,

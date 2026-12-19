@@ -22,6 +22,7 @@ $stPast = array_values(array_filter($stHistory, static fn($i) => empty($i['is_ac
 $stPoints = (int)($stMod['active_points'] ?? 0);
 $stMuted = !empty($stMod['is_muted']);
 $stMutedUntil = $stMod['muted_until'] ?? null;
+$stMuteInfo = $stMod['mute_info'] ?? null;
 
 // Ricorsi (includes/moderation_appeals.php): il pulsante sotto ogni warn
 // attivo, e lo stato dei ricorsi già inviati. $appealResult lo prepara la
@@ -54,6 +55,7 @@ $stCopy = $stEn ? [
     'none_sub' => 'Your record is clean. Warnings expire automatically once their duration ends.',
     'muted_title' => 'Global chat mute active',
     'muted_until' => 'Until %s',
+    'muted_note' => 'You can read the global chat, but not write in it. Private chats and groups work as usual.',
     'muted_perm' => 'Permanent',
     'expires' => 'Expires on %s',
     'no_expiry' => 'No expiry',
@@ -74,6 +76,7 @@ $stCopy = $stEn ? [
     'none_sub' => 'Il tuo profilo è pulito. Eventuali avvisi scadono automaticamente al termine della loro durata.',
     'muted_title' => 'Mute attivo in chat globale',
     'muted_until' => 'Fino al %s',
+    'muted_note' => 'Puoi leggere la chat globale, ma non scriverci. Chat private e gruppi funzionano come sempre.',
     'muted_perm' => 'Permanente',
     'expires' => 'Scade il %s',
     'no_expiry' => 'Senza scadenza',
@@ -143,6 +146,12 @@ $ptsLabel = sprintf($stPoints === 1 ? $ptsForms[0] : $ptsForms[1], $stPoints);
                         <div class="standing-item__head">
                             <strong><?= $stH($stCopy['muted_title']) ?></strong>
                             <span class="standing-badge standing-badge--medium"><?= $stH($stMutedUntil ? sprintf($stCopy['muted_until'], $stFmtDt($stMutedUntil)) : $stCopy['muted_perm']) ?></span>
+                        </div>
+                        <?php if (!empty($stMuteInfo['reason'])): ?>
+                            <p class="standing-item__reason"><?= $stH($stMuteInfo['reason']) ?></p>
+                        <?php endif; ?>
+                        <div class="standing-item__meta">
+                            <span><?= $stH($stCopy['muted_note']) ?></span>
                         </div>
                     </div>
                 </div>

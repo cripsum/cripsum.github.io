@@ -1,6 +1,7 @@
 <?php
 /**
- * Invio di allegati in un gruppo o in una conversazione privata.
+ * Invio di allegati in un gruppo, in una conversazione privata o nella chat
+ * globale (`global=1`).
  *
  * Fino a sei file per messaggio (`files[]`, o `file` per il vecchio client),
  * con un testo facoltativo (`message`) e, per i video, la copertina
@@ -10,7 +11,7 @@
  */
 require_once __DIR__ . '/bootstrap.php';
 
-chat_run(static function () use ($mysqli, $userId): void {
+chat_run(static function () use ($mysqli, $userId, $chatUser): void {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         throw new ChatError(rt_t('Metodo non consentito.', 'Method not allowed.'), 405);
     }
@@ -18,6 +19,17 @@ chat_run(static function () use ($mysqli, $userId): void {
     $chatId = (int)($_POST['chat_id'] ?? 0);
     $conversationId = (int)($_POST['conversation_id'] ?? 0);
     $recipientId = (int)($_POST['recipient_id'] ?? 0);
+    $isGlobal = !empty($_POST['global']);
+
+    if ($isGlobal) {
+        require_once __DIR__ . '/../../includes/chat_global.php';
+        // Lo stesso invio arrivato due volte (la rete è caduta sul più bello):
+        // il messaggio c'è già, i file non si salvano di nuovo.
+        $sent = gc_already_sent($mysqli, $userId, $_POST);
+        if ($sent) {
+            send_success(['message' => gc_view($sent, $chatUser['id'], $chatUser['ruolo'], $chatUser['username'])]);
+        }
+    }
 
     $files = cc_uploaded_files($_FILES);
     if (!$files) {
@@ -29,7 +41,10 @@ chat_run(static function () use ($mysqli, $userId): void {
 
     // I permessi si controllano prima di salvare qualsiasi cosa su disco.
     $table = $chatId > 0 ? 'chat_messages' : 'private_messages';
-    if ($chatId > 0) {
+    if ($isGlobal) {
+        gc_check_media($mysqli, $chatUser);
+        gc_check_pace($mysqli, $chatUser, gc_check_text($mysqli, (string)($_POST['message'] ?? ''), true));
+    } elseif ($chatId > 0) {
         $member = cg_require($mysqli, $chatId, $userId);
         if (cg_settings($mysqli, $chatId)['message_permission'] === 'admins_only' && !$member['is_staff']) {
             throw new ChatError(rt_t('In questo gruppo possono scrivere solo gli amministratori.', 'Only admins can write in this group.'), 403);
@@ -45,14 +60,17 @@ chat_run(static function () use ($mysqli, $userId): void {
         }
     }
 
-    // Al massimo dieci messaggi con allegati al minuto.
-    $stmt = $mysqli->prepare("SELECT TIMESTAMPDIFF(SECOND, created_at, NOW()) FROM `$table` WHERE sender_id = ? AND message_type = 'media' ORDER BY id DESC LIMIT 1 OFFSET 9");
-    $stmt->bind_param('i', $userId);
-    $stmt->execute();
-    $tenth = $stmt->get_result()->fetch_row();
-    $stmt->close();
-    if ($tenth && $tenth[0] !== null && (int)$tenth[0] < 60) {
-        throw new ChatError(rt_t('Stai caricando troppi file. Aspetta un attimo.', 'You are uploading too many files. Wait a moment.'), 429);
+    // Al massimo dieci messaggi con allegati al minuto (la chat globale ha un
+    // limite suo, già controllato qui sopra).
+    if (!$isGlobal) {
+        $stmt = $mysqli->prepare("SELECT TIMESTAMPDIFF(SECOND, created_at, NOW()) FROM `$table` WHERE sender_id = ? AND message_type = 'media' ORDER BY id DESC LIMIT 1 OFFSET 9");
+        $stmt->bind_param('i', $userId);
+        $stmt->execute();
+        $tenth = $stmt->get_result()->fetch_row();
+        $stmt->close();
+        if ($tenth && $tenth[0] !== null && (int)$tenth[0] < 60) {
+            throw new ChatError(rt_t('Stai caricando troppi file. Aspetta un attimo.', 'You are uploading too many files. Wait a moment.'), 429);
+        }
     }
 
     $stored = [];
@@ -67,6 +85,16 @@ chat_run(static function () use ($mysqli, $userId): void {
                 && ($posters['error'][$index] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK) {
                 cc_store_poster($saved['file_path'], (string)$posters['tmp_name'][$index], (int)($posters['size'][$index] ?? 0));
             }
+        }
+
+        if ($isGlobal) {
+            $message = gc_send($mysqli, $chatUser, [
+                'message' => (string)($_POST['message'] ?? ''),
+                'reply_to' => (int)($_POST['reply_to'] ?? 0),
+                'client_nonce' => (string)($_POST['client_nonce'] ?? ''),
+            ], $stored);
+            $stored = [];
+            send_success(['message' => gc_view($message, $chatUser['id'], $chatUser['ruolo'], $chatUser['username'])]);
         }
 
         $input = [

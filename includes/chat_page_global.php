@@ -17,6 +17,7 @@ require_once __DIR__ . '/functions.php';
 require_once __DIR__ . '/theme.php';
 require_once __DIR__ . '/chat_v2_helpers.php';
 require_once __DIR__ . '/chat_global.php';
+require_once __DIR__ . '/chat_bridge.php';
 
 if (isset($mysqli) && $mysqli instanceof mysqli) {
     @$mysqli->set_charset('utf8mb4');
@@ -92,6 +93,7 @@ if ($accepted) {
     gc_presence_touch($userId, gc_presence_entry($gcUser));
     gc_online_refresh($mysqli);
     gc_restore_pinned($mysqli);
+    gc_restore_settings($mysqli);
 
     // Aprire la chat vale come aver visto le menzioni: va fatto prima della
     // navbar, che altrimenti mostrerebbe ancora il numero.
@@ -118,6 +120,10 @@ if ($accepted) {
         'editWindow' => (int)CHAT_EDIT_WINDOW_SECONDS,
         'timeoutUntil' => $timeoutTs > time() ? $timeoutTs : 0,
         'timeoutAvailable' => rt_has_col($mysqli, 'utenti', 'chat_timeout_until'),
+        // File: c'è la migration? L'interruttore dello staff viaggia in `state`.
+        'mediaAvailable' => gc_media_ready($mysqli),
+        // Vero se la chat è collegata al canale Discord: lo dice la testata.
+        'discord' => dcb_status($mysqli)['on'],
         'messages' => $initial,
         'state' => ['seq' => (int)($stamp['seq'] ?? 0), 'aux' => (int)($stamp['aux'] ?? 0)] + $aux,
         'emojis' => cc_custom_emojis($mysqli),

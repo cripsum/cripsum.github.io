@@ -101,6 +101,11 @@ checkBan($mysqli);
             </article>
 
             <article class="static-card static-reveal">
+                <h2>Global chat and Discord</h2>
+                <p>The global chat may be linked to a channel of our Discord server. What you write in that channel, files included, also appears here, where the site's users can read it. If your Discord is linked to your account the message counts as yours; otherwise it shows your Discord name and picture, and the site stores them with the message. If you delete or edit it on Discord, it changes here too. The same rules apply.</p>
+            </article>
+
+            <article class="static-card static-reveal">
                 <h2>Follow the moderators</h2>
                 <p>Staff instructions must be followed. If you disagree with a decision, you can appeal it as explained in the Terms.</p>
             </article>

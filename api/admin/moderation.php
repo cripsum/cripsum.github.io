@@ -6,6 +6,8 @@ declare(strict_types=1);
  * POST /api/admin/moderation.php
  *   action = 'warn'        { user_id, reason, severity, expires_days, private_note?, send_email?, report_source?, report_id? }
  *   action = 'revoke_warn' { warn_id, reason? }
+ *   action = 'mute'        { user_id, reason, minutes, private_note?, send_email?, report_source?, report_id?, close_report? }
+ *   action = 'unmute'      { user_id, reason? }
  *   action = 'add_note'    { user_id, note }
  */
 
@@ -98,6 +100,77 @@ try {
         ]);
 
         admin_ok(['message' => 'Warn revocato.']);
+    }
+
+    // Mute: l'utente legge la chat globale ma non ci scrive, fino alla scadenza.
+    if ($action === 'mute') {
+        $userId = (int)($input['user_id'] ?? 0);
+        $minutes = (int)($input['minutes'] ?? 0);
+        $reason = trim((string)($input['reason'] ?? ''));
+        $sendEmail = filter_var($input['send_email'] ?? false, FILTER_VALIDATE_BOOLEAN);
+
+        if ($userId <= 0) admin_fail('ID utente non valido.');
+        if ($reason === '') admin_fail('Inserisci il motivo del mute.');
+
+        $target = admin_fetch_user($mysqli, $userId);
+        if (!$target) admin_fail('Utente non trovato.', 404);
+        if ((int)$adminUser['id'] === $userId) admin_fail('Non puoi mutare te stesso.', 403);
+        if (!admin_can_manage_user($adminUser, $target, false)) admin_fail('Non hai i permessi per moderare questo utente.', 403);
+
+        $closeRaw = $input['close_report'] ?? null;
+        $reportSource = is_array($closeRaw) && !empty($closeRaw['source']) ? trim((string)$closeRaw['source']) : null;
+        $reportId = is_array($closeRaw) && !empty($closeRaw['id']) ? (int)$closeRaw['id'] : null;
+
+        $res = mod_issue_mute(
+            $mysqli,
+            $userId,
+            (int)$adminUser['id'],
+            (string)$adminUser['username'],
+            $reason,
+            $minutes,
+            trim((string)($input['private_note'] ?? $input['staff_note'] ?? '')),
+            $sendEmail,
+            $reportSource,
+            $reportId
+        );
+        if (!$res['ok']) {
+            admin_fail($res['error'] ?? 'Errore durante il mute.', 400);
+        }
+
+        if ($reportSource && $reportId) {
+            cripsum_set_report_status($mysqli, $reportSource, $reportId, 'reviewed', (int)$adminUser['id']);
+        }
+
+        admin_log($mysqli, (int)$adminUser['id'], 'mute_user', $userId, [
+            'mute_id' => $res['mute_id'],
+            'minutes' => $minutes,
+            'until' => $res['until'],
+            'reason' => $reason,
+        ]);
+
+        admin_ok([
+            'message' => 'Utente mutato nella chat globale per ' . mod_duration_label($minutes) . '.',
+            'mute_id' => $res['mute_id'],
+            'until' => $res['until'],
+            'moderation' => $res['summary'],
+        ]);
+    }
+
+    if ($action === 'unmute') {
+        $userId = (int)($input['user_id'] ?? 0);
+        if ($userId <= 0) admin_fail('ID utente non valido.');
+
+        $target = admin_fetch_user($mysqli, $userId);
+        if (!$target) admin_fail('Utente non trovato.', 404);
+        if (!admin_can_manage_user($adminUser, $target, false)) admin_fail('Non hai i permessi per moderare questo utente.', 403);
+
+        $res = mod_lift_mute($mysqli, $userId, (int)$adminUser['id'], (string)$adminUser['username'], trim((string)($input['reason'] ?? '')));
+        if (!$res['ok']) {
+            admin_fail($res['error'] ?? 'Impossibile togliere il mute.', 400);
+        }
+
+        admin_log($mysqli, (int)$adminUser['id'], 'unmute_user', $userId, []);
+        admin_ok(['message' => 'Mute tolto.', 'moderation' => $res['summary']]);
     }
 
     if ($action === 'add_note') {

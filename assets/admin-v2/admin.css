@@ -1064,6 +1064,9 @@ body.modal-open {
 .admin-user-ok { border: 1px solid rgba(34,197,94,.35); background: rgba(34,197,94,.07); }
 .admin-user-ban > i, .admin-user-ok > i { margin-top: .15rem; font-size: 1.3rem; }
 .admin-user-ban > i { color: #fb7185; }
+.admin-user-ban--mute { border-color: rgba(245,158,11,.45); background: rgba(245,158,11,.08); }
+.admin-user-ban--mute > i { color: #f59e0b; }
+.admin-mute-custom { display: grid; grid-template-columns: 7rem minmax(0, 12rem); gap: .6rem; }
 .admin-user-ok > i { color: var(--admin-success); }
 .admin-user-ban > div, .admin-user-ok > div { flex: 1; min-width: 0; }
 .admin-user-ok small { display: block; color: var(--admin-muted); font-size: .82rem; }

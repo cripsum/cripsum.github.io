@@ -51,6 +51,14 @@ try {
     if (($source === 'all' || $source === 'chat') && admin_table_exists($mysqli, 'chat_reports')) {
         $hasDeletedAt = admin_column_exists($mysqli, 'messages', 'deleted_at');
         $deletedSelect = $hasDeletedAt ? 'm.deleted_at' : 'NULL AS deleted_at';
+        // Una foto senza testo si riconosce dal nome dei suoi file.
+        $filesSelect = admin_table_exists($mysqli, 'global_message_attachments')
+            ? "(SELECT GROUP_CONCAT(a.file_name ORDER BY a.sort_order SEPARATOR ', ') FROM global_message_attachments a WHERE a.message_id = m.id)"
+            : 'NULL';
+        // Chi scrive da Discord senza account collegato.
+        $guests = admin_table_exists($mysqli, 'discord_chat_guests') && admin_column_exists($mysqli, 'messages', 'discord_guest_id');
+        $guestName = $guests ? "COALESCE(tu.username, CONCAT(dg.display_name, ' (Discord)'))" : 'tu.username';
+        $guestJoin = $guests ? 'LEFT JOIN discord_chat_guests dg ON dg.id = m.discord_guest_id' : '';
 
         $sql = "
             SELECT
@@ -65,14 +73,15 @@ try {
                 NULL AS reviewed_at,
                 NULL AS reviewed_by,
                 ru.username AS reporter_username,
-                LEFT(COALESCE(m.message, CONCAT('Messaggio #', cr.message_id)), 120) AS target_title,
-                tu.username AS target_username,
+                LEFT(COALESCE(NULLIF(m.message, ''), $filesSelect, CONCAT('Messaggio #', cr.message_id)), 120) AS target_title,
+                $guestName AS target_username,
                 COALESCE(m.user_id, 0) AS target_user_id,
                 $deletedSelect
             FROM chat_reports cr
             LEFT JOIN utenti ru ON ru.id = cr.reporter_id
             LEFT JOIN messages m ON m.id = cr.message_id
             LEFT JOIN utenti tu ON tu.id = m.user_id
+            $guestJoin
             ORDER BY cr.created_at DESC
             LIMIT 500
         ";
@@ -80,7 +89,7 @@ try {
         if ($result) {
             while ($row = $result->fetch_assoc()) {
                 $row['report_source_label'] = 'Chat';
-                $row['target_url'] = '/it/global-chat';
+                $row['target_url'] = '/it/global-chat?message=' . (int)$row['post_id'];
                 $reports[] = $row;
             }
         }

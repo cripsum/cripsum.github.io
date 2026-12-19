@@ -6,7 +6,9 @@
  *   pin        { id }                 fissa un messaggio in alto come avviso
  *   unpin                             toglie l'avviso
  *   slow       { seconds }            attesa minima fra due messaggi (0-120)
- *   timeout    { user_id, minutes, reason }   sospende dalla chat (0 = toglie)
+ *   media      { on }                 accende o spegne l'invio di file
+ *   discord    { on }                 riprende o mette in pausa il collegamento con Discord
+ *   timeout    { user_id, minutes, reason }   mute dalla chat globale (0 = toglie)
  *   word_add   { word }               aggiunge una parola al filtro
  *   word_remove{ word_id }
  * GET          → impostazioni attuali e parole del filtro
@@ -15,15 +17,20 @@
  */
 require_once __DIR__ . '/bootstrap.php';
 require_once __DIR__ . '/../../includes/chat_global.php';
+require_once __DIR__ . '/../../includes/chat_bridge.php';
 
 chat_run(static function () use ($mysqli, $chatUser): void {
     gc_require_mod($chatUser);
 
     if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+        gc_restore_settings($mysqli);
         send_success([
             'settings' => gc_settings(),
             'words' => gc_words_list($mysqli),
             'timeout_available' => rt_has_col($mysqli, 'utenti', 'chat_timeout_until'),
+            'media_available' => gc_media_ready($mysqli),
+            'discord' => dcb_status($mysqli),
+            'guests' => gc_muted_guests_list($mysqli),
         ]);
     }
 
@@ -47,13 +54,28 @@ chat_run(static function () use ($mysqli, $chatUser): void {
             send_success(['settings' => gc_settings()]);
             // no break
         case 'slow':
-            $seconds = gc_set_slow((int)($input['seconds'] ?? 0));
+            $seconds = gc_set_slow($mysqli, $adminId, (int)($input['seconds'] ?? 0));
             gc_log($mysqli, $adminId, 'chat_slow_mode', null, ['seconds' => $seconds]);
             send_success(['settings' => gc_settings()]);
             // no break
+        case 'media':
+            if (!gc_media_ready($mysqli)) {
+                throw new ChatError(rt_t('I file nella chat globale non sono ancora disponibili.', 'Files are not available in the global chat yet.'), 503);
+            }
+            $on = !empty($input['on']);
+            gc_set_media($mysqli, $adminId, $on);
+            gc_log($mysqli, $adminId, $on ? 'chat_media_on' : 'chat_media_off', null, []);
+            send_success(['settings' => gc_settings()]);
+            // no break
+        case 'discord':
+            $on = !empty($input['on']);
+            dcb_set_paused($mysqli, !$on);
+            gc_log($mysqli, $adminId, $on ? 'chat_discord_on' : 'chat_discord_off', null, []);
+            send_success(['discord' => dcb_status($mysqli)]);
+            // no break
         case 'timeout':
             $until = gc_timeout($mysqli, $chatUser, (int)($input['user_id'] ?? 0), (int)($input['minutes'] ?? 0), (string)($input['reason'] ?? ''));
-            send_success(['until_ts' => $until]);
+            send_success(['until_ts' => $until, 'guests' => gc_muted_guests_list($mysqli)]);
             // no break
         case 'word_add':
             gc_words_change($mysqli, $chatUser, 'add', (string)($input['word'] ?? ''));

@@ -44,7 +44,9 @@ if (!function_exists('gc_view')) {
 
         $message['reactions'] = $reactions;
         $message['is_mine'] = $mine;
-        $message['can_edit'] = !$deleted && $mine && ($message['message_type'] ?? 'text') === 'text'
+        // Scritto su Discord: si modifica là. Di qui le due copie resterebbero
+        // diverse, perché il bot non può cambiare il messaggio di una persona.
+        $message['can_edit'] = !$deleted && $mine && ($message['origin'] ?? 'site') !== 'discord' && in_array($message['message_type'] ?? 'text', ['text', 'media'], true)
             && ($isMod || $age <= (int)CHAT_EDIT_WINDOW_SECONDS);
         $message['can_delete'] = !$deleted && ($mine || $isMod);
         $message['can_report'] = !$deleted && !$mine;
@@ -118,6 +120,7 @@ if (!function_exists('gc_view')) {
             'present_count' => count($present),
             'online_count' => (int)($stamp['online']['count'] ?? 0),
             'slow' => max(0, (int)($settings['slow'] ?? (int)MESSAGE_TIMEOUT)),
+            'media' => !isset($settings['media']) || (bool)$settings['media'],
             'pinned' => $pinned,
         ];
     }

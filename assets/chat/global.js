@@ -27,6 +27,7 @@
         gc_empty_title: { it: 'Ancora nessun messaggio', en: 'No messages yet' },
         gc_empty_text: { it: 'Rompi il ghiaccio: scrivi il primo.', en: 'Break the ice: write the first one.' },
         gc_placeholder: { it: 'Scrivi a tutti... (@ per menzionare)', en: 'Write to everyone... (@ to mention)' },
+        gc_placeholder_short: { it: 'Scrivi a tutti...', en: 'Write to everyone...' },
         gc_copy: { it: 'Copia testo', en: 'Copy text' },
         gc_edit: { it: 'Modifica', en: 'Edit' },
         gc_delete: { it: 'Elimina', en: 'Delete' },
@@ -44,24 +45,43 @@
         gc_report_r4: { it: 'Altro', en: 'Other' },
         gc_report_details: { it: 'Dettagli (facoltativo)', en: 'Details (optional)' },
         gc_report_send: { it: 'Invia segnalazione', en: 'Send report' },
-        gc_mute: { it: 'Muta utente', en: 'Mute user' },
+        gc_mute: { it: 'Muta solo per me', en: 'Mute for me only' },
         gc_mute_done: { it: 'Non vedrai più i messaggi di {name}.', en: 'You will no longer see messages from {name}.' },
         gc_undo: { it: 'Annulla', en: 'Undo' },
         gc_profile: { it: 'Vedi profilo', en: 'View profile' },
         gc_pin: { it: 'Fissa in alto', en: 'Pin to top' },
         gc_unpin: { it: 'Togli avviso', en: 'Remove notice' },
         gc_pinned_by: { it: 'Avviso dello staff', en: 'Staff notice' },
-        gc_timeout: { it: 'Sospendi dalla chat', en: 'Suspend from chat' },
-        gc_timeout_title: { it: 'Sospendi {name}', en: 'Suspend {name}' },
-        gc_timeout_text: { it: 'Durante la sospensione potrà leggere ma non scrivere. Riceverà un avviso nella posta.', en: 'While suspended they can read but not write. They will get a notice in their inbox.' },
-        gc_timeout_done: { it: 'Utente sospeso.', en: 'User suspended.' },
-        gc_timeout_off: { it: 'Sospensione dalla chat non ancora attiva su questo server.', en: 'Chat suspension is not available on this server yet.' },
-        gc_min5: { it: '5 minuti', en: '5 minutes' },
+        gc_timeout: { it: 'Mute dello staff', en: 'Staff mute' },
+        gc_timeout_go: { it: 'Muta', en: 'Mute' },
+        gc_timeout_title: { it: 'Muta {name} per tutti', en: 'Mute {name} for everyone' },
+        gc_timeout_text: { it: 'Fino alla scadenza potrà leggere la chat globale ma non scriverci. Riceverà un avviso nella posta, e il mute resta nella sua cronologia.', en: 'Until it expires they can read the global chat but not write in it. They will get a notice in their inbox, and the mute stays in their history.' },
+        gc_timeout_guest: { it: 'Fino alla scadenza i suoi messaggi resteranno su Discord e non arriveranno sul sito. Lo puoi togliere da Moderazione.', en: 'Until it expires their messages will stay on Discord and will not reach the site. You can lift it from Moderation.' },
+        gc_timeout_done: { it: 'Utente mutato.', en: 'User muted.' },
+        gc_timeout_off: { it: 'Il mute non è ancora attivo su questo server.', en: 'The mute is not available on this server yet.' },
+        gc_min10: { it: '10 minuti', en: '10 minutes' },
         gc_hour1: { it: '1 ora', en: '1 hour' },
+        gc_hour12: { it: '12 ore', en: '12 hours' },
         gc_day1: { it: '1 giorno', en: '1 day' },
+        gc_day3: { it: '3 giorni', en: '3 days' },
         gc_week1: { it: '7 giorni', en: '7 days' },
-        gc_reason: { it: 'Motivo (facoltativo)', en: 'Reason (optional)' },
-        gc_suspended: { it: 'Sei sospeso dalla chat globale fino alle {time}. Puoi leggere, non scrivere.', en: 'You are suspended from the global chat until {time}. You can read, not write.' },
+        gc_month1: { it: '30 giorni', en: '30 days' },
+        gc_also_discord: { it: 'Aperta a tutti · anche su Discord', en: 'Open to everyone · also on Discord' },
+        gc_also_discord_short: { it: 'Anche su Discord', en: 'Also on Discord' },
+        gc_mod_discord: { it: 'Collegamento con Discord', en: 'Link with Discord' },
+        gc_mod_discord_on: { it: 'Attivo', en: 'On' },
+        gc_mod_discord_off: { it: 'In pausa', en: 'Paused' },
+        gc_mod_discord_hint: { it: 'Canale #{name}. Il bot si è fatto vivo {when}. In pausa i messaggi nuovi non passano.', en: 'Channel #{name}. The bot checked in {when}. While paused, new messages do not go through.' },
+        gc_mod_guests: { it: 'Ospiti Discord mutati', en: 'Muted Discord guests' },
+        gc_mod_guests_hint: { it: 'Tocca la X per farli tornare prima della scadenza.', en: 'Tap the X to let them back before it expires.' },
+        gc_reason: { it: 'Motivo (lo vede l\'utente)', en: 'Reason (the user will see it)' },
+        gc_reason_needed: { it: 'Scrivi il motivo del mute.', en: 'Write the reason for the mute.' },
+        gc_suspended: { it: 'Sei mutato nella chat globale fino al {time}. Puoi leggere, non scrivere.', en: 'You are muted in the global chat until {time}. You can read, not write.' },
+        gc_unmuted: { it: 'Puoi di nuovo scrivere nella chat globale.', en: 'You can write in the global chat again.' },
+        gc_mod_media: { it: 'Foto, video e file', en: 'Photos, videos and files' },
+        gc_mod_media_on: { it: 'Accesi', en: 'On' },
+        gc_mod_media_off: { it: 'Spenti', en: 'Off' },
+        gc_mod_media_hint: { it: 'Da spenti può mandarli solo lo staff. Quelli già mandati restano.', en: 'When off, only staff can send them. Files already sent stay.' },
         gc_search_placeholder: { it: 'Cerca nei messaggi...', en: 'Search messages...' },
         gc_search_none: { it: 'Nessun messaggio trovato.', en: 'No messages found.' },
         gc_search_hint: { it: 'Scrivi almeno due lettere.', en: 'Type at least two letters.' },
@@ -134,20 +154,31 @@
     // ── Dal messaggio del server alla forma della lista ────────────────────
 
     function remember(message) {
-        if (message && message.username) {
+        // Gli ospiti Discord restano fuori: non hanno uno username da menzionare.
+        if (message && message.username && !message.guest) {
             state.known.set(String(message.username).toLowerCase(), { id: message.user_id, username: message.username, display_name: message.display_name });
         }
+    }
+
+    /** «Foto», «Video»… nella lingua di chi guarda. */
+    const mediaLabel = (kind) => t({ image: 'att_photo', video: 'att_video', audio: 'att_audio' }[kind] || 'att_file');
+
+    /** Un messaggio in una riga: il testo, o cosa c'era dentro se il testo manca. */
+    function oneLine(message, kind) {
+        if (message.message_type === 'deleted') return '';
+        if (message.message_type === 'gif') return 'GIF';
+        if (message.message_type === 'sticker') return 'Sticker';
+        if (message.message_type === 'media') return [mediaLabel(kind), message.message].filter(Boolean).join(' · ');
+        return message.message;
     }
 
     function toItem(message) {
         remember(message);
         const reply = message.reply ? {
             id: message.reply.id,
-            name: '@' + message.reply.username,
+            name: (message.reply.guest ? '' : '@') + message.reply.username,
             cosm: message.reply.cosm || null,
-            text: message.reply.message_type === 'deleted' ? ''
-                : (message.reply.message_type === 'gif' ? 'GIF'
-                    : (message.reply.message_type === 'sticker' ? 'Sticker' : message.reply.message))
+            text: oneLine(message.reply, message.reply.media_kind)
         } : null;
 
         return {
@@ -156,7 +187,8 @@
             mine: !!message.is_mine,
             author: {
                 id: message.user_id,
-                name: '@' + message.username,
+                name: (message.guest ? '' : '@') + message.username,
+                guest: !!message.guest,
                 username: message.username,
                 url: message.profile_url,
                 avatar: message.avatar_url,
@@ -167,6 +199,7 @@
                 cosm: message.cosm || null
             },
             deleted: !!message.is_deleted,
+            fromDiscord: message.origin === 'discord' && !message.guest,
             text: message.is_deleted ? '' : (message.message || ''),
             gif: !message.is_deleted && message.message_type === 'gif' && message.media_url
                 ? { url: message.media_url, preview: message.media_preview_url || message.media_url, title: message.media_title || 'GIF' }
@@ -174,7 +207,7 @@
             sticker: !message.is_deleted && message.message_type === 'sticker' && message.media_url
                 ? { url: message.media_url, title: message.media_title || 'Sticker' }
                 : null,
-            attachments: [],
+            attachments: message.is_deleted ? [] : (message.attachments || []),
             reply,
             edited: !!message.edited_at,
             reactions: (message.reactions || []).map((r) => ({ emoji: r.emoji, count: r.count, mine: !!r.mine })),
@@ -335,6 +368,7 @@
     function applyAux(aux) {
         if (!aux) return;
         if (typeof aux.slow === 'number') state.slow = aux.slow;
+        if (typeof aux.media === 'boolean') composer.setAttachments(aux.media || me.isMod);
         if (typeof aux.online_count === 'number') els.onlineCount.textContent = String(Math.max(aux.online_count, aux.present_count || 0));
         if (Array.isArray(aux.present)) paintPresent(aux.present);
         if (Array.isArray(aux.typing)) paintTyping(aux.typing);
@@ -388,7 +422,8 @@
         els.pinned.appendChild(
             h('button', { type: 'button', class: 'gc-pinned__body', onClick: () => jumpTo(pinned.id) },
                 icon('fa-solid fa-thumbtack'),
-                h('span', null, h('strong', null, t('gc_pinned_by') + ' · @' + pinned.username), h('em', null, pinned.message || ''))));
+                h('span', null, h('strong', null, t('gc_pinned_by') + ' · ' + (pinned.guest ? '' : '@') + pinned.username),
+                    h('em', null, pinned.media_kind ? oneLine({ message_type: 'media', message: pinned.message }, pinned.media_kind) : (pinned.message || '')))));
         if (me.isMod) {
             els.pinned.appendChild(h('button', { type: 'button', class: 'ck-icon-btn', title: t('gc_unpin'), 'aria-label': t('gc_unpin'), onClick: () => moderate({ action: 'unpin' }) }, icon('fa-solid fa-xmark')));
         }
@@ -404,8 +439,9 @@
     const composer = new K.Composer({
         root: els.composer,
         maxLength: cfg.maxLength,
-        placeholder: t('gc_placeholder'),
-        attachments: false,
+        // Su telefono la riga è stretta: l'aiuto sulle menzioni finirebbe tagliato.
+        placeholder: t(K.isMobile() ? 'gc_placeholder_short' : 'gc_placeholder'),
+        attachments: !!cfg.mediaAvailable,
         gif: true,
         sticker: true,
         onSend: send,
@@ -425,6 +461,9 @@
         }
     });
     composer.setDraftKey('global');
+    if (cfg.mediaAvailable) {
+        K.dropZone(els.main, (files) => composer.addFiles(files), () => composer.options.attachments && !composer.disabled);
+    }
 
     function pendingItem(nonce, payload) {
         return {
@@ -436,7 +475,8 @@
             gif: payload.gif ? { url: payload.gif.url, preview: payload.gif.preview_url || payload.gif.url, title: payload.gif.title || 'GIF' } : null,
             sticker: payload.sticker ? { url: payload.sticker.url, title: payload.sticker.name || payload.sticker.code || 'Sticker' } : null,
             reply: payload.replyTo ? { id: payload.replyTo.id, name: payload.replyTo.name, text: payload.replyTo.text } : null,
-            attachments: [],
+            // Foto e copertine dei video si vedono subito, prese dai file scelti.
+            attachments: K.localAttachments(payload.files),
             reactions: [],
             status: 'sending'
         };
@@ -477,13 +517,31 @@
         if (list.size === 0) list.showPlaceholder(null);
         const temp = pendingItem(nonce, payload);
         list.upsert([temp]);
-        await deliver(temp.id, body);
+        await deliver(temp.id, { body, files: payload.files, local: temp.attachments });
     }
 
-    async function deliver(tempId, body) {
+    /** Un messaggio con file passa da un altro indirizzo, che sa dire a che punto è il caricamento. */
+    async function post(job) {
+        if (!job.files.length) return K.api('/api/chat/send.php', { body: job.body });
+        const form = new FormData();
+        form.append('global', '1');
+        form.append('message', job.body.message);
+        form.append('client_nonce', job.body.client_nonce);
+        if (job.body.reply_to) form.append('reply_to', job.body.reply_to);
+        // Le copertine dei video viaggiano con lo stesso indice del file.
+        const posters = await Promise.all(job.files.map((file) => file.ckPoster || null));
+        job.files.forEach((file, index) => {
+            form.append('files[]', file, file.name);
+            if (posters[index]) form.append('posters[' + index + ']', posters[index], 'poster.jpg');
+        });
+        return K.upload('/api/chat/upload_media.php', form, (fraction) => composer.setProgress(fraction));
+    }
+
+    async function deliver(tempId, job) {
         try {
-            const data = await K.api('/api/chat/send.php', { body });
+            const data = await post(job);
             state.pending.delete(tempId);
+            K.releaseLocalAttachments(job.local);
             list.swap(tempId, toItem(data.message));
             if (!me.isMod && state.slow > 0) composer.setCooldown(state.slow);
             markSeen();
@@ -493,6 +551,7 @@
                 // Il server ha detto di no (troppo veloce, filtro, sospensione):
                 // la bolla sparisce e il testo torna nel campo.
                 state.pending.delete(tempId);
+                K.releaseLocalAttachments(job.local);
                 list.remove(tempId);
                 K.toast(error.message, 'error');
                 const wait = /(\d+)\s*s/.exec(error.message || '');
@@ -500,7 +559,7 @@
                 throw error;
             }
             // Rete o server giù: la bolla resta, con «Riprova».
-            state.pending.set(tempId, body);
+            state.pending.set(tempId, job);
             list.patch(tempId, { status: 'error', errorText: error.message });
             const keep = new Error(error.message);
             keep.restore = false;
@@ -531,7 +590,7 @@
     function handleAction(action, item, event, element) {
         switch (action) {
             case 'reply':
-                composer.setReply(item);
+                replyTo(item);
                 break;
             case 'react-pick':
                 K.reactionPicker(element, (emoji) => react(item, emoji));
@@ -546,13 +605,14 @@
                 jumpTo(item.id);
                 break;
             case 'retry': {
-                const body = state.pending.get(item.id);
-                if (!body) return list.remove(item.id);
+                const job = state.pending.get(item.id);
+                if (!job) return list.remove(item.id);
                 list.patch(item.id, { status: 'sending', errorText: '' });
-                deliver(item.id, body).catch(() => {});
+                deliver(item.id, job).catch(() => {}).finally(() => composer.setProgress(0));
                 break;
             }
             case 'discard':
+                K.releaseLocalAttachments(item.attachments);
                 state.pending.delete(item.id);
                 list.remove(item.id);
                 break;
@@ -562,11 +622,18 @@
         }
     }
 
+    /** Citare una foto senza testo: nella riga compare «Foto», non un vuoto. */
+    function replyTo(item) {
+        composer.setReply(item.text || !item.attachments.length
+            ? item
+            : Object.assign({}, item, { text: mediaLabel(item.attachments[0].file_type) }));
+    }
+
     function openMessageMenu(item, event, element) {
         if (item.deleted) return;
         const anchor = event && event.type === 'contextmenu' ? { x: event.clientX, y: event.clientY } : element;
         const items = [
-            { label: t('act_reply'), icon: 'fa-solid fa-reply', onSelect: () => composer.setReply(item) },
+            { label: t('act_reply'), icon: 'fa-solid fa-reply', onSelect: () => replyTo(item) },
             { label: t('act_react'), icon: 'fa-regular fa-face-smile', onSelect: () => K.reactionPicker(anchor, (emoji) => react(item, emoji)) },
             item.text ? { label: t('gc_copy'), icon: 'fa-regular fa-copy', onSelect: () => K.copy(item.text) } : null,
             item.can.edit ? { label: t('gc_edit'), icon: 'fa-solid fa-pen', onSelect: () => composer.setEdit(item) } : null
@@ -574,15 +641,15 @@
 
         if (!item.mine) {
             items.push({ divider: true });
-            items.push({ label: t('gc_profile'), icon: 'fa-regular fa-user', onSelect: () => openUser(item.author.id, item.author.username) });
-            items.push({ label: t('gc_mute'), icon: 'fa-solid fa-volume-xmark', onSelect: () => muteUser(item.author) });
+            if (!item.author.guest) items.push({ label: t('gc_profile'), icon: 'fa-regular fa-user', onSelect: () => openUser(item.author.id, item.author.username) });
+            items.push({ label: t('gc_mute'), icon: 'fa-regular fa-eye-slash', onSelect: () => muteUser(item.author) });
             if (item.can.report) items.push({ label: t('gc_report'), icon: 'fa-regular fa-flag', onSelect: () => reportMessage(item) });
         }
 
         if (me.isMod) {
             items.push({ divider: true });
             items.push({ label: t('gc_pin'), icon: 'fa-solid fa-thumbtack', onSelect: () => moderate({ action: 'pin', id: item.id }) });
-            if (item.can.moderate) items.push({ label: t('gc_timeout'), icon: 'fa-solid fa-hourglass-half', onSelect: () => timeoutUser(item.author) });
+            if (item.can.moderate) items.push({ label: t('gc_timeout'), icon: 'fa-solid fa-comment-slash', onSelect: () => timeoutUser(item.author) });
         }
 
         if (item.can.remove) {
@@ -680,23 +747,36 @@
             return;
         }
         const select = h('select', { class: 'ck-input' },
-            h('option', { value: '5' }, t('gc_min5')),
+            h('option', { value: '10' }, t('gc_min10')),
             h('option', { value: '60' }, t('gc_hour1')),
+            h('option', { value: '720' }, t('gc_hour12')),
             h('option', { value: '1440' }, t('gc_day1')),
-            h('option', { value: '10080' }, t('gc_week1')));
+            h('option', { value: '4320' }, t('gc_day3')),
+            h('option', { value: '10080' }, t('gc_week1')),
+            h('option', { value: '43200' }, t('gc_month1')));
         const reason = h('input', { class: 'ck-input', type: 'text', maxlength: '200', placeholder: t('gc_reason') });
-        const ok = await K.dialog({
+        await K.dialog({
             title: t('gc_timeout_title', { name: author.name }),
-            icon: 'fa-solid fa-hourglass-half',
-            body: h('div', { class: 'ck-field' }, h('p', { class: 'ck-dialog__text' }, t('gc_timeout_text')), select, reason),
+            icon: 'fa-solid fa-comment-slash',
+            body: h('div', { class: 'ck-field' }, h('p', { class: 'ck-dialog__text' }, t(author.guest ? 'gc_timeout_guest' : 'gc_timeout_text')), select, reason),
             actions: [
                 { label: t('cancel'), value: false, kind: 'ghost' },
-                { label: t('gc_timeout'), value: true, kind: 'danger' }
+                {
+                    label: t('gc_timeout_go'), kind: 'danger',
+                    onClick: async () => {
+                        if (reason.value.trim().length < 3) {
+                            K.toast(t('gc_reason_needed'), 'error');
+                            reason.focus();
+                            return false;
+                        }
+                        const data = await moderate({ action: 'timeout', user_id: author.id, minutes: Number(select.value), reason: reason.value.trim() });
+                        if (!data) return false;
+                        K.toast(t('gc_timeout_done'), 'success');
+                        return true;
+                    }
+                }
             ]
         });
-        if (!ok) return;
-        const data = await moderate({ action: 'timeout', user_id: author.id, minutes: Number(select.value), reason: reason.value.trim() });
-        if (data) K.toast(t('gc_timeout_done'), 'success');
     }
 
     // ── Ricerca ────────────────────────────────────────────────────────────
@@ -736,10 +816,12 @@
                     },
                         h('img', { src: K.safeUrl(message.avatar_url, ''), alt: '', loading: 'lazy' }),
                         h('span', { class: 'gc-result__body' },
-                            h('strong', null, '@' + message.username, h('time', null, K.dayLabel(message.ts) + ' ' + K.formatTime(message.ts))),
+                            h('strong', null, (message.guest ? '' : '@') + message.username, h('time', null, K.dayLabel(message.ts) + ' ' + K.formatTime(message.ts))),
                             h('span', null, message.message_type === 'gif'
                                 ? 'GIF ' + (message.message || '')
-                                : (message.message_type === 'sticker' ? 'Sticker ' + (message.media_title || '') : message.message)))));
+                                : (message.message_type === 'sticker'
+                                    ? 'Sticker ' + (message.media_title || '')
+                                    : oneLine(message, (message.attachments || [])[0]?.file_type))))));
                 });
             } catch (error) {
                 K.clear(results);
@@ -799,8 +881,8 @@
             }
             data.muted.forEach((user) => {
                 const row = h('div', { class: 'gc-row' },
-                    h('img', { src: K.avatarUrl(user.id), alt: '' }),
-                    h('span', { class: 'gc-row__body' }, h('strong', null, user.display_name), h('small', null, '@' + user.username)),
+                    h('img', { src: user.guest ? K.safeUrl(user.avatar_url, '/img/abdul.jpg') : K.avatarUrl(user.id), alt: '' }),
+                    h('span', { class: 'gc-row__body' }, h('strong', null, user.display_name), h('small', null, (user.guest ? '' : '@') + user.username)),
                     h('button', {
                         type: 'button', class: 'ck-btn ck-btn--ghost ck-btn--sm',
                         onClick: async () => {
@@ -827,6 +909,9 @@
         [0, 2, 4, 6, 10, 15, 30, 60, 120].forEach((seconds) => {
             slow.appendChild(h('option', { value: String(seconds) }, seconds === 0 ? t('gc_mod_off') : t('gc_mod_seconds', { n: seconds })));
         });
+        const media = h('select', { class: 'ck-input' },
+            h('option', { value: '1' }, t('gc_mod_media_on')),
+            h('option', { value: '0' }, t('gc_mod_media_off')));
         const words = h('div', { class: 'gc-words' });
         const wordInput = h('input', { class: 'ck-input', type: 'text', maxlength: '80', placeholder: t('gc_mod_word_placeholder') });
 
@@ -859,9 +944,37 @@
             }
         });
         slow.addEventListener('change', () => moderate({ action: 'slow', seconds: Number(slow.value) }));
+        const discord = h('select', { class: 'ck-input' },
+            h('option', { value: '1' }, t('gc_mod_discord_on')),
+            h('option', { value: '0' }, t('gc_mod_discord_off')));
+        const discordHint = h('small', { class: 'ck-hint' });
+        const discordField = h('div', { class: 'ck-field', hidden: true }, h('label', { class: 'ck-label' }, t('gc_mod_discord')), discord, discordHint);
+        discord.addEventListener('change', () => moderate({ action: 'discord', on: discord.value === '1' }));
+        const guests = h('div', { class: 'gc-words' });
+        const guestsField = h('div', { class: 'ck-field', hidden: true }, h('label', { class: 'ck-label' }, t('gc_mod_guests')), guests, h('small', { class: 'ck-hint' }, t('gc_mod_guests_hint')));
+        const paintGuests = (list) => {
+            K.clear(guests);
+            guestsField.hidden = !list.length;
+            list.forEach((guest) => {
+                guests.appendChild(h('span', { class: 'gc-word', title: K.dayLabel(guest.until_ts) + ' ' + K.formatTime(guest.until_ts) }, guest.name,
+                    h('button', {
+                        type: 'button', 'aria-label': t('gc_unmute'),
+                        onClick: async () => {
+                            const data = await moderate({ action: 'timeout', user_id: guest.id, minutes: 0 });
+                            if (data) paintGuests(data.guests || []);
+                        }
+                    }, icon('fa-solid fa-xmark'))));
+            });
+        };
+        media.addEventListener('change', () => moderate({ action: 'media', on: media.value === '1' }));
 
         const body = h('div', { class: 'gc-mod' },
             h('div', { class: 'ck-field' }, h('label', { class: 'ck-label' }, t('gc_mod_slow')), slow, h('small', { class: 'ck-hint' }, t('gc_mod_slow_hint'))),
+            cfg.mediaAvailable
+                ? h('div', { class: 'ck-field' }, h('label', { class: 'ck-label' }, t('gc_mod_media')), media, h('small', { class: 'ck-hint' }, t('gc_mod_media_hint')))
+                : null,
+            discordField,
+            guestsField,
             h('div', { class: 'ck-field' }, h('label', { class: 'ck-label' }, t('gc_mod_words')),
                 h('div', { class: 'gc-mod__add' }, wordInput, h('button', { type: 'button', class: 'ck-btn ck-btn--primary', onClick: addWord }, t('gc_mod_word_add'))),
                 words, h('small', { class: 'ck-hint' }, t('gc_mod_words_hint'))));
@@ -873,6 +986,13 @@
             const current = Number(data.settings?.slow) || 0;
             if (![...slow.options].some((o) => Number(o.value) === current)) slow.appendChild(h('option', { value: String(current) }, t('gc_mod_seconds', { n: current })));
             slow.value = String(current);
+            media.value = data.settings?.media === false ? '0' : '1';
+            if (data.discord?.available) {
+                discordField.hidden = false;
+                discord.value = data.discord.on ? '1' : '0';
+                discordHint.textContent = t('gc_mod_discord_hint', { name: data.discord.channel, when: K.relativeTime(data.discord.last_seen_ts) });
+            }
+            paintGuests(data.guests || []);
             paintWords(data.words || []);
         } catch (error) {
             K.toast(error.message, 'error');
@@ -890,15 +1010,20 @@
 
     // ── Sospensione ────────────────────────────────────────────────────────
 
+    let timeoutTimer = null;
+
     function applyTimeout() {
+        clearTimeout(timeoutTimer);
         const until = Number(cfg.timeoutUntil) || 0;
         const left = until - Math.floor(Date.now() / 1000);
         if (left <= 0) {
             composer.setDisabled(false);
             return;
         }
-        composer.setDisabled(true, t('gc_suspended', { time: K.formatTime(until) }));
-        setTimeout(applyTimeout, Math.min(left * 1000 + 500, 2147483000));
+        // Oggi basta l'ora; per un mute di giorni serve anche la data.
+        const today = new Date().toDateString() === new Date(until * 1000).toDateString();
+        composer.setDisabled(true, t('gc_suspended', { time: (today ? '' : K.dayLabel(until) + ', ') + K.formatTime(until) }));
+        timeoutTimer = setTimeout(applyTimeout, Math.min(left * 1000 + 500, 2147483000));
     }
 
     // ── Layout: la chat sta sotto la navbar e si adatta alla tastiera ──────
@@ -913,6 +1038,11 @@
 
     // ── Avvio ──────────────────────────────────────────────────────────────
 
+    if (cfg.discord) {
+        const [before, after] = t(K.isMobile() ? 'gc_also_discord_short' : 'gc_also_discord').split(' · ');
+        K.clear(els.subtitle);
+        els.subtitle.append(after ? before + ' · ' : '', h('i', { class: 'fa-brands fa-discord ck-discord gc-head__discord', 'aria-hidden': 'true' }), after || before);
+    }
     layout();
     window.addEventListener('resize', layout, { passive: true });
     window.visualViewport?.addEventListener('resize', layout, { passive: true });
@@ -969,6 +1099,14 @@
             });
         };
         RT.onUser((event) => {
+            // Mutato (o perdonato) mentre la pagina è aperta: lo si vede subito.
+            if (event.t === 'cm') {
+                const was = Number(cfg.timeoutUntil) > Date.now() / 1000;
+                cfg.timeoutUntil = Number(event.until) || 0;
+                applyTimeout();
+                if (was && !cfg.timeoutUntil) K.toast(t('gc_unmuted'), 'success');
+                return;
+            }
             if (event.t !== 'mn') return;
             pings = true;
             seePings();

@@ -472,6 +472,9 @@
         const warnBadge = activeWarns > 0
             ? `<span class="admin-badge ${moderation?.standing?.escalation ? 'admin-badge--danger' : 'admin-badge--warning'}"><i class="fa-solid fa-triangle-exclamation"></i>${activeWarns} warn · ${activePts} pt</span>`
             : '';
+        const muteBadge = moderation?.is_muted
+            ? `<span class="admin-badge admin-badge--warning" title="Fino al ${fmtStamp(moderation.muted_until)}"><i class="fa-solid fa-comment-slash"></i>Mutato</span>`
+            : '';
         const altCount = Array.isArray(altCheck?.matches) ? altCheck.matches.length : 0;
         const altBadge = altCount > 0
             ? `<span class="admin-badge admin-badge--warning" title="Altri account visti sugli stessi IP negli ultimi ${Number(altCheck.window_days || 60)} giorni"><i class="fa-solid fa-users-viewfinder"></i>${altCount} ${altCount === 1 ? 'possibile alt' : 'possibili alt'}</span>`
@@ -485,7 +488,7 @@
                 </div>
             </div>
             <div class="admin-user-tags">
-                ${roleBadge(u.ruolo)}${banBadge(u)}${warnBadge}${altBadge}${premiumBadge(u)}${onlineBadge(u)}
+                ${roleBadge(u.ruolo)}${banBadge(u)}${warnBadge}${muteBadge}${altBadge}${premiumBadge(u)}${onlineBadge(u)}
                 ${'email_verificata' in u ? (flag(u.email_verificata)
                     ? '<span class="admin-badge admin-badge--info"><i class="fa-solid fa-envelope-circle-check"></i>Verificato</span>'
                     : '<span class="admin-badge"><i class="fa-solid fa-envelope"></i>Non verificato</span>') : ''}
@@ -1298,6 +1301,9 @@
     const BAN_DURATIONS = [['1h', '1 ora'], ['1d', '1 giorno'], ['3d', '3 giorni'], ['7d', '7 giorni'], ['30d', '30 giorni'], ['permanent', 'Per sempre'], ['custom', 'Fino al…']];
     const BAN_REASONS = ['Spam', 'Linguaggio offensivo', 'Contenuti inappropriati', 'Multi-account', 'Abuso di bug', 'Molestie'];
     const WARN_REASONS = ['Autoclicker / Cheat Lootbox', 'Spam', 'Linguaggio offensivo', 'Contenuti inappropriati', 'Comportamento tossico', 'Violazione ToS'];
+    // Durate del mute, in minuti. «Altro» apre numero e unità.
+    const MUTE_DURATIONS = [['10', '10 minuti'], ['60', '1 ora'], ['720', '12 ore'], ['1440', '1 giorno'], ['4320', '3 giorni'], ['10080', '7 giorni'], ['43200', '30 giorni'], ['custom', 'Altro…']];
+    const MUTE_REASONS = ['Spam', 'Flood', 'Linguaggio offensivo', 'Contenuti inappropriati', 'Litigi in chat', 'Pubblicità'];
     const STANDING_STEPS = ['In regola', 'Con avvisi', 'Limitato', 'A rischio', 'Sospeso'];
     const MOD_ACTION_LABELS = {
         warn: { label: 'Warn', icon: 'fa-solid fa-triangle-exclamation', cls: 'admin-badge--warning' },
@@ -1411,6 +1417,56 @@
                 </div>
             </form>` : '';
 
+        const muted = !!mod.is_muted;
+        const muteCard = muted ? `
+            <div class="admin-user-ban admin-user-ban--mute">
+                <i class="fa-solid fa-comment-slash"></i>
+                <div>
+                    <strong>Mutato nella chat globale fino al ${fmtStamp(mod.muted_until)}</strong>
+                    <dl>
+                        <div><dt>Motivo</dt><dd>${mod.mute_info?.reason ? e(mod.mute_info.reason) : '<span class="admin-muted">Nessun motivo scritto</span>'}</dd></div>
+                        ${mod.mute_info?.created_at ? `<div><dt>Dal</dt><dd>${fmtStamp(mod.mute_info.created_at)}</dd></div>` : ''}
+                    </dl>
+                </div>
+                ${canBan ? '<button type="button" class="admin-btn admin-btn--small" data-unmute><i class="fa-solid fa-comment"></i> Togli mute</button>' : ''}
+            </div>` : '';
+
+        const muteForm = canBan ? `
+            <form class="admin-user-banform" data-mute-form novalidate>
+                <div class="admin-user-panel-head">
+                    <div>
+                        <strong><i class="fa-solid fa-comment-slash" style="margin-right:6px;"></i>${muted ? 'Cambia il mute' : 'Muta nella chat globale'}</strong>
+                        <small>${muted ? 'Sostituisce durata e motivo di quello in corso.' : 'L\'utente legge la chat globale ma non può scriverci. Chat private e gruppi restano come sono.'}</small>
+                    </div>
+                </div>
+                <div class="admin-field"><label>Durata</label>
+                    <div class="admin-user-chips" role="radiogroup" aria-label="Durata del mute">
+                        ${MUTE_DURATIONS.map(([value, label], i) => `<label class="admin-user-chip admin-user-radio"><input type="radio" name="minutes" value="${value}" ${i === 1 ? 'checked' : ''}><span>${label}</span></label>`).join('')}
+                    </div>
+                </div>
+                <div class="admin-field" data-mute-custom hidden>
+                    <label for="mute-amount">Per quanto</label>
+                    <div class="admin-mute-custom">
+                        <input id="mute-amount" type="number" name="amount" min="1" max="1000" step="1" value="2" inputmode="numeric">
+                        <select name="unit" aria-label="Unità"><option value="1">minuti</option><option value="60">ore</option><option value="1440" selected>giorni</option></select>
+                    </div>
+                </div>
+                <div class="admin-field"><label for="mute-reason">Motivo <small class="admin-muted">(lo vede l'utente)</small></label>
+                    <textarea id="mute-reason" name="reason" maxlength="500" rows="2" placeholder="Spiega in breve perché"></textarea>
+                    <div class="admin-user-chips">${MUTE_REASONS.map((r) => `<button type="button" class="admin-user-chip" data-ban-reason="${e(r)}">${e(r)}</button>`).join('')}</div>
+                </div>
+                <div class="admin-field">
+                    <label for="mute-staff-note">Nota interna staff <small class="admin-muted">(facoltativa, solo per gli admin)</small></label>
+                    <input id="mute-staff-note" type="text" name="staff_note" maxlength="500" placeholder="Es. contesto o prove">
+                </div>
+                <label class="admin-user-check" style="margin-top:0.25rem;">
+                    <input type="checkbox" name="send_email"> Invia anche notifica email all'utente
+                </label>
+                <div class="admin-user-actions">
+                    <button type="submit" class="admin-btn admin-btn--primary" data-mute-submit><i class="fa-solid fa-comment-slash"></i> ${muted ? 'Aggiorna il mute' : 'Muta'}</button>
+                </div>
+            </form>` : '';
+
         const historyBlock = `
             <div class="admin-mod-history">
                 <div class="admin-user-panel-head">
@@ -1426,6 +1482,10 @@
                         if (item.is_revoked) stateBadge = '<span class="admin-badge">Revocato</span>';
                         else if (item.is_expired) stateBadge = '<span class="admin-badge">Scaduto</span>';
                         else stateBadge = `<span class="admin-badge admin-badge--warning">Attivo · ${e(SEV_LABELS[item.severity] || `${item.points} pt`)}</span>`;
+                    } else if (item.action_type === 'mute') {
+                        if (item.is_revoked) stateBadge = '<span class="admin-badge">Tolto</span>';
+                        else if (item.is_active) stateBadge = '<span class="admin-badge admin-badge--warning">In corso</span>';
+                        else stateBadge = '<span class="admin-badge">Finito</span>';
                     }
                     const noteText = item.private_note || item.staff_note || '';
                     return `<article class="admin-mod-entry${item.is_revoked || item.is_expired ? ' is-inactive' : ''}">
@@ -1439,7 +1499,7 @@
                             : `${item.reason ? `<p class="admin-mod-entry__reason">${e(item.reason)}</p>` : ''}${noteText ? `<div class="admin-mod-entry__note"><i class="fa-solid fa-lock"></i> Nota staff: ${e(noteText)}</div>` : ''}`}
                         <div class="admin-mod-entry__foot">
                             <span class="admin-row-sub">
-                                ${item.expires_at ? `Scade il ${fmtDay(item.expires_at)}` : (item.action_type === 'warn' ? 'Senza scadenza' : '')}
+                                ${item.expires_at ? (item.action_type === 'mute' ? `Fino al ${fmtStamp(item.expires_at)}` : `Scade il ${fmtDay(item.expires_at)}`) : (item.action_type === 'warn' ? 'Senza scadenza' : '')}
                                 ${item.is_revoked ? ` · Revocato da ${e(item.revoked_by_username || 'staff')} il ${fmtStamp(item.revoked_at)}${item.revoke_reason ? ` (${e(item.revoke_reason)})` : ''}` : ''}
                             </span>
                             ${(item.action_type === 'warn' && item.is_active && canBan)
@@ -1485,7 +1545,7 @@
             </form>`
             : `<p class="admin-user-note"><i class="fa-solid fa-lock"></i>${permissions.is_self ? 'Non puoi moderare te stesso.' : 'Non hai i permessi per moderare questo account.'}</p>`;
 
-        box.innerHTML = standingCard + escalationBanner + banCard + warnForm + historyBlock + noteForm + form;
+        box.innerHTML = standingCard + escalationBanner + banCard + muteCard + warnForm + muteForm + historyBlock + noteForm + form;
     };
 
     const submitWarn = async (form) => {
@@ -1530,6 +1590,54 @@
             });
             listStale = true;
             showToast(res.message || 'Warn revocato.');
+            await refreshSheet('moderation');
+        });
+    };
+
+    const submitMute = async (form) => {
+        const button = $('[data-mute-submit]', form);
+        const choice = form.elements.minutes.value;
+        const minutes = choice === 'custom'
+            ? Math.round(Number(form.elements.amount.value) * Number(form.elements.unit.value))
+            : Number(choice);
+        if (!Number.isFinite(minutes) || minutes < 1 || minutes > 525600) {
+            showToast('Durata non valida: da 1 minuto a un anno.', true);
+            form.elements.amount.focus();
+            return;
+        }
+        const reason = form.elements.reason.value.trim();
+        if (reason.length < 3) {
+            showToast('Inserisci una motivazione (almeno 3 caratteri).', true);
+            form.elements.reason.focus();
+            return;
+        }
+        await busy(button, async () => {
+            const res = await api('moderation.php', {
+                method: 'POST',
+                body: {
+                    action: 'mute',
+                    user_id: Number(sheet.data.user.id),
+                    minutes,
+                    reason,
+                    staff_note: form.elements.staff_note.value.trim(),
+                    send_email: !!form.elements.send_email?.checked,
+                },
+            });
+            listStale = true;
+            showToast(res.message || 'Utente mutato.');
+            await refreshSheet('moderation');
+        });
+    };
+
+    const unmute = async (button) => {
+        if (!twoStep(button, 'Tolgo il mute?')) return;
+        await busy(button, async () => {
+            const res = await api('moderation.php', {
+                method: 'POST',
+                body: { action: 'unmute', user_id: Number(sheet.data.user.id) },
+            });
+            listStale = true;
+            showToast(res.message || 'Mute tolto.');
             await refreshSheet('moderation');
         });
     };
@@ -1595,6 +1703,8 @@
         deletion_request: { label: 'Richiesta eliminazione', icon: 'fa-solid fa-user-slash' },
         warn_received: { label: 'Warn ricevuto', icon: 'fa-solid fa-triangle-exclamation' },
         warn_revoked: { label: 'Warn revocato', icon: 'fa-solid fa-rotate-left' },
+        mute_applied: { label: 'Mute in chat globale', icon: 'fa-solid fa-comment-slash' },
+        mute_lifted: { label: 'Mute tolto', icon: 'fa-solid fa-comment' },
         ban_applied: { label: 'Account bannato', icon: 'fa-solid fa-ban' },
         ban_removed: { label: 'Account sbannato', icon: 'fa-solid fa-unlock' },
     };
@@ -1785,6 +1895,9 @@
             const unbanBtn = t.closest('[data-unban]');
             if (unbanBtn) return unban(unbanBtn);
 
+            const unmuteBtn = t.closest('[data-unmute]');
+            if (unmuteBtn) return unmute(unmuteBtn);
+
             const revokeWarnBtn = t.closest('[data-revoke-warn]');
             if (revokeWarnBtn) return revokeWarn(revokeWarnBtn);
 
@@ -1848,6 +1961,10 @@
                 sheet.ledger.source = t.value;
                 return loadCurrencyLedger(1);
             }
+            if (t.name === 'minutes' && t.closest('[data-mute-form]')) {
+                const custom = $('[data-mute-custom]', root);
+                if (custom) custom.hidden = t.value !== 'custom';
+            }
             if (t.name === 'duration' && t.closest('[data-ban-form]')) {
                 const custom = $('[data-ban-custom]', root);
                 custom.hidden = t.value !== 'custom';
@@ -1888,6 +2005,7 @@
             if (event.target.matches('[data-account-form]')) saveAccount();
             if (event.target.matches('[data-ban-form]')) submitBan(event.target);
             if (event.target.matches('[data-warn-form]')) submitWarn(event.target);
+            if (event.target.matches('[data-mute-form]')) submitMute(event.target);
             if (event.target.matches('[data-note-form]')) submitStaffNote(event.target);
         });
     };

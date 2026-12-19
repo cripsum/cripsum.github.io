@@ -33,10 +33,12 @@ if (!function_exists('notify_counters')) {
         }
 
         $marks = implode(',', array_fill(0, count($ids), '?'));
+        $kind = notify_global_kind_sql($mysqli);
+        [$author, $name, $join] = notify_global_author_sql($mysqli);
         $stmt = $mysqli->prepare("
-            SELECT m.id, m.user_id, m.message, UNIX_TIMESTAMP(m.created_at) AS ts, u.username
+            SELECT m.id, $author AS user_id, m.message, $kind AS attachment_type, UNIX_TIMESTAMP(m.created_at) AS ts, $name AS username
             FROM messages m
-            INNER JOIN utenti u ON u.id = m.user_id
+            $join
             WHERE m.id IN ($marks) AND m.deleted_at IS NULL
             ORDER BY m.id ASC
         ");
@@ -45,7 +47,7 @@ if (!function_exists('notify_counters')) {
         $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
         $stmt->close();
 
-        $hidden = array_flip(sc_hidden_ids($mysqli, $userId));
+        $hidden = array_flip(array_merge(sc_hidden_ids($mysqli, $userId), sc_muted_guests($mysqli, $userId)));
         $rows = array_values(array_filter($rows, static fn($row) => !isset($hidden[(int)$row['user_id']])));
 
         $gone = array_diff($ids, array_map(static fn($row) => (int)$row['id'], $rows));
@@ -95,6 +97,44 @@ if (!function_exists('notify_counters')) {
         }
 
         return $out;
+    }
+
+    /**
+     * Il tipo del primo file di un messaggio della chat globale (`m`), come
+     * espressione SQL. NULL finché manca migrations/2026_12_20_chat_media.sql.
+     */
+    function notify_global_kind_sql(mysqli $mysqli): string
+    {
+        return rt_has_table($mysqli, 'global_message_attachments')
+            ? '(SELECT a.file_type FROM global_message_attachments a WHERE a.message_id = m.id ORDER BY a.sort_order ASC, a.id ASC LIMIT 1)'
+            : 'NULL';
+    }
+
+    /**
+     * Chi ha scritto un messaggio della chat globale (`m`): id, nome e JOIN.
+     * Un ospite Discord ha l'id negativo, come in gc_select().
+     *
+     * @return array{0: string, 1: string, 2: string}
+     */
+    function notify_global_author_sql(mysqli $mysqli): array
+    {
+        if (!rt_has_table($mysqli, 'discord_chat_guests') || !rt_has_col($mysqli, 'messages', 'discord_guest_id')) {
+            return ['m.user_id', 'u.username', 'INNER JOIN utenti u ON u.id = m.user_id'];
+        }
+        return [
+            'COALESCE(m.user_id, -m.discord_guest_id)',
+            'COALESCE(u.username, dg.display_name)',
+            'LEFT JOIN utenti u ON u.id = m.user_id LEFT JOIN discord_chat_guests dg ON dg.id = m.discord_guest_id',
+        ];
+    }
+
+    /** Il testo di un messaggio della chat globale in un avviso: una foto senza parole è «Foto», non un vuoto. */
+    function notify_global_text(array $row, int $limit): string
+    {
+        if (trim((string)$row['message']) === '' && !empty($row['attachment_type'])) {
+            return notify_attachment_label((string)$row['attachment_type']);
+        }
+        return cc_preview($row['message'], $limit);
     }
 
     function notify_attachment_label(?string $type): string
@@ -218,9 +258,12 @@ if (!function_exists('notify_counters')) {
         if ($mentionIds && rt_has_table($mysqli, 'messages')) {
             $ids = array_keys($mentionIds);
             $marks = implode(',', array_fill(0, count($ids), '?'));
+            $kind = notify_global_kind_sql($mysqli);
+            [$author, $name, $join] = notify_global_author_sql($mysqli);
             $stmt = $mysqli->prepare("
-                SELECT m.id, m.user_id, m.message, r.user_id AS reply_user_id
+                SELECT m.id, $author AS user_id, $name AS author_name, m.message, $kind AS attachment_type, r.user_id AS reply_user_id
                 FROM messages m
+                $join
                 LEFT JOIN messages r ON r.id = m.reply_to
                 WHERE m.id IN ($marks) AND m.deleted_at IS NULL
             ");
@@ -308,18 +351,23 @@ if (!function_exists('notify_counters')) {
             if ($type === 'mn') {
                 $row = $mentions[(int)$event['m']] ?? null;
                 $user = $users[$from] ?? null;
-                if (!$row || !$user) {
+                // Un ospite Discord non sta fra gli utenti: nome senza @ e
+                // niente foto del sito.
+                $guest = $from < 0;
+                if (!$row || (!$user && !$guest)) {
                     continue;
                 }
+                $name = $guest ? (string)$row['author_name'] : '@' . $user['username'];
                 $items['m' . $row['id']] = [
                     'key' => 'm' . $row['id'],
                     'seq' => $seq,
                     'type' => 'mention',
                     'title' => (int)($row['reply_user_id'] ?? 0) === $userId
-                        ? rt_t('@' . $user['username'] . ' ti ha risposto', '@' . $user['username'] . ' replied to you')
-                        : rt_t('@' . $user['username'] . ' ti ha menzionato', '@' . $user['username'] . ' mentioned you'),
-                    'text' => cc_preview($row['message'], 110),
-                    'avatar' => '/includes/get_pfp.php?id=' . $from,
+                        ? rt_t($name . ' ti ha risposto', $name . ' replied to you')
+                        : rt_t($name . ' ti ha menzionato', $name . ' mentioned you'),
+                    'text' => notify_global_text($row, 110),
+                    'avatar' => $guest ? null : '/includes/get_pfp.php?id=' . $from,
+                    'icon' => $guest ? 'fa-comments' : null,
                     'url' => "/$lang/global-chat?message=" . (int)$row['id'],
                     // Chi ha la chat globale davanti la menzione la vede già.
                     'global' => true,
@@ -520,8 +568,9 @@ if (!function_exists('notify_counters')) {
                     'key' => 'gc',
                     'type' => 'mention',
                     'title' => rt_t('Chat globale', 'Global chat'),
-                    'text' => '@' . $last['username'] . ': ' . cc_preview($last['message'], 100),
-                    'avatar' => '/includes/get_pfp.php?id=' . (int)$last['user_id'],
+                    'text' => ((int)$last['user_id'] > 0 ? '@' : '') . $last['username'] . ': ' . notify_global_text($last, 100),
+                    'avatar' => (int)$last['user_id'] > 0 ? '/includes/get_pfp.php?id=' . (int)$last['user_id'] : null,
+                    'icon' => 'fa-comments',
                     'url' => "/$lang/global-chat?message=" . (int)$last['id'],
                     'ts' => (int)$last['ts'],
                     'count' => count($pings),

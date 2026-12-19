@@ -432,7 +432,10 @@ function account_build_export_unsafe(mysqli $mysqli, int $userId, string $format
     $tableCounts = [];
     $skipTables = account_export_skip_tables();
     $usedSlugs = [];
-    foreach (account_owned_tables($mysqli) as $table => $columns) {
+    // Attachments are keyed by message, not by user: their own query finds them.
+    $childQueries = account_attachment_queries($mysqli);
+    $exportTables = account_owned_tables($mysqli) + array_map(static fn(): array => ['message owner'], $childQueries);
+    foreach ($exportTables as $table => $columns) {
         if (in_array(strtolower($table), $skipTables, true)) {
             continue;
         }
@@ -440,7 +443,7 @@ function account_build_export_unsafe(mysqli $mysqli, int $userId, string $format
         foreach ($columns as $column) {
             $where[] = "`$column` = ?";
         }
-        $sql = "SELECT * FROM `$table` WHERE " . implode(' OR ', $where);
+        $sql = $childQueries[$table] ?? ("SELECT * FROM `$table` WHERE " . implode(' OR ', $where));
 
         try {
             $rowStmt = $mysqli->prepare($sql);
@@ -977,6 +980,24 @@ function account_delete_directory(string $dir): void
 }
 
 /**
+ * The files someone sent in private chats and in the global chat, as one query
+ * per table (one parameter: the user id). Rows there only know their message.
+ *
+ * @return array<string, string>
+ */
+function account_attachment_queries(mysqli $mysqli): array
+{
+    $queries = [];
+    if (auth_table_exists($mysqli, 'private_message_attachments')) {
+        $queries['private_message_attachments'] = 'SELECT a.* FROM private_message_attachments a INNER JOIN private_messages m ON m.id = a.message_id WHERE m.sender_id = ?';
+    }
+    if (auth_table_exists($mysqli, 'global_message_attachments')) {
+        $queries['global_message_attachments'] = 'SELECT a.* FROM global_message_attachments a INNER JOIN messages m ON m.id = a.message_id WHERE m.user_id = ?';
+    }
+    return $queries;
+}
+
+/**
  * Chat leftovers the generic sweep cannot reach.
  *
  * Attachment files live on disk and the rows only hold their path; a group
@@ -1020,6 +1041,22 @@ function account_purge_chat_traces(mysqli $mysqli, int $userId): void
         $stmt->close();
     } catch (Throwable $e) {
         error_log('[account_purge_chat_traces] private attachments: ' . $e->getMessage());
+    }
+
+    // Global chat: only the files, the rows go away with their messages.
+    try {
+        if (auth_table_exists($mysqli, 'global_message_attachments')) {
+            $stmt = $mysqli->prepare('SELECT a.file_path FROM global_message_attachments a INNER JOIN messages m ON m.id = a.message_id WHERE m.user_id = ?');
+            $stmt->bind_param('i', $userId);
+            $stmt->execute();
+            $res = $stmt->get_result();
+            while ($row = $res->fetch_assoc()) {
+                $unlink($row['file_path']);
+            }
+            $stmt->close();
+        }
+    } catch (Throwable $e) {
+        error_log('[account_purge_chat_traces] global attachments: ' . $e->getMessage());
     }
 
     // Group chats keep their attachments inside the message metadata.

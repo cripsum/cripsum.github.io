@@ -457,6 +457,16 @@ if (!function_exists('cc_clean_text')) {
             throw new ChatError(rt_t('File non valido.', 'Invalid file.'), 422);
         }
 
+        return cc_store_checked($tmp, (string)$file['name'], $size, 'move_uploaded_file');
+    }
+
+    /**
+     * I controlli sul contenuto e il salvataggio, uguali per un file caricato
+     * da un utente e per uno copiato da Discord (includes/chat_bridge.php).
+     * `$move` è il modo di metterlo al suo posto.
+     */
+    function cc_store_checked(string $tmp, string $fileName, int $size, callable $move): array
+    {
         $finfo = finfo_open(FILEINFO_MIME_TYPE);
         $mime = (string)finfo_file($finfo, $tmp);
         finfo_close($finfo);
@@ -477,7 +487,7 @@ if (!function_exists('cc_clean_text')) {
             throw new ChatError(rt_t("Il file supera il limite di $mb MB.", "The file exceeds the $mb MB limit."), 422);
         }
 
-        $name = mb_substr(basename((string)$file['name']), 0, 180, 'UTF-8');
+        $name = mb_substr(basename($fileName), 0, 180, 'UTF-8');
         $name = preg_replace('/[\x00-\x1F\x7F<>:"\/\\\\|?*]/u', '', $name) ?: 'allegato';
 
         $folder = date('Y/m/');
@@ -488,7 +498,7 @@ if (!function_exists('cc_clean_text')) {
 
         $stored = bin2hex(random_bytes(20)) . '.' . $types[$mime]['ext'];
         $dest = $dir . $stored;
-        if (!move_uploaded_file($tmp, $dest)) {
+        if (!$move($tmp, $dest)) {
             throw new ChatError(rt_t('Impossibile salvare il file.', 'Could not save the file.'), 500);
         }
 
@@ -523,7 +533,12 @@ if (!function_exists('cc_clean_text')) {
      */
     function cc_store_poster(string $videoPath, string $tmp, int $size): bool
     {
-        if (!function_exists('imagecreatefromjpeg') || $size <= 0 || $size > 1024 * 1024 || !is_uploaded_file($tmp)) {
+        return is_uploaded_file($tmp) && cc_store_poster_checked($videoPath, $tmp, $size);
+    }
+
+    function cc_store_poster_checked(string $videoPath, string $tmp, int $size): bool
+    {
+        if (!function_exists('imagecreatefromjpeg') || $size <= 0 || $size > 1024 * 1024) {
             return false;
         }
         if (!preg_match('#^/uploads/chat/\d{4}/\d{2}/[a-f0-9]{40}\.(mp4|webm)$#', $videoPath)) {

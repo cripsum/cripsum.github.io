@@ -897,6 +897,9 @@ select.ck-input option {
 }
 
 .ck-list__inner {
+    /* Mai schiacciato all'altezza della finestra: se no non cambia misura quando
+       un'immagine finisce di caricarsi, e la lista non sa di doversi riportare in fondo. */
+    flex: 0 0 auto;
     display: flex;
     flex-direction: column;
     padding: 14px clamp(12px, 2.4vw, 26px) 12px;
@@ -908,6 +911,13 @@ select.ck-input option {
 .ck-list__inner:has(> .ck-empty),
 .ck-list__inner:has(> .ck-spinner) {
     margin-bottom: auto;
+}
+
+/* Chi scrive da Discord senza un account collegato. */
+.ck-discord {
+    margin-left: 5px;
+    font-size: 0.78em;
+    color: #8b93f8;
 }
 
 .ck-list__pill {
@@ -1674,6 +1684,7 @@ select.ck-input option {
     animation: ckSlideUp 160ms var(--ck-ease) both;
 }
 
+.ck-composer__tools .ck-icon-btn[hidden],
 .ck-composer__context[hidden],
 .ck-composer__files[hidden],
 .ck-composer__panel[hidden],

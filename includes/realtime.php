@@ -536,7 +536,8 @@ if (!function_exists('rt_dir')) {
     function rt_schema_tables(): array
     {
         return [
-            'utenti', 'messages', 'chat_reactions', 'chat_mutes', 'chat_reports', 'chat_typing',
+            'utenti', 'messages', 'global_message_attachments', 'chat_global_settings',
+            'discord_chat_guests', 'discord_chat_guest_mutes', 'discord_chat_links', 'discord_chat_state', 'chat_reactions', 'chat_mutes', 'chat_reports', 'chat_typing',
             'chat_word_filters', 'game_emojis', 'chat_stickers', 'utenti_profile_badges', 'achievement',
             'chats', 'chat_members', 'chat_messages', 'chat_invites', 'chat_settings', 'group_chat_reactions',
             'private_conversations', 'private_conversation_participants', 'private_messages',

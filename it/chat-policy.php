@@ -95,6 +95,11 @@ checkBan($mysqli);
             </article>
 
             <article class="static-card static-reveal">
+                <h2>Chat globale e Discord</h2>
+                <p>La chat globale può essere collegata a un canale del nostro server Discord. Quello che scrivi in quel canale, file compresi, appare anche qui, dove lo leggono gli utenti del sito. Se hai Discord collegato all'account il messaggio risulta tuo; altrimenti compaiono nome e foto che hai su Discord, e il sito li conserva insieme al messaggio. Se lo elimini o lo modifichi su Discord, cambia anche qui. Valgono le stesse regole.</p>
+            </article>
+
+            <article class="static-card static-reveal">
                 <h2>Segnala</h2>
                 <p>Usa «Segnala» sui messaggi, in chat globale come nelle chat private e di gruppo. Ogni segnalazione la guarda una persona dello staff; chi ha scritto il messaggio non viene avvisato.</p>
             </article>

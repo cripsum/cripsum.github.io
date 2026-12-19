@@ -60,6 +60,7 @@ chat_run(static function () use ($mysqli, $userId, $chatUser): void {
     gc_presence_touch($userId, gc_presence_entry($chatUser));
     gc_online_refresh($mysqli);
     gc_restore_pinned($mysqli);
+    gc_restore_settings($mysqli);
 
     $stamp = rt_read('g');
     $aux = gc_aux_view($stamp, $userId, $hidden);
