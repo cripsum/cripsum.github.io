@@ -578,7 +578,7 @@ function gl_fetch_anilist_characters(string $gender = 'Female', int $page = 1): 
             continue;
         }
         $ageStr = trim((string)($ch['age'] ?? ''));
-        if (preg_match('/^(\d{1,2})\b/', $ageStr, $am) && (int)$am[1] < 13) {
+        if (preg_match('/^(\d{1,2})\b/', $ageStr, $am) && (int)$am[1] < 16) {
             continue;
         }
         $img = (string)($ch['image']['large'] ?? '');
