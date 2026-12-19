@@ -137,19 +137,24 @@
 
         // gacha
         const gc = p.gacha || {};
-        view.gacha = { pulls: num(gc.pulls), fresh: num(gc.new_chars), pityMax: num(gc.max_pity), won: num(gc.won_5050), lost: num(gc.lost_5050), spent: num(gc.godos_spent) };
+        view.gacha = { pulls: num(gc.pulls), fresh: num(gc.new_chars), pityMax: num(gc.max_pity), won: num(gc.won_5050), lost: num(gc.lost_5050), spent: num(gc.godos_spent), shards: num(gc.shards_spent) };
         const coll = p.collection || {};
         const bestPull = gc.best_pull || coll.rarest || null;
         view.rarest = bestPull ? {
             name: bestPull.nome || '', img: bestPull.img_url || null,
-            rarityLabel: RARITY_ONE[bestPull.rarita] || bestPull.rarita || '', color: (RARITY[bestPull.rarita] || ['', '#fbbf24'])[1],
+            // i limitati come nell'inventario: «Segreto limitato», col loro colore
+            rarityLabel: bestPull.limitato
+                ? L(`${RARITY_ONE[bestPull.rarita] || bestPull.rarita} limitato`, `Limited ${(RARITY_ONE[bestPull.rarita] || bestPull.rarita || '').toLowerCase()}`)
+                : (RARITY_ONE[bestPull.rarita] || bestPull.rarita || ''),
+            color: bestPull.limitato ? '#f0abfc' : (RARITY[bestPull.rarita] || ['', '#fbbf24'])[1],
             pity: num(bestPull.pity_al_momento) || num(coll.rarest && coll.rarest.pity),
             date: (bestPull.created_at || bestPull.data) ? longDate(bestPull.created_at || bestPull.data) : '',
         } : null;
         if (view.rarest && view.rarest.color === '#9ca3af') view.rarest.color = '#d1d5db';
         // «il pezzo piu' raro della collezione» solo se lo e' davvero
         const RANK = ['comune', 'raro', 'epico', 'leggendario', 'speciale', 'segreto', 'theone'];
-        if (view.rarest) view.rarest.top = !coll.rarest || RANK.indexOf(bestPull.rarita) >= RANK.indexOf(coll.rarest.rarita);
+        const rank = (x) => RANK.indexOf(x.rarita) * 2 + (x.limitato ? 1 : 0);
+        if (view.rarest) view.rarest.top = !coll.rarest || rank(bestPull) >= rank(coll.rarest);
 
         const qc = (p.quiz && p.quiz.characters) || {};
         const most = coll.most_pulled || null;

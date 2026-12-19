@@ -107,17 +107,13 @@ function rewind_section_rarities(mysqli $mysqli, int $userId): array
 
     $out = [];
     foreach ($rows as $row) {
-        $rarity = (string)$row['rarita'];
+        // «Leggendario », «THE ONE»…: la stessa rarita' scritta in modi diversi va nello stesso scaffale
+        $rarity = function_exists('rewind_rarity_key') ? rewind_rarity_key($row['rarita']) : (string)$row['rarita'];
         $limited = (int)$row['lim'] === 1;
         $key = $limited ? $rarity . '_limited' : $rarity;
-        $out[$key] = [
-            'key'     => $key,
-            'rarity'  => $rarity,
-            'limited' => $limited,
-            'owned'   => (int)$row['owned'],
-            'total'   => (int)$row['total'],
-            'rank'    => $rank($rarity, $limited),
-        ];
+        $out[$key] ??= ['key' => $key, 'rarity' => $rarity, 'limited' => $limited, 'owned' => 0, 'total' => 0, 'rank' => $rank($rarity, $limited)];
+        $out[$key]['owned'] += (int)$row['owned'];
+        $out[$key]['total'] += (int)$row['total'];
     }
     uasort($out, static fn($a, $b) => $a['rank'] <=> $b['rank']);
 

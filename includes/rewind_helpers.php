@@ -38,9 +38,48 @@
 require_once __DIR__ . '/security_helpers.php';
 require_once __DIR__ . '/stats_tracker.php';
 require_once __DIR__ . '/rewind_sections_2026.php';
+require_once __DIR__ . '/gacha/banners.php';
+
+/**
+ * La rarita' di un personaggio nella forma del gacha ('comune' … 'theone'),
+ * da qualunque modo sia scritta nel database («Leggendario », «THE ONE»…).
+ * Una rarita' sconosciuta vale comune: mai piu' rara di quelle vere.
+ */
+function rewind_rarity_key(?string $value): string
+{
+    $key = function_exists('gacha_rarity_key') ? gacha_rarity_key($value) : strtolower(trim((string)$value));
+    return $key !== '' ? $key : 'comune';
+}
+
+/** Posizione della rarita', 0 = comune: piu' alta, piu' rara. */
+function rewind_rarity_rank(?string $value): int
+{
+    $i = array_search(rewind_rarity_key($value), ['comune', 'raro', 'epico', 'leggendario', 'speciale', 'segreto', 'theone'], true);
+    return $i === false ? 0 : (int)$i;
+}
+
+/**
+ * Rarita' di un personaggio come la vede il gioco adesso: il catalogo del
+ * gacha (gacha_characters) da' la chiave della rarita' e se e' limitato,
+ * esattamente come l'inventario. Mai la rarita' scritta nello storico dei
+ * pull: e' quella del giorno del pull, e puo' essere cambiata da allora.
+ *
+ * rank segue gli scaffali dell'inventario: ogni rarita' e subito dopo la sua
+ * versione limitata (… Segreto, Segreto limitato, The One).
+ *
+ * @return array{rarita:string, limitato:bool, rank:int}
+ */
+function rewind_character_rarity(mysqli $mysqli, int $characterId, ?string $fallback = null): array
+{
+    $c = function_exists('gacha_characters') ? (gacha_characters($mysqli)[$characterId] ?? null) : null;
+    $rarita = $c !== null ? (string)$c['rarita'] : rewind_rarity_key($fallback);
+    $limitato = $c !== null && !empty($c['limitato']);
+
+    return ['rarita' => $rarita, 'limitato' => $limitato, 'rank' => rewind_rarity_rank($rarita) * 2 + ($limitato ? 1 : 0)];
+}
 
 /** Versione dello schema del payload. Cambiarla invalida le cache esistenti. */
-const REWIND_PAYLOAD_VERSION = 2;
+const REWIND_PAYLOAD_VERSION = 3;
 /** Il disegno dell'anteprima dei link (api/rewind/card.php): da alzare quando cambia. */
 const REWIND_OG_VERSION = 2;
 
@@ -857,45 +896,80 @@ function rewind_section_gacha(mysqli $mysqli, int $userId, array $period): array
     ) ?? [];
 
     $byRarity = [];
+    // rarita' vera del personaggio (non quella scritta nello storico), riportata alla chiave del gacha
     foreach (rewind_rows(
         $mysqli,
-        'SELECT `rarità` AS rarita, COUNT(*) AS n
-         FROM gacha_pull_history
-         WHERE utente_id = ? AND created_at BETWEEN ? AND ?
-         GROUP BY `rarità`
-         ORDER BY n DESC',
-        'iss',
-        [$userId, $from, $to]
-    ) as $row) {
-        $byRarity[(string)$row['rarita']] = (int)$row['n'];
-    }
-
-    // Il colpo di fortuna: la rarità più alta ottenuta col pity più basso.
-    $rarityRank = "FIELD(gph.`rarità`, 'theone', 'segreto', 'speciale', 'leggendario', 'epico', 'raro', 'comune')";
-    $bestPull = rewind_row(
-        $mysqli,
-        "SELECT p.nome, p.img_url, gph.`rarità` AS rarita, gph.pity_al_momento, gph.created_at, gph.is_new
+        'SELECT p.id, p.`rarità` AS rarita, COUNT(*) AS n
          FROM gacha_pull_history gph
          INNER JOIN personaggi p ON p.id = gph.personaggio_id
          WHERE gph.utente_id = ? AND gph.created_at BETWEEN ? AND ?
-         ORDER BY $rarityRank ASC, gph.pity_al_momento ASC
-         LIMIT 1",
+         GROUP BY p.id, p.`rarità`',
         'iss',
         [$userId, $from, $to]
-    );
+    ) as $row) {
+        $key = rewind_character_rarity($mysqli, (int)$row['id'], $row['rarita'])['rarita'];
+        $byRarity[$key] = ($byRarity[$key] ?? 0) + (int)$row['n'];
+    }
+    arsort($byRarity);
+
+    // Il colpo di fortuna: la rarita' piu' alta ottenuta col pity piu' basso.
+    // Si decide in PHP con la scala del gacha (gacha_rarity_key): un FIELD()
+    // in SQL dava 0 a ogni rarita' scritta in un altro modo e la metteva prima
+    // di tutte. La rarita' e' quella del personaggio, non quella dello storico.
+    $bestPull = null;
+    $best = null;
+    foreach (rewind_rows(
+        $mysqli,
+        'SELECT p.id, p.`rarità` AS rarita, MIN(gph.pity_al_momento) AS pity
+         FROM gacha_pull_history gph
+         INNER JOIN personaggi p ON p.id = gph.personaggio_id
+         WHERE gph.utente_id = ? AND gph.created_at BETWEEN ? AND ?
+         GROUP BY p.id, p.`rarità`',
+        'iss',
+        [$userId, $from, $to]
+    ) as $row) {
+        $cand = [rewind_character_rarity($mysqli, (int)$row['id'], $row['rarita'])['rank'], -(int)$row['pity'], (int)$row['id']];
+        if ($best === null || $cand[0] > $best[0] || ($cand[0] === $best[0] && $cand[1] > $best[1])) {
+            $best = $cand;
+        }
+    }
+    if ($best !== null) {
+        $bestPull = rewind_row(
+            $mysqli,
+            'SELECT p.nome, p.img_url, p.`rarità` AS rarita, gph.pity_al_momento, gph.created_at, gph.is_new
+             FROM gacha_pull_history gph
+             INNER JOIN personaggi p ON p.id = gph.personaggio_id
+             WHERE gph.utente_id = ? AND gph.personaggio_id = ? AND gph.created_at BETWEEN ? AND ?
+             ORDER BY gph.pity_al_momento ASC, gph.created_at ASC
+             LIMIT 1',
+            'iiss',
+            [$userId, $best[2], $from, $to]
+        );
+        if ($bestPull !== null) {
+            $cr = rewind_character_rarity($mysqli, $best[2], $bestPull['rarita']);
+            $bestPull['rarita'] = $cr['rarita'];
+            $bestPull['limitato'] = $cr['limitato'];
+        }
+    }
 
     $won = (int)($summary['won_5050'] ?? 0);
     $lost = (int)($summary['lost_5050'] ?? 0);
 
-    // Godos spesi: solo il tracciamento nuovo lo sa, lo storico dei pull non
-    // registra il costo.
-    $spent = rewind_count(
+    // Quanto sono costati i pull: solo il tracciamento nuovo lo sa, lo
+    // storico dei pull non registra il costo. Si paga in Godos o in Shards
+    // (contate a parte, in shards_spent): le Shards valgono quanto dice lo
+    // Shop (godos_per_shard, 100 di base), cosi' il totale e' in Godos.
+    $paid = rewind_row(
         $mysqli,
-        'SELECT COALESCE(SUM(gacha_spent), 0) FROM user_daily_stats
+        'SELECT COALESCE(SUM(gacha_spent), 0) AS godos, COALESCE(SUM(shards_spent), 0) AS shards
+         FROM user_daily_stats
          WHERE utente_id = ? AND `day` BETWEEN ? AND ?',
         'iss',
         [$userId, $period['start'], $period['end']]
-    );
+    ) ?? [];
+    $shardsSpent = (int)($paid['shards'] ?? 0);
+    $godosPerShard = function_exists('gacha_godos_per_shard') ? gacha_godos_per_shard($mysqli) : 100;
+    $spent = (int)($paid['godos'] ?? 0) + $shardsSpent * $godosPerShard;
 
     return [
         'pulls'      => (int)($summary['pulls'] ?? 0),
@@ -906,7 +980,9 @@ function rewind_section_gacha(mysqli $mysqli, int $userId, array $period): array
         'max_pity'   => (int)($summary['max_pity'] ?? 0),
         'by_rarity'  => $byRarity,
         'best_pull'  => $bestPull,
+        // in Godos, con le Shards gia' convertite
         'godos_spent' => $spent,
+        'shards_spent' => $shardsSpent,
         'has_data'   => (int)($summary['pulls'] ?? 0) > 0,
     ];
 }
@@ -928,19 +1004,26 @@ function rewind_section_collection(mysqli $mysqli, int $userId, array $period): 
     $owned = rewind_count($mysqli, 'SELECT COUNT(*) FROM utenti_personaggi WHERE utente_id = ?', 'i', [$userId]);
     $catalogue = rewind_count($mysqli, 'SELECT COUNT(*) FROM personaggi');
 
-    $rarityRank = "FIELD(p.`rarità`, 'theone', 'segreto', 'speciale', 'leggendario', 'epico', 'raro', 'comune')";
-
-    $rarest = rewind_row(
+    // Il piu' raro trovato nel periodo: la rarita' si confronta in PHP con
+    // la scala del gacha (vedi il colpo di fortuna in rewind_section_gacha).
+    $rarest = null;
+    $rarestRank = -1;
+    foreach (rewind_rows(
         $mysqli,
-        "SELECT p.nome, p.img_url, p.`rarità` AS rarita, up.`data`
+        'SELECT p.id, p.nome, p.img_url, p.`rarità` AS rarita, up.`data`
          FROM utenti_personaggi up
          INNER JOIN personaggi p ON p.id = up.personaggio_id
          WHERE up.utente_id = ? AND up.`data` BETWEEN ? AND ?
-         ORDER BY $rarityRank ASC, up.`data` ASC
-         LIMIT 1",
+         ORDER BY up.`data` ASC',
         'iss',
         [$userId, $from, $to]
-    );
+    ) as $row) {
+        $cr = rewind_character_rarity($mysqli, (int)$row['id'], $row['rarita']);
+        if ($cr['rank'] > $rarestRank) {
+            $rarestRank = $cr['rank'];
+            $rarest = ['nome' => $row['nome'], 'img_url' => $row['img_url'], 'rarita' => $cr['rarita'], 'limitato' => $cr['limitato'], 'data' => $row['data']];
+        }
+    }
 
     $first = rewind_row(
         $mysqli,
@@ -977,6 +1060,13 @@ function rewind_section_collection(mysqli $mysqli, int $userId, array $period): 
         'iss',
         [$userId, $from, $to]
     );
+
+    foreach ($pullCounts as &$pc) {
+        $pc['rarita'] = rewind_character_rarity($mysqli, (int)$pc['id'], $pc['rarita'])['rarita'];
+    }
+    unset($pc);
+    if ($first !== null) $first['rarita'] = rewind_rarity_key($first['rarita']);
+    if ($mostDuplicated !== null) $mostDuplicated['rarita'] = rewind_rarity_key($mostDuplicated['rarita']);
 
     $mostPulled = $pullCounts[0] ?? null;
 

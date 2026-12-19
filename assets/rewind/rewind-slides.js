@@ -413,7 +413,7 @@
                 <div class="s-sp"></div>
                 <p class="big" data-n style="--big:31cqw"></p>
                 <h2 class="t" style="margin-top:2cqw">${mask(plural(d.gacha.pulls, L('pull aperta.', 'pull opened.'), L('pull aperte.', 'pulls opened.')), 2200)}</h2>
-                <p class="lead r" style="--d:2700ms;margin-top:4cqw">${d.gacha.fresh ? L(`Di cui <strong>${d.gacha.fresh}</strong> personaggi nuovi.`, `<strong>${d.gacha.fresh}</strong> of them were new characters.`) : ''}${d.gacha.spent ? (d.gacha.fresh ? ' ' : '') + L(`Per farlo hai speso <strong>${fmt(d.gacha.spent)} Godos</strong>.`, `It cost you <strong>${fmt(d.gacha.spent)} Godos</strong>.`) : ''}</p>
+                <p class="lead r" style="--d:2700ms;margin-top:4cqw">${d.gacha.fresh ? L(`Di cui <strong>${d.gacha.fresh}</strong> personaggi nuovi.`, `<strong>${d.gacha.fresh}</strong> of them were new characters.`) : ''}${d.gacha.spent ? (d.gacha.fresh ? ' ' : '') + (d.gacha.shards ? L(`Per farlo hai speso <strong>${fmt(d.gacha.spent)} Godos</strong>, Shards comprese.`, `It cost you <strong>${fmt(d.gacha.spent)} Godos</strong>, Shards included.`) : L(`Per farlo hai speso <strong>${fmt(d.gacha.spent)} Godos</strong>.`, `It cost you <strong>${fmt(d.gacha.spent)} Godos</strong>.`)) : ''}</p>
                 <div class="s-sp"></div>
                 ${chips([
                     d.gacha.pityMax > 0 && [d.gacha.pityMax, L('Pity più alto', 'Highest pity')],
