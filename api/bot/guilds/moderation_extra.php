@@ -35,7 +35,20 @@ if ($action === 'timers_due') {
          WHERE done_at IS NULL AND due_at <= NOW() ORDER BY due_at ASC LIMIT 50"
     );
 
-    bot_json(['ok' => true, 'available' => true, 'due' => $rows ? $rows->fetch_all(MYSQLI_ASSOC) : []]);
+    // Quando scade il prossimo: il bot ci mette un timer invece di richiedere
+    // di continuo.
+    $next = $mysqli->query(
+        "SELECT UNIX_TIMESTAMP(due_at) AS due_unix FROM discord_timers
+         WHERE done_at IS NULL AND due_at > NOW() ORDER BY due_at ASC LIMIT 1"
+    );
+    $next = $next ? $next->fetch_assoc() : null;
+
+    bot_json([
+        'ok' => true,
+        'available' => true,
+        'due' => $rows ? $rows->fetch_all(MYSQLI_ASSOC) : [],
+        'next_unix' => $next ? (int)$next['due_unix'] : null,
+    ]);
 }
 
 $guildId = bot_snowflake('guild_id');

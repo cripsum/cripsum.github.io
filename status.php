@@ -554,7 +554,7 @@ if ($canRenderNav) {
 
 <main class="st-wrap">
     <h1 class="st-title">Stato dei servizi</h1>
-    <p class="st-subtitle">Controlli automatici eseguiti dall'esterno, ogni minuto.</p>
+    <p class="st-subtitle">Controlli automatici eseguiti dall'esterno, ogni cinque minuti.</p>
 
     <?php if ($monitor['never']): ?>
         <div class="st-alarm">
@@ -574,7 +574,7 @@ if ($canRenderNav) {
                 <strong>I controlli non stanno arrivando</strong>
                 <span>
                     L'ultimo è di <span class="st-num"><?php echo $h(status_format_duration($monitor['age'])); ?></span> fa,
-                    e dovrebbe arrivarne uno ogni minuto. Quello che vedi qui sotto è l'ultima fotografia:
+                    e dovrebbero arrivarne ogni quarto d'ora. Quello che vedi qui sotto è l'ultima fotografia:
                     può non corrispondere più a come stanno le cose adesso.
                 </span>
             </div>
@@ -646,7 +646,7 @@ if ($canRenderNav) {
                         $class = '';
                         $title = date('d/m/Y', strtotime($day)) . ' · nessun dato';
                     } else {
-                        $class = $row['worst'];
+                        $class = status_day_class($row, $day);
                         $uptimeDay = $row['checks'] > 0
                             ? (($row['checks'] - $row['failures']) / $row['checks']) * 100
                             : 100;
@@ -723,7 +723,8 @@ if ($canRenderNav) {
         <?php endif; ?>
         <br>
         I controlli arrivano dal bot, che gira su una macchina diversa dal sito: se smettono di arrivare,
-        la pagina lo dice invece di mostrare tutto verde.
+        la pagina lo dice invece di mostrare tutto verde. Un controllo fallito viene ripetuto
+        prima di contare come disservizio.
         <br>
         Problemi non elencati qui? <a href="/it/supporto">Apri un ticket</a>.
     </p>

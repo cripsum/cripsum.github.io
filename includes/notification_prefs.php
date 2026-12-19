@@ -27,7 +27,7 @@ const NOTIF_EMAIL_DAILY_CAP = 10;   // email non di sicurezza al giorno per pers
 const NOTIF_TICK_EMAILS = 20;       // email per giro del timer
 const NOTIF_TICK_DMS = 5;           // messaggi di Poppy per giro (il bot aspetta al massimo 30 s)
 const NOTIF_DAILY_HOUR = 20;        // promemoria daily, ora di Roma
-const NOTIF_TICK_SECONDS = 300;     // il bot ripassa al massimo ogni 5 minuti
+const NOTIF_TICK_SECONDS = 900;     // il bot ripassa al massimo ogni quarto d'ora
 
 function notif_ready(mysqli $mysqli): bool
 {
@@ -724,7 +724,7 @@ function notif_tick(mysqli $mysqli, ?int $now = null): array
     $stats = notif_process($mysqli, null);
     $left = (int)($mysqli->query("SELECT COUNT(*) FROM user_notification_deliveries WHERE status = 'queued'")->fetch_row()[0] ?? 0);
 
-    // Prossimo giro: subito se la coda non è vuota, altrimenti alle 20 o tra 5 minuti.
+    // Prossimo giro: subito se la coda non è vuota, altrimenti alle 20 o tra un quarto d'ora.
     $dailyAt = strtotime($today . ' ' . sprintf('%02d:00:00', NOTIF_DAILY_HOUR));
     $next = $left > 0 ? $now + 60 : ($now < $dailyAt ? min($dailyAt + 30, $now + NOTIF_TICK_SECONDS) : $now + NOTIF_TICK_SECONDS);
 

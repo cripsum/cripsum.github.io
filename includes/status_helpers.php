@@ -36,8 +36,19 @@ unset($statusConfigPath);
  */
 date_default_timezone_set('Europe/Rome');
 
-/** Ogni quanto il bot dovrebbe farsi vivo: oltre, si considera fermo. */
-const STATUS_STALE_SECONDS = 300;
+/**
+ * Oltre questo silenzio il bot si considera fermo. Controlla ogni cinque
+ * minuti e scrive ogni quindici (RECORD_EVERY_MS in presence-bot/src/monitor.js),
+ * o subito quando cambia qualcosa: mezz'ora lascia passare una scrittura persa.
+ */
+const STATUS_STALE_SECONDS = 1800;
+
+/** Da quanti minuti di disservizio un giorno diventa giallo, e da quanti rosso. */
+const STATUS_DAY_MINOR_MINUTES = 4;
+const STATUS_DAY_MAJOR_MINUTES = 15;
+
+/** Sotto questa durata era un solo controllo fallito, mai confermato. */
+const STATUS_INCIDENT_MIN_SECONDS = 90;
 
 /** Servizi mostrati, nell'ordine in cui compaiono. */
 function status_services(): array
@@ -216,6 +227,11 @@ function status_daily(?mysqli $link, int $days = 90): array
 /**
  * Disservizi recenti, il piu' recente per primo.
  *
+ * Quelli durati meno di un minuto e mezzo non si mostrano: fino a dicembre
+ * 2026 ogni singola connessione rifiutata al bot ne apriva uno, chiuso dal
+ * controllo dopo. Adesso il bot riprova prima di crederci. Le righe restano
+ * nel database.
+ *
  * @return array<int, array<string, mixed>>
  */
 function status_incidents(?mysqli $link, int $limit = 12): array
@@ -228,6 +244,7 @@ function status_incidents(?mysqli $link, int $limit = 12): array
     $result = $link->query(
         "SELECT service, status, started_at, ended_at, duration_seconds, error
          FROM service_status_incidents
+         WHERE ended_at IS NULL OR duration_seconds >= " . STATUS_INCIDENT_MIN_SECONDS . "
          ORDER BY started_at DESC
          LIMIT $limit"
     );
@@ -312,6 +329,33 @@ function status_monitor(array $checks): array
         'stale' => $newest !== null && $newest > STATUS_STALE_SECONDS,
         'skew' => $skew,
     ];
+}
+
+/**
+ * Il colore di un giorno: quanto tempo e' stato giu', non "e' mai successo".
+ *
+ * Con il solo stato peggiore bastava un controllo perso su 1440 per una
+ * giornata tutta rossa. I controlli di un giorno sono distribuiti in modo
+ * uniforme, quindi la loro quota dice quanti minuti; cosi' il conto vale per
+ * lo storico a un controllo al minuto come per quello di adesso.
+ *
+ * @param array<string, mixed> $row una riga di status_daily()
+ */
+function status_day_class(array $row, string $day): string
+{
+    if ($row['checks'] <= 0) {
+        return '';
+    }
+
+    $covered = $day === date('Y-m-d') ? max(15, (int)date('G') * 60 + (int)date('i')) : 1440;
+    $down = $row['failures'] / $row['checks'] * $covered;
+    $slow = $row['degraded'] / $row['checks'] * $covered;
+
+    if ($down >= STATUS_DAY_MAJOR_MINUTES) {
+        return 'outage';
+    }
+
+    return $down >= STATUS_DAY_MINOR_MINUTES || $slow >= STATUS_DAY_MAJOR_MINUTES ? 'degraded' : 'operational';
 }
 
 /**
