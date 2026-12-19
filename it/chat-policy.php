@@ -96,7 +96,7 @@ checkBan($mysqli);
 
             <article class="static-card static-reveal">
                 <h2>Chat globale e Discord</h2>
-                <p>La chat globale può essere collegata a un canale del nostro server Discord. Quello che scrivi in quel canale, file compresi, appare anche qui, dove lo leggono gli utenti del sito. Se hai Discord collegato all'account il messaggio risulta tuo; altrimenti compaiono nome e foto che hai su Discord, e il sito li conserva insieme al messaggio. Se lo elimini o lo modifichi su Discord, cambia anche qui. Valgono le stesse regole.</p>
+                <p>La chat globale può essere collegata a un canale del nostro server Discord. Quando in alto c'è scritto «anche su Discord», quello che scrivi qui, file compresi, appare anche in quel canale, e viceversa. Se hai Discord collegato all'account, di là compaiono nome e foto che hai nel server; altrimenti username e foto del sito. Chi scrive da Discord senza un account collegato compare qui con nome e foto di Discord, che il sito conserva insieme al messaggio. Se elimini o modifichi un messaggio da una parte, cambia anche dall'altra. Valgono le stesse regole.</p>
             </article>
 
             <article class="static-card static-reveal">

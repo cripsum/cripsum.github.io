@@ -72,6 +72,7 @@
         gc_mod_discord_on: { it: 'Attivo', en: 'On' },
         gc_mod_discord_off: { it: 'In pausa', en: 'Paused' },
         gc_mod_discord_hint: { it: 'Canale #{name}. Il bot si è fatto vivo {when}. In pausa i messaggi nuovi non passano.', en: 'Channel #{name}. The bot checked in {when}. While paused, new messages do not go through.' },
+        gc_mod_discord_queue: { it: ' In attesa di arrivare su Discord: {n}.', en: ' Waiting to reach Discord: {n}.' },
         gc_mod_guests: { it: 'Ospiti Discord mutati', en: 'Muted Discord guests' },
         gc_mod_guests_hint: { it: 'Tocca la X per farli tornare prima della scadenza.', en: 'Tap the X to let them back before it expires.' },
         gc_reason: { it: 'Motivo (lo vede l\'utente)', en: 'Reason (the user will see it)' },
@@ -990,7 +991,8 @@
             if (data.discord?.available) {
                 discordField.hidden = false;
                 discord.value = data.discord.on ? '1' : '0';
-                discordHint.textContent = t('gc_mod_discord_hint', { name: data.discord.channel, when: K.relativeTime(data.discord.last_seen_ts) });
+                discordHint.textContent = t('gc_mod_discord_hint', { name: data.discord.channel, when: K.relativeTime(data.discord.last_seen_ts) })
+                    + (data.discord.queued > 0 ? t('gc_mod_discord_queue', { n: data.discord.queued }) : '');
             }
             paintGuests(data.guests || []);
             paintWords(data.words || []);

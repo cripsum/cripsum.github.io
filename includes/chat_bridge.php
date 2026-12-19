@@ -2,6 +2,7 @@
 /**
  * Chat globale ↔ Discord: il lato del sito.
  *
+ * DA DISCORD AL SITO
  * Il Presence Bot ascolta un canale solo, quello del suo .env
  * (DISCORD_GLOBAL_CHAT_CHANNEL_ID, nel server di casa), e passa qui quello che
  * vede: messaggi nuovi, modifiche, eliminazioni. Il bot dice soltanto «questo
@@ -10,6 +11,13 @@
  *
  * Ogni funzione si può chiamare due volte con gli stessi dati senza danni: il
  * bot ritenta quando la rete cade, e l'id del messaggio Discord è unico.
+ *
+ * DAL SITO A DISCORD
+ * Quello che succede a un messaggio finisce in una coda nel database
+ * (discord_chat_outbox), nella stessa transazione del messaggio. Dopo aver
+ * risposto al browser il sito «suona il campanello» al bot, che ritira la coda
+ * un lavoro alla volta (api/bot/chat/outbox.php). Se il bot è spento la coda
+ * aspetta; se il campanello si perde, il bot guarda da sé ogni minuto.
  *
  * Tabelle: migrations/2026_12_21_chat_discord.sql.
  */
@@ -24,6 +32,8 @@ if (!defined('DCB_MAX_LEN')) {
     define('DCB_DAY_AUTHOR', 200 * 1024 * 1024);     // byte di file al giorno, a persona
     define('DCB_DAY_TOTAL', 1024 * 1024 * 1024);     // e in tutto
     define('DCB_CATCH_UP', 86400);                   // secondi: più vecchio di così non si recupera
+    define('DCB_LEASE', 150);                        // secondi che il bot ha per finire un lavoro
+    define('DCB_MAX_ATTEMPTS', 12);                  // con le pause crescenti, più di un'ora
 }
 
 if (!function_exists('dcb_ready')) {
@@ -53,6 +63,7 @@ if (!function_exists('dcb_ready')) {
             'on' => $linked && (int)$state['paused'] === 0,
             'channel' => $linked ? (string)$state['channel_name'] : null,
             'last_seen_ts' => !empty($state['last_hello_at']) ? (int)strtotime((string)$state['last_hello_at']) : null,
+            'queued' => $linked ? dcb_queued($mysqli) : 0,
         ];
     }
 
@@ -536,10 +547,400 @@ if (!function_exists('dcb_ready')) {
             }
             $row = gc_row($mysqli, $messageId);
             if (empty($row['deleted_at'])) {
+                // Un messaggio del sito può occuparne più d'uno su Discord:
+                // tolto uno, gc_erase() mette in coda anche gli altri.
+                $stmt = $mysqli->prepare('DELETE FROM discord_chat_links WHERE discord_message_id = ?');
+                $gone = (string)$discordId;
+                $stmt->bind_param('s', $gone);
+                $stmt->execute();
+                $stmt->close();
                 gc_erase($mysqli, $row, null);
                 $count++;
             }
         }
         return $count;
+    }
+
+    // ── Dal sito a Discord: la coda ────────────────────────────────────────
+
+    function dcb_outbox_ready(mysqli $mysqli): bool
+    {
+        return dcb_ready($mysqli) && rt_has_table($mysqli, 'discord_chat_outbox');
+    }
+
+    function dcb_queued(mysqli $mysqli): int
+    {
+        if (!dcb_outbox_ready($mysqli)) {
+            return 0;
+        }
+        $result = $mysqli->query("SELECT COUNT(*) FROM discord_chat_outbox WHERE status IN ('pending', 'sending')");
+        return $result ? (int)$result->fetch_row()[0] : 0;
+    }
+
+    /** I messaggi Discord legati a uno del sito, dal primo. */
+    function dcb_links(mysqli $mysqli, int $messageId): array
+    {
+        $stmt = $mysqli->prepare('SELECT discord_message_id AS id, channel_id, direction, via FROM discord_chat_links WHERE message_id = ? ORDER BY CAST(discord_message_id AS UNSIGNED) ASC');
+        $stmt->bind_param('i', $messageId);
+        $stmt->execute();
+        $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+        $stmt->close();
+        return $rows;
+    }
+
+    function dcb_add_job(mysqli $mysqli, string $op, ?int $messageId, ?array $payload): void
+    {
+        $json = $payload !== null ? json_encode($payload) : null;
+        $stmt = $mysqli->prepare('INSERT INTO discord_chat_outbox (op, message_id, payload, next_attempt_at) VALUES (?, ?, ?, NOW())');
+        $stmt->bind_param('sis', $op, $messageId, $json);
+        $stmt->execute();
+        $stmt->close();
+        dcb_ring();
+    }
+
+    function dcb_enqueue(mysqli $mysqli, string $op, int $messageId): void
+    {
+        $state = dcb_outbox_ready($mysqli) ? dcb_state($mysqli) : [];
+        if (empty($state['channel_id'])) {
+            return;
+        }
+
+        if ($op === 'create') {
+            // In pausa non parte niente di nuovo, e non partirà dopo.
+            if ((int)$state['paused'] === 0) {
+                dcb_add_job($mysqli, 'create', $messageId, null);
+            }
+            return;
+        }
+
+        $links = dcb_links($mysqli, $messageId);
+        if ($op === 'update') {
+            // Non ancora pubblicato: quando toccherà a lui partirà col testo nuovo.
+            if ($links) {
+                dcb_add_job($mysqli, 'update', $messageId, null);
+            }
+            return;
+        }
+
+        // Eliminazione: gli id si segnano qui, perché i legami potrebbero
+        // sparire prima che il bot arrivi. Se il messaggio è in corso di
+        // pubblicazione i legami non ci sono ancora: li cerca il lavoro stesso.
+        if ($links || dcb_has_create($mysqli, $messageId)) {
+            dcb_add_job($mysqli, 'delete', $messageId, ['ids' => array_column($links, 'id')]);
+        }
+    }
+
+    function dcb_has_create(mysqli $mysqli, int $messageId): bool
+    {
+        $stmt = $mysqli->prepare("SELECT COUNT(*) FROM discord_chat_outbox WHERE message_id = ? AND op = 'create' AND status IN ('pending', 'sending')");
+        $stmt->bind_param('i', $messageId);
+        $stmt->execute();
+        $count = (int)($stmt->get_result()->fetch_row()[0] ?? 0);
+        $stmt->close();
+        return $count > 0;
+    }
+
+    /** Account in cancellazione: via da Discord le copie dei suoi messaggi scritti sul sito. */
+    function dcb_enqueue_account(mysqli $mysqli, int $userId): void
+    {
+        if (!dcb_outbox_ready($mysqli) || empty(dcb_state($mysqli)['channel_id'])) {
+            return;
+        }
+        $stmt = $mysqli->prepare("SELECT l.discord_message_id FROM discord_chat_links l INNER JOIN messages m ON m.id = l.message_id WHERE m.user_id = ? AND l.direction = 'out'");
+        $stmt->bind_param('i', $userId);
+        $stmt->execute();
+        $ids = array_column($stmt->get_result()->fetch_all(MYSQLI_NUM), 0);
+        $stmt->close();
+        foreach (array_chunk($ids, 50) as $chunk) {
+            dcb_add_job($mysqli, 'delete', null, ['ids' => $chunk]);
+        }
+    }
+
+    /**
+     * Il campanello: dopo la risposta al browser dice al bot che c'è posta.
+     * Non porta niente con sé, quindi se si perde non si perde nulla.
+     */
+    function dcb_ring(): void
+    {
+        static $registered = false;
+        if ($registered || !function_exists('curl_init')) {
+            return;
+        }
+        $registered = true;
+        register_shutdown_function(static function (): void {
+            ignore_user_abort(true);
+            if (function_exists('fastcgi_finish_request')) {
+                @fastcgi_finish_request();
+            } elseif (function_exists('litespeed_finish_request')) {
+                @litespeed_finish_request();
+            }
+            if (session_status() === PHP_SESSION_ACTIVE) {
+                @session_write_close();
+            }
+            try {
+                require_once __DIR__ . '/bot_client.php';
+                $path = '/v1/chat/wake';
+                $body = '{}';
+                $ch = curl_init(cripsum_bot_endpoint($path));
+                curl_setopt_array($ch, [
+                    CURLOPT_POST => true,
+                    CURLOPT_RETURNTRANSFER => true,
+                    CURLOPT_HTTPHEADER => cripsum_bot_headers([], $path, $body),
+                    CURLOPT_POSTFIELDS => $body,
+                    CURLOPT_CONNECTTIMEOUT => 2,
+                    CURLOPT_TIMEOUT => 3,
+                    CURLOPT_SSL_VERIFYPEER => true,
+                ]);
+                curl_exec($ch);
+                curl_close($ch);
+            } catch (Throwable $e) {
+                error_log('[chat discord] campanello: ' . $e->getMessage());
+            }
+        });
+    }
+
+    // ── Dal sito a Discord: il ritiro ──────────────────────────────────────
+
+    /** Chi ha scritto: il suo Discord se è collegato, e comunque nome e foto del sito. */
+    function dcb_sender(mysqli $mysqli, int $userId): array
+    {
+        $stmt = $mysqli->prepare('SELECT username, ' . cripsum_linked_discord_sql() . ' AS discord_id, UNIX_TIMESTAMP(profile_updated_at) AS stamp FROM utenti WHERE id = ?');
+        $stmt->bind_param('i', $userId);
+        $stmt->execute();
+        $row = $stmt->get_result()->fetch_assoc() ?: [];
+        $stmt->close();
+        return [
+            'username' => (string)($row['username'] ?? 'utente'),
+            'discord_id' => $row['discord_id'] ?? null,
+            // Con l'ora dell'ultima modifica Discord riscarica la foto quando cambia.
+            'avatar' => '/includes/get_pfp.php?id=' . $userId . '&size=256&t=' . (int)($row['stamp'] ?? 0),
+        ];
+    }
+
+    /**
+     * Le persone nominate con @ che hanno Discord collegato: username → ID.
+     * Cinque al massimo, e mai chi ha bloccato o mutato chi scrive.
+     */
+    function dcb_mentions(mysqli $mysqli, int $senderId, array $names): array
+    {
+        $names = array_slice(array_values(array_unique($names)), 0, 5);
+        if (!$names) {
+            return [];
+        }
+        $marks = implode(',', array_fill(0, count($names), '?'));
+        $stmt = $mysqli->prepare('SELECT id, username, ' . cripsum_linked_discord_sql() . " AS discord_id FROM utenti WHERE username IN ($marks) AND isBannato = 0");
+        $stmt->bind_param(str_repeat('s', count($names)), ...$names);
+        $stmt->execute();
+        $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+        $stmt->close();
+
+        $hidden = array_flip(sc_hidden_ids($mysqli, $senderId));
+        $out = [];
+        foreach ($rows as $row) {
+            $id = (int)$row['id'];
+            if (!empty($row['discord_id']) && $id !== $senderId && !isset($hidden[$id]) && !dcb_has_muted($mysqli, $id, $senderId)) {
+                $out[strtolower((string)$row['username'])] = (string)$row['discord_id'];
+            }
+        }
+        return $out;
+    }
+
+    function dcb_has_muted(mysqli $mysqli, int $muterId, int $mutedId): bool
+    {
+        if (!rt_has_table($mysqli, 'chat_mutes')) {
+            return false;
+        }
+        $stmt = $mysqli->prepare('SELECT 1 FROM chat_mutes WHERE muter_id = ? AND muted_id = ? LIMIT 1');
+        $stmt->bind_param('ii', $muterId, $mutedId);
+        $stmt->execute();
+        $found = $stmt->get_result()->fetch_row() !== null;
+        $stmt->close();
+        return $found;
+    }
+
+    /** A chi si risponde: nome, anteprima e, se è su Discord, dove. */
+    function dcb_reply(mysqli $mysqli, int $senderId, ?array $reply): ?array
+    {
+        if (!$reply) {
+            return null;
+        }
+        $link = dcb_links($mysqli, (int)$reply['id'])[0] ?? null;
+        $text = $reply['message_type'] === 'deleted' ? '' : trim((string)$reply['message']);
+        if ($text === '') {
+            // In italiano, come il resto di quello che il sito scrive nel canale.
+            $kind = ['image' => 'Foto', 'video' => 'Video', 'audio' => 'Audio'][$reply['media_kind'] ?? ''] ?? 'File';
+            $text = ['gif' => 'GIF', 'sticker' => 'Sticker', 'media' => $kind][$reply['message_type']] ?? '';
+        }
+
+        // Chi ha scritto su Discord riceve l'avviso, come con una risposta
+        // normale. Gli altri si nominano e basta.
+        $discordId = null;
+        $authorId = (int)$reply['user_id'];
+        if ($link && $link['direction'] === 'in') {
+            if ($authorId < 0) {
+                $guestId = -$authorId;
+                $stmt = $mysqli->prepare('SELECT discord_id FROM discord_chat_guests WHERE id = ?');
+                $stmt->bind_param('i', $guestId);
+                $stmt->execute();
+                $discordId = $stmt->get_result()->fetch_row()[0] ?? null;
+                $stmt->close();
+            } elseif ($authorId !== $senderId) {
+                $discordId = dcb_mentions($mysqli, $senderId, [(string)$reply['username']])[strtolower((string)$reply['username'])] ?? null;
+            }
+        }
+        return [
+            'name' => (string)$reply['username'],
+            'text' => cc_preview($text, 90),
+            'discord_id' => $discordId,
+            'message_id' => $link['id'] ?? null,
+        ];
+    }
+
+    /** Tutto quello che serve al bot per pubblicare o riscrivere un messaggio. Null se non c'è più. */
+    function dcb_outgoing(mysqli $mysqli, int $messageId): ?array
+    {
+        $message = gc_one($mysqli, $messageId);
+        if (!$message || $message['is_deleted'] || $message['guest'] || $message['origin'] !== 'site') {
+            return null;
+        }
+        $senderId = (int)$message['user_id'];
+        return [
+            'message_id' => $messageId,
+            'author' => dcb_sender($mysqli, $senderId),
+            'text' => (string)$message['message'],
+            'mentions' => (object)dcb_mentions($mysqli, $senderId, $message['mentions']),
+            'reply' => dcb_reply($mysqli, $senderId, $message['reply']),
+            'gif' => $message['message_type'] === 'gif' ? (string)$message['media_url'] : null,
+            'sticker' => $message['message_type'] === 'sticker'
+                ? ['url' => (string)$message['media_url'], 'name' => (string)($message['media_title'] ?? 'Sticker')]
+                : null,
+            'files' => array_map(static fn($file) => [
+                'path' => (string)$file['file_path'],
+                'name' => (string)$file['file_name'],
+                'size' => (int)$file['file_size'],
+            ], $message['attachments']),
+        ];
+    }
+
+    function dcb_close_job(mysqli $mysqli, int $jobId, string $status, ?string $error = null): void
+    {
+        $error = $error !== null ? mb_substr($error, 0, 250, 'UTF-8') : null;
+        $stmt = $mysqli->prepare('UPDATE discord_chat_outbox SET status = ?, last_error = ?, done_at = NOW() WHERE id = ?');
+        $stmt->bind_param('ssi', $status, $error, $jobId);
+        $stmt->execute();
+        $stmt->close();
+    }
+
+    /**
+     * Il prossimo lavoro, o null. Sempre il più vecchio: finché non è chiuso
+     * quelli dopo aspettano, così su Discord l'ordine è quello del sito.
+     */
+    function dcb_next_job(mysqli $mysqli): ?array
+    {
+        for ($i = 0; $i < 50; $i++) {
+            $lease = DCB_LEASE;
+            $old = DCB_CATCH_UP;
+            $mysqli->begin_transaction();
+            $job = $mysqli->query("
+                SELECT id, op, message_id, payload, status, attempts, next_attempt_at <= NOW() AS due, created_at < NOW() - INTERVAL $old SECOND AS old
+                FROM discord_chat_outbox WHERE status IN ('pending', 'sending') ORDER BY id ASC LIMIT 1 FOR UPDATE
+            ")->fetch_assoc();
+            if (!$job || (int)$job['due'] === 0) {
+                $mysqli->commit();
+                return null;
+            }
+            $jobId = (int)$job['id'];
+            $mysqli->query("UPDATE discord_chat_outbox SET status = 'sending', attempts = attempts + 1, next_attempt_at = NOW() + INTERVAL $lease SECOND WHERE id = $jobId");
+            $mysqli->commit();
+
+            $messageId = $job['message_id'] !== null ? (int)$job['message_id'] : 0;
+            if ((int)$job['attempts'] >= DCB_MAX_ATTEMPTS) {
+                dcb_close_job($mysqli, $jobId, 'failed', 'troppi tentativi');
+                continue;
+            }
+
+            if ($job['op'] === 'delete') {
+                $ids = (array)(json_decode((string)$job['payload'], true)['ids'] ?? []);
+                $ids = array_values(array_unique(array_merge($ids, array_column(dcb_links($mysqli, $messageId), 'id'))));
+                if (!$ids) {
+                    dcb_close_job($mysqli, $jobId, 'skipped');
+                    continue;
+                }
+                return ['id' => $jobId, 'op' => 'delete', 'attempts' => (int)$job['attempts'], 'ids' => $ids];
+            }
+
+            $out = (int)$job['old'] === 1 ? null : dcb_outgoing($mysqli, $messageId);
+            $links = $out ? array_values(array_filter(dcb_links($mysqli, $messageId), static fn($l) => $l['direction'] === 'out')) : [];
+            if (!$out || ($job['op'] === 'update' && !$links)) {
+                dcb_close_job($mysqli, $jobId, 'skipped');
+                continue;
+            }
+            return ['id' => $jobId, 'op' => (string)$job['op'], 'attempts' => (int)$job['attempts'], 'message' => $out,
+                // Pubblicato a metà prima di una caduta: il bot riparte da qui.
+                'sent' => array_map(static fn($l) => ['id' => $l['id'], 'via' => $l['via']], $links)];
+        }
+        return null;
+    }
+
+    /** Un pezzo pubblicato: si segna subito, così una caduta non lo fa ripetere. */
+    function dcb_link_out(mysqli $mysqli, int $jobId, array $sent): void
+    {
+        $stmt = $mysqli->prepare('SELECT message_id FROM discord_chat_outbox WHERE id = ?');
+        $stmt->bind_param('i', $jobId);
+        $stmt->execute();
+        $messageId = (int)($stmt->get_result()->fetch_row()[0] ?? 0);
+        $stmt->close();
+        $channel = (string)(dcb_state($mysqli)['channel_id'] ?? '');
+        foreach ($sent as $one) {
+            $discordId = (string)($one['id'] ?? '');
+            $via = ($one['via'] ?? '') === 'bot' ? 'bot' : 'webhook';
+            if ($messageId <= 0 || !preg_match('/^\d{15,25}$/', $discordId)) {
+                continue;
+            }
+            // Passa da `messages`: se nel frattempo l'account è sparito non resta un legame orfano.
+            $stmt = $mysqli->prepare("INSERT IGNORE INTO discord_chat_links (discord_message_id, message_id, channel_id, direction, via) SELECT ?, id, ?, 'out', ? FROM messages WHERE id = ?");
+            $stmt->bind_param('sssi', $discordId, $channel, $via, $messageId);
+            $stmt->execute();
+            $stmt->close();
+        }
+    }
+
+    /**
+     * Com'è andato un lavoro. `result`: done, partial (un pezzo di più), retry
+     * (Discord non c'è: si riprova più tardi), failed (non andrà mai).
+     */
+    function dcb_job_result(mysqli $mysqli, array $result): void
+    {
+        $jobId = (int)($result['id'] ?? 0);
+        if ($jobId <= 0) {
+            return;
+        }
+        if (!empty($result['sent']) && is_array($result['sent'])) {
+            dcb_link_out($mysqli, $jobId, $result['sent']);
+        }
+        $error = isset($result['error']) ? cc_clean_text(mb_scrub((string)$result['error'], 'UTF-8')) : null;
+        switch ($result['result'] ?? '') {
+            case 'done':
+                dcb_close_job($mysqli, $jobId, 'done');
+                break;
+            case 'failed':
+                dcb_close_job($mysqli, $jobId, 'failed', $error);
+                break;
+            case 'retry':
+                $error = mb_substr((string)$error, 0, 250, 'UTF-8');
+                // 10 s, 20 s, 40 s… fino a dieci minuti.
+                $stmt = $mysqli->prepare("UPDATE discord_chat_outbox SET status = 'pending', last_error = ?, next_attempt_at = NOW() + INTERVAL LEAST(600, 5 * POW(2, attempts)) SECOND WHERE id = ?");
+                $stmt->bind_param('si', $error, $jobId);
+                $stmt->execute();
+                $stmt->close();
+                break;
+            case 'partial':
+                $lease = DCB_LEASE;
+                $mysqli->query("UPDATE discord_chat_outbox SET next_attempt_at = NOW() + INTERVAL $lease SECOND WHERE id = $jobId");
+                break;
+        }
+        if (random_int(1, 50) === 1) {
+            $mysqli->query("DELETE FROM discord_chat_outbox WHERE status IN ('done', 'skipped', 'failed') AND created_at < NOW() - INTERVAL 14 DAY");
+        }
     }
 }

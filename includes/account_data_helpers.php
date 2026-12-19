@@ -1043,6 +1043,17 @@ function account_purge_chat_traces(mysqli $mysqli, int $userId): void
         error_log('[account_purge_chat_traces] private attachments: ' . $e->getMessage());
     }
 
+    // Copies of their global chat messages posted on Discord: queued for
+    // deletion now, while the links between the two still exist.
+    try {
+        if (auth_table_exists($mysqli, 'discord_chat_outbox')) {
+            require_once __DIR__ . '/chat_bridge.php';
+            dcb_enqueue_account($mysqli, $userId);
+        }
+    } catch (Throwable $e) {
+        error_log('[account_purge_chat_traces] discord copies: ' . $e->getMessage());
+    }
+
     // Global chat: only the files, the rows go away with their messages.
     try {
         if (auth_table_exists($mysqli, 'global_message_attachments')) {

@@ -102,7 +102,7 @@ checkBan($mysqli);
 
             <article class="static-card static-reveal">
                 <h2>Global chat and Discord</h2>
-                <p>The global chat may be linked to a channel of our Discord server. What you write in that channel, files included, also appears here, where the site's users can read it. If your Discord is linked to your account the message counts as yours; otherwise it shows your Discord name and picture, and the site stores them with the message. If you delete or edit it on Discord, it changes here too. The same rules apply.</p>
+                <p>The global chat may be linked to a channel of our Discord server. When the top of the chat says “also on Discord”, what you write here, files included, also appears in that channel, and the other way round. If your Discord is linked to your account, it shows the name and picture you have in the server; otherwise your site username and picture. People writing from Discord without a linked account appear here with their Discord name and picture, which the site stores with the message. If you delete or edit a message on one side, it changes on the other too. The same rules apply.</p>
             </article>
 
             <article class="static-card static-reveal">

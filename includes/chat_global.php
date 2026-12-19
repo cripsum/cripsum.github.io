@@ -145,6 +145,25 @@ if (!function_exists('gc_fetch')) {
         return $out;
     }
 
+    /**
+     * Mette in coda per Discord quello che è appena successo a un messaggio
+     * (create, update, delete). La coda sta in includes/chat_bridge.php; se
+     * non c'è un canale collegato non succede niente. Un errore qui non deve
+     * mai far fallire la chat del sito.
+     */
+    function gc_to_discord(mysqli $mysqli, string $op, int $messageId): void
+    {
+        if (!gc_guests_ready($mysqli)) {
+            return;
+        }
+        try {
+            require_once __DIR__ . '/chat_bridge.php';
+            dcb_enqueue($mysqli, $op, $messageId);
+        } catch (Throwable $e) {
+            error_log('[chat discord] coda: ' . $e->getMessage());
+        }
+    }
+
     // ── File dei messaggi ──────────────────────────────────────────────────
 
     /** Vero se la chat globale può tenere file (migrations/2026_12_20_chat_media.sql). */
@@ -724,6 +743,8 @@ if (!function_exists('gc_fetch')) {
             if ($attachments) {
                 gc_attach($mysqli, $messageId, $attachments);
             }
+            // Insieme al messaggio: se il sito cade adesso, o ci sono tutti e due o nessuno.
+            gc_to_discord($mysqli, 'create', $messageId);
             $mysqli->commit();
         } catch (Throwable $e) {
             $mysqli->rollback();
@@ -899,6 +920,7 @@ if (!function_exists('gc_fetch')) {
         $stmt->bind_param('sii', $text, $messageId, $userId);
         $stmt->execute();
         $stmt->close();
+        gc_to_discord($mysqli, 'update', $messageId);
 
         return gc_broadcast_update($mysqli, $messageId) ?? [];
     }
@@ -933,6 +955,7 @@ if (!function_exists('gc_fetch')) {
         $stmt->execute();
         $stmt->close();
         gc_detach($mysqli, $messageId);
+        gc_to_discord($mysqli, 'delete', $messageId);
 
         if (rt_has_table($mysqli, 'chat_reactions')) {
             $stmt = $mysqli->prepare('DELETE FROM chat_reactions WHERE message_id = ?');
