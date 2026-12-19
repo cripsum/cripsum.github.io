@@ -743,6 +743,13 @@
     RW.Player = Player;
 
     // ── Musica: un brano per capitolo, con dissolvenza ─────────
+    //
+    // Le slide chiedono la musica per «posto» ('1', '4', '7', '9': ogni posto
+    // e' un gruppo di capitoli). A ogni apertura i posti ricevono brani
+    // diversi pescati a caso tra i dieci di /audio/rewind, come nel Rewind di
+    // prima: ogni visione ha la sua colonna sonora.
+
+    const TRACKS = 10;
 
     class Audio {
         constructor() {
@@ -750,6 +757,22 @@
             this.current = null;
             this.muted = RW.rec;
             this.enabled = false;
+            // mescolati una volta per apertura (Fisher-Yates); nelle riprese
+            // restano quelli del prototipo, per rifare i video uguali
+            this.deck = Array.from({ length: TRACKS }, (_, i) => String(i + 1));
+            if (!RW.rec) {
+                for (let i = this.deck.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [this.deck[i], this.deck[j]] = [this.deck[j], this.deck[i]];
+                }
+            }
+            this.slots = {};
+        }
+        /** Il brano assegnato a un posto: il primo libero del mazzo. */
+        trackFor(slot) {
+            if (RW.rec) return slot;
+            if (!this.slots[slot]) this.slots[slot] = this.deck[Object.keys(this.slots).length % this.deck.length];
+            return this.slots[slot];
         }
         enable() { this.enabled = true; this.chapter(this.want); }
         chapter(name) {
@@ -761,7 +784,7 @@
             (window.__musicLog = window.__musicLog || []).push({ name, t: RW.now() });
             let a = this.tracks[name];
             if (!a) {
-                a = new window.Audio('/audio/rewind/' + name + '.mp3');
+                a = new window.Audio('/audio/rewind/' + this.trackFor(name) + '.mp3');
                 a.loop = true;
                 a.volume = 0;
                 this.tracks[name] = a;
