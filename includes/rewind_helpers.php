@@ -447,7 +447,7 @@ function rewind_build(mysqli $mysqli, int $userId, array $period): array
     $payload = rewind_normalize_media($payload);
 
     $payload['persona'] = rewind_persona($payload);
-    $payload['slides']  = rewind_slide_plan($payload);
+    rewind_mark_lucky_pull($payload);
     $payload['story']   = rewind_story_plan($payload);
 
     return $payload;
@@ -1863,88 +1863,27 @@ function rewind_persona_catalogue(): array
 }
 
 // ─────────────────────────────────────────────────────────────
-//  PIANO DELLE SCHERMATE
+//  IL PEZZO PIU' RARO
 // ─────────────────────────────────────────────────────────────
 
 /**
- * Decide quali schermate mostrare e in che ordine.
- *
- * Una sezione senza dati verrebbe fuori come una schermata con degli zeri:
- * meglio saltarla. Chi ha appena aperto l'account vede un Rewind corto ma
- * onesto, non uno lungo e vuoto.
- *
- * Riceve il payload per riferimento perche', oltre a scegliere le
- * schermate, sposta un paio di dati fra l'una e l'altra quando due si
- * fondono (il pity del colpo fortunato finisce sul pezzo piu' raro).
- *
- * @return array<int,string>
+ * Il colpo fortunato e il pezzo piu' raro sono quasi sempre lo stesso
+ * personaggio: in quel caso il pity del pull finisce anche sul pezzo piu'
+ * raro, cosi' la slide «Il colpo grosso» lo racconta da qualunque dei due
+ * parta. (Prima qui c'era anche l'elenco delle schermate del vecchio
+ * Rewind; ora la scaletta e' rewind_story_plan.)
  */
-function rewind_slide_plan(array &$payload): array
+function rewind_mark_lucky_pull(array &$payload): void
 {
-    $slides = ['intro'];
-
-    if (($payload['time']['seconds'] ?? 0) > 0)        $slides[] = 'time';
-    if (!empty($payload['hours']['has_data']))         $slides[] = 'hours';
-    if (($payload['calendar']['total_days'] ?? 0) > 3) $slides[] = 'calendar';
-    if (!empty($payload['pages']['has_data']))         $slides[] = 'pages';
-    if (!empty($payload['gacha']['has_data']))         $slides[] = 'gacha';
-    // Il colpo fortunato e il pezzo piu' raro sono quasi sempre lo stesso
-    // personaggio: in quel caso una sola schermata, con dentro anche il
-    // dettaglio del pity. Due di fila sullo stesso nome sono una
-    // ripetizione, non due momenti diversi.
+    if (empty($payload['collection']['rarest'])) {
+        return;
+    }
     $bestPullName = $payload['gacha']['best_pull']['nome'] ?? null;
-    $rarestName   = $payload['collection']['rarest']['nome'] ?? null;
-    $pullIsRarest = $bestPullName !== null && $bestPullName === $rarestName;
-
-    if ($bestPullName !== null && !$pullIsRarest) $slides[] = 'best_pull';
-    if (!empty($payload['collection']['has_data']))    $slides[] = 'collection';
-
-    // La sequenza cinematica dei personaggi ha senso solo con abbastanza
-    // varietà: con due o tre personaggi diversi il confronto non dice nulla.
-    if (($payload['collection']['distinct_pulled'] ?? 0) >= 4
-        && !empty($payload['collection']['most_pulled'])
-        && !empty($payload['collection']['least_pulled'])) {
-        $slides[] = 'cast';
-    }
-
-    // Il piu' raro non si mescola agli altri due: ha la sua schermata,
-    // altrimenti comparirebbe tre volte nello stesso racconto.
-    if (!empty($payload['collection']['rarest'])) {
-        $slides[] = 'rarest';
-        $payload['collection']['rarest']['was_lucky_pull'] = $pullIsRarest;
-        $payload['collection']['rarest']['pity'] = $pullIsRarest
-            ? (int)($payload['gacha']['best_pull']['pity_al_momento'] ?? 0)
-            : null;
-    }
-
-    if (!empty($payload['achievements']['has_data']))  $slides[] = 'achievements';
-    if (!empty($payload['missions']['has_data']))      $slides[] = 'missions';
-    if (!empty($payload['social']['has_data']))        $slides[] = 'social';
-    if (!empty($payload['profile']['has_data']))       $slides[] = 'profile';
-    if (($payload['games']['duels_played'] ?? 0) > 0) $slides[] = 'games';
-    if (($payload['games']['pullspot_played'] ?? 0) > 0) $slides[] = 'pullspot';
-    if (($payload['games']['animespot_played'] ?? 0) > 0) $slides[] = 'animespot';
-    if (!empty($payload['content']['has_data']))       $slides[] = 'content';
-
-    // Il post migliore merita la sua schermata solo se qualcuno lo ha
-    // davvero guardato, commentato o apprezzato.
-    if (!empty($payload['content']['best_post'])
-        || !empty($payload['content']['most_viewed'])
-        || !empty($payload['content']['most_commented'])
-        || !empty($payload['content']['top_rimasto'])) {
-        $slides[] = 'top_post';
-    }
-
-    if (!empty($payload['economy']['has_data']))       $slides[] = 'economy';
-    if (!empty($payload['calendar']['busiest_day']))   $slides[] = 'busiest_day';
-
-    $slides[] = 'persona';
-    $slides[] = 'summary';
-
-    // La card chiude il racconto: e quello che si porta via.
-    $slides[] = 'card';
-
-    return $slides;
+    $pullIsRarest = $bestPullName !== null && $bestPullName === ($payload['collection']['rarest']['nome'] ?? null);
+    $payload['collection']['rarest']['was_lucky_pull'] = $pullIsRarest;
+    $payload['collection']['rarest']['pity'] = $pullIsRarest
+        ? (int)($payload['gacha']['best_pull']['pity_al_momento'] ?? 0)
+        : null;
 }
 
 /**
@@ -2134,6 +2073,25 @@ function rewind_card_style_get(mysqli $mysqli, int $userId, string $periodKey): 
     );
 
     return (string)($row['card_style'] ?? '');
+}
+
+/** Segna che la persona ha aperto la storia (per il banner in home e il menu). */
+function rewind_mark_seen(mysqli $mysqli, int $userId, string $periodKey): void
+{
+    if (!rewind_seen_ready($mysqli)) {
+        return;
+    }
+    rewind_try(static function () use ($mysqli, $userId, $periodKey): bool {
+        $stmt = $mysqli->prepare('UPDATE user_rewind SET seen_at = NOW() WHERE utente_id = ? AND period_key = ?');
+        if (!$stmt) {
+            return false;
+        }
+        $stmt->bind_param('is', $userId, $periodKey);
+        $ok = $stmt->execute();
+        $stmt->close();
+
+        return $ok;
+    }, false, 'seen');
 }
 
 /** Ricorda la card scelta. Vale per il Rewind di quel periodo, anche per il link pubblico. */

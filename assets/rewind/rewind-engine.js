@@ -95,10 +95,31 @@
      * Cifre su rulli: girano piu' volte e si fermano da sinistra a destra.
      * L'ultima cifra gira di piu' e si ferma per ultima.
      */
+    /**
+     * Un numero enorme deve stare nella sua riga: 35.096 Godos ci stanno,
+     * 1.234.567 no. Si misura il numero (con le cifre piu' larghe, come
+     * mentre i rulli girano) e se supera lo spazio il carattere cala.
+     */
+    RW.fitBig = (el, str) => {
+        el.style.fontSize = '';
+        const room = el.parentElement ? el.parentElement.clientWidth : 0;
+        if (!room) return;
+        const probe = document.createElement('span');
+        probe.textContent = String(str).replace(/\d/g, '8');
+        probe.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;font:inherit;letter-spacing:inherit';
+        el.appendChild(probe);
+        const wide = probe.offsetWidth;
+        probe.remove();
+        if (wide > room * .98) {
+            el.style.fontSize = (parseFloat(getComputedStyle(el).fontSize) * room * .96 / wide) + 'px';
+        }
+    };
+
     RW.odometer = (el, value, { dur = 2600, delay = 0 } = {}) => {
         const str = typeof value === 'string' ? value : RW.fmt(value);
         el.classList.add('odo');
         el.textContent = '';
+        RW.fitBig(el, str);
         if (RW.reduce) { el.textContent = str; return Promise.resolve(); }
 
         const digits = [...str].filter((c) => /\d/.test(c)).length;

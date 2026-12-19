@@ -412,8 +412,36 @@
         }, { rootMargin: '120px 0px' }).observe(joke);
     };
 
+    /**
+     * Banner del Rewind: il timecode della storia gira (25 fotogrammi al
+     * secondo) solo mentre il banner e' nello schermo.
+     */
+    const initRewindBanner = () => {
+        const banner = document.querySelector('[data-home-rw]');
+        const out = banner && banner.querySelector('[data-home-rw-tc]');
+        if (!out || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+        const pad = (n) => String(n).padStart(2, '0');
+        let shown = 0;
+        let from = 0;
+        let frame = 0;
+        const tick = (now) => {
+            const f = Math.floor((shown + now - from) / 40);
+            out.textContent = `${pad(Math.floor(f / 90000) % 100)}:${pad(Math.floor(f / 1500) % 60)}:${pad(Math.floor(f / 25) % 60)}:${pad(f % 25)}`;
+            frame = requestAnimationFrame(tick);
+        };
+        const start = () => { if (!frame) { from = performance.now(); frame = requestAnimationFrame(tick); } };
+        const stop = () => { if (frame) { cancelAnimationFrame(frame); frame = 0; shown += performance.now() - from; } };
+
+        if (!('IntersectionObserver' in window)) { start(); return; }
+        new IntersectionObserver((entries) => {
+            entries.forEach((entry) => (entry.isIntersecting ? start() : stop()));
+        }).observe(banner);
+    };
+
     const initHomepage = () => {
         initReveal();
+        initRewindBanner();
         initDiscordCount();
         initShowcase();
         initMarquee();

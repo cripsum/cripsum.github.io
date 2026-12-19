@@ -3,25 +3,22 @@
 /**
  * Cripsum™ — Rewind: schermata di blocco
  *
- * Mostrata a chi apre /it/rewind o /en/rewind senza poterlo vedere.
+ * Mostrata a chi apre /it/rewind o /en/rewind senza poterlo vedere (non
+ * Premium, fuori dalle due settimane in cui e' aperto a tutti). Tre casi:
  *
- * Prima il Rewind era nascosto: chi non era staff veniva rimandato in home con
- * un messaggio nella sessione, e in pratica non sapeva nemmeno che la funzione
- * esistesse. Ora è visibile a tutti e il blocco è una porta con scritto cosa
- * c'è dietro — che è anche l'unico modo perché qualcuno decida di aprirla.
+ *   - l'edizione deve ancora aprirsi: conto alla rovescia a timecode, come
+ *     il contatore della storia, e alla fine la pagina si ricarica da sola;
+ *   - l'edizione si e' chiusa: «torna a dicembre, o con Premium lo rivedi
+ *     quando vuoi, anche da sempre»;
+ *   - nessuna edizione accesa dal pannello: funzione Premium e basta.
  *
- * L'indirizzo resta valido: chi arriva da un link condiviso non si ritrova su
- * una pagina che non c'entra niente.
- *
- * Il markup riusa le classi di assets/rewind/rewind.css già in uso dalle
- * schermate del racconto (`rw-stage`, `rw-title`, `rw-chip`, `rw-stat`,
- * `rw-btn`): questa pagina non ha un foglio di stile proprio.
+ * Stessa identita' della storia (assets/rewind/rewind.css, sezione «Schermata
+ * di blocco»): fondo inchiostro, carta, rosso; niente navbar.
  *
  * @package Cripsum\Rewind
  */
 
 require_once __DIR__ . '/rewind_helpers.php';
-require_once __DIR__ . '/theme.php';
 
 /**
  * Stampa la pagina di blocco e non torna indietro: chiama exit().
@@ -31,165 +28,114 @@ function rewind_render_locked_page(string $lang = 'it'): void
     $isEn   = $lang === 'en';
     $window = rewind_free_window();
     $dates  = rewind_free_window_label($lang);
-    $open   = !empty($window['start']) ? (int)$window['start'] : 0;
+    $now    = time();
+    $year   = (int)($window['year'] ?? date('Y'));
+    $state  = empty($window['start']) ? 'premium' : (!empty($window['closed']) || $now > (int)$window['end'] ? 'chiuso' : 'presto');
+    $openAt = $state === 'presto' ? (int)$window['start'] : 0;
 
     $h = static fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $t = static fn(string $it, string $en): string => $isEn ? $en : $it;
 
-    $t = $isEn
-        ? [
-            'title'   => 'Cripsum Rewind — Premium',
-            'kicker'  => 'Cripsum Rewind',
-            'head'    => 'Your year is<br>already written',
-            'lead'    => 'Every pull, every message, every night spent here: it is all recorded and waiting. Rewind turns it into a single story.',
-            'premium' => 'Premium feature',
-            'gate'    => $dates !== ''
-                ? 'It opens for everyone once a year, from <strong>' . $h($dates) . '</strong>. With Premium you can watch it any day you like.'
-                : 'With Premium you can watch it any day you like.',
-            'in'      => 'Free for everyone in',
-            'd' => 'days', 'h' => 'hours', 'm' => 'min', 's' => 'sec',
-            'cta'     => 'Get Premium',
-            'back'    => 'Back to Cripsum',
-            'note'    => 'Your stats keep being collected in the meantime, so waiting costs you nothing.',
-        ]
-        : [
-            'title'   => 'Cripsum Rewind — Premium',
-            'kicker'  => 'Cripsum Rewind',
-            'head'    => 'Il tuo anno<br>è già scritto',
-            'lead'    => 'Ogni pull, ogni messaggio, ogni sera passata qui: è tutto registrato e ti sta aspettando. Il Rewind lo trasforma in una storia sola.',
-            'premium' => 'Funzione Premium',
-            'gate'    => $dates !== ''
-                ? 'Si apre a tutti una volta l\'anno, dal <strong>' . $h($dates) . '</strong>. Con il Premium lo guardi il giorno che vuoi.'
-                : 'Con il Premium lo guardi il giorno che vuoi.',
-            'in'      => 'Aperto a tutti fra',
-            'd' => 'giorni', 'h' => 'ore', 'm' => 'min', 's' => 'sec',
-            'cta'     => 'Passa a Premium',
-            'back'    => 'Torna su Cripsum',
-            'note'    => 'Intanto le tue statistiche continuano a essere raccolte: aspettare non ti fa perdere niente.',
-        ];
+    $copy = [
+        'presto' => [
+            'kick'  => $t('Si apre a tutti tra', 'Opens to everyone in'),
+            'title' => $t('Il tuo anno è già scritto.', 'Your year is already written.'),
+            'lead'  => $t('Dal ' . $dates . ' il Rewind ' . $year . ' è aperto a tutti: i tuoi ultimi 365 giorni su cripsum.com, in una storia da guardare e una card da condividere.',
+                'Rewind ' . $year . ' is open to everyone ' . $dates . ': your last 365 days on cripsum.com, as a story to watch and a card to share.'),
+            'cta'   => $t('Con Premium lo guardi subito', 'Watch it now with Premium'),
+        ],
+        'chiuso' => [
+            'kick'  => 'Rewind ' . $year,
+            'title' => $t('Il Rewind ' . $year . ' si è chiuso.', 'Rewind ' . $year . ' is over.'),
+            'lead'  => $t('Torna a dicembre per il prossimo. Con Premium lo rivedi quando vuoi, anche da sempre.', 'Come back in December for the next one. With Premium you can watch it any time, all time too.'),
+            'cta'   => $t('Passa a Premium', 'Get Premium'),
+        ],
+        'premium' => [
+            'kick'  => 'cripsum.com Rewind',
+            'title' => $t('Il tuo anno è già scritto.', 'Your year is already written.'),
+            'lead'  => $t('Ogni pull, ogni messaggio, ogni sera passata qui: il Rewind li trasforma in una storia. Con Premium lo guardi quando vuoi.', 'Every pull, every message, every night spent here: Rewind turns them into one story. With Premium you can watch it any time.'),
+            'cta'   => $t('Passa a Premium', 'Get Premium'),
+        ],
+    ][$state];
 
     header('Content-Type: text/html; charset=utf-8');
     header('Cache-Control: no-store, private');
     ?>
 <!DOCTYPE html>
-<html lang="<?php echo $h($lang); ?>"<?php echo cripsum_theme_html_attr(); ?>>
+<html lang="<?php echo $h($lang); ?>" class="rp-html">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#0a0a0b">
+    <meta name="theme-color" content="#0d0d0e">
     <meta name="robots" content="noindex">
-    <title><?php echo $h($t['title']); ?></title>
-    <link rel="stylesheet"
-          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
-          crossorigin="anonymous" referrerpolicy="no-referrer">
-    <link rel="stylesheet" href="<?php echo $h(rewind_asset('/assets/rewind/old/rewind.css')); ?>">
-    <?php cripsum_theme_head(); ?>
+    <title><?php echo $h('Rewind ' . $year . ' · cripsum.com'); ?></title>
+    <link rel="icon" href="/img/Susremaster.png" type="image/png">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&amp;display=swap">
+    <link rel="stylesheet" href="<?php echo $h(rewind_asset('/assets/rewind/rewind.css')); ?>">
 </head>
 
-<body class="rw-page">
-    <main class="rw-stage">
-        <div class="rw-bg-layer">
-        </div>
-        <div class="rw-grain" aria-hidden="true"></div>
+<body class="rp-body rl-body">
+    <header class="rp-top">
+        <a class="rp-brand" href="/<?php echo $h($lang); ?>/home"><b>cripsum.com</b> <span>Rewind <?php echo $year; ?></span></a>
+        <a class="rp-btn rp-btn--ghost" href="/<?php echo $h($lang); ?>/home"><?php echo $h($t('Torna alla home', 'Back to home')); ?></a>
+    </header>
 
-        <div class="rw-locked">
-            <div class="rw-locked__inner">
-                <p class="rw-kicker">
-                    <i class="fa-solid fa-clock-rotate-left"></i> <?php echo $h($t['kicker']); ?>
-                </p>
+    <main class="rl rl--<?php echo $h($state); ?>">
+        <p class="rp-kick"><?php echo $h($copy['kick']); ?></p>
 
-                <h1 class="rw-title"><?php echo $t['head']; ?></h1>
-                <p class="rw-lead"><?php echo $h($t['lead']); ?></p>
-
-                <p class="rw-locked__tag">
-                    <span class="rw-chip rw-chip--gold">
-                        <img class="cr-premium-gem" src="/img/premium.svg" alt="" width="14" height="14"> <?php echo $h($t['premium']); ?>
-                    </span>
-                </p>
-
-                <p class="rw-lead rw-locked__gate"><?php echo $t['gate']; ?></p>
-
-                <?php if ($open > 0): ?>
-                    <!-- Nascosto finché il JS non ha messo dei numeri veri:
-                         quattro zeri fermi sarebbero peggio di niente. -->
-                    <div data-rw-countdown data-open-at="<?php echo $open; ?>" hidden>
-                        <p class="rw-note rw-locked__cdlabel"><?php echo $h($t['in']); ?></p>
-                        <div class="rw-stats rw-locked__cd">
-                            <div class="rw-stat">
-                                <span class="rw-stat__value" data-rw-d>0</span>
-                                <span class="rw-stat__label"><?php echo $h($t['d']); ?></span>
-                            </div>
-                            <div class="rw-stat">
-                                <span class="rw-stat__value" data-rw-h>0</span>
-                                <span class="rw-stat__label"><?php echo $h($t['h']); ?></span>
-                            </div>
-                            <div class="rw-stat">
-                                <span class="rw-stat__value" data-rw-m>0</span>
-                                <span class="rw-stat__label"><?php echo $h($t['m']); ?></span>
-                            </div>
-                            <div class="rw-stat">
-                                <span class="rw-stat__value" data-rw-s>0</span>
-                                <span class="rw-stat__label"><?php echo $h($t['s']); ?></span>
-                            </div>
-                        </div>
-                    </div>
-                <?php endif; ?>
-
-                <div class="rw-actions">
-                    <a class="rw-btn rw-btn--cta" href="/<?php echo $h($lang); ?>/checkout-premium">
-                        <img class="cr-premium-gem" src="/img/premium.svg" alt="" width="14" height="14"> <?php echo $h($t['cta']); ?>
-                    </a>
-                    <a class="rw-btn rw-btn--ghost" href="/<?php echo $h($lang); ?>/home">
-                        <?php echo $h($t['back']); ?>
-                    </a>
-                </div>
-
-                <p class="rw-note"><?php echo $h($t['note']); ?></p>
+        <?php if ($openAt > 0): ?>
+            <?php /* I numeri veri li mette lo script; senza script restano i giorni calcolati qui. */ ?>
+            <div class="rl-cd" data-rl-countdown data-open-at="<?php echo $openAt; ?>" role="timer" aria-live="off">
+                <?php
+                $left = max(0, $openAt - $now);
+                $parts = [intdiv($left, 86400), intdiv($left % 86400, 3600), intdiv($left % 3600, 60), $left % 60];
+                $labels = [$t('giorni', 'days'), $t('ore', 'hours'), 'min', 'sec'];
+                foreach ($parts as $i => $value): ?>
+                    <?php if ($i > 0): ?><span class="rl-cd__sep" aria-hidden="true">:</span><?php endif; ?>
+                    <span class="rl-cd__part"><b data-rl-part="<?php echo $i; ?>"><?php echo str_pad((string)$value, 2, '0', STR_PAD_LEFT); ?></b><small><?php echo $h($labels[$i]); ?></small></span>
+                <?php endforeach; ?>
             </div>
+        <?php else: ?>
+            <p class="rl-year" aria-hidden="true"><?php echo $year; ?></p>
+        <?php endif; ?>
+
+        <h1 class="rl-title"><?php echo $h($copy['title']); ?></h1>
+        <p class="rl-lead"><?php echo $h($copy['lead']); ?></p>
+
+        <div class="rl-actions">
+            <a class="rp-btn" href="/<?php echo $h($lang); ?>/checkout-premium">
+                <img src="/img/premium.svg" alt="" width="18" height="18">
+                <?php echo $h($copy['cta']); ?>
+            </a>
         </div>
+
+        <p class="rl-note"><?php echo $h($t('Intanto le tue statistiche continuano a essere raccolte: aspettare non ti fa perdere niente.', 'Your stats keep being collected in the meantime, so waiting costs you nothing.')); ?></p>
     </main>
 
-    <script>
-        // Il conto alla rovescia sta qui e non in rewind.js: quel file carica
-        // tutto il racconto, e questa pagina un racconto non ce l'ha.
-        (() => {
-            'use strict';
-
-            const box = document.querySelector('[data-rw-countdown]');
-            if (!box) return;
-
-            const openAt = Number(box.dataset.openAt) * 1000;
-            if (!Number.isFinite(openAt) || openAt <= 0) return;
-
-            const out = {
-                d: box.querySelector('[data-rw-d]'),
-                h: box.querySelector('[data-rw-h]'),
-                m: box.querySelector('[data-rw-m]'),
-                s: box.querySelector('[data-rw-s]'),
-            };
-
-            const tick = () => {
-                const left = openAt - Date.now();
-
-                // Se l'apertura arriva mentre la pagina è già aperta, basta
-                // ricaricare: chi può entrare lo decide comunque il server.
-                if (left <= 0) {
-                    location.reload();
-                    return;
-                }
-
-                const s = Math.floor(left / 1000);
-                out.d.textContent = Math.floor(s / 86400);
-                out.h.textContent = Math.floor(s / 3600) % 24;
-                out.m.textContent = Math.floor(s / 60) % 60;
-                out.s.textContent = s % 60;
-                box.hidden = false;
-            };
-
-            tick();
-            setInterval(tick, 1000);
-        })();
-    </script>
+    <?php if ($openAt > 0): ?>
+        <script>
+            // Conto alla rovescia: quando arriva a zero la pagina si ricarica e
+            // il server, che decide chi entra, apre la storia.
+            (() => {
+                'use strict';
+                const box = document.querySelector('[data-rl-countdown]');
+                const openAt = Number(box.dataset.openAt) * 1000;
+                const parts = [...box.querySelectorAll('[data-rl-part]')];
+                const pad = (n) => String(n).padStart(2, '0');
+                const tick = () => {
+                    const left = openAt - Date.now();
+                    if (left <= 0) { location.reload(); return; }
+                    const s = Math.floor(left / 1000);
+                    [Math.floor(s / 86400), Math.floor(s / 3600) % 24, Math.floor(s / 60) % 60, s % 60]
+                        .forEach((v, i) => { if (parts[i].textContent !== pad(v)) parts[i].textContent = pad(v); });
+                };
+                tick();
+                setInterval(tick, 1000);
+            })();
+        </script>
+    <?php endif; ?>
 </body>
 
 </html>

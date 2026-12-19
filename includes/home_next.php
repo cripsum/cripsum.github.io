@@ -166,6 +166,10 @@ $hxPaddleIcon = '<svg viewBox="0 0 8 14" aria-hidden="true"><path d="M1.5 1.5 7 
 // ricomincia a meta'.
 $hxJokeRepeats = range(1, 8);
 
+// Il banner del Rewind, solo mentre l'edizione e' aperta (includes/rewind_banner.php).
+require_once __DIR__ . '/rewind_banner.php';
+$hxRewind = rewind_home_banner_data(isset($mysqli) && $mysqli instanceof mysqli ? $mysqli : null, $hxLang);
+
 $hxHomeCss = cripsum_asset('/assets/home/home.css');
 $hxHomeJs = cripsum_asset('/assets/home/home.js');
 $hxFooter = __DIR__ . ($hxIsEn ? '/footer-en.php' : '/footer.php');
@@ -181,6 +185,10 @@ $hxFooter = __DIR__ . ($hxIsEn ? '/footer-en.php' : '/footer.php');
 
     <link rel="preload" as="image" href="/img/amongus-logo.jpg">
     <link rel="stylesheet" href="<?= home_h($hxHomeCss) ?>">
+    <?php if ($hxRewind !== null): ?>
+        <?php /* il titolo del banner del Rewind usa il peso pieno della storia */ ?>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@800&amp;display=swap">
+    <?php endif; ?>
     <link rel="stylesheet" href="<?= home_h(cripsum_asset('/assets/news/news-popup.css')) ?>">
     <?php /* L'ingresso della testata aspetta il carattere. Se Poppins arriva mentre le
              parole del titolo stanno salendo, il titolo cambia righe a meta' e tutto
@@ -267,6 +275,10 @@ $hxFooter = __DIR__ . ($hxIsEn ? '/footer-en.php' : '/footer.php');
                 <figcaption class="home-reveal" style="--d: 380"><?= home_h($hx['moods'][2]) ?></figcaption>
             </figure>
         </section>
+
+        <?php if ($hxRewind !== null) {
+            rewind_home_banner($hxRewind);
+        } ?>
 
         <?php if ($hxFirst !== null): ?>
             <section class="home-block home-wrap" aria-labelledby="homeFeatTitle">

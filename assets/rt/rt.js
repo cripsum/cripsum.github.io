@@ -354,7 +354,7 @@
         setBadge('friends', counters.friends);
 
         const achvDot = document.querySelector('[data-cnav-new-key="achv"] .cnav-dot');
-        nav.hasNews = counters.chat > 0 || counters.mentions > 0 || counters.friends > 0 || counters.missions > 0;
+        nav.hasNews = counters.chat > 0 || counters.mentions > 0 || counters.friends > 0 || counters.missions > 0 || !!nav.rewindNew;
         const lit = nav.hasNews || !!(achvDot && !achvDot.hidden);
         document.querySelectorAll('.cnav-trigger--account, .cnav-avatar-btn').forEach((el) => {
             el.classList.toggle('has-news', lit);

@@ -505,6 +505,283 @@ html:not(.home-wait) .home-tile.home-reveal.is-visible {
     letter-spacing: -0.01em;
 }
 
+/* ── Rewind ──────────────────────────────────────────────────
+   Il banner dell'edizione aperta (includes/rewind_banner.php), tra le foto
+   e «Cosa puoi fare». E' l'unico pezzo della home con i colori del Rewind:
+   pieni, come nella storia, senza vetro ne' sfumature. Le quattro card a
+   forme ricordano i modelli della card finale. */
+
+.home-rw {
+    --rw-ink: #0d0d0e;
+    --rw-paper: #f2ede3;
+    --rw-red: #ff3b2b;
+    --rw-lime: #d6f442;
+    --rw-orange: #ff8b1f;
+
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    align-items: center;
+    gap: clamp(1.5rem, 4vw, 4rem);
+    margin-top: var(--hx-sec);
+    padding: clamp(1.75rem, 1rem + 3vw, 3.75rem);
+    border-radius: var(--nx-radius-lg);
+    background: var(--rw-red);
+    color: var(--rw-ink);
+    overflow: hidden;
+}
+
+.home-rw__top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 0;
+}
+
+.home-rw__tag {
+    padding: 0.4rem 0.8rem;
+    border-radius: var(--nx-pill);
+    background: var(--rw-ink);
+    color: var(--rw-paper);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.home-rw.is-last .home-rw__tag {
+    background: var(--rw-lime);
+    color: var(--rw-ink);
+}
+
+/* Il timecode della storia, che gira mentre il banner e' nello schermo (home.js). */
+.home-rw__tc {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.06em;
+}
+
+.home-rw__tc i {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--rw-ink);
+    animation: homeRwRec 1.2s steps(1, end) infinite;
+}
+
+@keyframes homeRwRec {
+    50% { opacity: 0.15; }
+}
+
+.home-rw__title {
+    margin: 1rem 0 0;
+    font-size: clamp(2.15rem, 1.4rem + 3.2vw, 3.9rem);
+    font-weight: 800;
+    line-height: 0.98;
+    letter-spacing: -0.045em;
+    text-wrap: balance;
+}
+
+.home-rw__lead {
+    max-width: 36ch;
+    margin: 1.1rem 0 0;
+    color: color-mix(in srgb, var(--rw-ink) 82%, transparent);
+    font-size: clamp(1rem, 0.95rem + 0.3vw, 1.125rem);
+    font-weight: 500;
+    line-height: 1.45;
+}
+
+.home-rw__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem 1.5rem;
+    margin-top: 1.75rem;
+}
+
+.home-btn.home-rw__cta {
+    min-height: 3.1rem;
+    padding: 0 1.6rem;
+    background: var(--rw-ink);
+    color: var(--rw-paper);
+    font-weight: 600;
+}
+
+.home-btn.home-rw__cta:hover {
+    background: #000;
+    color: #fff;
+}
+
+.home-rw__when {
+    display: grid;
+    gap: 0.15rem;
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.3;
+}
+
+.home-rw__when strong {
+    font-weight: 600;
+}
+
+.home-rw__when span {
+    color: color-mix(in srgb, var(--rw-ink) 70%, transparent);
+}
+
+/* Il mazzo: quattro card a ventaglio. Il posto nel ventaglio sta in
+   translate/rotate, il galleggiare in transform: si sommano senza pestarsi. */
+.home-rw__deck {
+    position: relative;
+    height: clamp(15rem, 9rem + 13vw, 21rem);
+}
+
+.home-rw__card {
+    --o: calc(var(--i) - 1.5);
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: clamp(6.25rem, 3.5rem + 5.6vw, 8.75rem);
+    aspect-ratio: 9 / 16;
+    margin: calc(clamp(6.25rem, 3.5rem + 5.6vw, 8.75rem) * -0.889) 0 0 calc(clamp(6.25rem, 3.5rem + 5.6vw, 8.75rem) * -0.5);
+    border-radius: 0.6rem;
+    overflow: hidden;
+    box-shadow: 0.45rem 0.45rem 0 color-mix(in srgb, var(--rw-ink) 22%, transparent);
+    translate: calc(var(--o) * 68%) calc(var(--o) * var(--o) * 5%);
+    rotate: calc(var(--o) * 9deg);
+    transition: translate 1100ms var(--nx-ease), rotate 1100ms var(--nx-ease), opacity 700ms var(--nx-ease);
+    transition-delay: calc(240ms + var(--i) * 110ms);
+}
+
+.home-rw__card > * {
+    position: absolute;
+    display: block;
+}
+
+/* prima di comparire: tutte impilate al centro */
+.home-rw:not(.is-visible) .home-rw__card,
+html.home-wait .home-rw__card {
+    translate: 0 1.5rem;
+    rotate: 0deg;
+    opacity: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .home-rw:hover .home-rw__card {
+        translate: calc(var(--o) * 80%) calc(var(--o) * var(--o) * 7% - 0.4rem);
+        rotate: calc(var(--o) * 11deg);
+        transition-delay: calc(var(--i) * 30ms);
+    }
+}
+
+html:not(.home-wait) .home-rw.is-visible .home-rw__card {
+    animation: homeRwFloat 6s ease-in-out calc(var(--i) * -1.5s) infinite;
+}
+
+@keyframes homeRwFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-0.35rem); }
+}
+
+/* Manifesto: la riga, il numero enorme, tre righe di dati */
+.home-rw__card--mf { background: var(--rw-paper); }
+.home-rw__card--mf b { top: 8%; left: 11%; right: 11%; height: 2.4%; background: var(--rw-ink); }
+.home-rw__card--mf i { top: 15%; height: 25%; border-radius: 0.35rem; background: var(--rw-red); }
+.home-rw__card--mf i:nth-of-type(1) { left: 11%; width: 50%; }
+.home-rw__card--mf i:nth-of-type(2) { left: 66%; width: 23%; }
+.home-rw__card--mf em { left: 11%; height: 2.2%; background: var(--rw-ink); }
+.home-rw__card--mf em:nth-of-type(1) { top: 60%; width: 64%; }
+.home-rw__card--mf em:nth-of-type(2) { top: 71%; width: 78%; }
+.home-rw__card--mf em:nth-of-type(3) { top: 82%; width: 52%; }
+
+/* Biglietto: la parte lime, la riga da strappare, il codice a barre */
+.home-rw__card--tk { background: var(--rw-ink); }
+.home-rw__card--tk b { top: 7%; left: 9%; right: 9%; bottom: 31%; border-radius: 0.35rem; background: var(--rw-lime); }
+.home-rw__card--tk i { left: 17%; background: var(--rw-ink); border-radius: 0.15rem; }
+.home-rw__card--tk i:nth-of-type(1) { top: 14%; width: 46%; height: 5%; }
+.home-rw__card--tk i:nth-of-type(2) { top: 26%; width: 64%; height: 17%; }
+.home-rw__card--tk s { top: 74%; left: 9%; right: 9%; border-top: 2px dashed color-mix(in srgb, var(--rw-paper) 55%, transparent); }
+.home-rw__card--tk u { top: 80%; left: 17%; width: 42%; height: 11%; background: repeating-linear-gradient(90deg, var(--rw-paper) 0 2px, transparent 2px 4px, var(--rw-paper) 4px 5px, transparent 5px 8px, var(--rw-paper) 8px 11px, transparent 11px 13px); }
+
+/* Scontrino: la striscia di carta a zigzag, le righe a puntini */
+.home-rw__card--rc { background: var(--rw-orange); }
+.home-rw__card--rc b {
+    top: 9%;
+    left: 13%;
+    right: 13%;
+    bottom: 9%;
+    background: var(--rw-paper);
+    rotate: -3deg;
+    clip-path: polygon(0 4%, 10% 0, 20% 4%, 30% 0, 40% 4%, 50% 0, 60% 4%, 70% 0, 80% 4%, 90% 0, 100% 4%, 100% 96%, 90% 100%, 80% 96%, 70% 100%, 60% 96%, 50% 100%, 40% 96%, 30% 100%, 20% 96%, 10% 100%, 0 96%);
+}
+.home-rw__card--rc i { left: 24%; right: 24%; height: 1.6%; rotate: -3deg; background: repeating-linear-gradient(90deg, var(--rw-ink) 0 3px, transparent 3px 5px); }
+.home-rw__card--rc i:nth-of-type(1) { top: 19%; left: 30%; right: 30%; height: 5%; background: var(--rw-ink); border-radius: 0.15rem; }
+.home-rw__card--rc i:nth-of-type(2) { top: 33%; }
+.home-rw__card--rc i:nth-of-type(3) { top: 41%; }
+.home-rw__card--rc i:nth-of-type(4) { top: 49%; }
+.home-rw__card--rc i:nth-of-type(5) { top: 57%; }
+.home-rw__card--rc u { top: 69%; left: 25%; right: 25%; height: 10%; rotate: -3deg; background: repeating-linear-gradient(90deg, var(--rw-ink) 0 2px, transparent 2px 4px, var(--rw-ink) 4px 6px, transparent 6px 7px); }
+
+/* Top 5: il titolo e cinque barre che calano */
+.home-rw__card--t5 { background: var(--rw-lime); }
+.home-rw__card--t5 b { top: 9%; left: 11%; width: 58%; height: 13%; border-radius: 0.25rem; background: var(--rw-ink); }
+.home-rw__card--t5 i { left: 11%; height: 4.5%; border-radius: 0.2rem; background: var(--rw-ink); }
+.home-rw__card--t5 i:nth-of-type(1) { top: 36%; width: 78%; }
+.home-rw__card--t5 i:nth-of-type(2) { top: 47%; width: 64%; }
+.home-rw__card--t5 i:nth-of-type(3) { top: 58%; width: 50%; }
+.home-rw__card--t5 i:nth-of-type(4) { top: 69%; width: 38%; }
+.home-rw__card--t5 i:nth-of-type(5) { top: 80%; width: 26%; }
+
+/* Telefono: il mazzo sopra, il testo sotto, il pulsante largo */
+@media (max-width: 760px) {
+    .home-rw {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.5rem;
+    }
+
+    .home-rw__deck {
+        order: -1;
+        height: 11.5rem;
+    }
+
+    .home-rw__card {
+        width: 5.6rem;
+        margin: -4.98rem 0 0 -2.8rem;
+    }
+
+    .home-rw__actions {
+        display: grid;
+    }
+
+    .home-btn.home-rw__cta {
+        width: 100%;
+        justify-content: center;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .home-rw__card,
+    html:not(.home-wait) .home-rw.is-visible .home-rw__card {
+        animation: none;
+        transition: none;
+    }
+
+    .home-rw:not(.is-visible) .home-rw__card,
+    html.home-wait .home-rw__card {
+        translate: calc(var(--o) * 68%) calc(var(--o) * var(--o) * 5%);
+        rotate: calc(var(--o) * 9deg);
+        opacity: 1;
+    }
+
+    .home-rw__tc i {
+        animation: none;
+    }
+}
+
 /* ── Titoli di sezione ────────────────────────────────────── */
 
 .home-block {

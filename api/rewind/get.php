@@ -103,6 +103,9 @@ if ($payload === null) {
     exit;
 }
 
+// L'ha aperto: il banner in home passa a «Rivedilo», il menu toglie «Nuovo».
+rewind_mark_seen($mysqli, $userId, $periodKey);
+
 // Occasione buona per far avanzare il lavoro schedulato: la richiesta è già
 // asincrona e l'utente non aspetta questa parte.
 rewind_maybe_precompute($mysqli);

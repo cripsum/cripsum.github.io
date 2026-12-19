@@ -799,11 +799,11 @@
                 const chart = du.rating.length >= 3;
                 RW.odometer(el.querySelector('[data-n]'), chart ? du.peak : du.played, { dur: 2600, delay: 200 });
                 if (!chart) return;
-                const line = el.querySelector('[data-line]');
-                const len = line.getTotalLength();
-                line.style.strokeDasharray = `${len} ${len}`;
-                line.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }], { duration: 2800, delay: 700, easing: 'cubic-bezier(.45,0,.2,1)', fill: 'both' });
-                el.querySelector('[data-area]').animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 2800, delay: 700, easing: 'cubic-bezier(.45,0,.2,1)', fill: 'both' });
+                // Linea e area si scoprono insieme da sinistra con un ritaglio sull'SVG.
+                // (Con i trattini la linea si fermava prima del picco: il tratto e' in
+                // pixel di schermo, non nelle unita' del disegno.) I margini negativi
+                // lasciano interi il tratto in cima e il punto.
+                el.querySelector('[data-chart] svg').animate([{ clipPath: 'inset(-12% 100% -12% -3%)' }, { clipPath: 'inset(-12% -3% -12% -3%)' }], { duration: 2800, delay: 700, easing: 'cubic-bezier(.45,0,.2,1)', fill: 'both' });
                 el.querySelector('[data-dot]').animate([{ opacity: 0, transform: 'scale(0)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 600, delay: 3200, easing: BACK, fill: 'both' });
             },
         },

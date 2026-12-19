@@ -131,6 +131,12 @@ if (!function_exists('nav_bootstrap')) {
         $ctx['rewind_locked'] = $isLoggedIn
             && function_exists('rewind_user_can_view')
             && !rewind_user_can_view($mysqli instanceof mysqli ? $mysqli : null);
+        // «Nuovo» sulla voce Rewind (e il pallino sull'avatar) mentre
+        // l'edizione e' aperta a tutti, finche' non la si apre.
+        $ctx['rewind_new'] = $isLoggedIn && !$ctx['rewind_locked']
+            && function_exists('rewind_free_window') && !empty(rewind_free_window()['active'])
+            && function_exists('rewind_seen_this_edition')
+            && !rewind_seen_this_edition($mysqli instanceof mysqli ? $mysqli : null);
 
         return $ctx;
     }
@@ -178,6 +184,9 @@ if (!function_exists('nav_bootstrap')) {
                 . ($count > 0 ? '' : ' hidden') . '>' . ($count > 99 ? '99+' : $count) . '</span>';
         } elseif (!empty($item['badge'])) {
             $badge = '<span class="cnav-row__badge">' . (int)$item['badge'] . '</span>';
+        } elseif (!empty($item['pill'])) {
+            // Etichetta di testo in coda («Nuovo» sul Rewind dell'edizione aperta).
+            $badge = '<span class="cnav-row__pill">' . nav_e($item['pill']) . '</span>';
         } elseif (!empty($item['mark'])) {
             // Segno in coda alla riga al posto del contatore: serve alla voce
             // Rewind, che si vede sempre ma non sempre si apre.
@@ -262,6 +271,7 @@ if (!function_exists('nav_bootstrap')) {
             'nsfw'        => $ctx['nsfw'],
             'can_rewind'    => $ctx['can_rewind'],
             'rewind_locked' => $ctx['rewind_locked'] ?? false,
+            'rewind_new'    => $ctx['rewind_new'] ?? false,
             'unread_chat' => $ctx['unreadChat'],
             'mentions'    => $ctx['mentions'],
             'missions'    => $ctx['missions'],
@@ -436,7 +446,8 @@ if (!function_exists('nav_bootstrap')) {
         return ((int)$ctx['missions'] > 0)
             || ((int)$ctx['friends'] > 0)
             || ((int)$ctx['unreadChat'] > 0)
-            || ((int)$ctx['mentions'] > 0);
+            || ((int)$ctx['mentions'] > 0)
+            || !empty($ctx['rewind_new']);
     }
 
     function nav_render_lang_switch(array $ctx): void
@@ -714,6 +725,8 @@ if (!function_exists('nav_bootstrap')) {
                     userId: <?= (int)$ctx['userId'] ?>,
                     achvLatest: <?= (int)($ctx['achv_latest'] ?? 0) ?>,
                     hasNews: <?= nav_account_has_news($ctx) ? 'true' : 'false' ?>,
+                    // il Rewind dell'edizione aperta non ancora guardato: tiene acceso il pallino
+                    rewindNew: <?= !empty($ctx['rewind_new']) ? 'true' : 'false' ?>,
                     // Numeri di partenza dei contatori che assets/rt/rt.js
                     // tiene aggiornati mentre la pagina resta aperta.
                     lang: <?= json_encode((string)$ctx['lang']) ?>,

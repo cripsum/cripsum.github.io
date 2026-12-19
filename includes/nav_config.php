@@ -70,6 +70,7 @@ if (!function_exists('nav_lang')) {
                 'private_chat'   => 'Chat Privata',
                 'rewind'         => 'Il tuo Rewind',
                 'rewind_premium' => 'Funzione Premium',
+                'rewind_new'     => 'Nuovo',
                 'friends'        => 'Amici',
                 'achievements'   => 'Achievements',
                 'sec_play'       => 'Gioco',
@@ -135,6 +136,7 @@ if (!function_exists('nav_lang')) {
                 'private_chat'   => 'Private Chat',
                 'rewind'         => 'Your Rewind',
                 'rewind_premium' => 'Premium feature',
+                'rewind_new'     => 'New',
                 'friends'        => 'Friends',
                 'achievements'   => 'Achievements',
                 'sec_play'       => 'Play',
@@ -400,6 +402,7 @@ if (!function_exists('nav_lang')) {
                 'href'  => "/$lang/rewind",
                 'mark'  => $locked ? 'premium' : null,
                 'tip'   => $locked ? $t['rewind_premium'] : null,
+                'pill'  => !$locked && !empty($ctx['rewind_new']) ? $t['rewind_new'] : null,
             ];
         }
         if ($extra) {

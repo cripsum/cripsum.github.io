@@ -1208,34 +1208,9 @@ const REWIND_PERIODS = ['r365', 'all'];
  */
 function rewind_edition(?mysqli $mysqli = null, ?int $now = null): ?array
 {
-    static $rows = null;
     $now = $now ?? time();
-
-    if ($rows === null) {
-        $rows = [];
-        $mysqli = $mysqli ?? ($GLOBALS['mysqli'] ?? null);
-        if ($mysqli instanceof mysqli) {
-            try {
-                $res = @$mysqli->query('SELECT anno, apre_il, chiude_il, period_key FROM rewind_edizioni WHERE attiva = 1');
-                if ($res instanceof mysqli_result) {
-                    while ($r = $res->fetch_assoc()) {
-                        $start = strtotime((string)$r['apre_il']);
-                        $end = strtotime((string)$r['chiude_il']);
-                        if ($start === false || $end === false || $end < $start) {
-                            continue;
-                        }
-                        $period = in_array($r['period_key'], REWIND_PERIODS, true) ? (string)$r['period_key'] : REWIND_EDITION_PERIOD;
-                        $rows[] = ['anno' => (int)$r['anno'], 'start' => $start, 'end' => $end, 'period' => $period];
-                    }
-                    $res->free();
-                }
-            } catch (Throwable $e) {
-                // tabella assente: si resta sulle costanti
-            }
-        }
-    }
-
-    if ($rows === []) {
+    $rows = rewind_edition_rows($mysqli);
+    if (!$rows) {
         return null;
     }
 
@@ -1253,6 +1228,51 @@ function rewind_edition(?mysqli $mysqli = null, ?int $now = null): ?array
     }
 
     return $current ?? $next ?? $last;
+}
+
+/**
+ * Le edizioni accese, lette una volta per richiesta (con $fresh si rileggono:
+ * serve al pannello subito dopo un salvataggio).
+ *
+ * Null se la tabella non c'e' (migrazione non ancora fatta): allora valgono
+ * le date scritte qui sopra. Un elenco vuoto vuol dire invece che la tabella
+ * c'e' ma ogni edizione e' spenta dal pannello: nessuna finestra libera.
+ *
+ * @return array<int,array{anno:int,start:int,end:int,period:string}>|null
+ */
+function rewind_edition_rows(?mysqli $mysqli = null, bool $fresh = false): ?array
+{
+    static $rows = false;
+    if ($rows !== false && !$fresh) {
+        return $rows;
+    }
+
+    $mysqli = $mysqli ?? ($GLOBALS['mysqli'] ?? null);
+    if (!$mysqli instanceof mysqli) {
+        return null; // niente database: si riprova alla prossima chiamata
+    }
+
+    $rows = null;
+    try {
+        $res = @$mysqli->query('SELECT anno, apre_il, chiude_il, period_key FROM rewind_edizioni WHERE attiva = 1');
+        if ($res instanceof mysqli_result) {
+            $rows = [];
+            while ($r = $res->fetch_assoc()) {
+                $start = strtotime((string)$r['apre_il']);
+                $end = strtotime((string)$r['chiude_il']);
+                if ($start === false || $end === false || $end < $start) {
+                    continue;
+                }
+                $period = in_array($r['period_key'], REWIND_PERIODS, true) ? (string)$r['period_key'] : REWIND_EDITION_PERIOD;
+                $rows[] = ['anno' => (int)$r['anno'], 'start' => $start, 'end' => $end, 'period' => $period];
+            }
+            $res->free();
+        }
+    } catch (Throwable $e) {
+        $rows = null; // tabella assente: si resta sulle costanti
+    }
+
+    return $rows;
 }
 
 /**
@@ -1279,6 +1299,12 @@ function rewind_free_window(?int $now = null): array
             'year'   => $edition['anno'],
             'period' => $edition['period'],
         ];
+    }
+
+    // La tabella c'e' ma ogni edizione e' spenta dal pannello: niente
+    // finestra libera (le date qui sotto valgono solo senza la tabella).
+    if (rewind_edition_rows() !== null) {
+        return ['start' => 0, 'end' => 0, 'active' => false, 'closed' => false, 'year' => (int)date('Y', $now), 'period' => REWIND_EDITION_PERIOD];
     }
 
     $year = (int)date('Y', $now);
@@ -1366,6 +1392,77 @@ function rewind_access(?mysqli $mysqli = null): array
     }
 
     return $decide(false, 'locked', []);
+}
+
+/** Vero se c'e' la colonna user_rewind.seen_at (migrazione 2026_12_19_rewind_visto.sql). */
+function rewind_seen_ready(?mysqli $mysqli = null): bool
+{
+    $mysqli = $mysqli ?? ($GLOBALS['mysqli'] ?? null);
+    if (!$mysqli instanceof mysqli) {
+        return false;
+    }
+
+    $cached = stats_session_cache_get('rewind_seen_col', STATS_SCHEMA_CACHE_TTL);
+    if ($cached !== null) {
+        return (bool)$cached;
+    }
+    try {
+        $ready = auth_column_exists($mysqli, 'user_rewind', 'seen_at');
+    } catch (Throwable $e) {
+        $ready = false;
+    }
+    stats_session_cache_set('rewind_seen_col', $ready ? 1 : 0);
+
+    return $ready;
+}
+
+/**
+ * Vero se chi e' in sessione ha gia' aperto la storia dell'edizione di
+ * adesso (seen_at dall'apertura in poi). Lo usano il banner in home e la
+ * voce «Nuovo» del menu. Una volta visto, lo ricorda la sessione: niente
+ * altre letture fino al prossimo login.
+ */
+function rewind_seen_this_edition(?mysqli $mysqli = null): bool
+{
+    static $memo = null;
+    if ($memo !== null) {
+        return $memo;
+    }
+
+    $userId = (int)($_SESSION['user_id'] ?? 0);
+    $window = rewind_free_window();
+    if ($userId <= 0 || empty($window['start'])) {
+        return $memo = false;
+    }
+
+    $key = 'rewind_seen_' . (int)$window['year'];
+    if (!empty($_SESSION[$key])) {
+        return $memo = true;
+    }
+    if (!rewind_seen_ready($mysqli)) {
+        return $memo = false;
+    }
+
+    $mysqli = $mysqli ?? ($GLOBALS['mysqli'] ?? null);
+    try {
+        $stmt = $mysqli->prepare('SELECT MAX(seen_at) FROM user_rewind WHERE utente_id = ?');
+        if (!$stmt) {
+            return $memo = false;
+        }
+        $stmt->bind_param('i', $userId);
+        $stmt->execute();
+        $seen = $stmt->get_result()->fetch_row()[0] ?? null;
+        $stmt->close();
+    } catch (Throwable $e) {
+        return $memo = false;
+    }
+
+    $memo = $seen !== null && strtotime((string)$seen) >= (int)$window['start'];
+    if ($memo) {
+        $_SESSION[$key] = 1;
+    }
+
+    return $memo;
 }
 
 /** Il periodo da servire, tra quello chiesto e quelli permessi. */

@@ -115,6 +115,7 @@ if (admin_table_exists($mysqli, 'cripsumpedia_revisions') && ($pendingResult = $
                 <button type="button" data-section="logs"><i class="fa-solid fa-clock-rotate-left"></i><span>Log</span></button>
                 <span class="admin-nav-label">Sito</span>
                 <button type="button" data-section="news"><i class="fa-solid fa-newspaper"></i><span>Novità</span></button>
+                <button type="button" data-section="rewind"><i class="fa-solid fa-clock-rotate-left"></i><span>Rewind</span></button>
                 <button type="button" data-section="apiapps"><i class="fa-solid fa-code"></i><span>App</span></button>
                 <button type="button" data-section="maintenance"<?php echo $maintenanceOn ? ' class="has-alert"' : ''; ?>><i class="fa-solid fa-screwdriver-wrench"></i><span>Manutenzione</span></button>
             </nav>
@@ -654,6 +655,13 @@ if (admin_table_exists($mysqli, 'cripsumpedia_revisions') && ($pendingResult = $
                 <div class="admin-table-card" data-news-admin></div>
             </section>
 
+            <section class="admin-section" id="section-rewind" data-section-panel="rewind">
+                <div class="admin-toolbar">
+                    <div><strong>Rewind</strong><small>Le due settimane in cui il Rewind è aperto a tutti, edizione per edizione, e chi l'ha già guardato. Fuori da quelle date lo vedono solo Premium e staff.</small></div>
+                </div>
+                <div class="admin-table-card" data-rewind-admin></div>
+            </section>
+
             <section class="admin-section" id="section-apiapps" data-section-panel="apiapps">
                 <div class="admin-toolbar">
                     <div><strong>App</strong><small>Le app degli utenti che usano «Collega con Cripsum». Verificarne una cambia solo la scritta nella pagina di consenso; sospenderla chiude subito tutti i collegamenti.</small></div>
@@ -761,6 +769,7 @@ if (admin_table_exists($mysqli, 'cripsumpedia_revisions') && ($pendingResult = $
     <script src="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin-appeals.js')); ?>"></script>
     <script src="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin-alts.js')); ?>"></script>
     <script src="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin-maintenance.js')); ?>"></script>
+    <script src="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin-rewind.js')); ?>"></script>
     <script src="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin-api.js')); ?>"></script>
     <script src="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin-news.js')); ?>"></script>
     <script src="<?php echo admin_h(cripsum_asset('/assets/admin-v2/admin-emojis.js')); ?>"></script>

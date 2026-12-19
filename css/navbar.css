@@ -373,6 +373,22 @@
     opacity: 0.85;
 }
 
+/* Etichetta di testo in coda alla riga: «Nuovo» sulla voce Rewind mentre
+   l'edizione e' aperta e non l'hai ancora guardata. Piena come i contatori,
+   ma col rosso del Rewind. */
+.cnav-row__pill {
+    flex-shrink: 0;
+    padding: 0 7px;
+    border-radius: 999px;
+    background: #ff3b2b;
+    color: #fff;
+    font-size: 0.625rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    line-height: 18px;
+    text-transform: uppercase;
+}
+
 /* ── Sezioni ─────────────────────────────────────────────── */
 
 .cnav-sect + .cnav-sect {

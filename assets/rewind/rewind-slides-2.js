@@ -310,7 +310,7 @@
                 <p class="k">${mask('Shop Godos', 0)}</p>
                 <h2 class="t t--m" style="margin-top:3cqw">${words(L(`**${s.purchases}** ${plural(s.purchases, 'cosmetico comprato.', 'cosmetici comprati.')}`, `**${s.purchases}** ${plural(s.purchases, 'cosmetic bought.', 'cosmetics bought.')}`), 150, 60)}</h2>
                 <div class="s-sp"></div>
-                <div class="shop">${s.items.map((x, i) => `<div class="shop__it${i === 0 ? ' is-top' : ''}" style="--r:${x.color}"><b>${esc(x.name)}</b><span><img src="/img/godos.png" alt="">${fmt(x.price)}</span></div>`).join('')}</div>
+                <div class="shop">${s.items.map((x, i) => `<div class="shop__it${i === 0 ? ' is-top' : ''}" style="--r:${x.color};opacity:0"><b>${esc(x.name)}</b><span><img src="/img/godos.png" alt="">${fmt(x.price)}</span></div>`).join('')}</div>
                 <div class="s-sp"></div>
                 <p class="lead r" style="--d:2800ms">${L(`<strong>${fmt(s.spent)} Godos</strong> per farti bello.`, `<strong>${fmt(s.spent)} Godos</strong> to look your best.`)}${top ? ' ' + L(`Il pezzo più caro: <strong>${esc(top.name)}</strong>.`, `The priciest piece: <strong>${esc(top.name)}</strong>.`) : ''}</p>`;
             },
@@ -318,7 +318,13 @@
                 const items = [...el.querySelectorAll('.shop__it')];
                 const rnd = seeded(9);
                 items.forEach((it, i) => {
-                    it.animate([{ transform: `translateY(-80cqw) rotate(${(rnd() - .5) * 40}deg)` }, { transform: 'none' }], { duration: 1000, delay: 500 + i * 180, easing: 'cubic-bezier(.2,1.2,.4,1)', fill: 'both' });
+                    // in attesa del loro turno stanno ben sopra la slide e trasparenti:
+                    // prima restavano visibili, ferme in cima
+                    it.animate([
+                        { transform: `translateY(-160cqw) rotate(${(rnd() - .5) * 40}deg)`, opacity: 0 },
+                        { opacity: 1, offset: .2 },
+                        { transform: 'none', opacity: 1 },
+                    ], { duration: 1000, delay: 500 + i * 180, easing: 'cubic-bezier(.2,1.2,.4,1)', fill: 'both' });
                 });
                 const top = el.querySelector('.shop__it.is-top');
                 if (!top) return;
