@@ -9,7 +9,9 @@
  * nascosti del form (#peCosmSlots, #peCosmNames, #peCosmSite). Ogni cambio li
  * riscrive e chiama PE.changed({ structural: true }): bozza, anteprima,
  * annulla/ripeti e «Salva» funzionano come per il resto dell'editor.
- * Le tessere non hanno name: per l'editor non sono campi.
+ * Le tessere non hanno name: per l'editor non sono campi. «Su tutte le card»
+ * (cosm_card_all) invece e' un campo vero: lo segue l'editor, qui si mostra
+ * solo quando c'e' un tema della card e si riprende con i look salvati.
  *
  * Stato iniziale: #peCosmState (includes/cosmetics/editor.php, page.php).
  * Dopo «Salva» l'editor manda l'evento 'pe:saved' con il look salvato.
@@ -77,6 +79,8 @@
     const SLOT_LIST = ['name_style', 'frame', 'profile_fx', 'title', 'card_theme', 'chat_flair', 'entrance'].concat(document.querySelector('[data-cosm-grid="card_sleeve"]') ? ['card_sleeve'] : []);
 
     const toast = (text, isError) => window.PE?.toast?.(text, { type: isError ? 'error' : 'success' });
+    const cardScope = $('#peCosmCardScope');
+    const cardAll = cardScope && cardScope.querySelector('.pe-switch-input');
     const changed = () => window.PE?.changed?.({ structural: true });
     const avatar = () => (S.me && (S.me.avatar_s || S.me.avatar)) || '';
 
@@ -228,7 +232,9 @@
         const lo = S.loadout || {};
         const slots = Object.fromEntries(Object.keys(st.slots).map((k) => [k, (lo.slots || {})[k] || null]));
         const cur = Object.fromEntries(Object.keys(st.slots).map((k) => [k, st.slots[k] || null]));
-        return same(slots, cur) && (!lo.badges_set || same(lo.badges || [], st.names));
+        // Dove va il tema conta solo se un tema c'e'.
+        const scope = !cardAll || !cur.card_theme || cardAll.checked === !!lo.card_all;
+        return same(slots, cur) && scope && (!lo.badges_set || same(lo.badges || [], st.names));
     }
     function drawLooks(st) {
         const host = $('#peCosmLooks');
@@ -279,6 +285,7 @@
         $$('[data-cosm-note]').forEach((note) => { note.hidden = !st.slots[note.dataset.cosmNote]; });
         const replay = $('#peCosmReplay');
         if (replay) replay.hidden = !st.slots.entrance;
+        if (cardScope) cardScope.hidden = light || !st.slots.card_theme;
     }
 
     function render() {
@@ -351,6 +358,7 @@
             stage((s) => {
                 Object.keys(s.slots).forEach((k) => { s.slots[k] = null; });
                 Object.entries(p.slots || {}).forEach(([slot, id]) => { if (byId[id] && byId[id].owned && byId[id].slot === slot) s.slots[slot] = id; else skipped++; });
+                if (cardAll && typeof p.card_all === 'boolean') cardAll.checked = p.card_all;
                 if (p.badges_set) {
                     const mine = new Set((S.badges || []).map((b) => b.ref));
                     s.names = (p.badges || []).filter((r) => mine.has(r) || !++skipped);
@@ -401,6 +409,7 @@
     // Un effetto gratuito cambiato dall'editor: «Addosso» ne mostra il nome.
     document.addEventListener('change', (event) => {
         if (Object.values(FREE).some((sel) => event.target.closest?.(sel))) drawWorn(read());
+        if (cardAll && event.target === cardAll) drawLooks(read()); // «Salva questo look» vuole il profilo salvato
     });
 
     // Dopo «Salva»: il look salvato diventa quello di riferimento (look salvati, avvisi).

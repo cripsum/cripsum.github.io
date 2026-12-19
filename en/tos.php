@@ -5,7 +5,7 @@ require_once '../config/database.php';
 require_once '../includes/functions.php';
 checkBan($mysqli);
 
-$lastUpdated = 'December 1, 2026';
+$lastUpdated = 'December 19, 2026';
 ?>
 <!DOCTYPE html>
 <html lang="en"<?= cripsum_theme_html_attr() ?>>
@@ -190,7 +190,7 @@ $lastUpdated = 'December 1, 2026';
                 <section class="static-legal-section static-reveal" id="goonland">
                     <h2>10. GoonLand and 18+ content</h2>
                     <ul>
-                        <li>GoonLand and the modes marked 18+ contain adult material, including explicit material, that partly comes from external services (for example waifu.pics and waifu.im).</li>
+                        <li>GoonLand and the modes marked 18+ contain adult material, including explicit material, that partly comes from external services (for example Danbooru, yande.re and Konachan).</li>
                         <li>They are <strong>for adults only</strong>. To enter you must turn on the «I am at least 18» statement in the settings: by turning it on you declare, under your own responsibility, that you are an adult and that you want to see this content.</li>
                         <li>If you are under 18 you must not turn it on. A false statement breaks these Terms and leads to the account being closed.</li>
                         <li>We do not verify age with documents. Parents can use the parental controls of their device or browser to block addresses containing <code>/goonland</code>.</li>

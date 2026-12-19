@@ -20,6 +20,15 @@ $cosmBadgesPosition = (string)($profile['profile_badges_position'] ?? 'below_bio
 
 <?php pe_group('grp-cosm-card', $tt('Card', 'Card'), $tt('La trama e il bordo della card. Colori e trasparenza restano quelli di Aspetto.', 'The texture and border of your card. Colors and transparency stay as set in Style.'), ['keywords' => 'card tema bordo trama shop']); ?>
 <div class="pe-cosm-grid" data-cosm-grid="card_theme" hidden></div>
+<?php if (function_exists('cosm_loadout_has_card_all') && cosm_loadout_has_card_all($mysqli)): /* prima della migrazione l'interruttore non c'e' */ ?>
+<div class="pe-cosm-scope" id="peCosmCardScope" hidden>
+<?php pe_toggle('cosm_card_all', !empty($cosmEditor['loadout']['card_all']), [
+    'label' => $tt('Su tutte le card', 'On every card'),
+    'description' => $tt('Spento, il tema sta solo sulla card principale, quella con foto e nome. Acceso, anche su statistiche e altre sezioni.', 'Off, the theme stays on the main card only, the one with your photo and name. On, it also covers stats and the other sections.'),
+    'keywords' => 'card tema tutte principale sezioni',
+]); ?>
+</div>
+<?php endif; ?>
 <?php pe_group_end(); ?>
 
 <?php pe_group('grp-cosm-chat', $tt('Chat', 'Chat'), $tt('La veste dei tuoi messaggi in chat.', 'How your messages look in chat.'), ['keywords' => 'chat messaggi bolla effetto shop']); ?>

@@ -20,6 +20,10 @@ declare(strict_types=1);
  * name_badges NULL = mai scelti: il profilo mostra i badge della card come
  * prima di R9 e il resto del sito niente. site_badges NULL = i primi 3 dei
  * badge accanto al nome (com'era quando erano al massimo 3).
+ *
+ * Tema della card (card_theme_all): 0 = solo sulla card principale del
+ * profilo, 1 = anche sulle altre (statistiche e sezioni). Riguarda solo il
+ * profilo; la scelta resta salvata anche quando non c'e' un tema addosso.
  */
 
 require_once __DIR__ . '/catalog.php';
@@ -48,6 +52,7 @@ function cosm_loadout(mysqli $mysqli, int $userId): array
         'badges' => is_array($badges) ? cosm_badge_refs_clean($badges, false) : [],
         'badges_set' => $row !== null && $row['name_badges'] !== null,
         'site_badges' => is_array($site) ? cosm_badge_refs_clean($site, false, COSM_SITE_BADGES_MAX) : null,
+        'card_all' => $row !== null && !empty($row['card_theme_all']),
         'set_id' => $row && $row['set_id'] !== null ? (int)$row['set_id'] : null,
         'render' => $row && $row['render'] !== null ? json_decode((string)$row['render'], true) : null,
     ];
@@ -210,13 +215,14 @@ function cosm_render_badge(array $b): array
  * Il render di un look: null se non c'e' niente. «b» = i badge del resto del
  * sito (fino a 3); con $badgesChosen anche «pc» (badge accanto al nome scelti)
  * e «pb» (quelli del profilo, fino a 8). $siteInfo null = i primi 3 di $badgeInfo.
+ * $cardAll: «ka» = il tema della card va su tutte le card del profilo.
  * Forma (piano § 8):
  * {"v":1,"s":"eclissi","m":"eclissi",
  *  "f":{"i":12,"t":"eclissi","p":"#0b0b0c,#ffd98a","r":"mitico"},
  *  "ti":{"i":15,"t":"corona","r":"epico","it":"Ombra del Sole","en":"Shadow of the Sun"},
  *  "b":[{"k":"c","i":4,"it":"…","en":"…","img":"/img/…","c":"#ffd98a"}], …}
  */
-function cosm_render_build(array $slots, array $items, array $sets, ?int $setId, array $badgeInfo = [], ?array $siteInfo = null, bool $badgesChosen = false): ?array
+function cosm_render_build(array $slots, array $items, array $sets, ?int $setId, array $badgeInfo = [], ?array $siteInfo = null, bool $badgesChosen = false, bool $cardAll = false): ?array
 {
     $render = ['v' => 1];
     $any = false;
@@ -249,6 +255,9 @@ function cosm_render_build(array $slots, array $items, array $sets, ?int $setId,
         $render[$key] = $piece;
         $any = true;
     }
+    if ($cardAll && isset($render['k'])) {
+        $render['ka'] = 1;
+    }
     $site = $siteInfo ?? array_slice($badgeInfo, 0, COSM_SITE_BADGES_MAX);
     if ($site) {
         $render['b'] = array_map('cosm_render_badge', array_slice($site, 0, COSM_SITE_BADGES_MAX));
@@ -277,9 +286,10 @@ function cosm_render_build(array $slots, array $items, array $sets, ?int $setId,
  * Salva un look (gia' controllato) con Set e render ricalcolati.
  * $badges null = tiene i badge accanto al nome di adesso (anche il «mai
  * scelti»); $siteBadges null = tiene quelli del resto del sito che sono ancora
- * accanto al nome. $ownedBadges evita di rileggerli.
+ * accanto al nome. $ownedBadges evita di rileggerli. $cardAll null = tiene la
+ * scelta di adesso su dove va il tema della card.
  */
-function cosm_loadout_save(mysqli $mysqli, int $userId, array $slots, ?array $badges = null, ?array $ownedBadges = null, ?array $siteBadges = null): array
+function cosm_loadout_save(mysqli $mysqli, int $userId, array $slots, ?array $badges = null, ?array $ownedBadges = null, ?array $siteBadges = null, ?bool $cardAll = null): array
 {
     $items = cosm_items($mysqli);
     $sets = cosm_sets($mysqli);
@@ -293,6 +303,13 @@ function cosm_loadout_save(mysqli $mysqli, int $userId, array $slots, ?array $ba
     if ($siteBadges === null) {
         $current ??= cosm_loadout($mysqli, $userId);
         $siteBadges = $current['site_badges'];
+    }
+    $hasCardAll = cosm_loadout_has_card_all($mysqli);
+    if (!$hasCardAll) {
+        $cardAll = false;
+    } elseif ($cardAll === null) {
+        $current ??= cosm_loadout($mysqli, $userId);
+        $cardAll = $current['card_all'];
     }
 
     // Il render dei badge si fa solo con quelli che la persona ha davvero:
@@ -315,7 +332,7 @@ function cosm_loadout_save(mysqli $mysqli, int $userId, array $slots, ?array $ba
     }
 
     $setId = cosm_loadout_set($slots, $items, $sets);
-    $render = cosm_render_build($slots, $items, $sets, $setId, $badgeInfo, $siteInfo, $chosen);
+    $render = cosm_render_build($slots, $items, $sets, $setId, $badgeInfo, $siteInfo, $chosen, $cardAll);
     $json = $render !== null ? json_encode($render, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : null;
     // Scelti e vuoti = "[]" (niente badge); mai scelti = NULL (i badge della card di prima).
     $badgesJson = $chosen ? json_encode(array_values($badges)) : null;
@@ -329,6 +346,10 @@ function cosm_loadout_save(mysqli $mysqli, int $userId, array $slots, ?array $ba
             $values[] = $slots[$slot] ?? null;
         }
     }
+    if ($hasCardAll) {
+        $cols[] = 'card_theme_all';
+        $values[] = $cardAll ? 1 : 0;
+    }
     $hasSite = cosm_loadout_has_site($mysqli);
     $all = array_merge($cols, $hasSite ? ['set_id', 'name_badges', 'site_badges', 'render'] : ['set_id', 'name_badges', 'render']);
     $sql = 'INSERT INTO user_cosmetic_loadout (user_id, ' . implode(', ', $all) . ') VALUES (?' . str_repeat(', ?', count($all)) . ')
@@ -336,7 +357,7 @@ function cosm_loadout_save(mysqli $mysqli, int $userId, array $slots, ?array $ba
     cosm_exec($mysqli, $sql, 'i' . str_repeat('i', count($cols)) . ($hasSite ? 'isss' : 'iss'),
         array_merge([$userId], $values, $hasSite ? [$setId, $badgesJson, $siteJson, $json] : [$setId, $badgesJson, $json]));
 
-    return ['slots' => $slots, 'badges' => $badges, 'badges_set' => $chosen, 'site_badges' => $siteBadges, 'set_id' => $setId, 'render' => $render];
+    return ['slots' => $slots, 'badges' => $badges, 'badges_set' => $chosen, 'site_badges' => $siteBadges, 'card_all' => $cardAll, 'set_id' => $setId, 'render' => $render];
 }
 
 /**
@@ -366,6 +387,13 @@ function cosm_loadout_has_site(mysqli $mysqli): bool
 {
     static $has = null;
     return $has ??= auth_column_exists($mysqli, 'user_cosmetic_loadout', 'site_badges');
+}
+
+/** C'e' la colonna «tema su tutte le card»? (migrations/2026_12_23_card_su_tutte.sql; prima, solo la principale). */
+function cosm_loadout_has_card_all(mysqli $mysqli): bool
+{
+    static $has = null;
+    return $has ??= auth_column_exists($mysqli, 'user_cosmetic_loadout', 'card_theme_all');
 }
 
 /**
@@ -475,7 +503,7 @@ function cosm_preset_name(string $name): string
     return $name;
 }
 
-/** Il contenuto di un preset salvato: ['slots' => [...], 'badges' => [...]]. */
+/** Il contenuto di un preset salvato: ['slots' => [...], 'badges' => [...], ...]. card_all null = look salvato senza quella scelta: non la tocca. */
 function cosm_preset_decode(?string $json): array
 {
     $data = json_decode((string)$json, true);
@@ -491,7 +519,8 @@ function cosm_preset_decode(?string $json): array
     $badgesSet = is_array($data['badges'] ?? null) && (!empty($data['badges']) || !empty($data['bset']));
     $badges = $badgesSet ? cosm_badge_refs_clean($data['badges'], false) : [];
     $site = is_array($data['site'] ?? null) ? cosm_badge_refs_clean($data['site'], false, COSM_SITE_BADGES_MAX) : null;
-    return ['slots' => $out, 'badges' => $badges, 'badges_set' => $badgesSet, 'site' => $site];
+    return ['slots' => $out, 'badges' => $badges, 'badges_set' => $badgesSet, 'site' => $site,
+        'card_all' => isset($data['card_all']) ? (bool)$data['card_all'] : null];
 }
 
 /** I preset di un utente, nell'ordine scelto. */
@@ -522,6 +551,9 @@ function cosm_preset_create(mysqli $mysqli, int $userId, string $name): array
     if ($loadout['badges_set']) {
         $data['bset'] = 1;
         $data['site'] = $loadout['site_badges'] ?? array_slice($loadout['badges'], 0, COSM_SITE_BADGES_MAX);
+    }
+    if (!empty($slots['card_theme']) && cosm_loadout_has_card_all($mysqli)) {
+        $data['card_all'] = $loadout['card_all'] ? 1 : 0; // solo se il look ha un tema della card
     }
     cosm_exec($mysqli, 'INSERT INTO user_cosmetic_presets (user_id, name, loadout, position) VALUES (?, ?, ?, ?)', 'issi',
         [$userId, $name, json_encode($data), $position]);
@@ -570,7 +602,7 @@ function cosm_preset_apply(mysqli $mysqli, int $userId, int $presetId): array
         }
     }
     $site = $badges !== null && $wanted['site'] !== null ? array_values(array_intersect($wanted['site'], $badges)) : null;
-    return cosm_loadout_save($mysqli, $userId, $slots, $badges, $ownedBadges, $site) + ['skipped' => $skipped];
+    return cosm_loadout_save($mysqli, $userId, $slots, $badges, $ownedBadges, $site, $wanted['card_all']) + ['skipped' => $skipped];
 }
 
 function cosm_preset_rename(mysqli $mysqli, int $userId, int $presetId, string $name): void

@@ -37,6 +37,32 @@ body[data-theme="light"] .profile-display-name:has(> .cosm-n[data-cn], > .cosm-t
 /* ── Tema della card: vince il suo bordo, restano colore, opacita' e sfocatura ── */
 .bio-hero.cosm-k { border-color: transparent !important; }
 .bio-hero.cosm-k::before { opacity: 0 !important; }
+/* «Su tutte le card»: le altre card (sezioni e statistiche) hanno lo stesso tema in una versione raccolta. I disegni
+   pensati per la card principale, alta e con la foto al centro, qui finirebbero sotto titoli e testi: si fanno piccoli
+   e stanno negli angoli a destra, dove le sezioni non cominciano a scrivere. */
+.bio-page .cosm-k:not(.bio-hero) > .cosm-k-l { margin: 0; overflow: hidden; }
+/* I fili interni seguono il raggio della card: le statistiche hanno quello degli elementi. */
+.bio-stat-card.cosm-k { --p-radius-surface: var(--p-radius-item, 21px); }
+/* Hanami: il ramo scende dall'angolo in alto a destra. */
+.bio-page .cosm-k[data-ck="hanami"]:not(.bio-hero) > .cosm-k-l::before { inset: 2px 0 auto auto; width: min(54%, 230px); }
+/* Abisso: la galassia resta nell'angolo in basso a destra, grande uguale su ogni larghezza. */
+.bio-page .cosm-k[data-ck="abisso"]:not(.bio-hero) > .cosm-k-l::before { inset: auto -46px -62px auto; width: 190px; }
+/* Filigrana: solo gli angoli a destra, piu' piccoli: a sinistra ci sono l'icona e i testi. */
+.bio-page .cosm-k[data-ck="filigrana"]:not(.bio-hero) > .cosm-k-l::before { inset: 8px; mask-size: 0 0, 34px 34px, 0 0, 34px 34px; }
+/* Lacca: la cornice sta piu' vicina al bordo; l'alloro solo a destra e piccolo. */
+.bio-page .cosm-k[data-ck="lacca"]:not(.bio-hero) > .cosm-k-l::after { inset: 3px; border-radius: max(0px, calc(var(--p-radius-surface, 24px) - 3px));
+    background-size: 10px 10px, 10px 10px, 10px 10px, 10px 10px, 0 0, 42px 30px, 260% 100%; }
+/* Forziere: una moneta sola, in alto a destra. */
+.bio-page .cosm-k[data-ck="forziere"]:not(.bio-hero) > .cosm-k-l::before { background-size: 18px 18px, 0 0, 180px 180px; }
+.bio-page .cosm-k[data-ck="forziere"]:not(.bio-hero) > .cosm-k-l::after { inset: 4px; }
+/* Marmo: vene larghe (la lastra copre la card senza giunte) e piu' tenui sotto i testi piccoli. */
+.bio-page .cosm-k[data-ck="marmo"]:not(.bio-hero) > .cosm-k-l::before { background-size: 900px 900px; opacity: .38; }
+/* Nelle statistiche lo spazio e' poco: galassia e angoli ancora piu' piccoli, niente alloro. */
+.bio-page .bio-stat-card.cosm-k[data-ck="abisso"]:not(.bio-hero) > .cosm-k-l::before { inset: auto auto auto 100%; top: -26px; width: 96px; margin-left: -70px; }
+.bio-page .bio-stat-card.cosm-k[data-ck="filigrana"]:not(.bio-hero) > .cosm-k-l::before { inset: 5px; mask-size: 0 0, 24px 24px, 0 0, 24px 24px; }
+.bio-page .bio-stat-card.cosm-k[data-ck="lacca"]:not(.bio-hero) > .cosm-k-l::after { background-size: 10px 10px, 10px 10px, 10px 10px, 10px 10px, 0 0, 0 0, 260% 100%; }
+/* Fuori dallo schermo i temi stanno fermi (profile-cosm.js). */
+.cosm-k-l.is-away::before, .cosm-k-l.is-away::after { animation-play-state: paused !important; }
 .bio-hero.cosm-k > .profile-hero-actions-top { z-index: 5; }
 
 /* ── «Prova» dallo Shop Godos: la barra in alto ───────────────────────── */

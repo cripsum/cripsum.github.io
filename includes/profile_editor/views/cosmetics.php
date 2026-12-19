@@ -5,8 +5,8 @@
  * Shop e i badge accanto al nome (views/cosmetics-shop.php); cursore e
  * inclinazione; i look salvati e i Set completi.
  *
- * Le scelte dello Shop e dei badge stanno nei tre campi nascosti qui sotto:
- * viaggiano con la bozza (l'anteprima le disegna, profile.php →
+ * Le scelte dello Shop e dei badge stanno nei tre campi nascosti qui sotto (il
+ * tema su tutte le card e' un interruttore vero, cosm_card_all): viaggiano con la bozza (l'anteprima le disegna, profile.php →
  * cosm_draft_render) e si salvano con «Salva» (api/update_profile.php →
  * cosm_editor_apply). La regia e' assets/cosmetics/editor-cosm.js.
  * $cosmEditor / $cosmInitial / $cosmShop: page.php.

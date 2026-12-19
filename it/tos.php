@@ -5,7 +5,7 @@ require_once '../config/database.php';
 require_once '../includes/functions.php';
 checkBan($mysqli);
 
-$lastUpdated = '1 dicembre 2026';
+$lastUpdated = '19 dicembre 2026';
 ?>
 <!DOCTYPE html>
 <html lang="it"<?= cripsum_theme_html_attr() ?>>
@@ -190,7 +190,7 @@ $lastUpdated = '1 dicembre 2026';
                 <section class="static-legal-section static-reveal" id="goonland">
                     <h2>10. GoonLand e contenuti 18+</h2>
                     <ul>
-                        <li>GoonLand e le modalità indicate come 18+ contengono materiale per adulti, anche esplicito, che in parte arriva da servizi esterni (per esempio waifu.pics e waifu.im).</li>
+                        <li>GoonLand e le modalità indicate come 18+ contengono materiale per adulti, anche esplicito, che in parte arriva da servizi esterni (per esempio Danbooru, yande.re e Konachan).</li>
                         <li>Sono <strong>riservate ai maggiorenni</strong>. Per entrarci devi attivare nelle impostazioni la dichiarazione «Ho almeno 18 anni»: attivandola dichiari, sotto la tua responsabilità, di essere maggiorenne e di voler vedere questi contenuti.</li>
                         <li>Se hai meno di 18 anni non devi attivarla. Una dichiarazione falsa viola questi Termini e porta alla chiusura dell'account.</li>
                         <li>Non verifichiamo l'età con documenti. I genitori possono usare il controllo parentale del dispositivo o del browser per bloccare gli indirizzi che contengono <code>/goonland</code>.</li>

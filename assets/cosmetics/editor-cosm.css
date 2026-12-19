@@ -34,6 +34,10 @@
 .pe-cosm-titles .cosm-t { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pe-cosm-tile .cw-swatch { width: 56px; height: 36px; }
 
+/* Il tema della card: solo sulla principale o su tutte. */
+.pe-cosm-scope { margin-top: .9rem; padding: .75rem .85rem; border: 1px solid var(--pe-line); border-radius: var(--pe-radius-sm); background: var(--pe-surface-2); }
+.pe-cosm-scope[hidden] { display: none; }
+
 /* Con un pezzo dello Shop la scelta gratuita resta salvata ma non e' quella che si vede. */
 .pe-cosm-over .pe-tiles .pe-choice input:checked + .pe-choice-body {
     border-color: var(--pe-line-strong); background: transparent; box-shadow: none; color: var(--pe-muted);

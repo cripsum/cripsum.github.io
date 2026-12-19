@@ -186,11 +186,11 @@ $candidates = [];
 if ($isMale) {
     $danQueries = [];
     if ($pHair !== '') {
-        $danQueries[] = "1boy {$pHair}";
+        $danQueries[] = "male_focus {$pHair} {$danRating}";
     }
-    $danQueries[] = "1boy {$danRating}";
+    $danQueries[] = "male_focus {$danRating}";
     if ($isNsfw) {
-        $danQueries[] = '1boy shirtless';
+        $danQueries[] = "male_focus shirtless {$danRating}";
     }
     foreach ($danQueries as $dq) {
         $pg = random_int(1, 4);
@@ -210,7 +210,7 @@ if ($isMale) {
     if (count($candidates) < 8) {
         $candidates = array_merge(
             $candidates,
-            gl_fetch_moebooru('yande.re', "{$moeRating} male", 50, 1, 480)
+            gl_fetch_moebooru('yande.re', "{$moeRating} male -breasts", 50, 1, 480)
         );
     }
     if (count($candidates) < 4 && !$isNsfw) {
@@ -231,7 +231,7 @@ if ($isMale) {
     if ($pHair !== '') {
         $moeQueries[] = "{$moeRating} {$pHair}";
     }
-    $moeQueries[] = "{$moeRating} solo";
+    $moeQueries[] = "{$moeRating} -male";
 
     foreach ($moeQueries as $idx => $mq) {
         $pg = $idx === 0 ? random_int(1, 2) : random_int(1, 5);
@@ -260,12 +260,6 @@ if ($isMale) {
         $candidates = array_merge($candidates, gl_fetch_safebooru(trim("1girl {$pHair}"), 30, 0));
         if (count($candidates) < 4) {
             $candidates = array_merge($candidates, gl_fetch_nekos_best('waifu', 10));
-        }
-    }
-    if (count($candidates) < 2 && $isNsfw) {
-        $nb = gl_fetch_nekobot('hentai');
-        if ($nb) {
-            $candidates[] = $nb;
         }
     }
 }

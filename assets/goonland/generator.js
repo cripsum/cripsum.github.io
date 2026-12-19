@@ -163,7 +163,7 @@
                     return [];
                 }
                 if (!queues[cat]) queues[cat] = [];
-                const seen = new Set(queues[cat].map((x) => itemImg(x)));
+                const seen = new Set(queues[cat].concat(history).map((x) => itemImg(x)));
                 for (const it of data.items) {
                     const img = itemImg(it);
                     if (img && !seen.has(img)) {
@@ -241,7 +241,7 @@
         }
     }
 
-    function displayItem(item, histIdx) {
+    function displayItem(item, histIdx, cat = currentCat) {
         const targetUrl = itemImg(item);
         if (!targetUrl) return;
         currentItem = item;
@@ -256,10 +256,28 @@
                 genImg.classList.add('is-ready');
             }
         };
+        let triedFull = false;
         genImg.onerror = () => {
+            if (currentItem !== item) return;
             const full = itemFull(item);
-            if (full && genImg.src !== full && /^https?:\/\//i.test(full)) {
+            if (!triedFull && /^https?:\/\//i.test(full)) {
+                triedFull = true;
                 genImg.src = `/api/goonland/img.php?url=${encodeURIComponent(full)}`;
+                return;
+            }
+            // Immagine non più disponibile: passa alla prossima dello stesso stile
+            genImg.onerror = null;
+            const pos = history.indexOf(item);
+            if (pos !== -1) history.splice(pos, 1);
+            const next = (queues[cat] || []).shift();
+            if (next) {
+                history.unshift(next);
+                displayItem(next, 0, cat);
+            } else {
+                genImg.hidden = true;
+                if (placeholder) placeholder.hidden = false;
+                renderFilmstrip();
+                showToast(T.noItems, true);
             }
         };
         genImg.src = targetUrl;
@@ -372,7 +390,7 @@
 
         history.unshift(item);
         if (history.length > 12) history.pop();
-        displayItem(item, 0);
+        displayItem(item, 0, cat);
         startCooldown();
         registerClick();
 

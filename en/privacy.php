@@ -5,7 +5,7 @@ require_once '../config/database.php';
 require_once '../includes/functions.php';
 checkBan($mysqli);
 
-$lastUpdated = 'December 1, 2026';
+$lastUpdated = 'December 19, 2026';
 ?>
 <!DOCTYPE html>
 <html lang="en"<?= cripsum_theme_html_attr() ?>>
@@ -291,7 +291,7 @@ $lastUpdated = 'December 1, 2026';
                                     <td>Global network</td>
                                 </tr>
                                 <tr>
-                                    <td>Spotify, Streamable, Tenor, Apple, AniList, Open Library, Steam, animethemes.moe, waifu.pics, waifu.im, goQR.me and similar services</td>
+                                    <td>Spotify, Streamable, Tenor, Apple, AniList, Open Library, Steam, animethemes.moe, nekos.best, goQR.me and similar services</td>
                                     <td>Content embedded or loaded from external services (music, videos, GIFs, covers, images, anime themes, the public profile QR code): your browser connects to them and they receive your IP</td>
                                     <td>Various, including outside the EU</td>
                                 </tr>

@@ -85,7 +85,8 @@ function pe_cosm_note(array $state, string $slot, string $text, string $button):
 
 /* ── R9: l'area «Cosmetici» unita e i badge accanto al nome ─────────────
  * Nell'editor le scelte dello Shop non si salvano piu' subito: stanno in tre
- * campi nascosti del form (cosm_slots, cosm_name_badges, cosm_site_badges),
+ * campi nascosti del form (cosm_slots, cosm_name_badges, cosm_site_badges) e
+ * nell'interruttore cosm_card_all (il tema della card su tutte le card),
  * viaggiano con la bozza (l'anteprima le disegna con cosm_draft_render) e si
  * salvano con «Salva» (api/update_profile.php chiama cosm_editor_apply). */
 
@@ -127,8 +128,9 @@ function cosm_editor_initial(array $loadout, array $legacyNames): array
 }
 
 /**
- * Legge i tre campi dal form o dalla bozza. null se non ci sono (editor senza
- * area, staff sul profilo di un altro). Con $strict lancia CosmError sui valori sbagliati.
+ * Legge i campi dal form o dalla bozza. null se non ci sono (editor senza
+ * area, staff sul profilo di un altro). card_all null = l'interruttore non c'era
+ * (migrazione da lanciare, shop chiuso): resta la scelta salvata. Con $strict lancia CosmError sui valori sbagliati.
  */
 function cosm_editor_parse(array $input, bool $strict): ?array
 {
@@ -160,7 +162,8 @@ function cosm_editor_parse(array $input, bool $strict): ?array
     if ($strict && array_diff($site, $names)) {
         throw new CosmError('richiesta', 400);
     }
-    return ['slots' => $slots, 'names' => $names, 'site' => array_values(array_intersect($site, $names))];
+    return ['slots' => $slots, 'names' => $names, 'site' => array_values(array_intersect($site, $names)),
+        'card_all' => isset($input['cosm_card_all']) ? (string)$input['cosm_card_all'] === '1' : null];
 }
 
 /**
@@ -206,7 +209,7 @@ function cosm_editor_apply(mysqli $mysqli, int $userId, array $post): ?array
         return null;
     }
     [$slots, $names, $site, $ownedBadges] = cosm_editor_checked($mysqli, $userId, $wanted, true);
-    return cosm_loadout_save($mysqli, $userId, $slots, $names, $ownedBadges, $site);
+    return cosm_loadout_save($mysqli, $userId, $slots, $names, $ownedBadges, $site, $wanted['card_all']);
 }
 
 /** Il render della bozza per l'anteprima (chiavi del profilo), senza salvare niente. null = usa quello salvato. */
@@ -222,7 +225,8 @@ function cosm_draft_render(mysqli $mysqli, int $userId, array $draft): ?array
         $sets = cosm_sets($mysqli);
         $nameInfo = array_map(static fn(string $ref): array => $ownedBadges[$ref], $names);
         $siteInfo = array_map(static fn(string $ref): array => $ownedBadges[$ref], $site);
-        $render = cosm_render_build($slots, $items, $sets, cosm_loadout_set($slots, $items, $sets), $nameInfo, $siteInfo, true);
+        $cardAll = cosm_loadout_has_card_all($mysqli) && ($wanted['card_all'] ?? cosm_loadout($mysqli, $userId)['card_all']);
+        $render = cosm_render_build($slots, $items, $sets, cosm_loadout_set($slots, $items, $sets), $nameInfo, $siteInfo, true, $cardAll);
         return ['render' => cosm_public_clean($render, COSM_KEYS_PROFILE)];
     } catch (Throwable $e) {
         error_log('[cosm] bozza: ' . $e->getMessage());

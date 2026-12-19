@@ -20,6 +20,7 @@ function cosm_api_loadout_view(array $loadout): array
         'badges' => $loadout['badges'] ?? [],
         'badges_set' => (bool)($loadout['badges_set'] ?? !empty($loadout['badges'])),
         'site_badges' => $loadout['site_badges'] ?? null,
+        'card_all' => (bool)($loadout['card_all'] ?? false),
         'set_id' => $loadout['set_id'],
         'render' => $loadout['render'],
     ];

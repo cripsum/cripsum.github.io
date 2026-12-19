@@ -47,8 +47,10 @@ function profile_favorites_meta(string $lang = 'it'): array
  *
  * Restituisce '' quando non c'e' niente da mostrare, com'e' per tutte le
  * altre sezioni: cosi' una sezione vuota non lascia un riquadro spoglio.
+ * $cardClass, $cardAttrs, $cardLayer: il tema della card dello Shop Godos quando
+ * va su tutte le card (profile.php, $cosmHtml); vuoti = il riquadro di sempre.
  */
-function profile_render_favorites_section(string $kind, array $items, string $tiltAttrs, string $lang = 'it'): string
+function profile_render_favorites_section(string $kind, array $items, string $tiltAttrs, string $lang = 'it', string $cardClass = '', string $cardAttrs = '', string $cardLayer = ''): string
 {
     $meta = profile_favorites_meta($lang)[$kind] ?? null;
     if ($meta === null || !$items) {
@@ -60,7 +62,7 @@ function profile_render_favorites_section(string $kind, array $items, string $ti
 
     ob_start();
 ?>
-    <section class="bio-card profile-favorites-section profile-clean-section js-reveal js-tilt-card" <?php echo $tiltAttrs; ?> data-section-type="<?php echo profile_h($sectionKey); ?>" data-section-title="<?php echo profile_h($title); ?>">
+    <section class="bio-card profile-favorites-section profile-clean-section js-reveal js-tilt-card<?php echo $cardClass; ?>" <?php echo $tiltAttrs; ?><?php echo $cardAttrs; ?> data-section-type="<?php echo profile_h($sectionKey); ?>" data-section-title="<?php echo profile_h($title); ?>"><?php echo $cardLayer, "\n"; ?>
         <?php profile_render_section_heading($meta['icon'], $meta['title'], null, $sectionKey); ?>
         <div class="profile-favorites-grid" data-count="<?php echo count($items); ?>" data-section-items>
             <?php foreach ($items as $item): ?>

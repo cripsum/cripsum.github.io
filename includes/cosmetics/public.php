@@ -19,7 +19,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/render.php';
 
 /** Le parti del look che servono in ogni posto (piano § 5). */
-const COSM_KEYS_PROFILE = ['f', 'x', 'n', 'ti', 'k', 'e', 'b', 's', 'm', 'pb', 'pc'];
+const COSM_KEYS_PROFILE = ['f', 'x', 'n', 'ti', 'k', 'ka', 'e', 'b', 's', 'm', 'pb', 'pc'];
 const COSM_KEYS_CHAT = ['f', 'n', 'ti', 'b', 'c'];
 const COSM_KEYS_CARD = ['f', 'n', 'ti', 'b', 'k'];
 const COSM_KEYS_ROW = ['f', 'n', 'ti', 'b'];
@@ -87,6 +87,10 @@ function cosm_public_clean($render, array $keys = COSM_KEYS_PROFILE): ?array
         if (in_array($key, $keys, true) && ($piece = cosm_public_piece($render[$key] ?? null, false, $slot)) !== null) {
             $out[$key] = $piece;
         }
+    }
+    // ka: il tema della card va su tutte le card del profilo, non solo sulla principale.
+    if (in_array('ka', $keys, true) && !empty($render['ka']) && isset($out['k'])) {
+        $out['ka'] = 1;
     }
     if (in_array('ti', $keys, true) && ($title = cosm_public_piece($render['ti'] ?? null, true, 'title')) !== null) {
         $out['ti'] = $title;
@@ -222,7 +226,7 @@ function cosm_profile_try(mysqli $mysqli, int $userId, ?string $role, string $ra
         if ($tried === 0) {
             return null;
         }
-        $render = cosm_render_build($slots, $items, $sets, cosm_loadout_set($slots, $items, $sets)) ?? [];
+        $render = cosm_render_build($slots, $items, $sets, cosm_loadout_set($slots, $items, $sets), [], null, false, $loadout['card_all']) ?? [];
         foreach (['b', 'pb', 'pc'] as $bKey) { // i badge restano quelli salvati
             if (!empty($loadout['render'][$bKey])) {
                 $render[$bKey] = $loadout['render'][$bKey];

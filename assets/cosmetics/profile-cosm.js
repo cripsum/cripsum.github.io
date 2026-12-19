@@ -7,6 +7,7 @@
  *     CripsumCosmProfile.replay() (pulsante «Riproduci ingresso»);
  *   - il riflesso del tema «Carta Olografica» segue il puntatore quando la
  *     card si inclina;
+ *   - con il tema su tutte le card, quelli fuori dallo schermo stanno fermi;
  *   - la barra della «Prova» quando si arriva dallo shop (?cosm_try=…).
  * In piu' tiene il posto ai cosmetici nell'anteprima dell'editor, che cambia
  * nome ed effetti dal vivo («un posto, un effetto», piano § 5.2): l'effetto
@@ -79,22 +80,37 @@
     }
 
     /* ── Carta Olografica: il riflesso segue l'inclinazione ───────────── */
-    if (hero && hero.dataset.ck === 'holo' && hero.dataset.tiltEnabled !== '0' && !reduced && window.matchMedia('(hover: hover)').matches) {
-        let raf = 0;
-        hero.addEventListener('pointermove', (event) => {
-            if (raf) return;
-            raf = requestAnimationFrame(() => {
-                raf = 0;
-                const box = hero.getBoundingClientRect();
-                const x = Math.max(0, Math.min(100, ((event.clientX - box.left) / box.width) * 100));
-                hero.dataset.tiltX = '';
-                hero.style.setProperty('--tilt-x', x.toFixed(1) + '%');
+    const themed = [...document.querySelectorAll('.bio-page .cosm-k')]; // la card principale, o tutte
+    if (!reduced && window.matchMedia('(hover: hover)').matches) {
+        themed.filter((card) => card.dataset.ck === 'holo' && card.dataset.tiltEnabled !== '0').forEach((card) => {
+            let raf = 0;
+            card.addEventListener('pointermove', (event) => {
+                if (raf) return;
+                raf = requestAnimationFrame(() => {
+                    raf = 0;
+                    const box = card.getBoundingClientRect();
+                    const x = Math.max(0, Math.min(100, ((event.clientX - box.left) / box.width) * 100));
+                    card.dataset.tiltX = '';
+                    card.style.setProperty('--tilt-x', x.toFixed(1) + '%');
+                });
+            });
+            card.addEventListener('pointerleave', () => {
+                delete card.dataset.tiltX;
+                card.style.removeProperty('--tilt-x');
             });
         });
-        hero.addEventListener('pointerleave', () => {
-            delete hero.dataset.tiltX;
-            hero.style.removeProperty('--tilt-x');
-        });
+    }
+
+    /* ── Tema su tutte le card: si muove solo quello che si vede ──────── */
+    if (themed.length > 1 && 'IntersectionObserver' in window) {
+        const seen = new IntersectionObserver((entries) => entries.forEach((entry) => {
+            const layer = entry.target.querySelector(':scope > .cosm-k-l');
+            if (!layer) return;
+            layer.classList.toggle('is-away', !entry.isIntersecting);
+            const video = layer.querySelector('video');
+            if (video) { if (entry.isIntersecting) video.play().catch(() => {}); else video.pause(); }
+        }), { rootMargin: '120px 0px' });
+        themed.forEach((card) => seen.observe(card));
     }
 
     /* ── «Prova» dallo Shop Godos ─────────────────────────────────────── */

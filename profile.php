@@ -826,7 +826,7 @@ if ($cosmNameBadges !== null) {
     $miniAll = true;
 }
 // I pezzi di markup: vuoti senza cosmetici, cosi' il profilo esce uguale byte per byte.
-$cosmHtml = array_fill_keys(['heroClass', 'heroAttrs', 'heroLayer', 'wrapClass', 'frame', 'nameBadges', 'title'], '');
+$cosmHtml = array_fill_keys(['heroClass', 'heroAttrs', 'heroLayer', 'cardClass', 'cardAttrs', 'cardLayer', 'statLayer', 'wrapClass', 'frame', 'nameBadges', 'title'], '');
 if ($cosm) {
     if (!empty($cosm['f'])) {
         $avatarRingStyle = 'none';
@@ -844,6 +844,14 @@ if ($cosm) {
         $cosmHtml['heroClass'] = ' cosm-k';
         $cosmHtml['heroAttrs'] = cosm_html_card_attrs($cosm['k']);
         $cosmHtml['heroLayer'] = '                    ' . cosm_html_card_layer($cosm['k'], true) . "\n"; // R8: con il video della trama su misura
+        if (!empty($cosm['ka'])) {
+            // «Su tutte le card»: lo stesso tema sui riquadri delle sezioni e sulle statistiche.
+            // Nelle statistiche, piccole e fino a otto, una trama video resta la sfumatura dei suoi colori.
+            $cosmHtml['cardClass'] = ' cosm-k';
+            $cosmHtml['cardAttrs'] = $cosmHtml['heroAttrs'];
+            $cosmHtml['cardLayer'] = cosm_html_card_layer($cosm['k'], true);
+            $cosmHtml['statLayer'] = cosm_html_card_layer($cosm['k'], false);
+        }
     }
     if (!empty($cosm['s'])) {
         $cosmHtml['heroAttrs'] .= ' data-cosm-set="' . profile_h($cosm['s']) . '"';
@@ -1624,7 +1632,7 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
                     // 1. Links
                     ob_start();
                     if ($visibleLinks): ?>
-                        <section class="bio-card bio-featured js-reveal js-tilt-card" <?php echo $tiltAttrs; ?> data-section-type="links" data-section-title="<?php echo profile_h(profile_get_section_title('links', 'Link')); ?>">
+                        <section class="bio-card bio-featured js-reveal js-tilt-card<?php echo $cosmHtml['cardClass']; ?>" <?php echo $tiltAttrs; ?><?php echo $cosmHtml['cardAttrs']; ?> data-section-type="links" data-section-title="<?php echo profile_h(profile_get_section_title('links', 'Link')); ?>"><?php echo $cosmHtml['cardLayer'], "\n"; ?>
                             <?php profile_render_section_heading('fa-solid fa-link', 'Link', null, 'links'); ?>
                             <div class="bio-featured-grid profile-link-grid profile-link-count-<?php echo count($visibleLinks); ?>" data-section-items>
                                 <?php foreach ($visibleLinks as $item): ?>
@@ -1660,7 +1668,7 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
                     // 2. Embeds
                     ob_start();
                     if ($embeds): ?>
-                        <section class="bio-card profile-embeds-section js-reveal js-tilt-card" <?php echo $tiltAttrs; ?> data-section-type="embeds" data-section-title="<?php echo profile_h(profile_get_section_title('embeds', 'Embed')); ?>">
+                        <section class="bio-card profile-embeds-section js-reveal js-tilt-card<?php echo $cosmHtml['cardClass']; ?>" <?php echo $tiltAttrs; ?><?php echo $cosmHtml['cardAttrs']; ?> data-section-type="embeds" data-section-title="<?php echo profile_h(profile_get_section_title('embeds', 'Embed')); ?>"><?php echo $cosmHtml['cardLayer'], "\n"; ?>
                             <?php profile_render_section_heading('fa-solid fa-share-from-square', 'Embed', null, 'embeds'); ?>
                             <div class="profile-embeds-grid" data-section-items>
                                 <?php foreach ($embeds as $embed): ?>
@@ -1688,7 +1696,7 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
                     if ($hasStats): ?>
                         <div class="bio-stats-grid profile-stats-compact js-reveal" data-count="<?php echo count($stats); ?>" data-section-type="stats" data-section-title="<?php echo profile_h(profile_get_section_title('stats', $pt('Statistiche', 'Stats'))); ?>">
                             <?php foreach ($stats as $stat): ?>
-                                <article class="bio-stat-card" data-stat="<?php echo profile_h($stat['key']); ?>" data-format="<?php echo profile_h($stat['format']); ?>">
+                                <article class="bio-stat-card<?php echo $cosmHtml['cardClass']; ?>"<?php echo $cosmHtml['cardAttrs']; ?> data-stat="<?php echo profile_h($stat['key']); ?>" data-format="<?php echo profile_h($stat['format']); ?>"><?php echo $cosmHtml['statLayer'], "\n"; ?>
                                     <span class="bio-stat-card__icon"><?php if (!empty($stat['image'])): ?><img src="<?php echo profile_h($stat['image']); ?>" alt="" loading="lazy"><?php else: ?><i class="<?php echo profile_h($stat['icon']); ?>" aria-hidden="true"></i><?php endif; ?></span>
                                     <strong class="bio-stat-card__value"><?php echo profile_h($stat['value']); ?><?php if ($stat['unit'] !== ''): ?><small><?php echo profile_h($stat['unit']); ?></small><?php endif; ?></strong>
                                     <span class="bio-stat-card__label"><?php echo profile_h($stat['label']); ?></span>
@@ -1701,7 +1709,7 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
                     // 4. Projects
                     ob_start();
                     if ($visibleProjects): ?>
-                        <section class="bio-card bio-details profile-clean-section js-reveal js-tilt-card" <?php echo $tiltAttrs; ?> data-section-type="projects" data-section-title="<?php echo profile_h(profile_get_section_title('projects', 'Projects')); ?>">
+                        <section class="bio-card bio-details profile-clean-section js-reveal js-tilt-card<?php echo $cosmHtml['cardClass']; ?>" <?php echo $tiltAttrs; ?><?php echo $cosmHtml['cardAttrs']; ?> data-section-type="projects" data-section-title="<?php echo profile_h(profile_get_section_title('projects', 'Projects')); ?>"><?php echo $cosmHtml['cardLayer'], "\n"; ?>
                             <?php profile_render_section_heading('fa-solid fa-cubes', 'Projects', null, 'projects'); ?>
                             <div class="bio-project-grid" data-section-items>
                                 <?php foreach ($visibleProjects as $project): ?>
@@ -1738,7 +1746,7 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
                     // 5. Blocks
                     ob_start();
                     if ($visibleBlocks): ?>
-                        <section class="bio-card bio-details profile-clean-section js-reveal js-tilt-card" <?php echo $tiltAttrs; ?> data-section-type="blocks" data-section-title="<?php echo profile_h(profile_get_section_title('blocks', '')); ?>">
+                        <section class="bio-card bio-details profile-clean-section js-reveal js-tilt-card<?php echo $cosmHtml['cardClass']; ?>" <?php echo $tiltAttrs; ?><?php echo $cosmHtml['cardAttrs']; ?> data-section-type="blocks" data-section-title="<?php echo profile_h(profile_get_section_title('blocks', '')); ?>"><?php echo $cosmHtml['cardLayer'], "\n"; ?>
                             <?php profile_render_section_heading('', '', null, 'blocks'); ?>
                             <div class="profile-block-grid" data-section-items>
                                 <?php foreach ($visibleBlocks as $block): ?>
@@ -1823,7 +1831,7 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
                     // 6. Contents
                     ob_start();
                     if ($visibleContents): ?>
-                        <section class="bio-card bio-details profile-clean-section js-reveal js-tilt-card" <?php echo $tiltAttrs; ?> data-section-type="contents" data-section-title="<?php echo profile_h(profile_get_section_title('contents', 'Content')); ?>">
+                        <section class="bio-card bio-details profile-clean-section js-reveal js-tilt-card<?php echo $cosmHtml['cardClass']; ?>" <?php echo $tiltAttrs; ?><?php echo $cosmHtml['cardAttrs']; ?> data-section-type="contents" data-section-title="<?php echo profile_h(profile_get_section_title('contents', 'Content')); ?>"><?php echo $cosmHtml['cardLayer'], "\n"; ?>
                             <?php profile_render_section_heading('fa-solid fa-circle-play', 'Content', null, 'contents'); ?>
                             <div class="bio-preview-grid" data-section-items>
                                 <?php foreach ($visibleContents as $content): ?>
@@ -1860,7 +1868,7 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
                     // 7. Characters
                     ob_start();
                     if ($visibleCharacters): ?>
-                        <section class="bio-card profile-characters-section profile-clean-section js-reveal js-tilt-card" <?php echo $tiltAttrs; ?> data-section-type="characters" data-section-title="<?php echo profile_h(profile_get_section_title('characters', 'Characters')); ?>">
+                        <section class="bio-card profile-characters-section profile-clean-section js-reveal js-tilt-card<?php echo $cosmHtml['cardClass']; ?>" <?php echo $tiltAttrs; ?><?php echo $cosmHtml['cardAttrs']; ?> data-section-type="characters" data-section-title="<?php echo profile_h(profile_get_section_title('characters', 'Characters')); ?>"><?php echo $cosmHtml['cardLayer'], "\n"; ?>
                             <?php profile_render_section_heading('fa-solid fa-user-astronaut', 'Characters', null, 'characters'); ?>
                             <div class="profile-character-grid">
                                 <?php foreach ($visibleCharacters as $char): ?>
@@ -1904,7 +1912,7 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
                     // 8. Badges
                     ob_start();
                     if ($visibleBadges && $showBadgesSection): ?>
-                        <section class="bio-card bio-details profile-clean-section js-reveal js-tilt-card" <?php echo $tiltAttrs; ?> data-section-type="badges" data-section-title="<?php echo profile_h(profile_get_section_title('badges', 'Badge')); ?>">
+                        <section class="bio-card bio-details profile-clean-section js-reveal js-tilt-card<?php echo $cosmHtml['cardClass']; ?>" <?php echo $tiltAttrs; ?><?php echo $cosmHtml['cardAttrs']; ?> data-section-type="badges" data-section-title="<?php echo profile_h(profile_get_section_title('badges', 'Badge')); ?>"><?php echo $cosmHtml['cardLayer'], "\n"; ?>
                             <?php profile_render_section_heading('fa-solid fa-trophy', 'Badge', null, 'badges'); ?>
                             <div class="profile-badge-grid">
                                 <?php foreach ($visibleBadges as $badge): ?>
@@ -1984,7 +1992,7 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
                     // 9. Activity
                     ob_start();
                     if ($visibleActivity): ?>
-                        <section class="bio-card bio-about js-reveal js-tilt-card" <?php echo $tiltAttrs; ?> data-section-type="activity" data-section-title="<?php echo profile_h(profile_get_section_title('activity', 'Activity')); ?>">
+                        <section class="bio-card bio-about js-reveal js-tilt-card<?php echo $cosmHtml['cardClass']; ?>" <?php echo $tiltAttrs; ?><?php echo $cosmHtml['cardAttrs']; ?> data-section-type="activity" data-section-title="<?php echo profile_h(profile_get_section_title('activity', 'Activity')); ?>"><?php echo $cosmHtml['cardLayer'], "\n"; ?>
                             <?php profile_render_section_heading('fa-solid fa-clock', 'Activity', null, 'activity'); ?>
                             <div class="profile-activity-strip">
                                 <?php foreach (array_slice($visibleActivity, 0, 5) as $item): ?>
@@ -2005,7 +2013,10 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
                             $favKind,
                             $visibleFavorites[$favKind] ?? [],
                             $tiltAttrs,
-                            $lang
+                            $lang,
+                            $cosmHtml['cardClass'],
+                            $cosmHtml['cardAttrs'],
+                            $cosmHtml['cardLayer']
                         );
                     }
 
