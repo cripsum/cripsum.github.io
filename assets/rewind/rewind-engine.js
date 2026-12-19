@@ -608,7 +608,9 @@
                 li.classList.toggle('is-now', k === chIdx);
                 li.classList.toggle('is-done', k < chIdx);
             });
-            this.audio.chapter(def.music);
+            // un brano per capitolo (la copertina va col capitolo 1): nelle
+            // riprese restano i quattro brani fissi del prototipo
+            this.audio.chapter(RW.rec ? def.music : (def.ch === 'intro' ? 'c1' : (def.ch || def.music)));
         }
 
         build(def) {
@@ -744,10 +746,10 @@
 
     // ── Musica: un brano per capitolo, con dissolvenza ─────────
     //
-    // Le slide chiedono la musica per «posto» ('1', '4', '7', '9': ogni posto
-    // e' un gruppo di capitoli). A ogni apertura i posti ricevono brani
-    // diversi pescati a caso tra i dieci di /audio/rewind, come nel Rewind di
-    // prima: ogni visione ha la sua colonna sonora.
+    // Ogni capitolo ha il suo brano (Player chiede la musica col nome del
+    // capitolo). A ogni apertura i capitoli ricevono brani diversi pescati a
+    // caso tra i dieci di /audio/rewind, senza ripetizioni: i capitoli sono
+    // al massimo sette (copertina e capitolo 1 insieme, GoonLand compreso).
 
     const TRACKS = 10;
 
