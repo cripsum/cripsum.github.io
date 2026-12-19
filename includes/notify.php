@@ -134,7 +134,7 @@ if (!function_exists('notify_counters')) {
         if (trim((string)$row['message']) === '' && !empty($row['attachment_type'])) {
             return notify_attachment_label((string)$row['attachment_type']);
         }
-        return cc_preview($row['message'], $limit);
+        return cc_preview(cc_hide_spoilers($row['message']), $limit);
     }
 
     function notify_attachment_label(?string $type): string

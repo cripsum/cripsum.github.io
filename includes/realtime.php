@@ -537,7 +537,7 @@ if (!function_exists('rt_dir')) {
     {
         return [
             'utenti', 'messages', 'global_message_attachments', 'chat_global_settings',
-            'discord_chat_guests', 'discord_chat_guest_mutes', 'discord_chat_links', 'discord_chat_state', 'discord_chat_outbox', 'chat_reactions', 'chat_mutes', 'chat_reports', 'chat_typing',
+            'discord_chat_guests', 'discord_chat_guest_mutes', 'discord_chat_links', 'discord_chat_state', 'discord_chat_outbox', 'discord_chat_guest_reactions', 'chat_reactions', 'chat_mutes', 'chat_reports', 'chat_typing',
             'chat_word_filters', 'game_emojis', 'chat_stickers', 'utenti_profile_badges', 'achievement',
             'chats', 'chat_members', 'chat_messages', 'chat_invites', 'chat_settings', 'group_chat_reactions',
             'private_conversations', 'private_conversation_participants', 'private_messages',

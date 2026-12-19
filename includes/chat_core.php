@@ -83,6 +83,12 @@ if (!function_exists('cc_clean_text')) {
         return mb_substr($text, 0, $limit - 1, 'UTF-8') . '…';
     }
 
+    /** Uno spoiler (||così||) in un'anteprima non si legge: lo copre chi lo scrive, lo scopre chi ci clicca. */
+    function cc_hide_spoilers(?string $text): string
+    {
+        return preg_replace('/\|\|(?=\S)(.+?)(?<=\S)\|\|/su', '▒▒▒', (string)$text) ?? (string)$text;
+    }
+
     // ── Emoji e reazioni ───────────────────────────────────────────────────
 
     /** Emoji personalizzate del sito, lette dal database una volta ogni dieci minuti. */

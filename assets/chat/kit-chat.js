@@ -985,7 +985,7 @@
                 if (message.text) {
                     const jumbo = !media && !message.reply && K.isEmojiOnly(message.text);
                     const text = h('div', { class: 'ck-text' + (jumbo ? ' is-jumbo' : '') });
-                    text.appendChild(K.renderText(message.text, { mentions: this.options.mentions, me: this.options.me }));
+                    text.appendChild(K.renderText(message.text, { mentions: this.options.mentions, me: this.options.me, spoilers: this.options.spoilers }));
                     bubble.appendChild(text);
                     if (jumbo) bubble.classList.add('is-jumbo');
                 }
@@ -1137,6 +1137,11 @@
                     } else {
                         cell.appendChild(h('img', { src, alt: file.file_name || '', loading: 'lazy' }));
                     }
+                    if (file.spoiler) {
+                        cell.classList.add('is-spoiler');
+                        cell.setAttribute('aria-label', t('spoiler_show'));
+                        cell.appendChild(h('span', { class: 'ck-media__cover' }, 'Spoiler'));
+                    }
                     grid.appendChild(cell);
                 });
                 wrap.appendChild(grid);
@@ -1184,6 +1189,14 @@
             if (action === 'open-media') {
                 // Finché il messaggio non è partito i file stanno solo qui.
                 if (String(message.id).startsWith('tmp-')) return;
+                // Il primo clic scopre, il secondo apre.
+                if (target.classList.contains('is-spoiler')) {
+                    target.classList.remove('is-spoiler');
+                    target.removeAttribute('aria-label');
+                    const file = message.attachments.filter((a) => ['image', 'video', 'sticker'].includes(a.file_type))[Number(target.dataset.index) || 0];
+                    if (file) file.spoiler = false;
+                    return;
+                }
                 const visual = (message.attachments || []).filter((a) => ['image', 'video', 'sticker'].includes(a.file_type));
                 K.lightbox(visual.map((a) => ({ type: a.file_type === 'video' ? 'video' : 'image', src: a.file_path, name: a.file_name })), Number(target.dataset.index) || 0);
                 return;

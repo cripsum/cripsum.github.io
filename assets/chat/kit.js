@@ -28,6 +28,7 @@ window.ChatKit = (() => {
         confirm: { it: 'Conferma', en: 'Confirm' },
         close: { it: 'Chiudi', en: 'Close' },
         save: { it: 'Salva', en: 'Save' },
+        spoiler_show: { it: 'Spoiler: clicca per vederlo', en: 'Spoiler: click to see it' },
         today: { it: 'Oggi', en: 'Today' },
         yesterday: { it: 'Ieri', en: 'Yesterday' },
         now: { it: 'adesso', en: 'just now' },
@@ -358,7 +359,36 @@ window.ChatKit = (() => {
      * Testo di un messaggio → nodi: link cliccabili, emoji del sito,
      * menzioni evidenziate. Tutto il resto resta testo puro.
      */
+    /** Testo coperto finché non ci si clicca, come su Discord: ||così||. */
+    function spoilerNode(text, options) {
+        const reveal = (event) => {
+            if (node.classList.contains('is-open')) return;
+            event.preventDefault();
+            event.stopPropagation();
+            node.classList.add('is-open');
+            node.removeAttribute('role');
+            node.removeAttribute('tabindex');
+            node.removeAttribute('aria-label');
+        };
+        const node = h('span', {
+            class: 'ck-spoiler', role: 'button', tabindex: '0', 'aria-label': t('spoiler_show'),
+            onClick: reveal,
+            onKeydown: (event) => { if (event.key === 'Enter' || event.key === ' ') reveal(event); }
+        }, h('span', null, renderText(text, Object.assign({}, options, { spoilers: false }))));
+        return node;
+    }
+
     function renderText(text, options = {}) {
+        if (options.spoilers) {
+            const pieces = document.createDocumentFragment();
+            const rest = Object.assign({}, options, { spoilers: false });
+            // I pezzi dispari di split() sono quelli fra le barre.
+            String(text ?? '').split(/\|\|(\S|\S[\s\S]*?\S)\|\|/).forEach((piece, index) => {
+                if (index % 2) pieces.appendChild(spoilerNode(piece, options));
+                else if (piece) pieces.appendChild(renderText(piece, rest));
+            });
+            return pieces;
+        }
         const fragment = document.createDocumentFragment();
         const source = String(text ?? '');
         let last = 0;

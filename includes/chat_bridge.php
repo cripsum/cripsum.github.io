@@ -88,6 +88,14 @@ if (!function_exists('dcb_ready')) {
         $state = dcb_state($mysqli);
         // Canale cambiato nel .env: l'ultimo messaggio visto era di un altro.
         $cursor = ($state['channel_id'] ?? null) === $channelId ? ($state['last_discord_id'] ?? null) : null;
+        $recent = [];
+        if ($cursor !== null) {
+            $stmt = $mysqli->prepare('SELECT l.discord_message_id FROM discord_chat_links l INNER JOIN messages m ON m.id = l.message_id WHERE l.channel_id = ? AND m.deleted_at IS NULL ORDER BY CAST(l.discord_message_id AS UNSIGNED) DESC LIMIT 100');
+            $stmt->bind_param('s', $channelId);
+            $stmt->execute();
+            $recent = array_column($stmt->get_result()->fetch_all(MYSQLI_NUM), 0);
+            $stmt->close();
+        }
         $channelName = mb_substr(cc_clean_text($channelName), 0, 100, 'UTF-8');
         if (($state['channel_id'] ?? null) !== $channelId) {
             $stmt = $mysqli->prepare('UPDATE discord_chat_state SET last_discord_id = NULL WHERE id = 1');
@@ -102,7 +110,9 @@ if (!function_exists('dcb_ready')) {
         $stmt->bind_param('sss', $guildId, $channelId, $channelName);
         $stmt->execute();
         $stmt->close();
-        return ['paused' => !empty($state['paused']), 'last_discord_id' => $cursor];
+        // `recent`: quelli che il sito crede ancora nel canale, per scoprire
+        // cosa è stato eliminato mentre il bot era spento.
+        return ['paused' => !empty($state['paused']), 'last_discord_id' => $cursor, 'recent' => $recent];
     }
 
     /** Segna l'ultimo messaggio visto, anche se non è stato accettato. Mai all'indietro. */
@@ -418,6 +428,13 @@ if (!function_exists('dcb_ready')) {
 
         $type = 'text';
         $gifUrl = $gifPreview = $gifTitle = null;
+        $sticker = is_array($payload['sticker'] ?? null) ? $payload['sticker'] : [];
+        // Gli sticker stanno a un indirizzo di Discord che non scade: non serve copiarli.
+        if ($sticker && preg_match('#^https://(?:cdn\.discordapp\.com|media\.discordapp\.net)/stickers/\d{15,25}\.(?:png|gif)$#', (string)($sticker['url'] ?? ''))) {
+            $type = 'sticker';
+            $gifUrl = $gifPreview = (string)$sticker['url'];
+            $gifTitle = mb_substr(cc_clean_text(mb_scrub((string)($sticker['name'] ?? ''), 'UTF-8')), 0, 160, 'UTF-8') ?: 'Sticker';
+        }
         $gif = is_array($payload['gif'] ?? null) ? $payload['gif'] : [];
         if ($gif && chat_is_allowed_gif_url((string)($gif['url'] ?? ''))) {
             $type = 'gif';
@@ -598,7 +615,7 @@ if (!function_exists('dcb_ready')) {
         dcb_ring();
     }
 
-    function dcb_enqueue(mysqli $mysqli, string $op, int $messageId): void
+    function dcb_enqueue(mysqli $mysqli, string $op, int $messageId, ?array $extra = null): void
     {
         $state = dcb_outbox_ready($mysqli) ? dcb_state($mysqli) : [];
         if (empty($state['channel_id'])) {
@@ -614,6 +631,12 @@ if (!function_exists('dcb_ready')) {
         }
 
         $links = dcb_links($mysqli, $messageId);
+        if ($op === 'react') {
+            if ($links && dcb_reactions_ready($mysqli)) {
+                dcb_enqueue_reaction($mysqli, $messageId, $extra);
+            }
+            return;
+        }
         if ($op === 'update') {
             // Non ancora pubblicato: quando toccherà a lui partirà col testo nuovo.
             if ($links) {
@@ -628,6 +651,32 @@ if (!function_exists('dcb_ready')) {
         if ($links || dcb_has_create($mysqli, $messageId)) {
             dcb_add_job($mysqli, 'delete', $messageId, ['ids' => array_column($links, 'id')]);
         }
+    }
+
+    /** Un aggiornamento delle reazioni vale per tutte: se ce n'è già uno in attesa basta quello. */
+    function dcb_enqueue_reaction(mysqli $mysqli, int $messageId, ?array $extra): void
+    {
+        $remove = null;
+        if ($extra) {
+            $userId = (int)$extra['user_id'];
+            $stmt = $mysqli->prepare('SELECT ' . cripsum_linked_discord_sql() . ' FROM utenti WHERE id = ?');
+            $stmt->bind_param('i', $userId);
+            $stmt->execute();
+            $discordId = $stmt->get_result()->fetch_row()[0] ?? null;
+            $stmt->close();
+            $remove = $discordId ? ['remove' => ['user_id' => (string)$discordId, 'emoji' => (string)$extra['emoji']]] : null;
+        }
+        if ($remove === null) {
+            $stmt = $mysqli->prepare("SELECT 1 FROM discord_chat_outbox WHERE message_id = ? AND op = 'react' AND status = 'pending' LIMIT 1");
+            $stmt->bind_param('i', $messageId);
+            $stmt->execute();
+            $waiting = $stmt->get_result()->fetch_row() !== null;
+            $stmt->close();
+            if ($waiting) {
+                return;
+            }
+        }
+        dcb_add_job($mysqli, 'react', $messageId, $remove);
     }
 
     function dcb_has_create(mysqli $mysqli, int $messageId): bool
@@ -713,7 +762,7 @@ if (!function_exists('dcb_ready')) {
             'username' => (string)($row['username'] ?? 'utente'),
             'discord_id' => $row['discord_id'] ?? null,
             // Con l'ora dell'ultima modifica Discord riscarica la foto quando cambia.
-            'avatar' => '/includes/get_pfp.php?id=' . $userId . '&size=256&t=' . (int)($row['stamp'] ?? 0),
+            'avatar' => '/api/chat/avatar/' . $userId . '-' . (int)($row['stamp'] ?? 0) . '.png',
         ];
     }
 
@@ -810,6 +859,7 @@ if (!function_exists('dcb_ready')) {
             'text' => (string)$message['message'],
             'mentions' => (object)dcb_mentions($mysqli, $senderId, $message['mentions']),
             'reply' => dcb_reply($mysqli, $senderId, $message['reply']),
+            'reactions' => dcb_site_reactions($mysqli, $messageId),
             'gif' => $message['message_type'] === 'gif' ? (string)$message['media_url'] : null,
             'sticker' => $message['message_type'] === 'sticker'
                 ? ['url' => (string)$message['media_url'], 'name' => (string)($message['media_title'] ?? 'Sticker')]
@@ -867,6 +917,21 @@ if (!function_exists('dcb_ready')) {
                     continue;
                 }
                 return ['id' => $jobId, 'op' => 'delete', 'attempts' => (int)$job['attempts'], 'ids' => $ids];
+            }
+
+            if ($job['op'] === 'react') {
+                $links = dcb_links($mysqli, $messageId);
+                $payload = json_decode((string)$job['payload'], true);
+                if (!$links || (int)$job['old'] === 1) {
+                    dcb_close_job($mysqli, $jobId, 'skipped');
+                    continue;
+                }
+                return ['id' => $jobId, 'op' => 'react', 'attempts' => (int)$job['attempts'],
+                    'target' => ['id' => $links[0]['id'], 'via' => $links[0]['via']],
+                    'reactions' => dcb_site_reactions($mysqli, $messageId),
+                    'remove' => $payload['remove'] ?? null,
+                    // Solo per i messaggi del sito: serve a riscrivere la riga dei numeri.
+                    'message' => $links[0]['direction'] === 'out' ? dcb_outgoing($mysqli, $messageId) : null];
             }
 
             $out = (int)$job['old'] === 1 ? null : dcb_outgoing($mysqli, $messageId);
@@ -942,5 +1007,116 @@ if (!function_exists('dcb_ready')) {
         if (random_int(1, 50) === 1) {
             $mysqli->query("DELETE FROM discord_chat_outbox WHERE status IN ('done', 'skipped', 'failed') AND created_at < NOW() - INTERVAL 14 DAY");
         }
+    }
+
+    // ── Reazioni ───────────────────────────────────────────────────────────
+
+    /** Vero con migrations/2026_12_22_chat_reazioni.sql. */
+    function dcb_reactions_ready(mysqli $mysqli): bool
+    {
+        return dcb_outbox_ready($mysqli) && rt_has_table($mysqli, 'discord_chat_guest_reactions') && rt_has_col($mysqli, 'chat_reactions', 'origin');
+    }
+
+    /** Le reazioni messe sul sito a un messaggio, con quante persone: quelle di Discord le ha già Discord. */
+    function dcb_site_reactions(mysqli $mysqli, int $messageId): array
+    {
+        if (!dcb_reactions_ready($mysqli)) {
+            return [];
+        }
+        $stmt = $mysqli->prepare("SELECT emoji, COUNT(*) AS total FROM chat_reactions WHERE message_id = ? AND origin = 'site' GROUP BY emoji ORDER BY MIN(id) ASC LIMIT 20");
+        $stmt->bind_param('i', $messageId);
+        $stmt->execute();
+        $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+        $stmt->close();
+        return array_map(static fn($row) => ['emoji' => (string)$row['emoji'], 'count' => (int)$row['total']], $rows);
+    }
+
+    /**
+     * Discord e il sito possono scrivere la stessa emoji con o senza il
+     * carattere «variante» (U+FE0F): senza questo, due cuori uguali
+     * comparirebbero come due reazioni diverse.
+     */
+    function dcb_same_emoji(mysqli $mysqli, int $messageId, string $emoji): string
+    {
+        $bare = str_replace("\u{FE0F}", '', $emoji);
+        foreach (gc_reactions($mysqli, [$messageId])[$messageId] ?? [] as $reaction) {
+            if (str_replace("\u{FE0F}", '', $reaction['emoji']) === $bare) {
+                return $reaction['emoji'];
+            }
+        }
+        return $emoji;
+    }
+
+    function dcb_reaction(mysqli $mysqli, string $discordMessageId, array $user, string $emoji, bool $add): array
+    {
+        $messageId = dcb_linked_message($mysqli, $discordMessageId);
+        if ($messageId <= 0) {
+            return ['stored' => false, 'reason' => 'unknown'];
+        }
+        if (!empty(gc_row($mysqli, $messageId)['deleted_at'])) {
+            return ['stored' => false, 'reason' => 'closed'];
+        }
+        // Un'emoji del server che il sito non ha non si può mostrare.
+        if (!cc_valid_reaction($mysqli, $emoji, rt_col_len($mysqli, 'chat_reactions', 'emoji') ?: 50)) {
+            return ['stored' => false, 'reason' => 'emoji'];
+        }
+        $emoji = dcb_same_emoji($mysqli, $messageId, $emoji);
+
+        $linked = dcb_linked_user($mysqli, (string)$user['id']);
+        if ($add) {
+            $who = dcb_author($mysqli, $user);
+            if ($who['refused'] !== null) {
+                return ['stored' => false, 'reason' => $who['refused']];
+            }
+        } else {
+            // Togliendo, Discord dice solo l'id: niente ospiti nuovi per questo.
+            $guest = null;
+            if (!$linked) {
+                $discordId = (string)$user['id'];
+                $stmt = $mysqli->prepare('SELECT id FROM discord_chat_guests WHERE discord_id = ?');
+                $stmt->bind_param('s', $discordId);
+                $stmt->execute();
+                $guest = (int)($stmt->get_result()->fetch_row()[0] ?? 0);
+                $stmt->close();
+            }
+            $who = ['user_id' => $linked ? (int)$linked['id'] : null, 'guest_id' => $guest];
+        }
+
+        [$table, $column, $id] = $who['user_id'] !== null
+            ? ['chat_reactions', 'user_id', $who['user_id']]
+            : ['discord_chat_guest_reactions', 'discord_guest_id', (int)$who['guest_id']];
+        if ($add) {
+            $origin = $table === 'chat_reactions' ? ", 'discord'" : '';
+            $originColumn = $table === 'chat_reactions' ? ', origin' : '';
+            $stmt = $mysqli->prepare("INSERT IGNORE INTO $table (message_id, $column, emoji, created_at$originColumn) VALUES (?, ?, ?, NOW()$origin)");
+        } else {
+            $stmt = $mysqli->prepare("DELETE FROM $table WHERE message_id = ? AND $column = ? AND emoji = ?");
+        }
+        $stmt->bind_param('iis', $messageId, $id, $emoji);
+        $stmt->execute();
+        $changed = $stmt->affected_rows > 0;
+        $stmt->close();
+        if ($changed) {
+            gc_broadcast_update($mysqli, $messageId);
+        }
+        return ['stored' => true, 'changed' => $changed];
+    }
+
+    /** Un moderatore ha tolto tutte le reazioni su Discord, o tutte quelle di un'emoji. Quelle messe sul sito restano. */
+    function dcb_clear_reactions(mysqli $mysqli, string $discordMessageId, string $emoji): bool
+    {
+        $messageId = dcb_linked_message($mysqli, $discordMessageId);
+        if ($messageId <= 0) {
+            return false;
+        }
+        $emoji = $emoji !== '' ? dcb_same_emoji($mysqli, $messageId, $emoji) : '';
+        foreach (["chat_reactions WHERE origin = 'discord' AND", 'discord_chat_guest_reactions WHERE'] as $from) {
+            $stmt = $mysqli->prepare("DELETE FROM $from message_id = ? AND (? = '' OR emoji = ?)");
+            $stmt->bind_param('iss', $messageId, $emoji, $emoji);
+            $stmt->execute();
+            $stmt->close();
+        }
+        gc_broadcast_update($mysqli, $messageId);
+        return true;
     }
 }

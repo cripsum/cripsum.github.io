@@ -124,6 +124,9 @@ RewriteRule ^(.*)$ https://cripsum.com/$1 [R=302,L]
 # file vero, uguale sui due indirizzi.
 RewriteRule ^sitemap\.xml$ sitemap.php [L]
 
+# Foto profilo in PNG per i messaggi del sito su Discord (api/chat/avatar_png.php).
+RewriteRule ^api/chat/avatar/(\d{1,10})-(\d{1,12})\.png$ api/chat/avatar_png.php?id=$1&t=$2 [L]
+
 RewriteRule ^cripsumpedia/?$ cripsumpedia/index.php [L,QSA]
 RewriteRule ^cripsumpedia/home/?$ cripsumpedia/index.php [L,QSA]
 RewriteRule ^cripsumpedia/search/?$ cripsumpedia/search.php [L,QSA]

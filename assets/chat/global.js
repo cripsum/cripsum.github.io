@@ -165,12 +165,14 @@
     const mediaLabel = (kind) => t({ image: 'att_photo', video: 'att_video', audio: 'att_audio' }[kind] || 'att_file');
 
     /** Un messaggio in una riga: il testo, o cosa c'era dentro se il testo manca. */
+    const hideSpoilers = (text) => String(text || '').replace(/\|\|(\S|\S[\s\S]*?\S)\|\|/g, '▒▒▒');
+
     function oneLine(message, kind) {
         if (message.message_type === 'deleted') return '';
         if (message.message_type === 'gif') return 'GIF';
         if (message.message_type === 'sticker') return 'Sticker';
-        if (message.message_type === 'media') return [mediaLabel(kind), message.message].filter(Boolean).join(' · ');
-        return message.message;
+        if (message.message_type === 'media') return [mediaLabel(kind), hideSpoilers(message.message)].filter(Boolean).join(' · ');
+        return hideSpoilers(message.message);
     }
 
     function toItem(message) {
@@ -247,6 +249,7 @@
         container: els.list,
         authors: 'always',
         mentions: true,
+        spoilers: true,
         me: me.username,
         onAction: handleAction,
         onReachTop: loadOlder,
@@ -626,7 +629,7 @@
     /** Citare una foto senza testo: nella riga compare «Foto», non un vuoto. */
     function replyTo(item) {
         composer.setReply(item.text || !item.attachments.length
-            ? item
+            ? Object.assign({}, item, { text: hideSpoilers(item.text) })
             : Object.assign({}, item, { text: mediaLabel(item.attachments[0].file_type) }));
     }
 

@@ -136,6 +136,18 @@ if (!function_exists('gc_fetch')) {
         }
         $stmt->close();
 
+        // Quelle di chi reagisce da Discord senza account collegato, con l'id
+        // negativo degli ospiti: si sommano alle altre.
+        if (rt_has_table($mysqli, 'discord_chat_guest_reactions')) {
+            $stmt = $mysqli->prepare("SELECT message_id, emoji, -discord_guest_id AS user_id FROM discord_chat_guest_reactions WHERE message_id IN ($marks) ORDER BY id ASC");
+            $stmt->bind_param(str_repeat('i', count($messageIds)), ...$messageIds);
+            $stmt->execute();
+            foreach ($stmt->get_result()->fetch_all(MYSQLI_ASSOC) as $row) {
+                $map[(int)$row['message_id']][(string)$row['emoji']][] = (int)$row['user_id'];
+            }
+            $stmt->close();
+        }
+
         $out = [];
         foreach ($map as $messageId => $byEmoji) {
             foreach ($byEmoji as $emoji => $users) {
@@ -147,18 +159,18 @@ if (!function_exists('gc_fetch')) {
 
     /**
      * Mette in coda per Discord quello che è appena successo a un messaggio
-     * (create, update, delete). La coda sta in includes/chat_bridge.php; se
+     * (create, update, delete, react). La coda sta in includes/chat_bridge.php; se
      * non c'è un canale collegato non succede niente. Un errore qui non deve
      * mai far fallire la chat del sito.
      */
-    function gc_to_discord(mysqli $mysqli, string $op, int $messageId): void
+    function gc_to_discord(mysqli $mysqli, string $op, int $messageId, ?array $extra = null): void
     {
         if (!gc_guests_ready($mysqli)) {
             return;
         }
         try {
             require_once __DIR__ . '/chat_bridge.php';
-            dcb_enqueue($mysqli, $op, $messageId);
+            dcb_enqueue($mysqli, $op, $messageId, $extra);
         } catch (Throwable $e) {
             error_log('[chat discord] coda: ' . $e->getMessage());
         }
@@ -180,7 +192,7 @@ if (!function_exists('gc_fetch')) {
             return [];
         }
         $marks = implode(',', array_fill(0, count($messageIds), '?'));
-        $stmt = $mysqli->prepare("SELECT message_id, file_name, file_path, file_size, file_mime, file_type FROM global_message_attachments WHERE message_id IN ($marks) ORDER BY message_id ASC, sort_order ASC, id ASC");
+        $stmt = $mysqli->prepare("SELECT message_id, file_name, file_path, file_size, file_mime, file_type, is_spoiler FROM global_message_attachments WHERE message_id IN ($marks) ORDER BY message_id ASC, sort_order ASC, id ASC");
         $stmt->bind_param(str_repeat('i', count($messageIds)), ...$messageIds);
         $stmt->execute();
         $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
@@ -191,7 +203,7 @@ if (!function_exists('gc_fetch')) {
             // Stesso controllo degli allegati dei gruppi: si mostra solo un
             // percorso che ha la forma di quelli scritti dal sito.
             foreach (cc_clean_attachments([$row]) as $file) {
-                $map[(int)$row['message_id']][] = $file;
+                $map[(int)$row['message_id']][] = $file + ['spoiler' => (int)$row['is_spoiler'] === 1];
             }
         }
         return $map;
@@ -283,7 +295,7 @@ if (!function_exists('gc_fetch')) {
                     'id' => (int)$row['reply_id'],
                     'user_id' => (int)$row['reply_user_id'],
                     'username' => (string)($row['reply_username'] ?? 'utente'),
-                    'message' => $replyDeleted ? '' : cc_preview($row['reply_message'], 110),
+                    'message' => $replyDeleted ? '' : cc_preview(cc_hide_spoilers($row['reply_message']), 110),
                     'message_type' => $replyDeleted ? 'deleted' : (string)($row['reply_type'] ?? 'text'),
                     'media_kind' => $attachments[(int)$row['reply_id']][0]['file_type'] ?? null,
                     'guest' => (int)$row['reply_user_id'] < 0,
@@ -964,6 +976,13 @@ if (!function_exists('gc_fetch')) {
             $stmt->close();
         }
 
+        if (rt_has_table($mysqli, 'discord_chat_guest_reactions')) {
+            $stmt = $mysqli->prepare('DELETE FROM discord_chat_guest_reactions WHERE message_id = ?');
+            $stmt->bind_param('i', $messageId);
+            $stmt->execute();
+            $stmt->close();
+        }
+
         gc_forget_mentions($mysqli, $messageId, (string)$row['message']);
 
         // Se era il messaggio fissato in alto, l'avviso decade.
@@ -1029,6 +1048,19 @@ if (!function_exists('gc_fetch')) {
         return $erased;
     }
 
+    function gc_reaction_from_discord(mysqli $mysqli, int $messageId, int $userId, string $emoji): bool
+    {
+        if (!rt_has_col($mysqli, 'chat_reactions', 'origin')) {
+            return false;
+        }
+        $stmt = $mysqli->prepare("SELECT 1 FROM chat_reactions WHERE message_id = ? AND user_id = ? AND emoji = ? AND origin = 'discord'");
+        $stmt->bind_param('iis', $messageId, $userId, $emoji);
+        $stmt->execute();
+        $found = $stmt->get_result()->fetch_row() !== null;
+        $stmt->close();
+        return $found;
+    }
+
     function gc_react(mysqli $mysqli, array $user, int $messageId, string $emoji): array
     {
         $row = gc_row($mysqli, $messageId);
@@ -1044,6 +1076,7 @@ if (!function_exists('gc_fetch')) {
         }
 
         $userId = (int)$user['id'];
+        $fromDiscord = gc_reaction_from_discord($mysqli, $messageId, $userId, $emoji);
         $stmt = $mysqli->prepare('DELETE FROM chat_reactions WHERE message_id = ? AND user_id = ? AND emoji = ?');
         $stmt->bind_param('iis', $messageId, $userId, $emoji);
         $stmt->execute();
@@ -1064,6 +1097,8 @@ if (!function_exists('gc_fetch')) {
             $stmt->execute();
             $stmt->close();
         }
+        // Messa su Discord e tolta qui: va tolta anche là, a suo nome.
+        gc_to_discord($mysqli, 'react', $messageId, $removed && $fromDiscord ? ['user_id' => $userId, 'emoji' => $emoji] : null);
 
         return gc_broadcast_update($mysqli, $messageId) ?? [];
     }
@@ -1114,7 +1149,7 @@ if (!function_exists('gc_fetch')) {
         if (!$message) {
             return null;
         }
-        $text = cc_preview($message['message'], 220);
+        $text = cc_preview(cc_hide_spoilers($message['message']), 220);
         if ($message['message_type'] === 'gif') {
             $text = trim('[GIF] ' . $text);
         } elseif ($message['message_type'] === 'sticker') {
