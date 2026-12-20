@@ -481,7 +481,8 @@ function profile_style_css_vars(array $s): array
 
         '--c-bg-media' => (string)round(1 - $s['bg_opacity'] / 100, 3),
         '--c-button-fill' => $s['button_color'] ?? profile_style_on_fill($s['accent'], $s['secondary']),
-        '--profile-bg-blur' => $s['bg_blur'] . 'px',
+        // A zero niente filtro: anche blur(0px) fa ridisegnare tutto lo sfondo a ogni fotogramma.
+        '--profile-bg-filter' => $s['bg_blur'] > 0 ? 'blur(' . $s['bg_blur'] . 'px)' : 'none',
         '--profile-bg-scale' => (string)(1 + $s['bg_blur'] * 0.005),
         '--profile-bg-orbs-opacity' => (string)$s['bg_orbs_opacity'],
     ];

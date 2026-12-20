@@ -116,6 +116,24 @@ html {
     animation-delay: -3s;
 }
 
+/* Su Chrome per Android muovere un elemento con filter: blur() fa sparire pezzi
+   della pagina a quadrati (successo anche nella homepage). Sui telefoni le due
+   luci sono una sfumatura con la stessa curva di un cerchio sfocato di 60 px:
+   si vedono uguali. Il riquadro e' piu' largo di 180 px per lato, quanto si
+   spande la sfocatura. */
+@media (hover: none) {
+    .bio-orb {
+        width: calc(26rem + 360px);
+        height: calc(26rem + 360px);
+        margin: -180px;
+        filter: none;
+        background: radial-gradient(closest-side, color-mix(in srgb, var(--orb) 99.8%, transparent) 0.0%, color-mix(in srgb, var(--orb) 98.6%, transparent) 15.5%, color-mix(in srgb, var(--orb) 94.4%, transparent) 25.8%, color-mix(in srgb, var(--orb) 86.8%, transparent) 33.5%, color-mix(in srgb, var(--orb) 76.2%, transparent) 39.9%, color-mix(in srgb, var(--orb) 65.2%, transparent) 45.1%, color-mix(in srgb, var(--orb) 54.5%, transparent) 49.5%, color-mix(in srgb, var(--orb) 44.2%, transparent) 53.6%, color-mix(in srgb, var(--orb) 34.2%, transparent) 57.7%, color-mix(in srgb, var(--orb) 24.6%, transparent) 62.1%, color-mix(in srgb, var(--orb) 15.5%, transparent) 67.3%, color-mix(in srgb, var(--orb) 7.7%, transparent) 73.7%, color-mix(in srgb, var(--orb) 2.8%, transparent) 81.4%, color-mix(in srgb, var(--orb) 0.7%, transparent) 90.2%, transparent 100.0%);
+    }
+
+    .bio-orb--one { --orb: rgba(var(--accent-rgb), 0.65); }
+    .bio-orb--two { --orb: color-mix(in srgb, var(--accent-2) 50%, transparent); }
+}
+
 @keyframes bioFloat {
     from {
         transform: translate3d(0, 0, 0) scale(1);
@@ -170,7 +188,6 @@ html {
 .bio-hero {
     padding: 1.35rem;
     text-align: center;
-    transform-style: preserve-3d;
     transition: transform var(--transition), border-color var(--transition), background var(--transition);
 }
 
@@ -1616,9 +1633,29 @@ body[data-music-theme="synthwave"] .bio-audio__bottom {
     padding: 1.15rem;
 }
 
-.js-tilt-card {
-    will-change: transform;
-    transform-style: preserve-3d;
+/* Solo dove l'inclinazione c'e' davvero: sui telefoni obbligava il browser a
+   tenere in memoria uno strato in piu' per ogni card. */
+@media (hover: hover) and (pointer: fine) {
+    .js-tilt-card {
+        will-change: transform;
+        transform-style: preserve-3d;
+    }
+}
+
+/* Un fotogramma senza disegnare la pagina, al ritorno su Chrome per Android:
+   gli strati si rifanno da capo (initWakeRedraw in profile.js). */
+.public-profile-body .is-waking,
+.public-profile-body .is-waking * {
+    visibility: hidden !important;
+    transition: none !important;
+}
+
+/* L'icona compare solo col mouse: sul telefono il suo vetro costa e non si vede mai. */
+@media (hover: none) {
+    body.public-profile-body .bio-page .profile-embed-interaction-shield i {
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+    }
 }
 
 .profile-hero-actions-top {

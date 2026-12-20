@@ -205,5 +205,5 @@ body.public-profile-body .bio-background {
 
 body.public-profile-body .bio-background .bio-background__media {
     opacity: var(--c-bg-media, 0.2);
-    filter: blur(var(--profile-bg-blur, 0px)) !important;
+    filter: var(--profile-bg-filter, none) !important;
 }

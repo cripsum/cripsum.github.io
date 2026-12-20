@@ -1005,6 +1005,34 @@
     window.initCustomCursorImage = initCustomCursorImage;
 
 
+    /*
+     * Chrome per Android, tornando su una scheda lasciata in secondo piano, a
+     * volte non ridisegna alcuni strati: sparivano la foto, le visite, il blocco
+     * con username e bio. Nascondendo la pagina per un fotogramma gli strati si
+     * buttano e si rifanno. Misure e animazioni non cambiano.
+     */
+    const initWakeRedraw = () => {
+        if (!/Android/i.test(navigator.userAgent)) return;
+        // Non tutto il menu: aperto, perderebbe il fuoco e con lui la tastiera.
+        const parts = [...document.querySelectorAll('#bioPage, .pm-button, [data-floating-audio]')];
+        let away = document.hidden;
+        const redraw = () => {
+            const done = () => parts.forEach((part) => part.classList.remove('is-waking'));
+            parts.forEach((part) => part.classList.add('is-waking'));
+            requestAnimationFrame(() => requestAnimationFrame(done));
+            // Se i fotogrammi non partono la pagina non deve restare nascosta.
+            setTimeout(done, 150);
+        };
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) away = true;
+            else if (away) {
+                away = false;
+                redraw();
+            }
+        });
+        window.addEventListener('pageshow', (event) => { if (event.persisted) redraw(); });
+    };
+
     const persistDetailsState = () => {
         const details = document.querySelectorAll('.bio-details');
         details.forEach((detail, index) => {
@@ -1242,6 +1270,7 @@
         initActivityCarousel();
         updateActivityTimestamps();
         persistDetailsState();
+        initWakeRedraw();
 
         updateStickyBehavior();
         updateProfileViewportFit();

@@ -202,7 +202,7 @@
             '--button-height': s.button_height + 'px',
             '--c-bg-media': String(Math.round((1 - s.bg_opacity / 100) * 1000) / 1000),
             '--c-button-fill': s.button_color || onFill(s.accent, s.secondary),
-            '--profile-bg-blur': s.bg_blur + 'px',
+            '--profile-bg-filter': s.bg_blur > 0 ? `blur(${s.bg_blur}px)` : 'none',
             '--profile-bg-scale': String(1 + s.bg_blur * 0.005),
             '--profile-bg-orbs-opacity': String(s.bg_orbs_opacity),
         };
