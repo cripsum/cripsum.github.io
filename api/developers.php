@@ -10,18 +10,21 @@ require_once __DIR__ . '/../config/session_init.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/functions.php';
 require_once __DIR__ . '/../includes/developers.php';
+require_once __DIR__ . '/../includes/settings/actions.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store, private');
 header('X-Content-Type-Options: nosniff');
 
-$lang = ($_POST['lang'] ?? '') === 'en' ? 'en' : 'it';
+$lang = settings_lang(($_POST['lang'] ?? '') === 'en' ? 'en' : 'it');
 $reply = static function (array $body, int $status = 200): never {
     http_response_code($status);
     echo json_encode($body, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
 };
-$fail = static fn(string $key, int $status = 400): never => $reply(['ok' => false, 'message' => dev_t('e_' . $key, $lang)], $status);
+// Il campo da correggere, per gli errori che ne hanno uno.
+$fields = ['key_name' => 'name', 'app_name' => 'name', 'app_name_cripsum' => 'name', 'app_name_taken' => 'name', 'app_description' => 'description', 'app_homepage' => 'homepage', 'app_redirect' => 'redirect_uris'];
+$fail = static fn(string $key, int $status = 400): never => $reply(['ok' => false, 'message' => dev_t('e_' . $key, $lang)] + (isset($fields[$key]) ? ['field' => $fields[$key]] : []), $status);
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
     $fail('invalid', 405);
@@ -47,7 +50,7 @@ try {
     }
 
     $done = static function (string $message, array $extra = []) use ($reply, $mysqli, $userId, $lang): never {
-        $reply(['ok' => true, 'message' => $message, 'html' => dev_panel_html($mysqli, $userId, $lang)] + $extra);
+        $reply(['ok' => true, 'message' => $message, 'html' => dev_panel_html($mysqli, auth_get_user_by_id($mysqli, $userId) ?? [])] + $extra);
     };
 
     if ($action === 'privacy') {
@@ -75,9 +78,9 @@ try {
             if (count(api_keys_list($userId)) >= API_KEYS_MAX) {
                 $fail('key_max');
             }
-            $reauth = account_reauthenticate($mysqli, $userId, array_filter($_POST, 'is_string'));
-            if (!$reauth['ok']) {
-                $reply(['ok' => false, 'message' => dev_reauth_message((string)$reauth['message'], $lang)], 403);
+            $refused = settings_reauth($mysqli, $userId, $_POST);
+            if ($refused !== null) {
+                $reply($refused, 403);
             }
             $result = api_key_create($userId, $name, $scopes, $expiry);
             if (!$result['ok']) {

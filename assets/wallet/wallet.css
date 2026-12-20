@@ -1,75 +1,12 @@
 /*
- * Storico di Godos, Shards e Frammenti: scheda Portafoglio delle
- * impostazioni e finestra «Ultimi movimenti» del negozio Shards.
+ * Movimenti di Godos, Shards e Frammenti: finestra «Ultimi movimenti» del
+ * negozio Shards e scheda Portafoglio delle impostazioni, che ritocca queste
+ * regole in assets/settings/settings.css.
  *
  * Colori dal tema comune (--nx-…, assets/global/theme.css). Le entrate sono
  * verdi, le uscite restano nel colore del testo: un acquisto non e' un
  * errore. Nessun colore per tipo di movimento.
  */
-
-/* ── Saldi in testa alla scheda ─────────────────────────────────── */
-
-.wallet-balances {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-    gap: 0.75rem;
-    margin-bottom: 1.5rem;
-}
-
-.wallet-balance {
-    display: flex;
-    flex-direction: column;
-    gap: 0.3rem;
-    padding: 1rem 1.1rem;
-    border-radius: 16px;
-    background: var(--nx-surface-2, rgba(255, 255, 255, 0.04));
-}
-
-.wallet-balance__name {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    font-size: 0.82rem;
-    color: var(--nx-text-2, rgba(255, 255, 255, 0.7));
-}
-
-.wallet-balance__name img {
-    width: 18px;
-    height: 18px;
-    object-fit: contain;
-}
-
-.wallet-balance__value {
-    font-size: 1.55rem;
-    font-weight: 650;
-    line-height: 1.1;
-    letter-spacing: -0.02em;
-    color: var(--nx-text, #f5f5f7);
-    font-variant-numeric: tabular-nums;
-}
-
-.wallet-balance__flow {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.2rem 0.55rem;
-    font-size: 0.78rem;
-    font-variant-numeric: tabular-nums;
-}
-
-.wallet-balance__flow .is-in {
-    color: var(--nx-ok, #30d158);
-    font-weight: 600;
-}
-
-.wallet-balance__flow .is-out {
-    color: var(--nx-text, #f5f5f7);
-    font-weight: 600;
-}
-
-.wallet-balance__period {
-    color: var(--nx-text-3, rgba(255, 255, 255, 0.5));
-}
 
 /* ── Filtri ─────────────────────────────────────────────────────── */
 
@@ -267,50 +204,7 @@ a.wallet-row__label:hover {
     cursor: pointer;
 }
 
-.wallet-more {
-    width: auto;
-    margin: 1rem auto 0;
-    padding: 0.55rem 1.4rem;
-}
-
-.wallet-more[hidden] {
-    display: none;
-}
-
-.wallet-foot {
-    margin: 1.5rem 0 0;
-    padding-top: 1rem;
-    border-top: 1px solid var(--nx-line, rgba(255, 255, 255, 0.08));
-    font-size: 0.82rem;
-    line-height: 1.55;
-    color: var(--nx-text-2, rgba(255, 255, 255, 0.65));
-}
-
 @media (max-width: 620px) {
-    .wallet-balances {
-        grid-template-columns: 1fr;
-        gap: 0.5rem;
-    }
-
-    .wallet-balance {
-        display: grid;
-        grid-template-columns: 1fr auto;
-        align-items: center;
-        gap: 0.15rem 0.75rem;
-        padding: 0.8rem 1rem;
-    }
-
-    .wallet-balance__value {
-        grid-row: span 2;
-        grid-column: 2;
-        font-size: 1.3rem;
-        text-align: right;
-    }
-
-    .wallet-balance__flow {
-        grid-column: 1;
-    }
-
     .wallet-row {
         grid-template-columns: 32px minmax(0, 1fr) auto;
         gap: 0.7rem;

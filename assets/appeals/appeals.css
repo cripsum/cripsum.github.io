@@ -1,6 +1,6 @@
 /*
- * Ricorsi: il riquadro sotto un provvedimento (Impostazioni → Stato
- * dell'account) e nella pagina della sospensione. Markup da
+ * Ricorsi: il riquadro nella pagina della sospensione. In Impostazioni lo
+ * stesso ricorso ha righe e finestre di quella pagina. Markup da
  * appeal_box_html() in includes/moderation_appeals.php.
  *
  * Colori dal tema comune (--nx-…). Lo stato del ricorso si legge dal testo

@@ -106,4 +106,4 @@ function totp_otpauth_uri(string $issuer, string $accountName, string $secret): 
 
 // Il QR non si genera piu' su un servizio esterno (gli si passava il segreto
 // dentro l'URI otpauth://): lo disegna il browser, vedi data-totp-qr in
-// assets/auth/auth.js.
+// assets/settings/settings.js.

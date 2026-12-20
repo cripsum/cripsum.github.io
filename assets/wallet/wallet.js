@@ -4,7 +4,7 @@
  * Un blocco [data-wallet] e' un elenco di movimenti letto da
  * /api/wallet/history.php. Due modi:
  *  - "full" (scheda Portafoglio delle impostazioni): filtri, giorni,
- *    «Carica altri»; si carica la prima volta che la scheda diventa visibile;
+ *    «Carica altri»; si carica appena la scheda e' in pagina;
  *  - "compact" (negozio Shards): gli ultimi movimenti in una finestra che si
  *    apre dal saldo ([data-wallet-open]); si carica all'apertura.
  */
@@ -269,27 +269,6 @@
         return row;
     };
 
-    /* ── Scheda delle impostazioni: si carica quando diventa visibile ── */
-
-    function watchTab(history) {
-        var tab = history.root.closest('.settings-tab-content');
-        if (!tab) {
-            history.ensureLoaded();
-            return;
-        }
-        if (tab.classList.contains('active')) {
-            history.ensureLoaded();
-            return;
-        }
-        var observer = new MutationObserver(function () {
-            if (tab.classList.contains('active')) {
-                observer.disconnect();
-                history.ensureLoaded();
-            }
-        });
-        observer.observe(tab, { attributes: true, attributeFilter: ['class'] });
-    }
-
     /* ── Finestra del negozio ───────────────────────────────────────── */
 
     function bindDialog(history) {
@@ -341,20 +320,24 @@
         });
     }
 
-    function init() {
-        Array.prototype.forEach.call(document.querySelectorAll('[data-wallet]'), function (root) {
+    function init(scope) {
+        Array.prototype.forEach.call((scope || document).querySelectorAll('[data-wallet]'), function (root) {
             var history = new WalletHistory(root);
             if (history.mode === 'compact') {
                 bindDialog(history);
             } else {
-                watchTab(history);
+                history.ensureLoaded();
             }
         });
     }
 
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', init);
+        document.addEventListener('DOMContentLoaded', function () { init(); });
     } else {
         init();
     }
+
+    // Impostazioni: la scheda Portafoglio arriva alla prima apertura, e
+    // settings.js avvisa quando c'e'.
+    document.addEventListener('settings:section', function (event) { init(event.detail.body); });
 }());

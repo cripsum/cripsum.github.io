@@ -3,7 +3,6 @@ require_once __DIR__ . '/../config/session_init.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/functions.php';
 require_once __DIR__ . '/../includes/profile_helpers.php';
-require_once __DIR__ . '/../includes/discord_notify.php';
 
 
 checkBan($mysqli);
@@ -49,25 +48,7 @@ if (!profile_can_edit($targetUserId)) {
     exit;
 }
 
-$stmt = $mysqli->prepare("\n    UPDATE utenti\n    SET discord_id = NULL,\n        discord_username = NULL,\n        discord_global_name = NULL,\n        discord_avatar = NULL,\n        discord_use_avatar = 0,\n        discord_use_display_name = 0,\n        discord_connected_at = NULL,\n        profile_updated_at = NOW()\n    WHERE id = ?\n");
-if (!$stmt) {
-    if ($expectsJson) {
-        profile_json_response(['ok' => false, 'message' => 'Unable to disconnect Discord. Please try again.'], 500);
-    }
-
-    $_SESSION['profile_flash_error'] = 'Unable to disconnect Discord. Please try again.';
-    header('Location: ' . ($_SERVER['HTTP_REFERER'] ?? '/en/impostazioni#connections'));
-    exit;
-}
-
-$stmt->bind_param('i', $targetUserId);
-$disconnected = $stmt->execute();
-$stmt->close();
-
-// Senza Discord l'avatar torna quello del sito: get_pfp.php deve dimenticare
-// il reindirizzamento che ricordava.
-require_once __DIR__ . '/../includes/avatar_fastcache.php';
-avatar_fastcache_bump((int)$targetUserId);
+$disconnected = profile_unlink_discord($mysqli, $targetUserId);
 
 if (!$disconnected) {
     if ($expectsJson) {
@@ -79,8 +60,6 @@ if (!$disconnected) {
     exit;
 }
 
-profile_record_activity($mysqli, $targetUserId, 'discord', 'Discord disconnected');
-notifyDiscordSiteLogs('discord_disconnect', 'Account Discord Scollegato', "L'utente ha scollegato il proprio account Discord.", [], $targetUserId);
 $_SESSION['profile_flash_success'] = 'Discord disconnected.';
 
 if ($expectsJson) {

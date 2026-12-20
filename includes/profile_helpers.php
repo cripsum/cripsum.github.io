@@ -1334,6 +1334,37 @@ function profile_recent_activity(mysqli $mysqli, int $userId): array
     return $deduped;
 }
 
+/** Toglie Discord dal profilo. La usano auth/discord_disconnect.php e le impostazioni. */
+function profile_unlink_discord(mysqli $mysqli, int $userId): bool
+{
+    $stmt = $mysqli->prepare('
+        UPDATE utenti
+        SET discord_id = NULL, discord_username = NULL, discord_global_name = NULL, discord_avatar = NULL,
+            discord_use_avatar = 0, discord_use_display_name = 0, discord_connected_at = NULL, profile_updated_at = NOW()
+        WHERE id = ?
+    ');
+    if (!$stmt) {
+        return false;
+    }
+    $stmt->bind_param('i', $userId);
+    $done = $stmt->execute();
+    $stmt->close();
+
+    // Senza Discord l'avatar torna quello del sito: get_pfp.php deve
+    // dimenticare il reindirizzamento che ricordava.
+    require_once __DIR__ . '/avatar_fastcache.php';
+    avatar_fastcache_bump($userId);
+    if (!$done) {
+        return false;
+    }
+
+    profile_record_activity($mysqli, $userId, 'discord', 'Discord disconnected');
+    require_once __DIR__ . '/discord_notify.php';
+    notifyDiscordSiteLogs('discord_disconnect', 'Account Discord Scollegato', "L'utente ha scollegato il proprio account Discord.", [], $userId);
+
+    return true;
+}
+
 function profile_record_activity(mysqli $mysqli, int $userId, string $type, string $label, ?string $url = null): void
 {
     $type = profile_allowed_value($type, ['profile_update', 'project', 'content', 'badge', 'link', 'social', 'media', 'music', 'discord', 'status', 'theme'], 'profile_update');

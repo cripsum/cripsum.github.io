@@ -14,7 +14,6 @@ function dev_t(string $key, string $lang): string
 {
     static $copy = null;
     $copy ??= [
-        'tab' => ['Sviluppatori', 'Developers'],
         'docs' => ['Documentazione delle API', 'API documentation'],
         'not_ready' => ['Chiavi e app non sono ancora attive su questo sito.', 'Keys and apps are not active on this site yet.'],
 
@@ -29,6 +28,7 @@ function dev_t(string $key, string $lang): string
         'key_new' => ['Nuova chiave', 'New key'],
         'key_name_l' => ['Nome', 'Name'],
         'key_name_ph' => ['Overlay di Twitch', 'Twitch overlay'],
+        'key_reads' => ['Cosa può leggere', 'What it can read'],
         'key_expiry' => ['Scade', 'Expires'],
         'exp_30d' => ['Tra 30 giorni', 'In 30 days'],
         'exp_1y' => ['Tra un anno', 'In a year'],
@@ -37,7 +37,6 @@ function dev_t(string $key, string $lang): string
         'revoke' => ['Revoca', 'Revoke'],
         'revoke_q' => ['Revocare questa chiave? Chi la usa smette subito di leggere i tuoi dati.', 'Revoke this key? Whoever uses it stops reading your data right away.'],
         'key_revoked' => ['Chiave revocata.', 'Key revoked.'],
-        'created' => ['Creata il %s', 'Created on %s'],
         'used_never' => ['mai usata', 'never used'],
         'used' => ['usata %s', 'used %s'],
         'expires' => ['scade il %s', 'expires on %s'],
@@ -53,15 +52,10 @@ function dev_t(string $key, string $lang): string
         'client_id' => ['Client id', 'Client id'],
         'secret' => ['Segreto', 'Secret'],
         'done' => ['Fatto', 'Done'],
-        'copy' => ['Copia', 'Copy'],
-        'copied' => ['Copiato', 'Copied'],
-        'cancel' => ['Annulla', 'Cancel'],
-        'close' => ['Chiudi', 'Close'],
 
         'grants_h' => ['App collegate', 'Connected apps'],
         'grants_p' => ['Siti che hai collegato con «Collega con Cripsum».', 'Sites you connected with "Connect with Cripsum".'],
         'grants_empty' => ['Nessuna app collegata.', 'No connected apps.'],
-        'grant_at' => ['Collegata il %s', 'Connected on %s'],
         'grant_off' => ['Scollega', 'Disconnect'],
         'grant_q' => ['Scollegare questa app? Non potrà più leggere i tuoi dati.', 'Disconnect this app? It will no longer read your data.'],
         'grant_gone' => ['App scollegata.', 'App disconnected.'],
@@ -96,10 +90,6 @@ function dev_t(string $key, string $lang): string
         'app_verified' => ['verificata', 'verified'],
         'app_unverified' => ['non verificata', 'not verified'],
 
-        'confirm_h' => ['Conferma che sei tu', 'Confirm it is you'],
-        'l_password' => ['La tua password', 'Your password'],
-        'l_code' => ['Codice 2FA', '2FA code'],
-        'l_username' => ['Scrivi il tuo username', 'Type your username'],
 
         'e_csrf' => ['Sessione scaduta. Aggiorna la pagina.', 'Session expired. Refresh the page.'],
         'e_rate' => ['Troppe richieste. Riprova tra poco.', 'Too many requests. Try again shortly.'],
@@ -117,30 +107,9 @@ function dev_t(string $key, string $lang): string
         'e_app_email' => ['Per creare un\'app devi prima verificare l\'email.', 'Verify your email first to create an app.'],
         'e_app_age' => ['Il tuo account deve avere almeno 7 giorni.', 'Your account must be at least 7 days old.'],
         'e_app_standing' => ['Con un provvedimento attivo non puoi creare app.', 'You cannot create apps while a moderation action is active.'],
-
-        'r_none' => ['Account non trovato.', 'Account not found.'],
     ];
 
     return $copy[$key][$lang === 'en' ? 1 : 0] ?? $key;
-}
-
-/** I messaggi di account_reauthenticate, che sono solo in italiano. */
-function dev_reauth_message(string $message, string $lang): string
-{
-    if ($lang !== 'en') {
-        return $message;
-    }
-
-    return [
-        'Account non trovato.' => 'Account not found.',
-        'Troppi tentativi. Riprova tra qualche minuto.' => 'Too many attempts. Try again in a few minutes.',
-        'Inserisci la tua password per continuare.' => 'Enter your password to continue.',
-        'Password non corretta.' => 'Wrong password.',
-        'Inserisci anche il codice 2FA.' => 'Enter your 2FA code too.',
-        'Codice 2FA non valido.' => 'Invalid 2FA code.',
-        'Inserisci il codice 2FA per continuare.' => 'Enter your 2FA code to continue.',
-        'Scrivi esattamente il tuo username per confermare.' => 'Type your exact username to confirm.',
-    ][$message] ?? $message;
 }
 
 function dev_date(?string $value, string $lang): string
@@ -185,14 +154,10 @@ function dev_ago(?string $value, string $lang): string
     return ($en ? 'on ' : 'il ') . dev_date($value, $lang);
 }
 
-function dev_scope_tags(string $stored, string $lang): string
+/** I nomi dei permessi, separati da virgole. */
+function dev_scope_names(string $stored, string $lang): string
 {
-    $out = '';
-    foreach (api_scopes_list($stored) as $scope) {
-        $out .= '<span class="dev-tag">' . auth_h(API_SCOPES[$scope][$lang === 'en' ? 1 : 0]) . '</span>';
-    }
-
-    return '<div class="dev-tags">' . $out . '</div>';
+    return implode(', ', array_map(static fn(string $scope): string => API_SCOPES[$scope][$lang === 'en' ? 1 : 0], api_scopes_list($stored)));
 }
 
 /** Vero se le statistiche dell'utente escono nelle API (null: manca la migration). */
@@ -205,83 +170,130 @@ function dev_stats_public(mysqli $mysqli, int $userId): ?bool
     return api_value('SELECT api_stats_public FROM utenti WHERE id = ?', 'i', [$userId]) === 1;
 }
 
-/** Tutta la scheda, senza le finestre. */
-function dev_panel_html(mysqli $mysqli, int $userId, string $lang): string
+/**
+ * La scheda Sviluppatori, finestre comprese. La mostrano le Impostazioni e la
+ * rimanda api/developers.php dopo ogni modifica. Righe e finestre sono quelle
+ * di includes/settings/rows.php; le azioni vanno ad api/developers.php.
+ */
+function dev_panel_html(mysqli $mysqli, array $user): string
 {
-    $t = static fn(string $k): string => auth_h(dev_t($k, $lang));
-    $ready = api_tokens_ready();
-    $stats = dev_stats_public($mysqli, $userId);
-    $user = api_row('SELECT profile_visibility FROM utenti WHERE id = ?', 'i', [$userId]) ?? [];
-    ob_start();
-    ?>
-    <article class="settings-panel auth-reveal is-visible">
-        <label class="dev-switch">
-            <span class="dev-switch__text">
-                <strong><?= $t('privacy_h') ?></strong>
-                <span><?= $t('privacy_p') ?><?php if (($user['profile_visibility'] ?? 'public') !== 'public'): ?> <?= $t('privacy_private') ?><?php endif; ?></span>
-            </span>
-            <input type="checkbox" role="switch" data-dev-privacy<?= $stats ? ' checked' : '' ?><?= $stats === null ? ' disabled' : '' ?>>
-        </label>
-    </article>
+    require_once __DIR__ . '/settings/core.php';
+    require_once __DIR__ . '/settings/rows.php';
 
-    <?php if (!$ready): ?>
-        <article class="settings-panel auth-reveal is-visible"><p class="dev-empty"><?= $t('not_ready') ?></p></article>
-    <?php else: ?>
-        <?php $keys = api_keys_list($userId); ?>
-        <article class="settings-panel auth-reveal is-visible">
-            <div class="dev-head">
-                <div><h2><?= $t('keys_h') ?></h2><p><?= $t('keys_p') ?></p></div>
-                <button class="auth-btn auth-btn--soft" type="button" data-dev-open="key"><?= $t('key_new') ?></button>
-            </div>
-            <?php foreach ($keys as $k): ?>
-                <div class="dev-row">
-                    <div class="dev-row__main">
-                        <p class="dev-row__title"><strong><?= auth_h($k['name']) ?></strong> <code>csk_<?= auth_h($k['prefix']) ?>…</code></p>
-                        <p class="dev-row__meta"><?= auth_h(sprintf(dev_t('created', $lang), dev_date($k['created_at'], $lang))) ?>, <?= auth_h($k['last_used_at'] ? sprintf(dev_t('used', $lang), dev_ago($k['last_used_at'], $lang)) : dev_t('used_never', $lang)) ?><?= $k['expires_at'] ? ', ' . auth_h(sprintf(dev_t('expires', $lang), dev_date($k['expires_at'], $lang))) : '' ?></p>
-                        <?= dev_scope_tags((string)$k['scopes'], $lang) ?>
-                    </div>
-                    <button class="auth-btn auth-btn--danger" type="button" data-dev-act="key_revoke" data-id="<?= (int)$k['id'] ?>" data-ask="<?= $t('revoke_q') ?>"><?= $t('revoke') ?></button>
-                </div>
-            <?php endforeach; ?>
-        </article>
+    $lang = settings_lang();
+    $userId = (int)$user['id'];
+    $t = static fn(string $key, string|int ...$args): string => $args ? vsprintf(dev_t($key, $lang), $args) : dev_t($key, $lang);
+    $url = '/api/developers.php';
+    $used = static fn(?string $when): string => $when ? $t('used', dev_ago($when, $lang)) : $t('used_never');
+    $button = static fn(string $label, array $do, string $ask, string $class = 'nx-btn--danger'): string
+        => '<button class="nx-btn ' . $class . ' nx-btn--sm" type="button" data-st-url="' . $url . '"' . st_attrs(st_do($do, ['title' => $ask, 'ok' => $label, 'danger' => true])) . '>' . auth_h($label) . '</button>';
 
-        <?php $grants = api_grants_list($userId); ?>
-        <article class="settings-panel auth-reveal is-visible">
-            <div class="dev-head"><div><h2><?= $t('grants_h') ?></h2><p><?= $t('grants_p') ?></p></div></div>
-            <?php if (!$grants): ?><p class="dev-empty"><?= $t('grants_empty') ?></p><?php endif; ?>
-            <?php foreach ($grants as $g): ?>
-                <?php $uris = (array)json_decode((string)$g['redirect_uris'], true); ?>
-                <div class="dev-row">
-                    <div class="dev-row__main">
-                        <p class="dev-row__title"><strong><?= auth_h($g['name']) ?></strong> <code><?= auth_h(api_host((string)($g['homepage'] ?: ($uris[0] ?? '')))) ?></code></p>
-                        <p class="dev-row__meta"><?= auth_h(sprintf(dev_t('grant_at', $lang), dev_date($g['created_at'], $lang))) ?>, <?= auth_h($g['last_used_at'] ? sprintf(dev_t('used', $lang), dev_ago($g['last_used_at'], $lang)) : dev_t('used_never', $lang)) ?><?= $g['status'] === 'suspended' ? ', ' . $t('suspended') : '' ?></p>
-                        <?= dev_scope_tags((string)$g['scopes'], $lang) ?>
-                    </div>
-                    <button class="auth-btn auth-btn--danger" type="button" data-dev-act="grant_revoke" data-id="<?= (int)$g['id'] ?>" data-ask="<?= $t('grant_q') ?>"><?= $t('grant_off') ?></button>
-                </div>
-            <?php endforeach; ?>
-        </article>
+    $public = dev_stats_public($mysqli, $userId);
+    $visibility = api_row('SELECT profile_visibility FROM utenti WHERE id = ?', 'i', [$userId])['profile_visibility'] ?? 'public';
+    $html = st_block('', [st_switch_row([
+        'title' => $t('privacy_h'),
+        'note' => $t('privacy_p') . ($visibility !== 'public' ? ' ' . $t('privacy_private') : ''),
+        'on' => (bool)$public,
+        'save' => ['action' => 'privacy'],
+        'attrs' => ['data-st-url' => $url, 'disabled' => $public === null],
+    ])]);
 
-        <?php $apps = api_apps_list($userId); ?>
-        <article class="settings-panel auth-reveal is-visible">
-            <div class="dev-head">
-                <div><h2><?= $t('apps_h') ?></h2><p><?= $t('apps_p') ?></p></div>
-                <button class="auth-btn auth-btn--soft" type="button" data-dev-open="app"><?= $t('app_new') ?></button>
-            </div>
-            <?php foreach ($apps as $a): ?>
-                <?php $n = (int)$a['users']; ?>
-                <div class="dev-row">
-                    <div class="dev-row__main">
-                        <p class="dev-row__title"><strong><?= auth_h($a['name']) ?></strong> <code><?= auth_h($a['client_id']) ?></code></p>
-                        <p class="dev-row__meta"><?= $a['type'] === 'confidential' ? $t('app_conf') : $t('app_public') ?>, <?= (int)$a['verified'] === 1 ? $t('app_verified') : $t('app_unverified') ?><?= $a['status'] === 'suspended' ? ', ' . $t('suspended') : '' ?>, <?= auth_h($n === 0 ? dev_t('app_users_0', $lang) : ($n === 1 ? dev_t('app_users_1', $lang) : sprintf(dev_t('app_users_n', $lang), $n))) ?></p>
-                    </div>
-                    <button class="auth-btn" type="button" data-dev-open="app" data-app="<?= auth_h((string)json_encode(['id' => (int)$a['id'], 'name' => $a['name'], 'description' => $a['description'], 'homepage' => $a['homepage'], 'redirect_uris' => implode("\n", $a['redirect_uris']), 'type' => $a['type']], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?>"><?= $t('edit') ?></button>
-                </div>
-            <?php endforeach; ?>
-        </article>
-        <p class="dev-foot"><a href="/<?= $lang === 'en' ? 'en' : 'it' ?>/api-docs"><?= $t('docs') ?></a></p>
-    <?php endif; ?>
-    <?php
+    $docs = st_block('', [st_row(['title' => $t('docs'), 'icon' => 'fa-solid fa-book', 'href' => '/' . $lang . '/api-docs'])]);
+    if (!api_tokens_ready()) {
+        return $html . '<p class="st-empty">' . auth_h($t('not_ready')) . '</p>' . $docs;
+    }
 
-    return (string)ob_get_clean();
+    // ── Chiavi personali ────────────────────────────────────────────────
+    $rows = [];
+    foreach (api_keys_list($userId) as $key) {
+        $facts = [$used($key['last_used_at']), $key['expires_at'] ? $t('expires', dev_date($key['expires_at'], $lang)) : '', dev_scope_names((string)$key['scopes'], $lang)];
+        $rows[] = st_row([
+            'title' => (string)$key['name'],
+            'note' => 'csk_' . $key['prefix'] . '…, ' . implode(', ', array_filter($facts)),
+            'end' => $button($t('revoke'), ['action' => 'key_revoke', 'id' => (int)$key['id']], $t('revoke_q')),
+        ]);
+    }
+    $rows[] = st_row(['title' => $t('key_new'), 'icon' => 'fa-solid fa-plus', 'open' => 'key']);
+    $html .= st_block($t('keys_h'), $rows, $t('keys_p'));
+
+    $scopes = [];
+    foreach (API_SCOPES as $scope => $info) {
+        $first = $scope === 'profile:read';
+        $scopes[] = st_check('scopes[]', $info[$lang === 'en' ? 1 : 0], ['value' => $scope, 'note' => $info[$lang === 'en' ? 3 : 2], 'checked' => $first, 'disabled' => $first]);
+    }
+    $html .= st_dialog('key', [
+        'title' => $t('key_new'),
+        'action' => 'key_create',
+        'url' => $url,
+        'ok' => $t('key_create'),
+        'fields' => st_field('name', $t('key_name_l'), ['attrs' => ['maxlength' => 40, 'placeholder' => $t('key_name_ph'), 'autocomplete' => 'off']])
+            . st_checks($t('key_reads'), $scopes)
+            . st_select('expiry', $t('key_expiry'), ['30d' => $t('exp_30d'), '1y' => $t('exp_1y'), 'never' => $t('exp_never')], '1y')
+            . st_reauth_fields($user),
+    ]);
+
+    // ── App collegate ───────────────────────────────────────────────────
+    $rows = [];
+    foreach (api_grants_list($userId) as $grant) {
+        $uris = (array)json_decode((string)$grant['redirect_uris'], true);
+        $host = api_host((string)($grant['homepage'] ?: ($uris[0] ?? '')));
+        $rows[] = st_row([
+            'title' => (string)$grant['name'],
+            'note' => implode(', ', array_filter([$host, $used($grant['last_used_at']), $grant['status'] === 'suspended' ? $t('suspended') : '', dev_scope_names((string)$grant['scopes'], $lang)])),
+            'end' => $button($t('grant_off'), ['action' => 'grant_revoke', 'id' => (int)$grant['id']], $t('grant_q')),
+        ]);
+    }
+    $html .= st_block($t('grants_h'), $rows ?: [st_row(['title' => $t('grants_empty'), 'quiet' => true])], $t('grants_p'));
+
+    // ── Le app create dall'utente ───────────────────────────────────────
+    $fields = static fn(array $app = []): string => st_field('name', $t('app_name_l'), ['attrs' => ['maxlength' => 40, 'autocomplete' => 'off', 'value' => $app['name'] ?? null]])
+        . st_field('description', $t('app_desc_l'), ['required' => false, 'attrs' => ['maxlength' => 300, 'autocomplete' => 'off', 'value' => $app['description'] ?? null]])
+        . st_field('homepage', $t('app_home_l'), ['type' => 'url', 'required' => false, 'attrs' => ['maxlength' => 255, 'autocomplete' => 'off', 'placeholder' => 'https://', 'value' => $app['homepage'] ?? null]])
+        . st_textarea('redirect_uris', $t('app_uris_l'), implode("\n", $app['redirect_uris'] ?? []), ['rows' => 3, 'hint' => $t('app_uris_h'), 'attrs' => ['spellcheck' => 'false', 'placeholder' => 'https://…/callback', 'class' => 'is-code']]);
+
+    $rows = [];
+    $dialogs = st_dialog('app', [
+        'title' => $t('app_new'),
+        'action' => 'app_create',
+        'url' => $url,
+        'ok' => $t('app_create'),
+        'fields' => $fields() . st_checks($t('app_type_l'), [
+            st_check('type', $t('app_public'), ['type' => 'radio', 'value' => 'public', 'note' => $t('app_public_p'), 'checked' => true]),
+            st_check('type', $t('app_conf'), ['type' => 'radio', 'value' => 'confidential', 'note' => $t('app_conf_p')]),
+        ]),
+    ]);
+    foreach (api_apps_list($userId) as $app) {
+        $id = (int)$app['id'];
+        $people = (int)$app['users'];
+        $facts = [
+            mb_strtolower($t($app['type'] === 'confidential' ? 'app_conf' : 'app_public')),
+            $t((int)$app['verified'] === 1 ? 'app_verified' : 'app_unverified'),
+            $app['status'] === 'suspended' ? $t('suspended') : '',
+            $people === 0 ? $t('app_users_0') : ($people === 1 ? $t('app_users_1') : $t('app_users_n', $people)),
+        ];
+        $rows[] = st_row(['title' => (string)$app['name'], 'note' => implode(', ', array_filter($facts)), 'value' => $t('edit'), 'open' => 'app-' . $id]);
+        $tools = '<div class="st-tools">'
+            . ($app['type'] === 'confidential' ? $button($t('app_secret_new'), ['action' => 'app_secret', 'id' => $id], $t('app_secret_q'), 'nx-btn--outline') : '')
+            . $button($t('app_delete'), ['action' => 'app_delete', 'id' => $id], $t('app_delete_q')) . '</div>';
+        $dialogs .= st_dialog('app-' . $id, [
+            'title' => $t('app_edit'),
+            'action' => 'app_update',
+            'url' => $url,
+            'ok' => $t('app_save'),
+            'fields' => '<input type="hidden" name="id" value="' . $id . '">'
+                . st_copybox('', $t('client_id'), (string)$app['client_id'])
+                . $fields($app) . $tools,
+        ]);
+    }
+    $rows[] = st_row(['title' => $t('app_new'), 'icon' => 'fa-solid fa-plus', 'open' => 'app']);
+    $html .= st_block($t('apps_h'), $rows, $t('apps_p')) . $docs . $dialogs;
+
+    // ── Si vedono una volta sola (settings.js le apre e le riempie) ─────
+    $id = st_copybox('client_id', $t('client_id'));
+    $note = static fn(string $key): string => '<p>' . auth_h($t($key)) . '</p>';
+
+    return $html
+        . st_dialog('once-key', ['title' => $t('once_h'), 'text' => $t('once_p'), 'body' => st_copybox('key') . $note('once_key'), 'close' => $t('done')])
+        . st_dialog('once-secret', ['title' => $t('once_h_app'), 'text' => $t('once_p_app'), 'body' => $id . st_copybox('secret', $t('secret')) . $note('once_secret'), 'close' => $t('done')])
+        . st_dialog('once-client', ['title' => $t('once_h_public'), 'text' => $t('once_public'), 'body' => $id, 'close' => $t('done')]);
 }
