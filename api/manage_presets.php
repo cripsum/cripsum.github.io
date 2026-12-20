@@ -3,6 +3,7 @@ require_once __DIR__ . '/../config/session_init.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/functions.php';
 require_once __DIR__ . '/../includes/profile_helpers.php';
+require_once __DIR__ . '/../includes/cosmetics/loadout.php';
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store, private');
 
@@ -25,6 +26,15 @@ if (($isReadAction && $_SERVER['REQUEST_METHOD'] !== 'GET') || (!$isReadAction &
     profile_json_response(['ok' => false, 'message' => 'Metodo non consentito.'], 405);
 }
 
+// Il preset viaggia con i file appena scelti: se il corpo supera il limite del
+// server PHP scarta tutto il $_POST (come in api/update_profile.php).
+if (!$isReadAction && !$_POST && !$_FILES && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+    $limite = profile_server_upload_limit();
+    profile_json_response(['ok' => false, 'message' => $limite > 0
+        ? sprintf('File troppo pesante per il server: il massimo per un invio è %s.', profile_format_bytes($limite))
+        : 'File troppo pesante: il server ha rifiutato l\'invio.'], 413);
+}
+
 if (!$isReadAction && !profile_validate_csrf($_POST['csrf_token'] ?? null)) {
     profile_json_response(['ok' => false, 'message' => 'Sessione scaduta. Ricarica la pagina.'], 419);
 }
@@ -37,49 +47,80 @@ if (!profile_can_edit($targetUserId)) {
     profile_json_response(['ok' => false, 'message' => 'Non puoi modificare questo profilo.'], 403);
 }
 
-function profile_build_preset_data(mysqli $mysqli, int $targetUserId): ?array
-{
-    // Columns representing all customizations & style tokens
-    $columnsToSave = [
-        'display_name', 'bio', 'profile_banner_type', 'accent_color', 'profile_secondary_color',
-        'profile_card_color', 'profile_text_color', 'profile_link_style', 'profile_button_shape',
-        'profile_theme', 'profile_layout', 'profile_visibility', 'profile_status', 'profile_show_stats',
-        'profile_show_socials', 'profile_show_links', 'profile_show_projects', 'profile_show_contents',
-        'profile_show_blocks',
-        'profile_show_badges', 'profile_show_activity', 'profile_show_discord', 'profile_music_url',
-        'profile_music_mime', 'profile_music_title', 'profile_music_artist', 'profile_show_audio_player',
-        'profile_effect', 'profile_show_characters', 'avatar_ring_enabled', 'avatar_ring_style',
-        'avatar_ring_color', 'profile_enter_text', 'profile_click_to_enter', 'profile_socials_style',
-        'profile_show_embeds', 'profile_sections_order', 'profile_sections_config', 'profile_badges_display', 'profile_badges_position',
-        'discord_server_invite', 'profile_font', 'profile_border_radius', 'profile_card_opacity',
-        'profile_card_blur', 'profile_border_opacity', 'profile_border_color', 'profile_border_width',
-        'profile_name_style', 'profile_ui_shape', 'profile_avatar_shape', 'profile_social_size',
-        'profile_icon_spacing', 'profile_badge_size', 'profile_button_size', 'profile_avatar_border',
-        'tilt_enabled', 'tilt_max', 'tilt_glare', 'tilt_zoom', 'tilt_speed', 'profile_tags_json',
-        'profile_tab_title', 'profile_tab_animation', 'profile_tab_animation_speed', 'profile_tab_animation_text',
-        'profile_corner_style', 'profile_corner_style_custom', 'profile_border_style',
-        'profile_hide_meta', 'profile_show_audio_btn', 'profile_audio_btn_position', 'profile_audio_default_volume',
-        'profile_bg_overlay_opacity', 'profile_bg_blur', 'profile_bg_orbs_opacity', 'profile_bg_use_video_audio',
-        'profile_layout_snap', 'profile_music_theme', 'profile_bg_grain', 'profile_cursor_effect',
-        'profile_cursor_custom_url', 'profile_cursor_custom_center', 'profile_cursor_custom_hover_url', 'profile_cursor_custom_hover_center',
-        // Migration v7: se le colonne non esistono ancora arrivano gia' con il
-        // valore di ripiego da profile_v7_select_sql(), e al caricamento del
-        // preset vengono saltate.
-        'profile_music_cover', 'profile_views_label', 'profile_views_pill',
-        'profile_show_fav_games', 'profile_show_fav_watch', 'profile_show_fav_music', 'profile_show_fav_read',
-        // Migration del cursore, con la stessa regola.
-        'profile_cursor_size', 'profile_cursor_hotspot', 'profile_cursor_hover_hotspot',
-        // Migration dei colori, con la stessa regola.
-        'profile_icon_color', 'profile_pill_color', 'profile_button_color', 'profile_bg_color', 'profile_bg_opacity'
-    ];
+/**
+ * Le colonne di `utenti` che un preset salva e rimette: un elenco solo per i
+ * due versi. Un campo nuovo dell'editor va aggiunto qui. Restano fuori di
+ * proposito username, alias e ID Discord: dicono chi sei, non come appare il
+ * profilo. Le liste (link, badge, preferiti...) e i cosmetici sono piu' sotto.
+ */
+const PROFILE_PRESET_COLUMNS = [
+    'display_name', 'bio', 'profile_banner_type', 'accent_color', 'profile_secondary_color',
+    'profile_card_color', 'profile_text_color', 'profile_link_style', 'profile_button_shape',
+    'profile_theme', 'profile_layout', 'profile_visibility', 'profile_status', 'profile_show_stats',
+    'profile_show_socials', 'profile_show_links', 'profile_show_projects', 'profile_show_contents',
+    'profile_show_blocks',
+    'profile_show_badges', 'profile_show_activity', 'profile_show_discord', 'profile_music_url',
+    'profile_music_mime', 'profile_music_title', 'profile_music_artist', 'profile_show_audio_player',
+    'profile_effect', 'profile_show_characters', 'avatar_ring_enabled', 'avatar_ring_style',
+    'avatar_ring_color', 'profile_enter_text', 'profile_click_to_enter', 'profile_socials_style',
+    'profile_show_embeds', 'profile_sections_order', 'profile_sections_config', 'profile_badges_display', 'profile_badges_position',
+    'discord_server_invite', 'profile_font', 'profile_border_radius', 'profile_card_opacity',
+    'profile_card_blur', 'profile_border_opacity', 'profile_border_color', 'profile_border_width',
+    'profile_name_style', 'profile_ui_shape', 'profile_avatar_shape', 'profile_social_size',
+    'profile_icon_spacing', 'profile_badge_size', 'profile_button_size', 'profile_avatar_border',
+    'tilt_enabled', 'tilt_max', 'tilt_glare', 'tilt_zoom', 'tilt_speed', 'profile_tags_json',
+    'profile_tab_title', 'profile_tab_animation', 'profile_tab_animation_speed', 'profile_tab_animation_text',
+    'profile_corner_style', 'profile_corner_style_custom', 'profile_border_style',
+    'profile_hide_meta', 'profile_show_audio_btn', 'profile_audio_btn_position', 'profile_audio_default_volume',
+    'profile_bg_overlay_opacity', 'profile_bg_blur', 'profile_bg_orbs_opacity', 'profile_bg_use_video_audio',
+    'profile_layout_snap', 'profile_music_theme', 'profile_bg_grain', 'profile_cursor_effect',
+    'profile_cursor_custom_url', 'profile_cursor_custom_center', 'profile_cursor_custom_hover_url', 'profile_cursor_custom_hover_center',
+    // Migration v7: se le colonne non esistono ancora arrivano gia' con il
+    // valore di ripiego da profile_v7_select_sql(), e al caricamento del
+    // preset vengono saltate.
+    'profile_music_cover', 'profile_views_label', 'profile_views_pill',
+    'profile_show_fav_games', 'profile_show_fav_watch', 'profile_show_fav_music', 'profile_show_fav_read',
+    // Migration del cursore, con la stessa regola.
+    'profile_cursor_size', 'profile_cursor_hotspot', 'profile_cursor_hover_hotspot',
+    // Migration dei colori, con la stessa regola.
+    'profile_icon_color', 'profile_pill_color', 'profile_button_color', 'profile_bg_color', 'profile_bg_opacity',
+    // Nome e foto presi da Discord (solo con l'account collegato).
+    'discord_use_avatar', 'discord_use_display_name',
+];
 
+/** Il file appena scelto nell'editor e non ancora salvato, o null. Un file sbagliato ferma il salvataggio. */
+function profile_preset_new_file(array $result): ?array
+{
+    if (!empty($result['error'])) {
+        profile_json_response(['ok' => false, 'message' => $result['error']], 422);
+    }
+    return !empty($result['has_file']) ? $result : null;
+}
+
+/** Foto, sfondo e MP3 stanno dentro il preset: oltre un certo peso il database lo rifiuta. */
+function profile_preset_db_error(mysqli_stmt $stmt, string $message): string
+{
+    return in_array($stmt->errno, [1153, 2006], true)
+        ? 'Foto, sfondo e MP3 insieme pesano troppo per un preset: prova con uno sfondo più leggero.'
+        : $message;
+}
+
+function profile_build_preset_data(mysqli $mysqli, int $targetUserId, bool $isOwner): ?array
+{
     $profile = profile_get_edit_profile($mysqli, $targetUserId);
     if (!$profile) {
         return null;
     }
 
+    $isPremium = (int)($profile['is_premium'] ?? 0) === 1;
+
     $presetData = [];
-    foreach ($columnsToSave as $col) {
+    // I cosmetici: quelli scelti nell'editor, anche non ancora salvati. Lo staff
+    // sul profilo di un altro non ha quell'area: valgono quelli addosso.
+    if (cosm_ready($mysqli)) {
+        $presetData['cosmetics'] = cosm_profile_preset_data($mysqli, $targetUserId, $isOwner ? $_POST : null);
+    }
+    foreach (PROFILE_PRESET_COLUMNS as $col) {
         if (isset($_POST[$col])) {
             $presetData[$col] = $_POST[$col];
         } else {
@@ -87,7 +128,8 @@ function profile_build_preset_data(mysqli $mysqli, int $targetUserId): ?array
         }
     }
 
-    // Checkbox values override (unchecked checkboxes are not present in POST payload)
+    // Gli interruttori arrivano come '0' o '1'. Uno che l'editor non manda resta
+    // com'e' sul profilo: prima finiva spento nel preset.
     $booleans = [
         'tilt_enabled', 'avatar_ring_enabled', 'profile_avatar_border', 'profile_show_stats',
         'profile_show_socials', 'profile_show_links', 'profile_show_projects', 'profile_show_contents',
@@ -95,11 +137,16 @@ function profile_build_preset_data(mysqli $mysqli, int $targetUserId): ?array
         'profile_show_badges', 'profile_show_activity', 'profile_show_discord', 'profile_show_audio_player',
         'profile_click_to_enter', 'profile_show_embeds', 'profile_show_characters',
         'profile_hide_meta', 'profile_show_audio_btn', 'profile_bg_use_video_audio',
-        'profile_layout_snap', 'profile_bg_grain', 'profile_cursor_custom_center', 'profile_cursor_custom_hover_center'
+        'profile_layout_snap', 'profile_cursor_custom_center', 'profile_cursor_custom_hover_center',
+        'profile_views_label', 'profile_views_pill',
+        'profile_show_fav_games', 'profile_show_fav_watch', 'profile_show_fav_music', 'profile_show_fav_read',
+        'discord_use_avatar', 'discord_use_display_name'
     ];
     foreach ($booleans as $boolCol) {
-        $presetData[$boolCol] = isset($_POST[$boolCol]) ? (int)$_POST[$boolCol] : 0;
+        $presetData[$boolCol] = isset($_POST[$boolCol]) ? profile_bool_from_post($boolCol) : (int)($profile[$boolCol] ?? 0);
     }
+    // La grana non ha un interruttore: e' uno degli effetti (come nel salvataggio).
+    $presetData['profile_bg_grain'] = $presetData['profile_effect'] === 'bg_grain' ? 1 : 0;
 
     // Forme, bordo e nome come nel salvataggio del profilo. Prima il nome
     // veniva preso dal profilo salvato, perche' l'editor lo manda in campi
@@ -108,12 +155,12 @@ function profile_build_preset_data(mysqli $mysqli, int $targetUserId): ?array
         $presetData[$col] = $value;
     }
     if (isset($_POST['profile_layout_choice'])) {
-        [$presetData['profile_layout'], $presetData['profile_layout_snap']] = profile_layout_from_input($_POST, (int)($profile['is_premium'] ?? 0) === 1);
+        [$presetData['profile_layout'], $presetData['profile_layout_snap']] = profile_layout_from_input($_POST, $isPremium);
     }
     if (isset($_POST['profile_stats_json'])) {
         $presetData['profile_sections_config'] = profile_stats_merge_config(
             is_string($presetData['profile_sections_config'] ?? null) ? $presetData['profile_sections_config'] : null,
-            profile_stats_clean_keys((string)$_POST['profile_stats_json'], (int)($profile['is_premium'] ?? 0) === 1)
+            profile_stats_clean_keys((string)$_POST['profile_stats_json'], $isPremium)
         );
     }
 
@@ -176,12 +223,43 @@ function profile_build_preset_data(mysqli $mysqli, int $targetUserId): ?array
         $presetData['profile_music_mime'] = null;
     }
 
+    // I file appena scelti e non ancora salvati: il preset tiene quello che si
+    // vede nell'anteprima, con gli stessi limiti del salvataggio.
+    $noFile = ['error' => UPLOAD_ERR_NO_FILE];
+    $newPic = profile_preset_new_file(profile_handle_image_upload($_FILES['avatar'] ?? $noFile, ($isPremium ? 10 : 2) * 1024 * 1024));
+    if ($newPic) {
+        $presetData['profile_pic_b64'] = base64_encode((string)file_get_contents($newPic['tmp_path']));
+        $presetData['profile_pic_type'] = $newPic['mime'];
+        $presetData['discord_use_avatar'] = 0;
+    }
+    $newBanner = profile_preset_new_file(profile_handle_background_upload($_FILES['banner'] ?? $noFile, ($isPremium ? 50 : 12) * 1024 * 1024));
+    if ($newBanner) {
+        $presetData['profile_banner_b64'] = base64_encode((string)file_get_contents($newBanner['tmp_path']));
+        $presetData['profile_banner_type'] = $newBanner['mime'];
+    }
+    $newMusic = profile_preset_new_file(profile_handle_audio_upload($_FILES['profile_music_file'] ?? $noFile, 12 * 1024 * 1024));
+    if ($newMusic) {
+        $presetData['profile_music_b64'] = base64_encode($newMusic['blob']);
+        $presetData['profile_music_mime'] = $newMusic['mime'];
+        $presetData['profile_music_url'] = null;
+    } elseif (trim((string)($_POST['profile_music_url'] ?? '')) !== '') {
+        // Un link al posto dell'MP3 di prima: salvando, l'MP3 se ne va.
+        $presetData['profile_music_b64'] = null;
+        $presetData['profile_music_mime'] = null;
+    }
+
     return $presetData;
 }
 
 switch ($action) {
     case 'list':
-        $stmt = $mysqli->prepare("SELECT id, nome, created_at, preset_data FROM utenti_presets WHERE utente_id = ? OR utente_id = ? ORDER BY created_at DESC");
+        // Solo quello che l'elenco mostra: preset_data contiene anche foto, sfondo
+        // e MP3, decine di MB che il browser scaricava per due colori.
+        $stmt = $mysqli->prepare("SELECT id, nome, created_at,
+                JSON_UNQUOTE(JSON_EXTRACT(preset_data, '$.accent_color')) AS accent,
+                JSON_UNQUOTE(JSON_EXTRACT(preset_data, '$.profile_secondary_color')) AS secondary,
+                JSON_EXTRACT(preset_data, '$.cosmetics') IS NOT NULL AS has_cosmetics
+            FROM utenti_presets WHERE utente_id = ? OR utente_id = ? ORDER BY created_at DESC");
         $stmt->bind_param('ii', $targetUserId, $currentUserId);
         $stmt->execute();
         $res = $stmt->get_result();
@@ -191,7 +269,9 @@ switch ($action) {
                 'id' => (int)$row['id'],
                 'nome' => $row['nome'],
                 'created_at' => $row['created_at'],
-                'preset_data' => $row['preset_data']
+                'accent' => profile_optional_hex_color((string)$row['accent']),
+                'secondary' => profile_optional_hex_color((string)$row['secondary']),
+                'has_cosmetics' => (int)$row['has_cosmetics'] === 1,
             ];
         }
         $stmt->close();
@@ -226,7 +306,7 @@ switch ($action) {
             exit;
         }
 
-        $presetData = profile_build_preset_data($mysqli, $targetUserId);
+        $presetData = profile_build_preset_data($mysqli, $targetUserId, $targetUserId === $currentUserId);
         if (!$presetData) {
             echo json_encode(['ok' => false, 'message' => 'Profilo non trovato.']);
             exit;
@@ -239,7 +319,7 @@ switch ($action) {
         if ($stmt->execute()) {
             echo json_encode(['ok' => true, 'message' => 'Preset salvato con successo!']);
         } else {
-            echo json_encode(['ok' => false, 'message' => 'Errore nel salvataggio del preset.']);
+            echo json_encode(['ok' => false, 'message' => profile_preset_db_error($stmt, 'Errore nel salvataggio del preset.')]);
         }
         $stmt->close();
         break;
@@ -269,7 +349,7 @@ switch ($action) {
             exit;
         }
 
-        $presetData = profile_build_preset_data($mysqli, $targetUserId);
+        $presetData = profile_build_preset_data($mysqli, $targetUserId, $targetUserId === $currentUserId);
         if (!$presetData) {
             echo json_encode(['ok' => false, 'message' => 'Profilo non trovato.']);
             exit;
@@ -281,7 +361,7 @@ switch ($action) {
         if ($stmt->execute()) {
             echo json_encode(['ok' => true, 'message' => 'Preset aggiornato con successo!']);
         } else {
-            echo json_encode(['ok' => false, 'message' => 'Errore nell\'aggiornamento del preset.']);
+            echo json_encode(['ok' => false, 'message' => profile_preset_db_error($stmt, 'Errore nell\'aggiornamento del preset.')]);
         }
         $stmt->close();
         break;
@@ -317,34 +397,6 @@ switch ($action) {
             exit;
         }
 
-        $columnsToUpdate = [
-            'display_name', 'bio', 'profile_banner_type', 'accent_color', 'profile_secondary_color', 
-            'profile_card_color', 'profile_text_color', 'profile_link_style', 'profile_button_shape', 
-            'profile_theme', 'profile_layout', 'profile_visibility', 'profile_status', 'profile_show_stats', 
-            'profile_show_socials', 'profile_show_links', 'profile_show_projects', 'profile_show_contents', 
-            'profile_show_blocks', 
-            'profile_show_badges', 'profile_show_activity', 'profile_show_discord', 'profile_music_url', 
-            'profile_music_mime', 'profile_music_title', 'profile_music_artist', 'profile_show_audio_player', 
-            'profile_effect', 'profile_show_characters', 'avatar_ring_enabled', 'avatar_ring_style', 
-            'avatar_ring_color', 'profile_enter_text', 'profile_click_to_enter', 'profile_socials_style', 
-            'profile_show_embeds', 'profile_sections_order', 'profile_sections_config', 'profile_badges_display', 'profile_badges_position', 
-            'discord_server_invite', 'profile_font', 'profile_border_radius', 'profile_card_opacity', 
-            'profile_card_blur', 'profile_border_opacity', 'profile_border_color', 'profile_border_width', 
-            'profile_name_style', 'profile_ui_shape', 'profile_avatar_shape', 'profile_social_size', 
-            'profile_icon_spacing', 'profile_badge_size', 'profile_button_size', 'profile_avatar_border',
-            'tilt_enabled', 'tilt_max', 'tilt_glare', 'tilt_zoom', 'tilt_speed', 'profile_tags_json',
-            'profile_tab_title', 'profile_tab_animation', 'profile_tab_animation_speed', 'profile_tab_animation_text',
-            'profile_corner_style', 'profile_corner_style_custom', 'profile_border_style',
-            'profile_hide_meta', 'profile_show_audio_btn', 'profile_audio_btn_position', 'profile_audio_default_volume',
-            'profile_bg_overlay_opacity', 'profile_bg_blur', 'profile_bg_orbs_opacity', 'profile_bg_use_video_audio',
-            'profile_layout_snap', 'profile_music_theme', 'profile_bg_grain', 'profile_cursor_effect',
-            'profile_cursor_custom_url', 'profile_cursor_custom_center', 'profile_cursor_custom_hover_url', 'profile_cursor_custom_hover_center',
-            'profile_music_cover', 'profile_views_label', 'profile_views_pill',
-            'profile_show_fav_games', 'profile_show_fav_watch', 'profile_show_fav_music', 'profile_show_fav_read',
-            'profile_cursor_size', 'profile_cursor_hotspot', 'profile_cursor_hover_hotspot',
-            'profile_icon_color', 'profile_pill_color', 'profile_button_color', 'profile_bg_color', 'profile_bg_opacity'
-        ];
-
         // Preset data is user-controlled JSON, so the free-form columns that end
         // up in a URL or a colour are re-validated the same way the normal save
         // does. Anything invalid falls back to "unset" instead of being stored.
@@ -376,6 +428,26 @@ switch ($action) {
         // altri si ricontrollano campo per campo.
         $presetData = (array_key_exists('profile_bg_opacity', $presetData) ? profile_colors_from_input($presetData) : profile_colors_from_legacy($presetData)) + $presetData;
 
+        // "Dal centro" segue la punta, la grana segue l'effetto: come nel salvataggio.
+        foreach (['profile_cursor_custom_center' => 'profile_cursor_hotspot', 'profile_cursor_custom_hover_center' => 'profile_cursor_hover_hotspot'] as $centerCol => $hotspotCol) {
+            if (array_key_exists($hotspotCol, $presetData)) {
+                $presetData[$centerCol] = $presetData[$hotspotCol] === '50,50' ? 1 : 0;
+            }
+        }
+        if (array_key_exists('profile_effect', $presetData)) {
+            $presetData['profile_bg_grain'] = $presetData['profile_effect'] === 'bg_grain' ? 1 : 0;
+        }
+
+        if (array_key_exists('profile_tags_json', $presetData)) {
+            $presetData['profile_tags_json'] = json_encode(profile_tags_clean($presetData['profile_tags_json'], $isPremium));
+        }
+
+        // Nome e foto di Discord solo con l'account collegato. Un preset di prima
+        // non li conosce: restano com'erano.
+        if (empty($profile['discord_username']) || empty($profile['discord_id'])) {
+            unset($presetData['discord_use_avatar'], $presetData['discord_use_display_name']);
+        }
+
         // Required colours always keep a value; optional ones may be cleared —
         // matching what api/update_profile.php stores for the same columns.
         foreach (['accent_color', 'profile_secondary_color', 'avatar_ring_color'] as $colorCol) {
@@ -393,7 +465,7 @@ switch ($action) {
         $types = '';
         $params = [];
         $v7Columns = profile_v7_columns();
-        foreach ($columnsToUpdate as $col) {
+        foreach (PROFILE_PRESET_COLUMNS as $col) {
             // Colonne della migration v7: finche' non esistono si saltano, o
             // il caricamento del preset fallirebbe tutto insieme.
             if (isset($v7Columns[$col]) && !profile_v7_column_available($mysqli, $col)) {
@@ -413,6 +485,14 @@ switch ($action) {
                     $params[] = $val !== null ? (string)$val : null;
                 }
             }
+        }
+
+        // Un altro server Discord: i dati ricordati sono di quello di prima, il
+        // profilo li richiede alla prima visita.
+        if (array_key_exists('discord_server_invite', $presetData)
+            && trim((string)$presetData['discord_server_invite']) !== trim((string)($profile['discord_server_invite'] ?? ''))) {
+            $setParts[] = 'discord_server_cache = NULL';
+            $setParts[] = 'discord_server_cache_time = 0';
         }
 
         if (empty($setParts)) {
@@ -594,7 +674,7 @@ switch ($action) {
             $mysqli->query("DELETE FROM utenti_social WHERE utente_id = " . $targetUserId);
             $socialRows = json_decode($presetData['socials_json'] ?? '[]', true) ?: [];
             $insertSocial = $mysqli->prepare("INSERT INTO utenti_social (utente_id, platform, label, display_username, url, sort_order, is_visible, icon) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
-            $allowedPlatforms = ['tiktok', 'instagram', 'youtube', 'twitch', 'github', 'discord', 'telegram', 'x', 'spotify', 'soundcloud', 'steam', 'reddit', 'pinterest', 'snapchat', 'facebook', 'linkedin', 'paypal', 'patreon', 'kick', 'bluesky', 'threads', 'behance', 'dribbble', 'website', 'email', 'other'];
+            $allowedPlatforms = ['tiktok', 'instagram', 'youtube', 'twitch', 'github', 'discord', 'telegram', 'x', 'twitter', 'spotify', 'soundcloud', 'steam', 'reddit', 'pinterest', 'snapchat', 'facebook', 'linkedin', 'paypal', 'patreon', 'kick', 'bluesky', 'threads', 'behance', 'dribbble', 'website', 'email', 'other'];
             foreach ($socialRows as $i => $row) {
                 $platform = strtolower(profile_clean_text($row['platform'] ?? 'other', 32));
                 $platform = in_array($platform, $allowedPlatforms, true) ? $platform : 'other';
@@ -745,6 +825,12 @@ switch ($action) {
                 $url = $presetSafeUrl($row['url'] ?? '', true);
                 $visible = !empty($row['is_visible']) ? 1 : 0;
                 if ($url === '') continue;
+                // Il link incollato diventa quello da incorporare, come nel salvataggio.
+                if ($eType === 'spotify') {
+                    $url = profile_get_spotify_embed_url($url) ?: $url;
+                } elseif ($eType === 'youtube') {
+                    $url = profile_get_youtube_embed_url($url) ?: $url;
+                }
                 $insertEmbed->bind_param('isssii', $targetUserId, $eType, $titleDb, $url, $i, $visible);
                 $insertEmbed->execute();
             }
@@ -859,7 +945,20 @@ switch ($action) {
             // profile until the next manual save.
             unset($_SESSION['profile_draft'][$targetUserId]);
 
-            echo json_encode(['ok' => true, 'message' => 'Preset caricato con successo!']);
+            // I cosmetici, solo se il preset li ha (quelli di prima non li toccano).
+            // Il profilo e' gia' a posto: se qui va male arriva un avviso.
+            $cosmSkipped = [];
+            $cosmFailed = false;
+            if (is_array($presetData['cosmetics'] ?? null) && cosm_ready($mysqli)) {
+                try {
+                    $cosmSkipped = cosm_profile_preset_apply($mysqli, $targetUserId, $presetData['cosmetics']);
+                } catch (Throwable $cosmErr) {
+                    error_log('[cosm] preset del profilo: ' . $cosmErr->getMessage());
+                    $cosmFailed = true;
+                }
+            }
+
+            echo json_encode(['ok' => true, 'message' => 'Preset caricato con successo!', 'cosm_skipped' => $cosmSkipped, 'cosm_failed' => $cosmFailed], JSON_UNESCAPED_UNICODE);
         } catch (Exception $e) {
             $mysqli->rollback();
             echo json_encode(['ok' => false, 'message' => 'Errore nel caricamento delle relazioni: ' . $e->getMessage()]);
@@ -910,7 +1009,7 @@ switch ($action) {
         if ($stmt->execute()) {
             echo json_encode(['ok' => true, 'message' => 'Preset duplicato con successo!']);
         } else {
-            echo json_encode(['ok' => false, 'message' => 'Errore nella duplicazione del preset.']);
+            echo json_encode(['ok' => false, 'message' => profile_preset_db_error($stmt, 'Errore nella duplicazione del preset.')]);
         }
         $stmt->close();
         break;

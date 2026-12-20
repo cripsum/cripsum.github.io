@@ -605,6 +605,87 @@ function cosm_preset_apply(mysqli $mysqli, int $userId, int $presetId): array
     return cosm_loadout_save($mysqli, $userId, $slots, $badges, $ownedBadges, $site, $wanted['card_all']) + ['skipped' => $skipped];
 }
 
+/* ── I cosmetici dentro i preset del profilo (api/manage_presets.php) ──── */
+
+/**
+ * Quello che un preset del profilo ricorda dei cosmetici, nella forma dei look
+ * salvati piu' le caselle vuote (null = li' non c'era niente).
+ * $post: i campi dell'area «Cosmetici» dell'editor, anche non ancora salvati;
+ * null (staff sul profilo di un altro) = quello che la persona ha addosso.
+ */
+function cosm_profile_preset_data(mysqli $mysqli, int $userId, ?array $post): array
+{
+    $loadout = cosm_loadout($mysqli, $userId);
+    $slots = $loadout['slots'];
+    $badges = $loadout['badges'];
+    $badgesSet = $loadout['badges_set'];
+    $site = $loadout['site_badges'] ?? array_slice($badges, 0, COSM_SITE_BADGES_MAX);
+    $cardAll = $loadout['card_all'];
+
+    if ($post !== null) {
+        require_once __DIR__ . '/editor.php';
+        $wanted = cosm_editor_parse($post, false);
+        if ($wanted !== null) {
+            [$slots, $badges, $site] = cosm_editor_checked($mysqli, $userId, $wanted, false);
+            $badgesSet = true;
+            $cardAll = $wanted['card_all'] ?? $cardAll;
+        }
+    }
+
+    $data = ['slots' => [], 'badges' => $badges];
+    foreach (COSM_SLOTS as $slot => $column) {
+        if ($column !== null && cosm_loadout_col_ok($mysqli, $column)) {
+            $data['slots'][$slot] = $slots[$slot] ?? null;
+        }
+    }
+    if ($badgesSet) {
+        $data['bset'] = 1;
+        $data['site'] = $site;
+    }
+    if (cosm_loadout_has_card_all($mysqli)) {
+        $data['card_all'] = $cardAll ? 1 : 0;
+    }
+    return $data;
+}
+
+/**
+ * Rimette i cosmetici di un preset del profilo. Una casella che il preset non
+ * conosce (un tipo arrivato dopo) resta com'e'; un pezzo o un badge che la
+ * persona non ha piu' si salta. Restituisce i saltati: [['it' => , 'en' => ], ...].
+ */
+function cosm_profile_preset_apply(mysqli $mysqli, int $userId, array $data): array
+{
+    $wanted = cosm_preset_decode(json_encode($data));
+    $items = cosm_items($mysqli);
+    $owned = cosm_owned($mysqli, $userId);
+    $ownedBadges = cosm_badges_owned($mysqli, $userId);
+    $slots = cosm_loadout($mysqli, $userId)['slots'];
+    $skipped = [];
+
+    foreach (array_keys(is_array($data['slots'] ?? null) ? $data['slots'] : []) as $slot) {
+        if (!array_key_exists($slot, $slots)) {
+            continue;
+        }
+        $id = $wanted['slots'][$slot] ?? null;
+        if ($id !== null && (empty($owned[$id]) || ($items[$id]['slot'] ?? null) !== $slot)) {
+            $skipped[] = ['it' => (string)($items[$id]['name_it'] ?? ''), 'en' => (string)($items[$id]['name_en'] ?? '')];
+            $id = null;
+        }
+        $slots[$slot] = $id;
+    }
+
+    $badges = null;
+    if ($wanted['badges_set']) {
+        $badges = array_values(array_filter($wanted['badges'], static fn(string $ref): bool => isset($ownedBadges[$ref])));
+        for ($i = count($wanted['badges']) - count($badges); $i > 0; $i--) {
+            $skipped[] = ['it' => '', 'en' => ''];
+        }
+    }
+    $site = $badges !== null && $wanted['site'] !== null ? array_values(array_intersect($wanted['site'], $badges)) : null;
+    cosm_loadout_save($mysqli, $userId, $slots, $badges, $ownedBadges, $site, $wanted['card_all']);
+    return $skipped;
+}
+
 function cosm_preset_rename(mysqli $mysqli, int $userId, int $presetId, string $name): void
 {
     cosm_preset_get($mysqli, $userId, $presetId);

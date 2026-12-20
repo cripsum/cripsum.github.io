@@ -35,7 +35,7 @@ $linkOptions = array_map(static fn($o) => $o + ['art' => '<span class="art-link 
             <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i><span><?php echo pe_h($tt('Salva l\'aspetto attuale', 'Save current look')); ?></span>
         </button>
     </div>
-    <p class="pe-help"><?php echo pe_h($tt('Un preset salva l\'intero profilo, contenuti compresi. Ne puoi tenere 5.', 'A preset saves your whole profile, content included. You can keep 5.')); ?></p>
+    <p class="pe-help"><?php echo pe_h($tt('Un preset salva l\'intero profilo, contenuti e cosmetici compresi. Ne puoi tenere 5.', 'A preset saves your whole profile, content and cosmetics included. You can keep 5.')); ?></p>
     <div class="pe-presets-list" id="pePresets"></div>
 </div>
 <?php pe_group_end(); ?>

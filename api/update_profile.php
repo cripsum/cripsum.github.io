@@ -209,28 +209,7 @@ $tiltGlare = min(max((float)($_POST['tilt_glare'] ?? 0.0), 0.0), 1.0);
 $tiltZoom = min(max((float)($_POST['tilt_zoom'] ?? 1.05), 1.0), 1.3);
 $tiltSpeed = min(max((int)($_POST['tilt_speed'] ?? 400), 100), 2000);
 
-$tagsRaw = $_POST['profile_tags_json'] ?? '[]';
-$tagsDecoded = json_decode($tagsRaw, true);
-$tagsArray = [];
-if (is_array($tagsDecoded)) {
-    foreach (array_slice($tagsDecoded, 0, 10) as $tag) {
-        $tagText = profile_clean_text($tag['text'] ?? '', 40);
-        if ($tagText === '') continue;
-        // 255 come le icone dei link: un file caricato supera di molto i 40
-        // caratteri di una classe Font Awesome e veniva troncato.
-        $tagIcon = profile_clean_text($tag['icon'] ?? '', 255);
-        if (!$isPremium && (preg_match('/^https?:\/\//i', $tagIcon) || str_starts_with($tagIcon, '/uploads/') || str_contains($tagIcon, '.'))) {
-            $tagIcon = '';
-        }
-        $tagsArray[] = [
-            'text' => $tagText,
-            'icon' => $tagIcon,
-            'color' => profile_optional_hex_color($tag['color'] ?? ''),
-            'gradient' => profile_optional_hex_color($tag['gradient'] ?? '')
-        ];
-    }
-}
-$profileTagsJsonDb = json_encode($tagsArray);
+$profileTagsJsonDb = json_encode(profile_tags_clean($_POST['profile_tags_json'] ?? '[]', $isPremium));
 
 $profileTabTitle = profile_clean_text($_POST['profile_tab_title'] ?? '', 80);
 $profileTabTitleDb = $profileTabTitle !== '' ? $profileTabTitle : null;
@@ -276,9 +255,11 @@ if ($discordServerInvite !== $oldInvite) {
 
 $sectionsOrder = trim((string)($_POST['profile_sections_order'] ?? ''));
 if ($sectionsOrder === '') {
-    $sectionsOrder = 'links,embeds,stats,projects,blocks,contents,characters,badges,activity,discord_server';
+    $sectionsOrder = 'links,embeds,stats,projects,blocks,contents,fav_games,fav_watch,fav_music,fav_read,characters,badges,activity,discord_server';
 }
-$allowedSectionsList = ['links', 'embeds', 'stats', 'projects', 'blocks', 'contents', 'characters', 'badges', 'activity', 'discord_server'];
+// I quattro preferiti compresi: senza, il loro posto si perdeva a ogni Salva e
+// tornavano in fondo.
+$allowedSectionsList = ['links', 'embeds', 'stats', 'projects', 'blocks', 'contents', 'fav_games', 'fav_watch', 'fav_music', 'fav_read', 'characters', 'badges', 'activity', 'discord_server'];
 $sectionsArray = explode(',', $sectionsOrder);
 $validSectionsArray = array_values(array_intersect($sectionsArray, $allowedSectionsList));
 if (empty($validSectionsArray)) {

@@ -1578,6 +1578,31 @@ function profile_status_label(string $status): string
     };
 }
 
+/** I tag del profilo ripuliti (al massimo 10), per il salvataggio e per i preset. $raw: il JSON dell'editor. */
+function profile_tags_clean($raw, bool $isPremium): array
+{
+    $decoded = json_decode(is_string($raw) ? $raw : '', true);
+    $tags = [];
+    foreach (array_slice(is_array($decoded) ? $decoded : [], 0, 10) as $tag) {
+        if (!is_array($tag)) continue;
+        $text = profile_clean_text($tag['text'] ?? '', 40);
+        if ($text === '') continue;
+        // 255 come le icone dei link: un file caricato supera di molto i 40
+        // caratteri di una classe Font Awesome e veniva troncato.
+        $icon = profile_clean_text($tag['icon'] ?? '', 255);
+        if (!$isPremium && (preg_match('/^https?:\/\//i', $icon) || str_starts_with($icon, '/uploads/') || str_contains($icon, '.'))) {
+            $icon = '';
+        }
+        $tags[] = [
+            'text' => $text,
+            'icon' => $icon,
+            'color' => profile_optional_hex_color($tag['color'] ?? ''),
+            'gradient' => profile_optional_hex_color($tag['gradient'] ?? ''),
+        ];
+    }
+    return $tags;
+}
+
 function profile_bool_from_post(string $key, bool $default = true): int
 {
     if (!array_key_exists($key, $_POST)) {
@@ -2199,7 +2224,8 @@ function profile_cleanup_unused_media(mysqli $mysqli, int $userId): void
         // Active profile columns, including the JSON ones that can embed
         // uploaded icons (sections config, tags, name style, ...).
         "SELECT profile_pic, profile_banner, profile_cursor_custom_url, profile_cursor_custom_hover_url,
-                profile_sections_config, profile_tags_json, profile_music_url, profile_name_style
+                profile_sections_config, profile_tags_json, profile_music_url, profile_name_style"
+            . (profile_v7_column_available($mysqli, 'profile_music_cover') ? ', profile_music_cover' : '') . "
          FROM utenti WHERE id = ?",
         "SELECT title, body, media_url FROM utenti_profile_blocks WHERE utente_id = ?",
         "SELECT title, description, url, icon FROM utenti_links WHERE utente_id = ?",
@@ -2210,6 +2236,10 @@ function profile_cleanup_unused_media(mysqli $mysqli, int $userId): void
         // Saved presets keep their own copy of every media reference.
         "SELECT preset_data FROM utenti_presets WHERE utente_id = ?",
     ];
+
+    if (profile_favorites_available($mysqli)) {
+        $sources[] = "SELECT image_url, url FROM utenti_profile_favorites WHERE utente_id = ?";
+    }
 
     foreach ($sources as $sql) {
         if (!$collect($sql)) {

@@ -905,7 +905,9 @@
     // ── Preset salvati ──────────────────────────────────────────────────────
     const presetsEl = document.getElementById('pePresets');
     const presetRequest = async (action, extra = {}, { withForm = false } = {}) => {
-        const body = withForm ? buildFormData() : new FormData();
+        // Il preset prende quello che si vede, file appena scelti compresi.
+        if (withForm && PE.uploads.hasPending()) await PE.uploads.waitForAll();
+        const body = withForm ? buildFormData({ withFiles: true }) : new FormData();
         body.set('csrf_token', form.querySelector('input[name="csrf_token"]').value);
         body.set('target_user_id', String(data.targetUserId));
         Object.entries(extra).forEach(([k, v]) => body.set(k, v));
@@ -913,6 +915,20 @@
         const json = await res.json().catch(() => ({}));
         if (!res.ok || !json.ok) throw new Error(json.message || t('Operazione non riuscita.', 'Something went wrong.'));
         return json;
+    };
+
+    // L'avviso sui cosmetici rimasti fuori deve sopravvivere al ricaricamento.
+    const presetNote = (json) => {
+        const skipped = json.cosm_skipped || [];
+        let note = '';
+        if (json.cosm_failed) {
+            note = t('Il preset è attivo, ma i cosmetici no: sceglili in Cosmetici.', 'The preset is on, but its cosmetics are not: pick them in Cosmetics.');
+        } else if (skipped.length) {
+            const names = skipped.map((it) => (data.lang === 'en' ? it.en || it.it : it.it)).filter(Boolean);
+            note = t('Non hai più alcuni cosmetici di questo preset, sono rimasti fuori', 'You no longer own some cosmetics in this preset, so they were left out')
+                + (names.length ? `: ${names.join(', ')}.` : '.');
+        }
+        if (note) try { sessionStorage.setItem('pe-preset-note', note); } catch (_) { /* niente avviso */ }
     };
 
     const inlineName = (anchor, initial, onSave) => {
@@ -952,11 +968,7 @@
             if (!json.ok) throw new Error(json.message);
             presetsEl.innerHTML = json.presets.length ? '' : `<p class="pe-empty-inline">${PE.escape(t('Nessun preset salvato.', 'No saved presets.'))}</p>`;
             json.presets.forEach((preset) => {
-                let swatches = ['#0f5bff', '#8b5cf6'];
-                try {
-                    const parsed = JSON.parse(preset.preset_data);
-                    swatches = [parsed.accent_color || swatches[0], parsed.profile_secondary_color || swatches[1]];
-                } catch (_) { /* colori predefiniti */ }
+                const swatches = [preset.accent || '#0f5bff', preset.secondary || '#8b5cf6'];
                 const row = document.createElement('div');
                 row.className = 'pe-preset';
                 row.innerHTML = `
@@ -971,12 +983,14 @@
                     : created.toLocaleString(data.lang === 'en' ? 'en-GB' : 'it-IT', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
                 row.querySelector('[data-act="load"]').addEventListener('click', async () => {
                     const ok = await PE.confirm(
-                        t('Sostituisce il profilo salvato e la pagina si ricarica.', 'It replaces your saved profile and the page reloads.'),
+                        t('Sostituisce il profilo salvato e la pagina si ricarica.', 'It replaces your saved profile and the page reloads.')
+                            + (preset.has_cosmetics || !window.PE.cosm ? '' : ' ' + t('È un preset di prima: i cosmetici restano quelli di adesso. Per aggiungerli, sovrascrivilo.', 'This is an older preset: your cosmetics stay as they are. To add them, overwrite it.')),
                         { title: t('Usare questo preset?', 'Apply this preset?'), confirmLabel: t('Usa il preset', 'Apply preset'), icon: 'fa-solid fa-wand-magic-sparkles' }
                     );
                     if (!ok) return;
                     try {
-                        await presetRequest('load', { preset_id: preset.id });
+                        const json = await presetRequest('load', { preset_id: preset.id });
+                        presetNote(json);
                         publishedSnapshot = snapshot();
                         leaving = true;
                         window.location.reload();
@@ -1543,6 +1557,11 @@
         const initialView = (location.hash || '').replace('#', '') || (() => { try { return sessionStorage.getItem(storageKey('view')); } catch (_) { return null; } })();
         if (initialView) showView(initialView);
 
+        try {
+            const note = sessionStorage.getItem('pe-preset-note');
+            sessionStorage.removeItem('pe-preset-note');
+            if (note) PE.toast(note, { type: 'error', timeout: 9000 });
+        } catch (_) { /* memoria del browser chiusa */ }
         if (data.flash?.success) PE.toast(data.flash.success, { type: 'success' });
         if (data.flash?.error) PE.toast(data.flash.error, { type: 'error' });
 
