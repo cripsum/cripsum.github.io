@@ -52,7 +52,7 @@ body[data-theme="light"] .bio-page .cosm-k[data-ck="carbonio"] > .cosm-k-l { opa
 /* Filigrana: solo gli angoli a destra, piu' piccoli: a sinistra ci sono l'icona e i testi. */
 .bio-page .cosm-k[data-ck="filigrana"]:not(.bio-hero) > .cosm-k-l::before { inset: 8px; mask-size: 0 0, 34px 34px, 0 0, 34px 34px; }
 /* Lacca: la cornice sta piu' vicina al bordo; l'alloro solo a destra e piccolo. */
-.bio-page .cosm-k[data-ck="lacca"]:not(.bio-hero) > .cosm-k-l::after { inset: 3px; border-radius: max(0px, calc(var(--p-radius-surface, 24px) - 3px));
+.bio-page .cosm-k[data-ck="lacca"]:not(.bio-hero) > .cosm-k-l::after { inset: 3px; border-radius: max(0px, calc(var(--ck-r) - 3px));
     background-size: 10px 10px, 10px 10px, 10px 10px, 10px 10px, 0 0, 42px 30px, 260% 100%; }
 /* Forziere: una moneta sola, in alto a destra. */
 .bio-page .cosm-k[data-ck="forziere"]:not(.bio-hero) > .cosm-k-l::before { background-size: 18px 18px, 0 0, 180px 180px; }
@@ -63,39 +63,8 @@ body[data-theme="light"] .bio-page .cosm-k[data-ck="carbonio"] > .cosm-k-l { opa
 .bio-page .bio-stat-card.cosm-k[data-ck="abisso"]:not(.bio-hero) > .cosm-k-l::before { inset: auto auto auto 100%; top: -26px; width: 96px; margin-left: -70px; }
 .bio-page .bio-stat-card.cosm-k[data-ck="filigrana"]:not(.bio-hero) > .cosm-k-l::before { inset: 5px; mask-size: 0 0, 24px 24px, 0 0, 24px 24px; }
 .bio-page .bio-stat-card.cosm-k[data-ck="lacca"]:not(.bio-hero) > .cosm-k-l::after { background-size: 10px 10px, 10px 10px, 10px 10px, 10px 10px, 0 0, 0 0, 260% 100%; }
-/* ── Il bordo, spesso uguale anche negli angoli ───────────────────────────
-   Con padding e mask content-box Chrome in curva scendeva da 1,5 px a mezzo
-   pixel. Qui la maschera sono quattro archi e quattro lati. Il raggio e' quello
-   interno al bordo della card: con quello esterno restava una fessura nera. */
+/* Il raggio interno della card: il bordo del tema ci si appoggia (cosmetics-profile.css, in fondo). */
 .bio-page .cosm-k { --ck-r: max(0px, calc(var(--p-radius-surface, 24px) - var(--p-border-width, 0px))); }
-.bio-page .cosm-k > .cosm-k-l { border-radius: var(--ck-r); }
-.bio-page .cosm-k[data-ck="iride"] > .cosm-k-l::before,
-.bio-page .cosm-k[data-ck="totalita"] > .cosm-k-l::before,
-.bio-page .cosm-k[data-ck="holo"] > .cosm-k-l::after,
-.bio-page .cosm-k[data-ck="lineasottile"] > .cosm-k-l::before,
-.bio-page .cosm-k[data-ck="forziere"] > .cosm-k-l::after,
-.bio-page .cosm-k[data-ck="su_misura"]:not([data-kb="none"]) > .cosm-k-l::after {
-    --r: var(--ck-r);
-    --w: 1.5px;
-    --side: calc(100% - 2 * var(--r));
-    /* I lati sono larghi 4 px e lo spessore lo fa la sfumatura: una misura di 1,5 px il browser la arrotonda. */
-    --line: #000 calc(var(--w) - .2px), transparent calc(var(--w) + .2px);
-    padding: 0;
-    border-radius: var(--r);
-    mask:
-        radial-gradient(circle at 100% 100%, transparent calc(var(--r) - var(--w) - .2px), #000 calc(var(--r) - var(--w) + .2px)) 0 0 / var(--r) var(--r) no-repeat,
-        radial-gradient(circle at 0 100%, transparent calc(var(--r) - var(--w) - .2px), #000 calc(var(--r) - var(--w) + .2px)) 100% 0 / var(--r) var(--r) no-repeat,
-        radial-gradient(circle at 100% 0, transparent calc(var(--r) - var(--w) - .2px), #000 calc(var(--r) - var(--w) + .2px)) 0 100% / var(--r) var(--r) no-repeat,
-        radial-gradient(circle at 0 0, transparent calc(var(--r) - var(--w) - .2px), #000 calc(var(--r) - var(--w) + .2px)) 100% 100% / var(--r) var(--r) no-repeat,
-        linear-gradient(to bottom, var(--line)) var(--r) 0 / var(--side) 4px no-repeat,
-        linear-gradient(to top, var(--line)) var(--r) 100% / var(--side) 4px no-repeat,
-        linear-gradient(to right, var(--line)) 0 var(--r) / 4px var(--side) no-repeat,
-        linear-gradient(to left, var(--line)) 100% var(--r) / 4px var(--side) no-repeat;
-    mask-composite: add;
-}
-.bio-page .cosm-k[data-ck="lineasottile"] > .cosm-k-l::before { --r: max(0px, calc(var(--ck-r) - 7px)); --w: 1px; }
-.bio-page .cosm-k[data-ck="forziere"] > .cosm-k-l::after { --r: max(0px, calc(var(--ck-r) - 6px)); --w: 3px; }
-.bio-page .cosm-k[data-ck="forziere"]:not(.bio-hero) > .cosm-k-l::after { --r: max(0px, calc(var(--ck-r) - 4px)); }
 
 /* Fuori dallo schermo i temi stanno fermi (profile-cosm.js). */
 .cosm-k-l.is-away::before, .cosm-k-l.is-away::after { animation-play-state: paused !important; }
@@ -153,8 +122,8 @@ body[data-theme="light"] .bio-page .cosm-k[data-ck="carbonio"] > .cosm-k-l { opa
     .cosm-k[data-ck="lacca"] > .is-light::after { animation: none; background-size: 10px 10px, 10px 10px, 10px 10px, 10px 10px, 64px 46px, 64px 46px, 0 0; }
     .bio-page .cosm-k[data-ck="lacca"]:not(.bio-hero) > .is-light.cosm-k-l::after { background-size: 10px 10px, 10px 10px, 10px 10px, 10px 10px, 0 0, 42px 30px, 0 0; }
     .bio-page .bio-stat-card.cosm-k[data-ck="lacca"]:not(.bio-hero) > .is-light.cosm-k-l::after { background-size: 10px 10px, 10px 10px, 10px 10px, 10px 10px, 0 0, 0 0, 0 0; }
-    .cosm-k[data-ck="lacca"] .cosm-mw { inset: 9px; border-radius: max(0px, calc(var(--p-radius-surface, 24px) - 9px)); }
-    .bio-page .cosm-k[data-ck="lacca"]:not(.bio-hero) .cosm-mw { inset: 3px; border-radius: max(0px, calc(var(--p-radius-surface, 24px) - 3px)); }
+    .cosm-k[data-ck="lacca"] .cosm-mw { inset: 9px; border-radius: max(0px, calc(var(--ck-r) - 9px)); }
+    .bio-page .cosm-k[data-ck="lacca"]:not(.bio-hero) .cosm-mw { inset: 3px; border-radius: max(0px, calc(var(--ck-r) - 3px)); }
     .cosm-k[data-ck="lacca"] .cosm-mw > b { width: 260%; background: linear-gradient(115deg, transparent 38%, rgb(255 232 180 / .13) 49%, rgb(255 240 200 / .2) 50%, rgb(255 232 180 / .13) 51%, transparent 62%); animation: cosmLLacca 9s ease-in-out infinite; }
     @keyframes cosmLLacca { 0%, 35% { transform: translateX(-73.846%); } 90%, 100% { transform: translateX(12.308%); } }
 

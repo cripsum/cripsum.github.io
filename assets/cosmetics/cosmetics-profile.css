@@ -91,7 +91,7 @@
    due punti al centro in alto e in basso, sul filo. */
 .cosm-k[data-ck="lineasottile"] > .cosm-k-l { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--p1, #f5f5f7) 14%, transparent); }
 .cosm-k[data-ck="lineasottile"] > .cosm-k-l::before {
-    inset: 7px; border-radius: max(0px, calc(var(--p-radius-surface, 24px) - 7px));
+    inset: 7px; border-radius: max(0px, calc(var(--ck-r, 24px) - 7px));
     padding: 1px; mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude;
     background: conic-gradient(from var(--cosm-a), color-mix(in srgb, var(--p1, #f5f5f7) 85%, transparent), color-mix(in srgb, var(--p1, #f5f5f7) 30%, transparent) 12%, color-mix(in srgb, var(--p1, #f5f5f7) 30%, transparent) 88%, color-mix(in srgb, var(--p1, #f5f5f7) 85%, transparent));
     animation: cosmAngA 14s linear infinite;
@@ -142,7 +142,7 @@
 .cosm-k[data-ck="lacca"][data-ck-base] { background: radial-gradient(120% 70% at 16% 0%, rgb(255 110 110 / .1), transparent 55%), radial-gradient(140% 80% at 50% 115%, rgb(0 0 0 / .6), transparent 62%), linear-gradient(165deg, #260a0f, #130507 48%, #1d080c); }
 .cosm-k[data-ck="lacca"] > .cosm-k-l::before { background: var(--ck-damask) 0 0 / 40px 40px; opacity: .78;
     mask: radial-gradient(ellipse 60% 50% at 50% 40%, rgb(0 0 0 / .16), #000 88%); }
-.cosm-k[data-ck="lacca"] > .cosm-k-l::after { inset: 9px; border-radius: max(0px, calc(var(--p-radius-surface, 24px) - 9px));
+.cosm-k[data-ck="lacca"] > .cosm-k-l::after { inset: 9px; border-radius: max(0px, calc(var(--ck-r, 24px) - 9px));
     --au-riv: radial-gradient(circle at 38% 32%, #fff6dc 0 .8px, #e8c374 1.6px, #9c7128 3.2px, #4a3410 4px, transparent 4.6px);
     background: var(--au-riv) left 1px top 1px / 10px 10px no-repeat, var(--au-riv) right 1px top 1px / 10px 10px no-repeat,
         var(--au-riv) left 1px bottom 1px / 10px 10px no-repeat, var(--au-riv) right 1px bottom 1px / 10px 10px no-repeat,
@@ -183,7 +183,7 @@
 /* Forziere (Tesoro del Godo): panno verde da tavolo da gioco, bordo zigrinato di una moneta, due Godos negli angoli. */
 .cosm-k[data-ck="forziere"][data-ck-base] { background: radial-gradient(100% 80% at 50% 35%, #1b4a33, #0f2a1c 70%, #0a1d13); }
 .cosm-k[data-ck="forziere"] > .cosm-k-l::before { background: var(--cosm-coin) right 16px top 16px / 22px 22px no-repeat, var(--cosm-coin) left 16px bottom 16px / 22px 22px no-repeat, var(--ck-felt) 0 0 / 180px 180px; }
-.cosm-k[data-ck="forziere"] > .cosm-k-l::after { inset: 6px; border-radius: max(0px, calc(var(--p-radius-surface, 24px) - 6px)); padding: 3px; background: var(--ck-milled) 0 0 / 6px 6px;
+.cosm-k[data-ck="forziere"] > .cosm-k-l::after { inset: 6px; border-radius: max(0px, calc(var(--ck-r, 24px) - 6px)); padding: 3px; background: var(--ck-milled) 0 0 / 6px 6px;
     mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
 
 @keyframes cosmKBranch { from { transform: rotate(-.6deg); } to { transform: rotate(.8deg) translateY(1px); } }
@@ -354,3 +354,48 @@
 .cosm-k[data-ck="su_misura"]:not([data-kb="none"]) > .cosm-k-l::after { padding: 1.5px; mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude;
     background: var(--kc1, #f5f5f7); }
 .cosm-k[data-ck="su_misura"][data-kb="grad"] > .cosm-k-l::after { background: linear-gradient(135deg, var(--kc1, #f5f5f7), var(--kc2, var(--kc1, #f5f5f7))); }
+
+/* ═════════ Il bordo dei temi, spesso uguale anche negli angoli ═════════
+   Con padding e mask content-box Chrome in curva scendeva da 1,5 px a mezzo
+   pixel. La maschera sono quattro archi e quattro lati. --ck-r e' il raggio
+   INTERNO della card (raggio meno bordo): con quello esterno restava una fessura.
+   Un posto nuovo che mostra un tema deve dichiararlo qui; il profilo lo fa in
+   profile-cosm.css. */
+.cosm-k.sg-mini { --ck-r: 15px; }
+.cosm-k.sg-pc-card { --ck-r: 12px; }
+.cosm-k.sg-setcard { --ck-r: 20px; }
+.cosm-k.ct-card { --ck-r: 23px; }
+.cosm-k.cw-swatch { --ck-r: 9px; }
+.cosm-k.cadm-swatch { --ck-r: 6px; }
+.cosm-k.lab-card { --ck-r: 22px; }
+.cosm-k.lb-pod__bg { --ck-r: 24px; }
+.cosm-k.ck-ucard { --ck-r: calc(var(--ck-radius-xl, 24px) - 1px); }
+.cosm-k.gdt-ucard { --ck-r: 19px; }
+.cosm-k > .cosm-k-l { border-radius: var(--ck-r, inherit); }
+.cosm-k[data-ck="iride"] > .cosm-k-l::before,
+.cosm-k[data-ck="totalita"] > .cosm-k-l::before,
+.cosm-k[data-ck="holo"] > .cosm-k-l::after,
+.cosm-k[data-ck="lineasottile"] > .cosm-k-l::before,
+.cosm-k[data-ck="forziere"] > .cosm-k-l::after,
+.cosm-k[data-ck="su_misura"]:not([data-kb="none"]) > .cosm-k-l::after {
+    --r: var(--ck-r, 24px);
+    --w: 1.5px;
+    --side: calc(100% - 2 * var(--r));
+    /* I lati sono larghi 4 px e lo spessore lo fa la sfumatura: una misura di 1,5 px il browser la arrotonda. */
+    --line: #000 calc(var(--w) - .2px), transparent calc(var(--w) + .2px);
+    padding: 0;
+    border-radius: var(--r);
+    mask:
+        radial-gradient(circle at 100% 100%, transparent calc(var(--r) - var(--w) - .2px), #000 calc(var(--r) - var(--w) + .2px)) 0 0 / var(--r) var(--r) no-repeat,
+        radial-gradient(circle at 0 100%, transparent calc(var(--r) - var(--w) - .2px), #000 calc(var(--r) - var(--w) + .2px)) 100% 0 / var(--r) var(--r) no-repeat,
+        radial-gradient(circle at 100% 0, transparent calc(var(--r) - var(--w) - .2px), #000 calc(var(--r) - var(--w) + .2px)) 0 100% / var(--r) var(--r) no-repeat,
+        radial-gradient(circle at 0 0, transparent calc(var(--r) - var(--w) - .2px), #000 calc(var(--r) - var(--w) + .2px)) 100% 100% / var(--r) var(--r) no-repeat,
+        linear-gradient(to bottom, var(--line)) var(--r) 0 / var(--side) 4px no-repeat,
+        linear-gradient(to top, var(--line)) var(--r) 100% / var(--side) 4px no-repeat,
+        linear-gradient(to right, var(--line)) 0 var(--r) / 4px var(--side) no-repeat,
+        linear-gradient(to left, var(--line)) 100% var(--r) / 4px var(--side) no-repeat;
+    mask-composite: add;
+}
+.cosm-k[data-ck="lineasottile"] > .cosm-k-l::before { --r: max(0px, calc(var(--ck-r, 24px) - 7px)); --w: 1px; }
+.cosm-k[data-ck="forziere"] > .cosm-k-l::after { --r: max(0px, calc(var(--ck-r, 24px) - 6px)); --w: 3px; }
+.bio-page .cosm-k[data-ck="forziere"]:not(.bio-hero) > .cosm-k-l::after { --r: max(0px, calc(var(--ck-r, 24px) - 4px)); }
