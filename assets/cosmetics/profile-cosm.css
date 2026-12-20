@@ -65,6 +65,75 @@ body[data-theme="light"] .bio-page .cosm-k[data-ck="carbonio"] > .cosm-k-l { opa
 .bio-page .bio-stat-card.cosm-k[data-ck="lacca"]:not(.bio-hero) > .cosm-k-l::after { background-size: 10px 10px, 10px 10px, 10px 10px, 10px 10px, 0 0, 0 0, 260% 100%; }
 /* Fuori dallo schermo i temi stanno fermi (profile-cosm.js). */
 .cosm-k-l.is-away::before, .cosm-k-l.is-away::after { animation-play-state: paused !important; }
+
+/* ── Telefoni: gli stessi disegni, senza ridisegnare la card ──────────────
+   Chrome per Android divide la pagina in riquadri e, se la memoria grafica non
+   basta, ne lascia qualcuno vuoto: sparivano pezzi del profilo. Un bordo o un
+   riflesso che si muove cambiando angolo o background-position fa ridisegnare
+   tutta la card a ogni fotogramma (820 riquadri al secondo su un profilo fermo).
+   Qui si muovono con transform, o sono strisce grandi quanto il bordo. I pezzi
+   (.cosm-rs, .cosm-mw) li aggiunge profile-cosm.js; su PC non ci sono.
+   Cambiando un tema in cosmetics-profile.css va cambiato anche qui.
+   Si misura con proposte-home/strumenti/profili/ridisegni.js. */
+@media (hover: none) {
+    .cosm-k-l.is-away::before, .cosm-k-l.is-away::after { animation: none !important; }
+    .cosm-k-l.is-away > :is(.cosm-rs, .cosm-mw) { display: none; }
+
+    /* Nome e titolo si ridisegnano da soli, non con i tag e i social. */
+    .bio-hero .cosm-t, .bio-hero .cosm-n { will-change: transform; }
+
+    /* Il bordo: quattro strisce. --kw e --kh sono le misure del bordo intero, --rr il raggio. */
+    .cosm-rs, .cosm-rs > b, .cosm-mw, .cosm-mw > b { position: absolute; display: block; }
+    .cosm-rs { inset: var(--ri, 0px); --rw: 1.5px; }
+    .cosm-rs > b { background-size: var(--kw) var(--kh) !important; background-repeat: no-repeat !important; will-change: transform; }
+    .cosm-rs > b:nth-child(-n+2) { left: 0; right: 0; height: var(--rr); mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; }
+    .cosm-rs > b:nth-child(1) { top: 0; padding: var(--rw) var(--rw) 0; border-radius: var(--rr) var(--rr) 0 0; background-position: 0 0 !important; }
+    .cosm-rs > b:nth-child(2) { bottom: 0; padding: 0 var(--rw) var(--rw); border-radius: 0 0 var(--rr) var(--rr); background-position: 0 calc(var(--rr) - var(--kh)) !important; }
+    .cosm-rs > b:nth-child(n+3) { top: var(--rr); bottom: var(--rr); width: var(--rw); }
+    .cosm-rs > b:nth-child(3) { left: 0; background-position: 0 calc(-1 * var(--rr)) !important; }
+    .cosm-rs > b:nth-child(4) { right: 0; background-position: calc(var(--rw) - var(--kw)) calc(-1 * var(--rr)) !important; }
+
+    .cosm-k[data-ck="iride"] > .is-light::before,
+    .cosm-k[data-ck="iride"] > .is-light::after,
+    .cosm-k[data-ck="lineasottile"] > .is-light::before,
+    .cosm-k[data-ck="totalita"] > .is-light::before,
+    .cosm-k[data-ck="holo"] > .is-light::after { display: none; }
+    .cosm-k[data-ck="iride"] .cosm-rs > b { background-image: conic-gradient(from var(--cosm-a), #ff8fb0, #ffd66b, #6ff0c4, #74b8ff, #d79bff, #ff8fb0); animation: cosmAngA 8s linear infinite; }
+    .cosm-k[data-ck="holo"] .cosm-rs { opacity: .7; }
+    .cosm-k[data-ck="holo"] .cosm-rs > b { background-image: conic-gradient(from var(--cosm-a), #f4f1ea, #ffd9e2, #fff3c9, #d2f7ea, #d6e7ff, #f6e0ff, #f4f1ea); animation: cosmAngA 12s linear infinite; }
+    .cosm-k[data-ck="lineasottile"] .cosm-rs { --rw: 1px; }
+    .cosm-k[data-ck="lineasottile"] .cosm-rs > b { background-image: conic-gradient(from var(--cosm-a), color-mix(in srgb, var(--p1, #f5f5f7) 85%, transparent), color-mix(in srgb, var(--p1, #f5f5f7) 30%, transparent) 12%, color-mix(in srgb, var(--p1, #f5f5f7) 30%, transparent) 88%, color-mix(in srgb, var(--p1, #f5f5f7) 85%, transparent)); animation: cosmAngA 14s linear infinite; }
+    .cosm-k[data-ck="totalita"] .cosm-rs > b { background-image: conic-gradient(from var(--cosm-a), rgb(255 217 138 / 0) 0 38%, rgb(255 217 138 / .9) 55%, #fff6e0 60%, rgb(255 217 138 / .55) 67%, rgb(255 217 138 / 0) 82%), linear-gradient(rgb(255 236 200 / .12), rgb(255 236 200 / .12)); animation: cosmKTot 11s ease-in-out infinite alternate; }
+
+    /* I riflessi: la stessa sfumatura, larga uguale, spostata invece che ridisegnata.
+       background-position p con larghezza L vale translateX(p × (100% − L)). */
+    .cosm-mw { inset: 0; overflow: hidden; border-radius: inherit; }
+    .cosm-mw > b { top: 0; left: 0; height: 100%; }
+    .cosm-k[data-ck="carbonio"] > .is-light::after { background: none; animation: none; }
+    .cosm-k[data-ck="carbonio"] .cosm-mw > b { width: 250%; background: linear-gradient(120deg, transparent 35%, rgb(255 255 255 / .07) 50%, transparent 65%); animation: cosmLSheen 8s ease-in-out infinite; }
+    @keyframes cosmLSheen { 0%, 35% { transform: translateX(-72%); } 90%, 100% { transform: translateX(12%); } }
+
+    .cosm-k[data-ck="lacca"] > .is-light::after { animation: none; background-size: 10px 10px, 10px 10px, 10px 10px, 10px 10px, 64px 46px, 64px 46px, 0 0; }
+    .bio-page .cosm-k[data-ck="lacca"]:not(.bio-hero) > .is-light.cosm-k-l::after { background-size: 10px 10px, 10px 10px, 10px 10px, 10px 10px, 0 0, 42px 30px, 0 0; }
+    .bio-page .bio-stat-card.cosm-k[data-ck="lacca"]:not(.bio-hero) > .is-light.cosm-k-l::after { background-size: 10px 10px, 10px 10px, 10px 10px, 10px 10px, 0 0, 0 0, 0 0; }
+    .cosm-k[data-ck="lacca"] .cosm-mw { inset: 9px; border-radius: max(0px, calc(var(--p-radius-surface, 24px) - 9px)); }
+    .bio-page .cosm-k[data-ck="lacca"]:not(.bio-hero) .cosm-mw { inset: 3px; border-radius: max(0px, calc(var(--p-radius-surface, 24px) - 3px)); }
+    .cosm-k[data-ck="lacca"] .cosm-mw > b { width: 260%; background: linear-gradient(115deg, transparent 38%, rgb(255 232 180 / .13) 49%, rgb(255 240 200 / .2) 50%, rgb(255 232 180 / .13) 51%, transparent 62%); animation: cosmLLacca 9s ease-in-out infinite; }
+    @keyframes cosmLLacca { 0%, 35% { transform: translateX(-73.846%); } 90%, 100% { transform: translateX(12.308%); } }
+
+    .cosm-k[data-ck="holo"] > .is-light::before { animation: none; background-size: auto, 0 0; }
+    .cosm-k[data-ck="holo"] .cosm-mw > b { width: 220%; background: linear-gradient(115deg, transparent 18%, rgb(255 170 200 / .16) 32%, rgb(255 230 150 / .14) 40%, rgb(150 240 210 / .14) 48%, rgb(150 200 255 / .16) 56%, rgb(235 180 255 / .12) 63%, transparent 76%); animation: cosmLHolo 7s ease-in-out infinite alternate; }
+    @keyframes cosmLHolo { from { transform: none; } to { transform: translateX(-54.545%); } }
+
+    .cosm-k[data-ck="hud"] > .is-light::after { animation: none; background-size: 0 0, auto; }
+    .cosm-k[data-ck="hud"] .cosm-mw > b { width: 100%; height: 200%; background: linear-gradient(180deg, transparent 0 46%, rgb(200 255 46 / .1) 49.5%, rgb(200 255 46 / .25) 50%, transparent 50.5%); animation: cosmLScan 5s linear infinite; }
+    @keyframes cosmLScan { from { transform: translateY(-50%); } to { transform: translateY(50%); } }
+
+    /* Questi due non si possono spostare e basta: a parte dalla card, e meno fotogrammi. */
+    .cosm-k[data-ck="circuito"] > .is-light::after { will-change: transform; animation-timing-function: steps(90); }
+    /* La stessa curva di ease-in-out, a 120 gradini. */
+    .cosm-k[data-ck="totalita"] > .is-light::after { will-change: transform; animation-timing-function: linear(.0000 0.00% 0.83%, .0003 0.83% 1.67%, .0008 1.67% 2.50%, .0016 2.50% 3.33%, .0027 3.33% 4.17%, .0041 4.17% 5.00%, .0057 5.00% 5.83%, .0076 5.83% 6.67%, .0098 6.67% 7.50%, .0123 7.50% 8.33%, .0150 8.33% 9.17%, .0181 9.17% 10.00%, .0214 10.00% 10.83%, .0251 10.83% 11.67%, .0290 11.67% 12.50%, .0333 12.50% 13.33%, .0378 13.33% 14.17%, .0427 14.17% 15.00%, .0478 15.00% 15.83%, .0533 15.83% 16.67%, .0591 16.67% 17.50%, .0651 17.50% 18.33%, .0715 18.33% 19.17%, .0782 19.17% 20.00%, .0852 20.00% 20.83%, .0925 20.83% 21.67%, .1001 21.67% 22.50%, .1080 22.50% 23.33%, .1163 23.33% 24.17%, .1248 24.17% 25.00%, .1336 25.00% 25.83%, .1427 25.83% 26.67%, .1522 26.67% 27.50%, .1619 27.50% 28.33%, .1719 28.33% 29.17%, .1822 29.17% 30.00%, .1927 30.00% 30.83%, .2035 30.83% 31.67%, .2146 31.67% 32.50%, .2260 32.50% 33.33%, .2376 33.33% 34.17%, .2495 34.17% 35.00%, .2616 35.00% 35.83%, .2739 35.83% 36.67%, .2864 36.67% 37.50%, .2992 37.50% 38.33%, .3121 38.33% 39.17%, .3253 39.17% 40.00%, .3386 40.00% 40.83%, .3520 40.83% 41.67%, .3657 41.67% 42.50%, .3794 42.50% 43.33%, .3933 43.33% 44.17%, .4073 44.17% 45.00%, .4214 45.00% 45.83%, .4356 45.83% 46.67%, .4498 46.67% 47.50%, .4641 47.50% 48.33%, .4785 48.33% 49.17%, .4928 49.17% 50.00%, .5072 50.00% 50.83%, .5215 50.83% 51.67%, .5359 51.67% 52.50%, .5502 52.50% 53.33%, .5644 53.33% 54.17%, .5786 54.17% 55.00%, .5927 55.00% 55.83%, .6067 55.83% 56.67%, .6206 56.67% 57.50%, .6343 57.50% 58.33%, .6480 58.33% 59.17%, .6614 59.17% 60.00%, .6747 60.00% 60.83%, .6879 60.83% 61.67%, .7008 61.67% 62.50%, .7136 62.50% 63.33%, .7261 63.33% 64.17%, .7384 64.17% 65.00%, .7505 65.00% 65.83%, .7624 65.83% 66.67%, .7740 66.67% 67.50%, .7854 67.50% 68.33%, .7965 68.33% 69.17%, .8073 69.17% 70.00%, .8178 70.00% 70.83%, .8281 70.83% 71.67%, .8381 71.67% 72.50%, .8478 72.50% 73.33%, .8573 73.33% 74.17%, .8664 74.17% 75.00%, .8752 75.00% 75.83%, .8837 75.83% 76.67%, .8920 76.67% 77.50%, .8999 77.50% 78.33%, .9075 78.33% 79.17%, .9148 79.17% 80.00%, .9218 80.00% 80.83%, .9285 80.83% 81.67%, .9349 81.67% 82.50%, .9409 82.50% 83.33%, .9467 83.33% 84.17%, .9522 84.17% 85.00%, .9573 85.00% 85.83%, .9622 85.83% 86.67%, .9667 86.67% 87.50%, .9710 87.50% 88.33%, .9749 88.33% 89.17%, .9786 89.17% 90.00%, .9819 90.00% 90.83%, .9850 90.83% 91.67%, .9877 91.67% 92.50%, .9902 92.50% 93.33%, .9924 93.33% 94.17%, .9943 94.17% 95.00%, .9959 95.00% 95.83%, .9973 95.83% 96.67%, .9984 96.67% 97.50%, .9992 97.50% 98.33%, .9997 98.33% 99.17%, 1.0000 99.17% 100.00%); }
+}
 .bio-hero.cosm-k > .profile-hero-actions-top { z-index: 5; }
 
 /* ── «Prova» dallo Shop Godos: la barra in alto ───────────────────────── */

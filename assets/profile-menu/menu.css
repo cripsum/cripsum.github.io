@@ -459,12 +459,26 @@ form:has([name="reason"]:checked) .pm-more { grid-template-rows: 1fr; visibility
     from { stroke-dashoffset: 40; }
 }
 
-/* I cursori personalizzati piu' grandi sono un'immagine che segue il mouse
-   sotto al pannello: qui torna quello normale. */
-#profileMenu#profileMenu, #profileMenu#profileMenu * { cursor: default !important; }
-#profileMenu#profileMenu :is(a, button:not(:disabled), label), #profileMenu#profileMenu :is(a, button:not(:disabled), label) * { cursor: pointer !important; }
-#profileMenu#profileMenu :is(input[type="search"], textarea, .pm-link) { cursor: text !important; }
-body:has(#profileMenu[open]) .cripsum-cursor-follower { visibility: hidden; }
+/* Il cursore personalizzato del profilo legge da qui dove si clicca
+   (profile-cursor.js). Col menu aperto, cursore e scia salgono sopra al pannello
+   come popover (menu.js): qui si toglie l'aspetto che il browser da' ai popover. */
+.pm-panel { cursor: default; }
+.pm-panel :is(a, button:not(:disabled), label) { cursor: pointer; }
+
+.pm-cursor-layer[popover] {
+    position: fixed;
+    width: auto;
+    height: auto;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    overflow: visible;
+}
+
+.pm-cursor-layer[popover], .pm-cursor-layer[popover] * { pointer-events: none !important; }
 
 /* ── Telefono: il pannello sale dal basso ────────────────── */
 

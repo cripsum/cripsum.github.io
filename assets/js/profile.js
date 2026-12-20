@@ -1005,6 +1005,26 @@
     window.initCustomCursorImage = initCustomCursorImage;
 
 
+    /** Le due luci dello sfondo sui telefoni: il perche' sta in profile.css, «.bio-orb». */
+    const initLights = () => {
+        if (!window.matchMedia('(hover: none)').matches) return;
+        // Quanto resta, dal centro al bordo, di un cerchio pieno di 208 px sfocato di 60.
+        const CURVE = [[0, 0.998], [0.155, 0.986], [0.258, 0.944], [0.335, 0.868], [0.399, 0.762], [0.451, 0.652], [0.495, 0.545], [0.536, 0.442], [0.577, 0.342], [0.621, 0.246], [0.673, 0.155], [0.737, 0.077], [0.814, 0.028], [0.902, 0.007], [1, 0]];
+        document.querySelectorAll('.bio-orb').forEach((light) => {
+            const canvas = document.createElement('canvas');
+            canvas.width = canvas.height = 97;
+            const pen = canvas.getContext('2d');
+            const gradient = pen.createRadialGradient(48.5, 48.5, 0, 48.5, 48.5, 48.5);
+            CURVE.forEach(([at, alpha]) => gradient.addColorStop(at, `rgba(0, 0, 0, ${alpha})`));
+            pen.fillStyle = gradient;
+            pen.fillRect(0, 0, 97, 97);
+            pen.globalCompositeOperation = 'source-in';
+            pen.fillStyle = getComputedStyle(light).color;
+            pen.fillRect(0, 0, 97, 97);
+            light.replaceChildren(canvas);
+        });
+    };
+
     /*
      * Chrome per Android, tornando su una scheda lasciata in secondo piano, a
      * volte non ridisegna alcuni strati: sparivano la foto, le visite, il blocco
@@ -1270,6 +1290,7 @@
         initActivityCarousel();
         updateActivityTimestamps();
         persistDetailsState();
+        initLights();
         initWakeRedraw();
 
         updateStickyBehavior();

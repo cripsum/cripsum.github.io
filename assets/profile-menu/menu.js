@@ -87,11 +87,34 @@
         return n;
     };
 
+    // Il pannello sta nel livello piu' alto del browser, sopra a ogni z-index: il
+    // cursore personalizzato e la sua scia ci finirebbero sotto. Come popover
+    // salgono nello stesso livello, e chi arriva dopo sta sopra.
+    let lowering;
+    const cursorLayers = () => document.querySelectorAll('body > .cfx, body > .cripsum-cursor-follower');
+    const lowerCursor = () => cursorLayers().forEach((layer) => {
+        if (!layer.hasAttribute('popover')) return;
+        if (layer.matches(':popover-open')) layer.hidePopover();
+        layer.removeAttribute('popover');
+        layer.classList.remove('pm-cursor-layer');
+    });
+    const raiseCursor = () => {
+        clearTimeout(lowering);
+        lowerCursor();
+        if (!HTMLElement.prototype.showPopover) return;
+        cursorLayers().forEach((layer) => {
+            layer.classList.add('pm-cursor-layer');
+            layer.setAttribute('popover', 'manual');
+            layer.showPopover();
+        });
+    };
+
     const open = () => {
         root.classList.remove('is-away');
         panel.style.removeProperty('--pm-drag');
         show('menu', { instant: true });
         panel.showModal();
+        raiseCursor();
         button.setAttribute('aria-expanded', 'true');
         panel.focus({ preventScroll: true });
         step();
@@ -107,6 +130,8 @@
     panel.addEventListener('close', () => {
         button.setAttribute('aria-expanded', 'false');
         button.focus({ preventScroll: true });
+        // Dopo l'uscita: finche' svanisce, il pannello e' ancora li' sopra.
+        lowering = setTimeout(lowerCursor, 320);
         leaveHistory();
     });
     window.addEventListener('popstate', (event) => {

@@ -101,8 +101,55 @@
         });
     }
 
+    /* ── Telefoni: bordi e riflessi senza ridisegnare la card ──────────
+       I pezzi che li sostituiscono stanno in profile-cosm.css, dove c'e' il
+       perche'. Qui si aggiungono e si danno le misure del bordo. */
+    const phone = window.matchMedia('(hover: none)').matches;
+    if (phone && !reduced) {
+        const RINGS = { iride: '::before', lineasottile: '::before', totalita: '::before', holo: '::after' };
+        const MOVERS = ['carbonio', 'lacca', 'holo', 'hud'];
+        const measure = (layer) => {
+            const ring = layer.querySelector(':scope > .cosm-rs');
+            if (!ring) return;
+            // Dalla card: il bordo, quando e' spento fuori schermo, misura zero.
+            const inset = 2 * Number(ring.dataset.inset);
+            const w = layer.clientWidth - inset;
+            const h = layer.clientHeight - inset;
+            if (w <= 0 || h <= 0) return;
+            const radius = Math.min(Number(ring.dataset.radius), w / 2, h / 2);
+            ring.style.setProperty('--kw', `${w}px`);
+            ring.style.setProperty('--kh', `${h}px`);
+            ring.style.setProperty('--rr', `${Math.max(2, radius)}px`);
+        };
+        const sizes = new ResizeObserver((entries) => entries.forEach((entry) => measure(entry.target)));
+        themed.forEach((card) => {
+            const layer = card.querySelector(':scope > .cosm-k-l');
+            const kind = card.dataset.ck;
+            if (!layer) return;
+            if (RINGS[kind]) {
+                const from = getComputedStyle(layer, RINGS[kind]);
+                const ring = document.createElement('b');
+                ring.className = 'cosm-rs';
+                ring.dataset.radius = parseFloat(from.borderTopLeftRadius) || 0;
+                ring.dataset.inset = parseFloat(from.top) || 0;
+                ring.style.setProperty('--ri', from.top);
+                ring.append(...Array.from({ length: 4 }, () => document.createElement('b')));
+                layer.append(ring);
+            }
+            if (MOVERS.includes(kind)) {
+                const clip = document.createElement('b');
+                clip.className = 'cosm-mw';
+                clip.append(document.createElement('b'));
+                layer.prepend(clip);
+            }
+            if (RINGS[kind] || MOVERS.includes(kind) || kind === 'circuito') layer.classList.add('is-light');
+            measure(layer);
+            sizes.observe(layer);
+        });
+    }
+
     /* ── Tema su tutte le card: si muove solo quello che si vede ──────── */
-    if (themed.length > 1 && 'IntersectionObserver' in window) {
+    if (themed.length > (phone ? 0 : 1) && 'IntersectionObserver' in window) {
         const seen = new IntersectionObserver((entries) => entries.forEach((entry) => {
             const layer = entry.target.querySelector(':scope > .cosm-k-l');
             if (!layer) return;
