@@ -132,11 +132,12 @@ $lastUpdated = '10 ottobre 2026';
                             </tbody>
                         </table>
                     </div>
-                    <p>Google Analytics è attivo di default. Puoi spegnerlo quando vuoi con il pulsante qui sotto o con quello nel footer di ogni pagina: il sito smette di caricarlo, cancella i suoi cookie e ricorda la scelta in questo browser. Spegnerlo non cambia nulla nel funzionamento del sito.</p>
+                    <p>Google Analytics è attivo di default. Puoi spegnerlo quando vuoi con l'interruttore qui sotto o con quello nel footer di ogni pagina: il sito smette di caricarlo, cancella i suoi cookie e ricorda la scelta in questo browser. Spegnerlo non cambia nulla nel funzionamento del sito.</p>
                     <p>
-                        <button type="button" class="static-btn static-btn--primary static-analytics-toggle" data-analytics-toggle data-label-on="Google Analytics attivo: clicca per spegnerlo" data-label-off="Google Analytics spento: clicca per riattivarlo">
-                            <i class="fa-solid fa-chart-simple"></i>
-                            <span data-analytics-label>Google Analytics attivo: clicca per spegnerlo</span>
+                        <button type="button" class="ga-switch" role="switch" aria-checked="true" data-analytics-toggle data-label-on="Attivi" data-label-off="Spenti" hidden>
+                            <span class="ga-switch__name">Cookie di Google Analytics</span>
+                            <span class="ga-switch__state" data-analytics-label aria-hidden="true">Attivi</span>
+                            <span class="ga-switch__track" aria-hidden="true"></span>
                         </button>
                     </p>
                     <p>Informativa di Google: <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">policies.google.com/privacy</a>.</p>

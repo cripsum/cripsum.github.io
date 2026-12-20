@@ -1,412 +1,314 @@
-/* Footer V2.2 Classic - mantiene l'idea del vecchio footer, ma più curato */
-
-.modern-footer {
-    position: relative;
-    width: min(1240px, calc(100% - 40px));
-    margin: 4rem auto 1.4rem;
-    padding: 2.1rem 0 1.2rem;
-    overflow: hidden;
-    color: #fff;
-    border: 1px solid rgba(255, 255, 255, .13);
-    box-sizing: border-box;
-}
-
-.modern-footer::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background:
-        linear-gradient(rgba(255, 255, 255, .024) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255, 255, 255, .024) 1px, transparent 1px);
-    background-size: 64px 64px;
-    mask-image: linear-gradient(to bottom, black, transparent 88%);
-    opacity: .75;
-}
-
-.modern-footer *,
-.modern-footer *::before,
-.modern-footer *::after {
-    box-sizing: border-box;
-}
-
-.footer-content {
-    position: relative;
-    z-index: 1;
-    max-width: 1180px;
-    margin: 0 auto;
-    padding: 0 2rem;
-    display: grid;
-    grid-template-columns: minmax(320px, 2fr) minmax(190px, 1fr) minmax(220px, .9fr);
-    gap: 2.2rem;
-    align-items: start;
-}
-
-.footer-section {
-    min-width: 0;
-}
-
-.footer-brand-section {
-    padding-right: 1rem;
-}
-
-.footer-brand {
-    display: inline-flex;
-    align-items: center;
-    gap: .9rem;
-    color: #fff;
-    text-decoration: none;
-}
-
-.footer-logo {
-    width: 58px;
-    height: 58px;
-    object-fit: cover;
-    transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease;
-}
-
-.footer-title {
-    display: block;
-    margin: 0;
-    color: #fff;
-    line-height: 1;
-}
-
-.footer-brand small {
-    display: block;
-    margin-top: .28rem;
-    font-size: .83rem;
-}
-
-.footer-subtitle {
-    display: inline-flex;
-    align-items: center;
-    gap: .45rem;
-}
-
-.footer-description {
-    max-width: 34rem;
-    margin: 1rem 0 0;
-    font-size: 1rem;
-    line-height: 1.6;
-}
-
-.footer-links {
-    display: grid;
-    list-style: none;
-    padding: 0;
-    margin: 0;
-}
-
-.footer-links li {
-    margin: 0;
-}
-
-.footer-link {
-    display: inline-flex;
-    align-items: center;
-    width: fit-content;
-    text-decoration: none;
-}
-
-.footer-link:hover {
-    text-decoration: none;
-}
-
-/* Interruttore di Google Analytics: un pulsante vestito da link. */
-.footer-link--button {
-    border: 0;
-    background: transparent;
-    font-family: inherit;
-    line-height: inherit;
-    text-align: left;
-    cursor: pointer;
-}
-
-.footer-social {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .72rem;
-    align-items: center;
-}
-
-.footer-social-link {
-    display: inline-grid;
-    place-items: center;
-    color: #fff;
-    text-decoration: none;
-    font-size: 1.16rem;
-}
-
-.footer-social-link:hover {
-    color: #fff;
-    border-color: rgba(255, 255, 255, .3);
-}
-
-.footer-top-button {
-    display: inline-flex;
-    align-items: center;
-    gap: .5rem;
-    margin-top: 1rem;
-    min-height: 2.65rem;
-    padding: .65rem .9rem;
-    border: 1px solid rgba(255, 255, 255, .14);
-    cursor: pointer;
-}
-
-.footer-top-button:hover {
-    color: #fff;
-}
-
-.footer-bottom {
-    position: relative;
-    z-index: 1;
-    max-width: 1180px;
-    margin: 2rem auto 0;
-    padding: 1.15rem 2rem 0;
-    border-top: 1px solid rgba(255, 255, 255, .12);
-    text-align: center;
-}
-
-.footer-copyright {
-    margin: 0;
-    line-height: 1.45;
-}
-
-@media (max-width: 900px) {
-    .modern-footer {
-        width: min(92%, 680px);
-        margin-top: 3rem;
-        padding: 1.4rem 0 1rem;
-    }
-
-    .footer-content {
-        grid-template-columns: 1fr;
-        gap: 1.35rem;
-        padding: 0 1.25rem;
-        text-align: left;
-    }
-
-    .footer-brand-section {
-        padding-right: 0;
-    }
-
-    .footer-brand {
-        align-items: center;
-    }
-
-    .footer-description {
-        max-width: none;
-        font-size: .95rem;
-    }
-
-    .footer-links {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .footer-link {
-        width: 100%;
-    }
-
-    .footer-social {
-        gap: .55rem;
-    }
-
-    .footer-top-button {
-        width: 100%;
-        justify-content: center;
-    }
-
-    .footer-bottom {
-        margin-top: 1.35rem;
-        padding: 1rem 1.25rem 0;
-        text-align: left;
-    }
-}
-
-@media (max-width: 480px) {
-    .modern-footer {
-        width: 90%;
-        margin-top: 2.2rem;
-    }
-
-    .footer-content {
-        padding: 0 1rem;
-        gap: 1.15rem;
-    }
-
-    .footer-logo {
-        width: 50px;
-        height: 50px;
-    }
-
-    .footer-brand small {
-        font-size: .78rem;
-    }
-
-    .footer-links {
-        grid-template-columns: 1fr;
-    }
-
-    .footer-bottom {
-        padding-left: 1rem;
-        padding-right: 1rem;
-    }
-}
-
 /* ============================================================
-   L'aspetto di adesso
+   Footer del sito (includes/footer.php)
    ============================================================
 
-   Fino a ottobre 2026 queste regole stavano nel foglio del tema. «html:root»
-   e' sempre vero: serve solo a dare a ogni regola il peso che aveva. I colori
-   (--nx-…) sono quelli del tema, assets/global/theme.css: il footer sta
-   solo su pagine che lo caricano.
-   ============================================================ */
+   I colori (--nx-…) sono quelli di assets/global/theme.css. «html:root» e' sempre
+   vero: da' alle regole il peso che serve per vincere su css/style-dark.css, che
+   ha ancora il suo .modern-footer.
 
-/* ── Footer ──────────────────────────────────────────────── */
+   L'interruttore .ga-switch sta qui perche' lo usa anche la pagina Cookie. */
 
 html:root .modern-footer {
-    border-color: var(--nx-line);
+    position: relative;
+    box-sizing: border-box;
+    width: min(1240px, 100% - 2.5rem);
+    margin: 4rem auto 1.5rem;
+    padding: 2.5rem 2.75rem 1.25rem;
+    overflow: hidden;
+    border: 1px solid var(--nx-line);
     border-radius: var(--nx-radius);
     background: var(--nx-surface);
+    color: var(--nx-text);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    text-align: left;
     box-shadow: none;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
 }
 
-/* La griglia di linee sullo sfondo. */
-html:root .modern-footer::before {
+html:root .modern-footer::before,
+html:root .modern-footer::after {
     display: none;
 }
 
-html:root .footer-logo,
-html:root .footer-brand:hover .footer-logo {
-    border: 0;
-    border-radius: 12px;
-    box-shadow: none;
-    transform: none;
+html:root .modern-footer p,
+html:root .modern-footer ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
 }
 
-html:root .footer-title {
-    font-size: 1.5rem;
-    font-weight: 600;
-    letter-spacing: -0.02em;
-    text-shadow: none;
+html:root .modern-footer a {
+    text-decoration: none;
 }
 
-html:root .footer-brand small {
-    color: var(--nx-text-2);
-    font-weight: 400;
-    letter-spacing: 0;
-}
-
-html:root .footer-description {
-    color: var(--nx-text-2);
-}
-
-/* Titoli di colonna: una riga grigia, senza maiuscole ne' sottolineatura. */
-html:root .footer-subtitle {
-    margin: 0.35rem 0 0.75rem;
-    padding-bottom: 0;
-    border-bottom: 0;
-    color: var(--nx-text-3);
-    font-size: 0.8125rem;
-    font-weight: 500;
-    letter-spacing: 0;
-    text-transform: none;
-}
-
-html:root .footer-links {
-    gap: 0.1rem;
-}
-
-html:root .footer-link {
-    min-height: 2rem;
-    padding: 0.25rem 0;
-    border-radius: 0;
-    color: var(--nx-text-2);
-    font-size: 0.9375rem;
-    font-weight: 400;
-    transition: color 240ms var(--nx-ease);
-}
-
-html:root .footer-link:hover {
-    background: none;
-    color: var(--nx-text);
-    transform: none;
-}
-
-/* Le icone hanno il margine scritto in linea nel markup del footer. */
-html:root .footer-link i {
-    width: 1.25rem;
-    margin-right: 0.5rem !important;
-    color: var(--nx-text-3);
-    text-align: center;
-    transition: color 240ms var(--nx-ease);
-}
-
-html:root .footer-link:hover i {
-    color: var(--nx-text);
-}
-
-html:root .footer-link--button:focus-visible,
-html:root .modern-footer a:focus-visible,
-html:root .footer-top-button:focus-visible {
+html:root .modern-footer :is(a, button):focus-visible,
+html:root .ga-switch:focus-visible {
     outline: 2px solid var(--nx-text);
     outline-offset: 3px;
 }
 
-html:root .footer-link--button[aria-pressed="false"] {
-    color: var(--nx-text-3);
+html:root .ft-main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 2.5rem clamp(3rem, 7vw, 6.5rem);
 }
 
-html:root .footer-social-link {
+/* ── Marchio e social ────────────────────────────────────── */
+
+html:root .ft-brand {
+    --nx-guscio-link: var(--nx-text);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.9rem;
+    color: var(--nx-text);
+}
+
+html:root .ft-brand__logo {
+    width: 52px;
+    height: 52px;
+    border-radius: 12px;
+    object-fit: cover;
+}
+
+html:root .ft-brand strong {
+    display: block;
+    font-size: 1.375rem;
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+}
+
+html:root .ft-brand small {
+    display: block;
+    margin-top: 0.15rem;
+    color: var(--nx-text-2);
+    font-size: 0.8125rem;
+    font-weight: 400;
+}
+
+html:root .modern-footer .ft-text {
+    max-width: 26rem;
+    margin-top: 1rem;
+    color: var(--nx-text-2);
+    text-wrap: pretty;
+}
+
+html:root .ft-social {
+    display: flex;
+    gap: 0.6rem;
+    margin-top: 1.25rem;
+}
+
+html:root .ft-social a {
+    display: grid;
+    place-items: center;
     width: 44px;
     height: 44px;
-    border: 0;
     border-radius: 50%;
     background: var(--nx-surface-2);
-    box-shadow: none;
-    transition: background-color 240ms var(--nx-ease), transform 240ms var(--nx-ease);
+    color: var(--nx-text);
+    font-size: 1.125rem;
+    transition: background-color 240ms var(--nx-ease);
 }
 
-html:root .footer-social-link:hover {
-    background: var(--nx-surface-3);
-    box-shadow: none;
-    transform: translateY(-2px);
+/* ── Colonne di link ─────────────────────────────────────── */
+
+html:root .modern-footer .ft-col__title {
+    margin-bottom: 0.5rem;
+    color: var(--nx-text);
+    font-weight: 600;
 }
 
-html:root .footer-top-button {
-    padding-inline: 1.1rem;
-    border-color: var(--nx-line);
+html:root .ft-link {
+    --nx-guscio-link: var(--nx-text-2);
+    display: block;
+    padding: 0.3rem 0;
+    color: var(--nx-text-2);
+    transition: color 240ms var(--nx-ease);
+}
+
+/* ── Lo scherzo e Google Analytics ───────────────────────── */
+
+html:root .ft-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: 2.25rem;
+    padding-block: 1.25rem;
+    border-block: 1px solid var(--nx-line);
+}
+
+html:root .ft-btn {
+    --nx-guscio-peso: 500;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    min-height: 44px;
+    padding: 0 1.2rem;
     border-radius: var(--nx-pill);
-    background: transparent;
+    background: var(--nx-surface-2);
     color: var(--nx-text);
     font-weight: 500;
-    transition: border-color 240ms var(--nx-ease);
+    transition: background-color 240ms var(--nx-ease);
 }
 
-html:root .footer-top-button:hover {
-    border-color: var(--nx-text-3);
-    background: transparent;
-    transform: none;
+html:root .ga-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--nx-text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
 }
 
-html:root .footer-top-button i {
-    font-size: 0.8em;
-    transition: transform 360ms var(--nx-ease);
+html:root .ga-switch[hidden] {
+    display: none;
 }
 
-html:root .footer-top-button:hover i {
-    transform: translateY(-3px);
+/* Larga quanto la parola piu' lunga: il nome non si sposta quando cambia. */
+html:root .ga-switch__state {
+    min-width: 3.25rem;
+    color: var(--nx-text-2);
+    text-align: right;
 }
 
-html:root .footer-bottom {
-    border-top-color: var(--nx-line);
+html:root .ga-switch__track {
+    position: relative;
+    flex: none;
+    width: 46px;
+    height: 28px;
+    border-radius: 99px;
+    background: var(--nx-surface-3);
+    transition: background-color 250ms var(--nx-ease);
 }
 
-html:root .footer-copyright {
-    color: var(--nx-text-3);
+html:root .ga-switch__track::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 22px;
+    height: 22px;
+    border-radius: 99px;
+    background: var(--nx-text-2);
+    transition: transform 320ms var(--nx-ease), background-color 200ms ease;
+}
+
+html:root .ga-switch[aria-checked="true"] .ga-switch__track {
+    background: var(--nx-text);
+}
+
+html:root .ga-switch[aria-checked="true"] .ga-switch__track::after {
+    background: var(--nx-bg);
+    transform: translateX(18px);
+}
+
+/* ── Ultima riga ─────────────────────────────────────────── */
+
+html:root .ft-end {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-top: 0.75rem;
+    color: var(--nx-text-2);
     font-size: 0.8125rem;
+}
+
+html:root .ft-top {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--nx-text-2);
+    font: inherit;
+    cursor: pointer;
+    transition: color 240ms var(--nx-ease);
+}
+
+/* Privacy, Cookie, Termini e Tiktokpedia hanno gia' il loro pulsante tondo «su»,
+   fisso in basso a destra: il nostro sarebbe doppio e finirebbe sotto. */
+html:root body:has(.static-top-btn, .tp-top) .ft-top {
+    display: none;
+}
+
+html:root body:has(.static-top-btn, .tp-top) .ft-end {
+    min-height: 56px;
+    padding-right: 3.5rem;
+}
+
+@media (hover: hover) {
+    html:root :is(.ft-social a, .ft-btn):hover {
+        background: var(--nx-surface-3);
+    }
+
+    html:root :is(.ft-link, .ft-top):hover {
+        --nx-guscio-link: var(--nx-text);
+        color: var(--nx-text);
+    }
+}
+
+/* ── Telefono ────────────────────────────────────────────── */
+
+@media (max-width: 820px) {
+    html:root .modern-footer {
+        width: calc(100% - 1.5rem);
+        margin: 3rem auto 0.75rem;
+        padding: 1.75rem 1.25rem 0.5rem;
+    }
+
+    html:root .ft-main {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 2rem 1rem;
+    }
+
+    html:root .ft-intro {
+        grid-column: 1 / -1;
+    }
+
+    html:root .ft-link {
+        padding: 0.6rem 0;
+    }
+
+    html:root .ft-tools {
+        margin-top: 1.5rem;
+        padding-block: 1rem;
+    }
+}
+
+@media (max-width: 560px) {
+    html:root .ft-tools {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.75rem;
+    }
+
+    /* Il nome a sinistra, stato e interruttore a destra: come nelle impostazioni. */
+    html:root .ft-tools .ga-switch__name {
+        flex: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html:root .ga-switch__track,
+    html:root .ga-switch__track::after {
+        transition: none;
+    }
 }

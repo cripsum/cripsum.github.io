@@ -132,11 +132,12 @@ $lastUpdated = 'October 10, 2026';
                             </tbody>
                         </table>
                     </div>
-                    <p>Google Analytics is on by default. You can turn it off at any time with the button below or the one in the footer of every page: the site stops loading it, deletes its cookies and remembers your choice in this browser. Turning it off changes nothing in how the site works.</p>
+                    <p>Google Analytics is on by default. You can turn it off at any time with the switch below or the one in the footer of every page: the site stops loading it, deletes its cookies and remembers your choice in this browser. Turning it off changes nothing in how the site works.</p>
                     <p>
-                        <button type="button" class="static-btn static-btn--primary static-analytics-toggle" data-analytics-toggle data-label-on="Google Analytics is on: click to turn it off" data-label-off="Google Analytics is off: click to turn it back on">
-                            <i class="fa-solid fa-chart-simple"></i>
-                            <span data-analytics-label>Google Analytics is on: click to turn it off</span>
+                        <button type="button" class="ga-switch" role="switch" aria-checked="true" data-analytics-toggle data-label-on="On" data-label-off="Off" hidden>
+                            <span class="ga-switch__name">Google Analytics cookies</span>
+                            <span class="ga-switch__state" data-analytics-label aria-hidden="true">On</span>
+                            <span class="ga-switch__track" aria-hidden="true"></span>
                         </button>
                     </p>
                     <p>Google's privacy policy: <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">policies.google.com/privacy</a>.</p>

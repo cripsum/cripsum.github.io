@@ -18,15 +18,12 @@
         const render = () => {
             const on = analytics.enabled();
             toggles.forEach((toggle) => {
-                const label = toggle.querySelector('[data-analytics-label]') || toggle;
-                label.textContent = on ? toggle.dataset.labelOn : toggle.dataset.labelOff;
-                toggle.setAttribute('aria-pressed', on ? 'true' : 'false');
-                toggle.title = (on ? toggle.dataset.titleOn : toggle.dataset.titleOff) || '';
+                toggle.querySelector('[data-analytics-label]').textContent = on ? toggle.dataset.labelOn : toggle.dataset.labelOff;
+                toggle.setAttribute('aria-checked', String(on));
             });
         };
 
         toggles.forEach((toggle) => {
-            toggle.closest('[data-analytics-item]')?.removeAttribute('hidden');
             toggle.removeAttribute('hidden');
             toggle.addEventListener('click', () => analytics.set(!analytics.enabled()));
         });
@@ -40,6 +37,10 @@
             button.addEventListener('click', () => {
                 window.scrollTo({ top: 0, behavior: 'smooth' });
             });
+        });
+
+        document.querySelector('[data-footer-joke]')?.addEventListener('click', () => {
+            if (typeof window.unlockAchievement === 'function') window.unlockAchievement(10);
         });
 
         initAnalyticsToggles();

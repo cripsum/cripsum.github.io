@@ -79,6 +79,92 @@
         try { code.innerHTML = json(JSON.parse(raw)); } catch (_) { code.textContent = raw; }
     };
 
+    /* ── Menu a tendina ─────────────────────────────────────── */
+
+    // Si cerca senza badare agli accenti: «citta» trova «città».
+    const plain = (value) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+    /** Anima un [data-dx-select] (lo disegna $dxSelect nel template). */
+    const selectMenu = (box) => {
+        const input = $('input', box);
+        const button = $('.dx-select__btn', box);
+        const list = $('.dx-select__menu', box);
+        const options = $$('[role="option"]', list);
+        let active = 0;
+
+        const light = (index) => {
+            active = (index + options.length) % options.length;
+            options.forEach((option, i) => option.classList.toggle('is-active', i === active));
+            list.setAttribute('aria-activedescendant', options[active].id);
+            options[active].scrollIntoView({ block: 'nearest' });
+        };
+        box.setValue = (value) => {
+            const option = options.find((o) => o.dataset.value === value);
+            if (!option) return;
+            input.value = value;
+            options.forEach((o) => o.setAttribute('aria-selected', String(o === option)));
+            $('span', button).textContent = option.textContent;
+            button.setAttribute('aria-label', `${button.dataset.label}: ${option.textContent}`);
+        };
+        const choose = (index) => {
+            box.setValue(options[index].dataset.value);
+            list.hidePopover();
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+        };
+
+        list.addEventListener('beforetoggle', (event) => {
+            if (event.newState !== 'open') return;
+            // Sotto il campo, e alto quanto lo spazio che c'e'; sopra se li' ne ha di piu'.
+            const r = button.getBoundingClientRect();
+            const below = innerHeight - r.bottom - 20;
+            const above = r.top - 20;
+            const up = below < 240 && above > below;
+            list.style.width = `${r.width}px`;
+            list.style.left = `${r.left}px`;
+            list.style.top = up ? 'auto' : `${r.bottom + 8}px`;
+            list.style.bottom = up ? `${innerHeight - r.top + 8}px` : 'auto';
+            list.style.maxHeight = `${Math.min(up ? above : below, 440)}px`;
+            list.classList.toggle('is-up', up);
+        });
+        list.addEventListener('toggle', (event) => {
+            const open = event.newState === 'open';
+            button.setAttribute('aria-expanded', String(open));
+            if (open) {
+                light(Math.max(0, options.findIndex((o) => o.dataset.value === input.value)));
+                list.focus({ preventScroll: true });
+            } else if (document.activeElement === list || document.activeElement === document.body) {
+                button.focus({ preventScroll: true });
+            }
+        });
+        button.addEventListener('keydown', (event) => {
+            if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+            event.preventDefault();
+            list.showPopover();
+        });
+        list.addEventListener('keydown', (event) => {
+            const go = { ArrowDown: active + 1, ArrowUp: active - 1, Home: 0, End: options.length - 1 }[event.key];
+            if (go !== undefined) {
+                event.preventDefault();
+                light(go);
+            } else if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                choose(active);
+            } else if (event.key === 'Tab') {
+                list.hidePopover();
+            } else if (event.key.length === 1 && !event.ctrlKey && !event.metaKey) {
+                const found = options.findIndex((o) => plain(o.textContent.trim()).startsWith(plain(event.key)));
+                if (found >= 0) light(found);
+            }
+        });
+        options.forEach((option, index) => {
+            option.addEventListener('mousemove', () => { if (active !== index) light(index); });
+            option.addEventListener('click', () => choose(index));
+        });
+        // Il menu sta fermo sopra la pagina: se questa scorre, si chiude.
+        window.addEventListener('scroll', () => { if (list.matches(':popover-open')) list.hidePopover(); }, { passive: true });
+    };
+    $$('[data-dx-select]').forEach(selectMenu);
+
     /* ── Richieste ed esempi ────────────────────────────────── */
 
     /** L'indirizzo scritto nel modulo: { path, missing } */
@@ -144,7 +230,8 @@
         const say = (html, bad) => { result.innerHTML = html; result.classList.toggle('is-bad', !!bad); };
         if (missing) {
             say(esc(text('missing').replace('%s', missing)), true);
-            form.elements[missing].focus();
+            const field = form.elements[missing];
+            (field.type === 'hidden' ? $('button', field.parentElement) : field).focus();
             return;
         }
         if (route.scope && !token) {
@@ -205,7 +292,7 @@
                 if (row.top < box.top + 80 || row.bottom > box.bottom - 24) nav.scrollTop += row.top - box.top - box.height / 3;
             }
         });
-        jump.value = section.id;
+        jump.setValue(section.id);
         prepare(section);
         if (section.dataset.dxRoute) refresh(section);
         $$('[data-dx-token]', section).forEach((input) => { input.value = token; });
@@ -220,32 +307,39 @@
 
     const fromHash = () => decodeURIComponent(location.hash.slice(1));
     window.addEventListener('hashchange', () => { closeNav(); show(fromHash(), true); });
-    jump.addEventListener('change', () => { location.hash = jump.value; });
+    jump.addEventListener('change', () => { location.hash = $('input', jump).value; });
 
     /* ── Ricerca ────────────────────────────────────────────── */
 
     const search = $('[data-dx-search]');
+    const clear = $('[data-dx-clear]');
     const filter = () => {
-        const words = search.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+        const words = plain(search.value).trim().split(/\s+/).filter(Boolean);
         let any = false;
         $$('[data-dx-group]', nav).forEach((group) => {
             let shown = 0;
             $$('li', group).forEach((li) => {
-                li.hidden = !words.every((w) => li.dataset.dxFindIn.includes(w));
+                li.hidden = !words.every((w) => plain(li.dataset.dxFindIn).includes(w));
                 if (!li.hidden) shown++;
             });
             group.hidden = shown === 0;
             any = any || shown > 0;
         });
         $('[data-dx-none]', nav).hidden = any;
+        clear.hidden = search.value === '';
+        nav.scrollTop = 0;
     };
+    const reset = () => { search.value = ''; filter(); };
     search.addEventListener('input', filter);
+    clear.addEventListener('click', () => { reset(); search.focus(); });
     search.addEventListener('keydown', (event) => {
         if (event.key === 'Enter') {
-            const first = links.find((a) => !a.closest('li').hidden && !a.closest('[data-dx-group]').hidden);
-            if (first) { location.hash = first.getAttribute('href'); search.value = ''; filter(); closeNav(); }
+            const found = links.filter((a) => !a.closest('li').hidden);
+            // «limiti» apre la voce Limiti, non la prima del gruppo «Errori e limiti».
+            const first = found.find((a) => plain(a.textContent.trim()).startsWith(plain(search.value.trim()))) || found[0];
+            if (first) { location.hash = first.getAttribute('href'); reset(); closeNav(); }
         }
-        if (event.key === 'Escape') { search.value = ''; filter(); search.blur(); closeNav(); }
+        if (event.key === 'Escape') { reset(); search.blur(); closeNav(); }
     });
     document.addEventListener('keydown', (event) => {
         if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey || /^(?:INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName) || event.target.isContentEditable) return;
@@ -254,15 +348,21 @@
     });
 
     const find = $('[data-dx-find]');
+    const finding = (on) => {
+        root.classList.toggle('is-finding', on);
+        find.setAttribute('aria-expanded', String(on));
+        find.setAttribute('aria-label', on ? find.dataset.close : find.dataset.open);
+        $('i', find).className = `fa-solid ${on ? 'fa-xmark' : 'fa-magnifying-glass'}`;
+    };
     function openNav() {
-        root.classList.add('is-finding');
-        find.setAttribute('aria-expanded', 'true');
+        finding(true);
         search.focus();
         search.select();
     }
     function closeNav() {
-        root.classList.remove('is-finding');
-        find.setAttribute('aria-expanded', 'false');
+        if (!root.classList.contains('is-finding')) return;
+        finding(false);
+        reset();
     }
     find.addEventListener('click', () => { if (root.classList.contains('is-finding')) closeNav(); else openNav(); });
 

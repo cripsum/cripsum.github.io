@@ -101,6 +101,21 @@ function cripsum_bio_menu_url(): ?string
     return CRIPSUM_BIO_OPEN ? cripsum_bio_url('/') : null;
 }
 
+/**
+ * L'editor del profilo, da un link di profile.php. Su bio si va dritti a
+ * /editor: passando da cripsum.com/<lingua>/edit-profile l'editor non saprebbe
+ * piu' da che pagina si arriva (includes/profile_editor/back.php).
+ */
+function cripsum_editor_url(string $lang, int $userId = 0): string
+{
+    $query = $userId > 0 ? ['user_id' => $userId] : [];
+    if (cripsum_site() === 'bio') {
+        return '/editor?' . http_build_query(['lang' => $lang] + $query);
+    }
+
+    return '/' . $lang . '/edit-profile' . ($query ? '?' . http_build_query($query) : '');
+}
+
 /** L'host della richiesta, minuscolo e senza porta. */
 function cripsum_request_host(): string
 {

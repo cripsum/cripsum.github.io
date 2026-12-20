@@ -81,12 +81,7 @@ if (!function_exists('nav_lang')) {
                 'missions_ready' => 'ricompense da riscuotere',
                 'achv_new'       => 'Nuovi achievement sbloccati',
                 'has_news'       => 'Ci sono novità nel menu account',
-                'stat_money'     => 'Godos',
-                'stat_money_tip' => 'Godos: la valuta del sito',
-                'stat_streak'    => 'Giorni di fila',
-                'stat_streak_tip' => 'Giorni consecutivi in cui sei passato',
-                'stat_achv'      => 'Achievement',
-                'stat_achv_tip'  => 'Achievement sbloccati',
+                'streak_tip'     => ['%d giorno di fila', '%d giorni di fila'],
                 'inbox'          => 'Notifiche',
                 'inbox_unread'   => 'novità da vedere',
                 'inbox_empty'    => 'Notifiche e posta',
@@ -147,12 +142,7 @@ if (!function_exists('nav_lang')) {
                 'missions_ready' => 'rewards to claim',
                 'achv_new'       => 'New achievements unlocked',
                 'has_news'       => 'You have news in the account menu',
-                'stat_money'     => 'Godos',
-                'stat_money_tip' => 'Godos: the site currency',
-                'stat_streak'    => 'Day streak',
-                'stat_streak_tip' => 'Days in a row you stopped by',
-                'stat_achv'      => 'Achievements',
-                'stat_achv_tip'  => 'Achievements unlocked',
+                'streak_tip'     => ['%d day in a row', '%d days in a row'],
                 'inbox'          => 'Notifications',
                 'inbox_unread'   => 'new things to see',
                 'inbox_empty'    => 'Notifications and inbox',
@@ -504,12 +494,26 @@ if (!function_exists('nav_lang')) {
      * esistono ancora: lo schema qui si migra a mano, quindi il renderer
      * salta la voce invece di mostrare uno zero inventato.
      */
+    /**
+     * Il colore della fiammella: sale coi giorni di fila, come su TikTok.
+     * TikTok non pubblica le sue soglie: per cambiarle basta questa tabella
+     * (i colori sono in css/navbar.css, .cnav-streak--…).
+     */
+    function nav_streak_tone(int $days): string
+    {
+        foreach ([200 => 'blue', 100 => 'purple', 30 => 'red', 10 => 'orange', 3 => 'yellow'] as $from => $tone) {
+            if ($days >= $from) {
+                return $tone;
+            }
+        }
+
+        return 'grey';
+    }
+
     function nav_user_snapshot(mysqli $mysqli, int $userId): array
     {
         $empty = [
-            'money'        => null,
             'streak'       => null,
-            'achievements' => null,
             'achv_latest'  => null,
             'missions'     => 0,
             'friends'      => 0,
@@ -527,11 +531,6 @@ if (!function_exists('nav_lang')) {
             $params   = [];
             $joinStat = false;
 
-            $moneyCol = nav_pick_column($mysqli, 'utenti', ['soldi', 'punti', 'points']);
-            if ($moneyCol !== null) {
-                $select[] = 'u.`' . $moneyCol . '` AS money';
-            }
-
             $streakCol = nav_pick_column($mysqli, 'user_stat_totals', ['current_streak']);
             if ($streakCol !== null && nav_pick_column($mysqli, 'user_stat_totals', ['utente_id']) !== null) {
                 $select[] = 's.`' . $streakCol . '` AS streak';
@@ -540,8 +539,6 @@ if (!function_exists('nav_lang')) {
 
             $achvUser = nav_pick_column($mysqli, 'utenti_achievement', ['utente_id', 'user_id', 'id_utente']);
             if ($achvUser !== null) {
-                $select[] = '(SELECT COUNT(*) FROM `utenti_achievement` a WHERE a.`' . $achvUser . '` = u.id) AS achievements';
-
                 // Serve a decidere se l'utente ha gia' visto gli ultimi
                 // sbloccati: non c'e' una colonna "letto", quindi il
                 // confronto lo fa il browser con quello che ha memorizzato.
@@ -618,7 +615,7 @@ if (!function_exists('nav_lang')) {
             $stmt->close();
 
             if ($row) {
-                foreach (['money', 'streak', 'achievements', 'achv_latest'] as $key) {
+                foreach (['streak', 'achv_latest'] as $key) {
                     if (array_key_exists($key, $row) && $row[$key] !== null) {
                         $snap[$key] = (int)$row[$key];
                     }

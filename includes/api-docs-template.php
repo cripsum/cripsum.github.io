@@ -27,6 +27,29 @@ $dxGuide = api_docs_guide_code($dxLang);
 
 const API_DOCS_LANGUAGES = ['curl' => 'cURL', 'js' => 'JavaScript', 'python' => 'Python', 'node' => 'Node'];
 
+/**
+ * Il menu a tendina del sito. $groups: titolo => [valore => testo], titolo '' per nessuno.
+ * Il valore sta nell'input nascosto: lo scrive selectMenu() in api-docs.js.
+ */
+$dxSelect = static function (string $id, string $label, array $groups, string $selected, string $name = '', string $attr = '') use ($dxH): void {
+    $current = '';
+    foreach ($groups as $options) {
+        $current = $options[$selected] ?? $current;
+    }
+    ?>
+    <div class="dx-select" data-dx-select<?= $attr ?>>
+        <input type="hidden"<?= $name !== '' ? ' name="' . $dxH($name) . '"' : '' ?> value="<?= $dxH($selected) ?>">
+        <button type="button" class="dx-select__btn" popovertarget="<?= $dxH($id) ?>" aria-haspopup="listbox" aria-expanded="false" aria-label="<?= $dxH($label . ': ' . $current) ?>" data-label="<?= $dxH($label) ?>"><span><?= $dxH($current) ?></span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button>
+        <ul class="dx-select__menu" id="<?= $dxH($id) ?>" popover role="listbox" tabindex="-1" aria-label="<?= $dxH($label) ?>">
+            <?php $n = 0; foreach ($groups as $title => $options): ?>
+                <?php if ($title !== ''): ?><li class="dx-select__group" role="presentation"><?= $dxH($title) ?></li><?php endif; ?>
+                <?php foreach ($options as $value => $text): ?><li role="option" id="<?= $dxH($id . '-' . $n++) ?>" data-value="<?= $dxH($value) ?>" aria-selected="<?= (string)$value === $selected ? 'true' : 'false' ?>"><span><?= $dxH($text) ?></span><i class="fa-solid fa-check" aria-hidden="true"></i></li><?php endforeach; ?>
+            <?php endforeach; ?>
+        </ul>
+    </div>
+    <?php
+};
+
 /** Un riquadro di codice. $code: linguaggio => testo, o null se lo scrive il JavaScript. */
 $dxCodeBox = static function (?array $code, string $fallback = '') use ($dxH, $dxT): void {
     $langs = $code === null ? API_DOCS_LANGUAGES : array_intersect_key(API_DOCS_LANGUAGES + ['html' => 'HTML', 'http' => 'HTTP'], $code);
@@ -91,7 +114,7 @@ $dxTypeHint = static function (array $p) use ($dxT): string {
     return !empty($p['required']) ? $dxT('obbligatorio', 'required') : $hint;
 };
 
-$dxEndpoint = static function (array $route) use ($dxH, $dxT, $dxLi, $dxLang, $dxCodeBox, $dxJsonBox, $dxPretty, $dxTypeHint): void {
+$dxEndpoint = static function (array $route) use ($dxSelect, $dxH, $dxT, $dxLi, $dxLang, $dxCodeBox, $dxJsonBox, $dxPretty, $dxTypeHint): void {
     $sample = preg_replace_callback('/\{(\w+)\}/', static fn(array $m): string => (string)($route['params'][$m[1]]['example'] ?? $m[0]), $route['path']);
     $curl = 'curl ' . API_BASE . $sample . ($route['scope'] ? " \\\n  -H \"Authorization: Bearer \$CRIPSUM_TOKEN\"" : '');
     $example = api_example($route['id']);
@@ -127,19 +150,29 @@ $dxEndpoint = static function (array $route) use ($dxH, $dxT, $dxLi, $dxLang, $d
             <form class="dx-try" data-dx-try novalidate>
                 <div class="dx-try__fields">
                     <?php foreach ($route['params'] as $name => $p): ?>
-                        <label><span><?= $dxH($name) ?></span>
-                            <?php if ($p['type'] === 'enum' || $p['type'] === 'bool'): $values = $p['type'] === 'bool' ? ['true', 'false'] : $p['values']; ?>
-                                <select name="<?= $dxH($name) ?>">
-                                    <?php if (empty($p['required'])): ?><option value=""><?= isset($p['default']) && $p['default'] !== false ? $dxH($p['default']) : '—' ?></option><?php endif; ?>
-                                    <?php foreach ($values as $v): if (($p['default'] ?? null) === $v) { continue; } ?><option value="<?= $dxH($v) ?>"<?= ($p['example'] ?? null) === $v ? ' selected' : '' ?>><?= $dxH($v) ?></option><?php endforeach; ?>
-                                </select>
-                            <?php else: ?>
+                        <?php if ($p['type'] === 'enum' || $p['type'] === 'bool'):
+                            $default = $p['default'] ?? null;
+                            $options = [];
+                            if (empty($p['required'])) {
+                                $options[''] = $default !== null && $default !== false ? (is_bool($default) ? 'true' : (string)$default) : '—';
+                            }
+                            foreach ($p['type'] === 'bool' ? ['true', 'false'] : $p['values'] as $v) {
+                                if ($default !== $v) {
+                                    $options[(string)$v] = (string)$v;
+                                }
+                            }
+                            $selected = (string)($p['example'] ?? '');
+                            $selected = isset($options[$selected]) ? $selected : (string)array_key_first($options);
+                            ?>
+                            <div class="dx-field"><span><?= $dxH($name) ?></span><?php $dxSelect('dxs-' . $route['id'] . '-' . $name, $name, ['' => $options], $selected, $name); ?></div>
+                        <?php else: ?>
+                            <label class="dx-field"><span><?= $dxH($name) ?></span>
                                 <input type="text" name="<?= $dxH($name) ?>" value="<?= $dxH($p['example'] ?? '') ?>" placeholder="<?= $dxH($p['default'] ?? '') ?>"<?= $p['type'] === 'int' ? ' inputmode="numeric"' : '' ?> autocomplete="off" autocapitalize="none" spellcheck="false"<?= !empty($p['required']) ? ' required' : '' ?>>
-                            <?php endif; ?>
-                        </label>
+                            </label>
+                        <?php endif; ?>
                     <?php endforeach; ?>
                 </div>
-                <label class="dx-try__token"><span><?= $dxH($route['scope'] ? $dxT('Token (resta in questa scheda)', 'Token (stays in this tab)') : $dxT('Token (facoltativo, resta in questa scheda)', 'Token (optional, stays in this tab)')) ?></span>
+                <label class="dx-field dx-try__token"><span><?= $dxH($route['scope'] ? $dxT('Token (resta in questa scheda)', 'Token (stays in this tab)') : $dxT('Token (facoltativo, resta in questa scheda)', 'Token (optional, stays in this tab)')) ?></span>
                     <span class="dx-token"><input type="password" data-dx-token data-no-strength placeholder="csk_…" autocomplete="off" autocapitalize="none" spellcheck="false"><button type="button" data-dx-eye aria-label="<?= $dxH($dxT('Mostra il token', 'Show token')) ?>" aria-pressed="false"><i class="fa-solid fa-eye" aria-hidden="true"></i></button></span>
                 </label>
                 <div class="dx-try__run">
@@ -179,20 +212,22 @@ $dxEndpoint = static function (array $route) use ($dxH, $dxT, $dxLi, $dxLang, $d
         data-t-left="<?= $dxH($dxT('richieste rimaste', 'requests left')) ?>" data-t-missing="<?= $dxH($dxT('Manca %s.', '%s is missing.')) ?>" data-t-network="<?= $dxH($dxT('Nessuna risposta. Controlla la connessione.', 'No response. Check your connection.')) ?>" data-t-token="<?= $dxH($dxT('Serve un token.', 'A token is required.')) ?>" data-t-none="<?= $dxH($dxT('Niente con questo nome.', 'Nothing with this name.')) ?>" data-t-running="<?= $dxH($dxT('In corso…', 'Running…')) ?>">
 
         <div class="dx-mobile">
-            <label class="dx-hide" for="dxJump"><?= $dxH($dxT('Vai a', 'Go to')) ?></label>
-            <select id="dxJump" data-dx-jump>
-                <?php foreach ($dxSections as [$label, $items]): ?>
-                    <optgroup label="<?= $dxH($label) ?>"><?php foreach ($items as $item): ?><option value="<?= $dxH($item[0]) ?>"><?= $dxH($item[1]) ?></option><?php endforeach; ?></optgroup>
-                <?php endforeach; ?>
-            </select>
-            <button type="button" data-dx-find aria-label="<?= $dxH($dxT('Cerca', 'Search')) ?>" aria-expanded="false"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
+            <?php
+            $dxJump = [];
+            foreach ($dxSections as [$label, $items]) {
+                $dxJump[$label] = array_column($items, 1, 0);
+            }
+            $dxSelect('dxJump', $dxT('Vai a', 'Go to'), $dxJump, 'intro', '', ' data-dx-jump');
+            ?>
+            <button type="button" class="dx-find" data-dx-find aria-label="<?= $dxH($dxT('Cerca', 'Search')) ?>" aria-expanded="false" aria-controls="dxNav" data-open="<?= $dxH($dxT('Cerca', 'Search')) ?>" data-close="<?= $dxH($dxT('Chiudi la ricerca', 'Close search')) ?>"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
         </div>
 
-        <aside class="dx-nav" data-dx-nav>
+        <aside class="dx-nav" id="dxNav" data-dx-nav>
             <div class="dx-search">
                 <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
                 <input type="search" data-dx-search placeholder="<?= $dxH($dxT('Cerca endpoint', 'Search endpoints')) ?>" aria-label="<?= $dxH($dxT('Cerca endpoint', 'Search endpoints')) ?>" autocomplete="off" spellcheck="false">
-                <kbd>/</kbd>
+                <kbd aria-hidden="true">/</kbd>
+                <button type="button" class="dx-search__clear" data-dx-clear aria-label="<?= $dxH($dxT('Cancella', 'Clear')) ?>" hidden><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
             </div>
             <nav aria-label="<?= $dxH($dxT('Indice', 'Index')) ?>">
                 <?php foreach ($dxSections as [$label, $items]): ?>

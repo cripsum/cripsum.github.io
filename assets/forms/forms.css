@@ -545,11 +545,11 @@ html:root .form-page :is(.cnav-key, .cnav-foot-btn) {
     --nx-guscio-peso: 500;
 }
 
-html:root .form-page :is(.footer-link, .cnav-icon-btn) {
+html:root .form-page .cnav-icon-btn {
     --nx-guscio-link: var(--nx-text-2);
 }
 
-html:root .form-page :is(.footer-link, .cnav-icon-btn):hover,
+html:root .form-page .cnav-icon-btn:hover,
 html:root .form-page .cnav-inbox:is(.has-unread, [aria-expanded="true"]) {
     --nx-guscio-link: var(--nx-text);
 }

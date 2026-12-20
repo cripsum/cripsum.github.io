@@ -53,7 +53,6 @@ $hx = $hxIsEn
         'supp_slot_label' => 'Your spot: get Premium',
         'close_title'  => 'Got a Cripsum™ account?',
         'close_lead'   => 'Your account unlocks your profile, chat, lootboxes, and achievements.',
-        'joke'         => 'Grab your free V-bucks here!!!!',
         'hero_alt'     => 'The Cripsum logo: four coloured characters on a hill',
     ]
     : [
@@ -86,7 +85,6 @@ $hx = $hxIsEn
         'supp_slot_label' => 'Il tuo posto: diventa Premium',
         'close_title'  => 'Hai un account Cripsum™?',
         'close_lead'   => 'Con l’account usi profilo, chat, lootbox e achievement.',
-        'joke'         => 'Clicca qui per V-bucks gratis!!!!',
         'hero_alt'     => 'Il logo di Cripsum: quattro personaggi colorati su una collina',
     ];
 
@@ -160,11 +158,6 @@ $hxPerkIcon = [
 $hxChevron = '<svg class="home-link__chev" viewBox="0 0 8 14" aria-hidden="true"><path d="M1.5 1.5 7 7l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 $hxArrow = '<svg class="home-btn__chev" viewBox="0 0 8 14" aria-hidden="true"><path d="M1.5 1.5 7 7l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 $hxPaddleIcon = '<svg viewBox="0 0 8 14" aria-hidden="true"><path d="M1.5 1.5 7 7l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-
-// La riga dello scherzo e' la stessa frase ripetuta: otto volte bastano a
-// riempire anche uno schermo largo, e devono essere pari perche' il giro
-// ricomincia a meta'.
-$hxJokeRepeats = range(1, 8);
 
 // Il banner del Rewind, solo mentre l'edizione e' aperta (includes/rewind_banner.php).
 require_once __DIR__ . '/rewind_banner.php';
@@ -398,14 +391,6 @@ $hxFooter = __DIR__ . ($hxIsEn ? '/footer-en.php' : '/footer.php');
             </section>
         <?php endif; ?>
 
-        <?php /* Lo scherzo dei V-bucks chiude la pagina per tutti, loggati o no. */ ?>
-        <a class="home-joke" href="https://youtu.be/xvFZjo5PgG0?si=uPsap7ILF_8aYheh" target="_blank" rel="noopener" aria-label="<?= home_h($hx['joke']) ?>" onclick="if (typeof unlockAchievement === 'function') unlockAchievement(10);">
-            <span class="home-joke__track" aria-hidden="true">
-                <?php foreach ($hxJokeRepeats as $hxRepeat): ?>
-                    <span><?= home_h($hx['joke']) ?></span><i class="fa-solid fa-gift"></i>
-                <?php endforeach; ?>
-            </span>
-        </a>
     </main>
 
     <div id="achievement-popup" class="popup">

@@ -785,11 +785,6 @@ body.static-page .dropdown-menu button:hover {
     font-size: .85em;
 }
 
-/* Interruttore di Google Analytics nella pagina Cookie. */
-.static-analytics-toggle[aria-pressed="false"] {
-    opacity: .75;
-}
-
 /* ============================================================
    L'aspetto di adesso
    ============================================================
@@ -984,14 +979,6 @@ html[data-theme="next"] .static-btn--danger:hover {
 
 html[data-theme="next"] .static-btn--danger:hover {
     border-color: var(--nx-danger);
-}
-
-/* Interruttore di Google Analytics nella pagina Cookie: da spento passa a filo. */
-html[data-theme="next"] .static-analytics-toggle[aria-pressed="false"] {
-    border-color: var(--nx-line);
-    background: transparent;
-    color: var(--nx-text);
-    opacity: 1;
 }
 
 /* ── Pagine legali ───────────────────────────────────────── */

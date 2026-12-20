@@ -1312,7 +1312,7 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
                                 </button>
                                 <div class="profile-dropdown-menu">
                                     <?php if ($canEdit): ?>
-                                        <a class="profile-dropdown-item" href="/<?php echo $lang; ?>/edit-profile<?php echo profile_is_staff() && !$isOwnProfile ? '?user_id=' . (int)$profile['id'] : ''; ?>">
+                                        <a class="profile-dropdown-item" href="<?php echo htmlspecialchars(cripsum_editor_url($lang, profile_is_staff() && !$isOwnProfile ? (int)$profile['id'] : 0), ENT_QUOTES, 'UTF-8'); ?>">
                                             <i class="fa-solid fa-pen"></i>
                                             <span><?php echo $pt('Modifica profilo', 'Edit profile'); ?></span>
                                         </a>
@@ -1544,7 +1544,7 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
                         <div class="profile-owner-nudge">
                             <i class="fa-solid fa-plus"></i>
                             <span><?php echo $pt('Aggiungi link, badge o contenuti per completare il profilo.', 'Add links, badges, or content to fill out the bio.'); ?></span>
-                            <a href="/<?php echo $lang; ?>/edit-profile"><?php echo $pt('Modifica', 'Edit'); ?></a>
+                            <a href="<?php echo htmlspecialchars(cripsum_editor_url($lang), ENT_QUOTES, 'UTF-8'); ?>"><?php echo $pt('Modifica', 'Edit'); ?></a>
                         </div>
                     <?php endif; ?>
 

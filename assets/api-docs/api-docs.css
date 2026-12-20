@@ -77,8 +77,7 @@ html[data-theme="next"] .dx-nav {
     top: var(--dx-top);
     align-self: start;
     max-height: calc(100vh - var(--dx-top) - 1rem);
-    margin-left: -0.65rem;
-    padding: 0 0.65rem 2rem;
+    padding-bottom: 2rem;
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
@@ -147,16 +146,35 @@ html[data-theme="next"] .dx-search kbd {
     box-shadow: none;
 }
 
-html[data-theme="next"] .dx-search input:focus ~ kbd {
+html[data-theme="next"] .dx-search input:focus ~ kbd,
+html[data-theme="next"] .dx-search input:not(:placeholder-shown) ~ kbd {
     display: none;
 }
 
-html[data-theme="next"] .dx-group + .dx-group {
-    margin-top: 1.25rem;
+html[data-theme="next"] .dx-search__clear {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    background: none;
+    color: var(--nx-text-2);
+    cursor: pointer;
+}
+
+html[data-theme="next"] .dx-search__clear:hover {
+    color: var(--nx-text);
+}
+
+html[data-theme="next"] .dx-group {
+    margin-bottom: 1.25rem;
 }
 
 html[data-theme="next"] .dx-group > p {
-    margin-bottom: 0.3rem;
+    padding: 0 0.95rem 0.3rem;
     color: var(--nx-text-2);
     font-size: 0.8125rem;
     font-weight: 500;
@@ -173,8 +191,7 @@ html[data-theme="next"] .dx-group a {
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
-    margin: 0 -0.65rem;
-    padding: 0.3rem 0.65rem;
+    padding: 0.3rem 0.95rem;
     border-radius: 10px;
     color: var(--nx-text-2);
     font-size: 0.875rem;
@@ -198,6 +215,7 @@ html[data-theme="next"] .dx-group a i {
 }
 
 html[data-theme="next"] .dx-none {
+    padding: 0 0.95rem;
     color: var(--nx-text-3);
     font-size: 0.875rem;
 }
@@ -486,7 +504,7 @@ html[data-theme="next"] .dx-try label {
     min-width: 0;
 }
 
-html[data-theme="next"] .dx-try label > span:first-child {
+html[data-theme="next"] .dx-field > span:first-child {
     display: block;
     margin-bottom: 0.3rem;
     color: var(--nx-text-2);
@@ -494,8 +512,7 @@ html[data-theme="next"] .dx-try label > span:first-child {
 }
 
 html[data-theme="next"] .dx-try input,
-html[data-theme="next"] .dx-try select,
-html[data-theme="next"] .dx-mobile select {
+html[data-theme="next"] .dx-select__btn {
     display: block;
     width: 100%;
     height: 2.75rem;
@@ -512,14 +529,129 @@ html[data-theme="next"] .dx-mobile select {
     transition: border-color 200ms var(--nx-ease);
 }
 
-html[data-theme="next"] .dx-try select,
-html[data-theme="next"] .dx-mobile select {
-    padding-right: 2.25rem;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='m1.5 1.5 4.5 4.5 4.5-4.5' fill='none' stroke='%23a1a1a6' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-    background-position: right 0.95rem center;
-    background-size: 0.75rem;
-    background-repeat: no-repeat;
-    appearance: none;
+html[data-theme="next"] .dx-select__btn {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    text-align: left;
+    cursor: pointer;
+}
+
+html[data-theme="next"] .dx-select__btn:hover,
+html[data-theme="next"] .dx-select__btn[aria-expanded="true"] {
+    border-color: var(--nx-text-3);
+}
+
+html[data-theme="next"] .dx-select__btn span {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+html[data-theme="next"] .dx-select__btn i {
+    color: var(--nx-text-2);
+    font-size: 0.75rem;
+    transition: transform 220ms var(--nx-ease);
+}
+
+html[data-theme="next"] .dx-select__btn[aria-expanded="true"] i {
+    transform: rotate(180deg);
+}
+
+html[data-theme="next"] .dx-select__menu {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    padding: 6px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--nx-surface-3);
+    border-radius: 18px;
+    background: var(--nx-surface-2);
+    box-shadow: var(--nx-float);
+    color: var(--nx-text-2);
+    list-style: none;
+    scrollbar-width: thin;
+    scrollbar-color: var(--nx-surface-3) transparent;
+    opacity: 0;
+    transform: translateY(-6px);
+    transition: opacity 160ms ease, transform 220ms var(--nx-ease), display 220ms allow-discrete, overlay 220ms allow-discrete;
+}
+
+html[data-theme="next"] .dx-select__menu.is-up {
+    transform: translateY(6px);
+}
+
+html[data-theme="next"] .dx-select__menu:popover-open {
+    opacity: 1;
+    transform: none;
+}
+
+@starting-style {
+    html[data-theme="next"] .dx-select__menu:popover-open {
+        opacity: 0;
+        transform: translateY(-6px);
+    }
+}
+
+html[data-theme="next"] .dx-page .dx-select__menu:focus-visible {
+    outline: 0;
+}
+
+html[data-theme="next"] .dx-select__menu li {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 2.75rem;
+    padding: 0.4rem 0.75rem;
+    border-radius: 12px;
+    cursor: pointer;
+}
+
+html[data-theme="next"] .dx-select__menu .dx-select__group {
+    min-height: 0;
+    padding: 0.9rem 0.75rem 0.25rem;
+    color: var(--nx-text-2);
+    font-size: 0.8125rem;
+    cursor: default;
+}
+
+html[data-theme="next"] .dx-select__menu .dx-select__group:first-child {
+    padding-top: 0.5rem;
+}
+
+html[data-theme="next"] .dx-select__menu li.is-active {
+    background: var(--nx-surface-3);
+    color: var(--nx-text);
+}
+
+html[data-theme="next"] .dx-select__menu li[aria-selected="true"] {
+    color: var(--nx-text);
+}
+
+html[data-theme="next"] .dx-select__menu span {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+html[data-theme="next"] .dx-select__menu i {
+    color: var(--nx-ok);
+    font-size: 0.75rem;
+    opacity: 0;
+}
+
+html[data-theme="next"] .dx-select__menu li[aria-selected="true"] i {
+    opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html[data-theme="next"] .dx-select__btn i,
+    html[data-theme="next"] .dx-select__menu {
+        transition: none;
+    }
 }
 
 html[data-theme="next"] .dx-try input::placeholder {
@@ -527,8 +659,7 @@ html[data-theme="next"] .dx-try input::placeholder {
     opacity: 1;
 }
 
-html[data-theme="next"] .dx-try input:focus,
-html[data-theme="next"] .dx-try select:focus {
+html[data-theme="next"] .dx-try input:focus {
     border-color: var(--nx-text);
     background-color: var(--nx-surface-2);
     outline: none;
@@ -817,6 +948,7 @@ html[data-theme="next"] .dx-connect {
 
 @media (max-width: 820px) {
     html[data-theme="next"] .dx-page {
+        position: relative;
         display: block;
         width: min(100% - 2rem, 46rem);
         padding-top: 6rem;
@@ -832,20 +964,26 @@ html[data-theme="next"] .dx-connect {
         display: none;
     }
 
-    html[data-theme="next"] .dx-mobile select {
+    html[data-theme="next"] .dx-mobile .dx-select {
         flex: 1;
         min-width: 0;
-        height: 2.875rem;
-        background-color: var(--nx-surface-2);
-        font-family: inherit;
-        font-size: 1rem;
-        text-overflow: ellipsis;
     }
 
-    html[data-theme="next"] .dx-mobile button {
+    html[data-theme="next"] .dx-mobile .dx-select__btn {
+        height: 2.875rem;
+        font-family: inherit;
+        font-size: 1rem;
+    }
+
+    html[data-theme="next"] .dx-select__menu li:not(.dx-select__group) {
+        font-size: 1rem;
+    }
+
+    html[data-theme="next"] .dx-find {
         flex: none;
         width: 2.875rem;
         height: 2.875rem;
+        padding: 0;
         border: 0;
         border-radius: 12px;
         background: var(--nx-surface-2);
@@ -856,8 +994,8 @@ html[data-theme="next"] .dx-connect {
     html[data-theme="next"] .dx-nav {
         position: static;
         max-height: none;
-        margin: 0 0 2rem;
         padding: 0;
+        overflow: visible;
     }
 
     html[data-theme="next"] .is-js .dx-nav {
@@ -872,10 +1010,34 @@ html[data-theme="next"] .dx-connect {
         display: none;
     }
 
+    /* Mentre si cerca, il campo prende il posto del menu, accanto alla X. */
+    html[data-theme="next"] .is-js .dx-mobile {
+        margin-bottom: 1.25rem;
+    }
+
+    html[data-theme="next"] .is-finding .dx-mobile .dx-select {
+        visibility: hidden;
+    }
+
+    html[data-theme="next"] .is-finding .dx-search {
+        position: absolute;
+        top: 6rem;
+        right: 3.375rem;
+        left: 0;
+        padding: 0;
+    }
+
     html[data-theme="next"] .dx-search input {
+        height: 2.875rem;
         font-size: 1rem;
     }
 
+    html[data-theme="next"] .dx-search > i {
+        top: 1.4375rem;
+    }
+
+    /* Qui svuota gia' la X accanto, che chiude la ricerca. */
+    html[data-theme="next"] .dx-search__clear,
     html[data-theme="next"] .dx-search kbd {
         display: none;
     }
@@ -893,7 +1055,7 @@ html[data-theme="next"] .dx-connect {
 
     /* Sotto i 16px iOS ingrandisce la pagina appena si tocca il campo. */
     html[data-theme="next"] .dx-try input,
-    html[data-theme="next"] .dx-try select {
+    html[data-theme="next"] .dx-try .dx-select__btn {
         font-size: 1rem;
     }
 

@@ -133,8 +133,10 @@
     flex: 0 1 auto;
 }
 
+/* Non scende sotto le sue scritte: se manca spazio si stringe la ricerca. */
 .pe-topbar-end {
-    flex: 1 1 0;
+    flex: 1 0 0;
+    min-width: max-content;
     justify-content: flex-end;
 }
 
@@ -4576,6 +4578,22 @@
 
     .pe-search-btn kbd {
         display: none;
+    }
+
+    /* «Home» resta sempre: sotto questa larghezza e' la sola icona. Il nome
+       resta per chi usa un lettore di schermo. */
+    .pe-home-btn {
+        width: 36px;
+        flex: none;
+        padding: 0;
+    }
+
+    .pe-home-btn span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
     }
 }
 

@@ -1371,52 +1371,6 @@ html:not(.home-wait) .home-rw.is-visible .home-rw__card {
     margin-left: 0.3rem;
 }
 
-/* ── Lo scherzo ───────────────────────────────────────────────
-   Ultima cosa della pagina, per tutti: una riga che scorre da bordo a bordo. */
-
-.home-joke {
-    display: block;
-    margin-top: var(--hx-sec);
-    padding: 1.6rem 0;
-    overflow: hidden;
-    border-top: 1px solid var(--nx-line);
-    border-bottom: 1px solid var(--nx-line);
-    color: var(--nx-text-3);
-    text-decoration: none;
-    white-space: nowrap;
-    transition: color 500ms var(--nx-ease);
-}
-
-.home-joke:hover {
-    color: var(--nx-text);
-}
-
-.home-joke__track {
-    display: inline-flex;
-    align-items: center;
-    gap: 2.5rem;
-    padding-right: 2.5rem;
-    font-size: clamp(1.4rem, 3.2vw, 2.25rem);
-    font-weight: 600;
-    line-height: 1.15;
-    letter-spacing: -0.03em;
-    animation: homeMarquee 38s linear infinite;
-}
-
-.home-joke:hover .home-joke__track,
-.home-joke.is-offscreen .home-joke__track {
-    animation-play-state: paused;
-}
-
-.home-joke__track i {
-    font-size: 0.5em;
-    opacity: 0.7;
-}
-
-@keyframes homeMarquee {
-    to { transform: translateX(-50%); }
-}
-
 /* ── Schermi stretti ──────────────────────────────────────── */
 
 @media (max-width: 900px) {
@@ -1571,15 +1525,6 @@ html:not(.home-wait) .home-rw.is-visible .home-rw__card {
         gap: 0.2rem;
         margin-top: 1.25rem;
     }
-
-    .home-joke {
-        padding: 1.1rem 0;
-    }
-
-    .home-joke__track {
-        gap: 1.6rem;
-        padding-right: 1.6rem;
-    }
 }
 
 /* I tre pulsanti della testata su una riga sola anche sui telefoni piu'
@@ -1621,8 +1566,7 @@ html:not(.home-wait) .home-rw.is-visible .home-rw__card {
     html:not(.home-wait) .home-hero__media,
     html:not(.home-wait) .home-hero__media img,
     .home-stage__copy.is-swapping > :not(.home-stage__count),
-    .home-stage__media img.is-entering,
-    .home-joke__track {
+    .home-stage__media img.is-entering {
         animation: none;
     }
 

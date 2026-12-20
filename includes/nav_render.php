@@ -279,35 +279,8 @@ if (!function_exists('nav_bootstrap')) {
             'achv_latest' => $ctx['achv_latest'],
         ]);
 
-        $stats = $ctx['stats'];
+        $streak = (int)($ctx['stats']['streak'] ?? 0);
         $rowIx = 0;
-
-        // I Godos hanno un'icona propria, le altre due voci no.
-        $statRow = [];
-        if ($stats['money'] !== null) {
-            $statRow[] = [
-                'img'   => '/img/godos.png',
-                'value' => $stats['money'],
-                'label' => $t['stat_money'],
-                'tip'   => $t['stat_money_tip'],
-            ];
-        }
-        if (!empty($stats['streak'])) {
-            $statRow[] = [
-                'icon'  => 'fa-fire',
-                'value' => $stats['streak'],
-                'label' => $t['stat_streak'],
-                'tip'   => $t['stat_streak_tip'],
-            ];
-        }
-        if ($stats['achievements'] !== null) {
-            $statRow[] = [
-                'icon'  => 'fa-trophy',
-                'value' => $stats['achievements'],
-                'label' => $t['stat_achv'],
-                'tip'   => $t['stat_achv_tip'],
-            ];
-        }
         ?>
         <div class="cnav-pop cnav-pop--account" id="cnav-account" popover role="menu" aria-labelledby="cnav-account-name">
             <div class="cnav-sheet-head">
@@ -322,10 +295,13 @@ if (!function_exists('nav_bootstrap')) {
                 <a class="cnav-acct-head" role="menuitem" href="<?= nav_e(function_exists('cripsum_profile_url') ? cripsum_profile_url(['username' => $ctx['username']]) : '/u/' . rawurlencode($ctx['username'])) ?>">
                     <img class="cnav-acct-head__pfp" src="<?= nav_e($ctx['profilePic']) ?>" alt="" loading="lazy" width="44" height="44">
                     <span class="cnav-acct-head__text">
-                        <span class="cnav-acct-head__name" id="cnav-account-name">
-                            <?= nav_e($ctx['username']) ?>
+                        <span class="cnav-acct-head__name">
+                            <span class="cnav-acct-head__nick" id="cnav-account-name"><?= nav_e($ctx['username']) ?></span>
                             <?php if ($ctx['isPremium']): ?>
                                 <img class="cr-premium-gem cnav-acct-head__gem" src="/img/premium.svg" alt="" width="12" height="12" data-cnav-tip="Premium">
+                            <?php endif; ?>
+                            <?php if ($streak > 0): $streakTip = sprintf($t['streak_tip'][$streak === 1 ? 0 : 1], $streak); ?>
+                                <span class="cnav-streak cnav-streak--<?= nav_streak_tone($streak) ?>" role="img" aria-label="<?= nav_e($streakTip) ?>" data-cnav-tip="<?= nav_e($streakTip) ?>"><i class="fa-solid fa-fire" aria-hidden="true"></i><?= number_format($streak, 0, ',', '.') ?></span>
                             <?php endif; ?>
                         </span>
                         <span class="cnav-acct-head__meta">
@@ -343,24 +319,6 @@ if (!function_exists('nav_bootstrap')) {
                         <span class="cnav-bio-row__text"><span><?= nav_e($t['bio_page']) ?></span><small><?= nav_e((string)parse_url($bioMenuUrl, PHP_URL_HOST)) ?></small></span>
                         <i class="fa-solid fa-chevron-right cnav-bio-row__go" aria-hidden="true"></i>
                     </a>
-                <?php endif; ?>
-
-                <?php if ($statRow): ?>
-                    <div class="cnav-acct-stats">
-                        <?php foreach ($statRow as $s): ?>
-                            <span class="cnav-stat" data-cnav-tip="<?= nav_e($s['tip']) ?>" tabindex="0">
-                                <span class="cnav-stat__ico">
-                                    <?php if (!empty($s['img'])): ?>
-                                        <img src="<?= nav_e($s['img']) ?>" alt="" width="18" height="18" loading="lazy">
-                                    <?php else: ?>
-                                        <i class="fa-solid <?= nav_e($s['icon']) ?>" aria-hidden="true"></i>
-                                    <?php endif; ?>
-                                </span>
-                                <span class="cnav-stat__val"><?= number_format((int)$s['value'], 0, ',', '.') ?></span>
-                                <span class="cnav-stat__lbl"><?= nav_e($s['label']) ?></span>
-                            </span>
-                        <?php endforeach; ?>
-                    </div>
                 <?php endif; ?>
 
                 <?php foreach ($panel['sections'] as $section): ?>

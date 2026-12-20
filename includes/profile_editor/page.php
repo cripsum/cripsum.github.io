@@ -17,6 +17,7 @@ require_once __DIR__ . '/../functions.php';
 require_once __DIR__ . '/../profile_helpers.php';
 require_once __DIR__ . '/fields.php';
 require_once __DIR__ . '/catalog.php';
+require_once __DIR__ . '/back.php';
 
 $editorLang = ($editorLang ?? 'it') === 'en' ? 'en' : 'it';
 $lang = $editorLang;
@@ -28,6 +29,11 @@ $tt = static fn(string $it, string $en): string => $editorLang === 'it' ? $it : 
 $onBio = cripsum_site() === 'bio';
 if (!$onBio && CRIPSUM_BIO_PROFILES) {
     $bioQuery = ['lang' => $editorLang] + (isset($_GET['user_id']) ? ['user_id' => (int)$_GET['user_id']] : []);
+    // Su bio il browser dira' solo «da cripsum.com»: la pagina esatta va detta qui.
+    $from = pe_back_referer();
+    if ($from !== null && $from[0] === 'main') {
+        $bioQuery['from'] = $from[1];
+    }
     header('Location: ' . cripsum_bio_url('editor?' . http_build_query($bioQuery)), true, 302);
     exit;
 }
@@ -145,6 +151,8 @@ if (!$hasCustomAvatar && ($picStmt = $mysqli->prepare("SELECT profile_pic FROM u
     $picStmt->close();
 }
 $profileUrl = cripsum_profile_url($profile);
+$backUrl = pe_back_url($profileUrl);
+$homeUrl = cripsum_main_url($editorLang . '/home');
 $staffUserQuery = !empty($_GET['user_id']) && profile_is_staff() ? ['user_id' => (int)$_GET['user_id']] : [];
 $switchLangUrl = $onBio
     ? '/editor?' . http_build_query(['lang' => $editorLang === 'it' ? 'en' : 'it'] + $staffUserQuery)
@@ -318,9 +326,9 @@ $pflag = static fn(string $col, int $default = 1): bool => (int)($profile[$col] 
         <!-- Barra in alto -->
         <header class="pe-topbar">
             <div class="pe-topbar-start">
-                <a class="pe-icon-btn" href="<?php echo pe_h($profileUrl); ?>" title="<?php echo pe_h($tt('Torna al profilo', 'Back to profile')); ?>" data-leave-editor>
+                <a class="pe-icon-btn" href="<?php echo pe_h($backUrl); ?>" title="<?php echo pe_h($tt('Indietro', 'Back')); ?>" data-leave-editor>
                     <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
-                    <span class="visually-hidden"><?php echo pe_h($tt('Torna al profilo', 'Back to profile')); ?></span>
+                    <span class="visually-hidden"><?php echo pe_h($tt('Indietro', 'Back')); ?></span>
                 </a>
                 <div class="pe-brand">
                     <strong><?php echo pe_h($tt('Editor profilo', 'Profile editor')); ?></strong>
@@ -350,6 +358,7 @@ $pflag = static fn(string $col, int $default = 1): bool => (int)($profile[$col] 
                 <?php if (!$isPremium): ?>
                     <button type="button" class="pe-btn pe-btn-ghost pe-premium-btn" data-open-upsell><i class="fa-solid fa-crown" aria-hidden="true"></i><span>Premium</span></button>
                 <?php endif; ?>
+                <a class="pe-btn pe-btn-ghost pe-home-btn" href="<?php echo pe_h($homeUrl); ?>" title="<?php echo pe_h($tt('Torna alla home', 'Back to home')); ?>" data-leave-editor><i class="fa-solid fa-house" aria-hidden="true"></i><span>Home</span></a>
                 <a class="pe-btn pe-btn-ghost pe-hide-sm" href="<?php echo pe_h($profileUrl); ?>" target="_blank" rel="noopener"><i class="fa-solid fa-up-right-from-square" aria-hidden="true"></i><span><?php echo pe_h($tt('Vedi profilo', 'View profile')); ?></span></a>
                 <button type="submit" class="pe-btn pe-btn-primary" id="pePublish">
                     <i class="fa-solid fa-floppy-disk pe-publish-icon" aria-hidden="true"></i>

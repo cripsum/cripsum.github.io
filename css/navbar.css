@@ -545,17 +545,24 @@
 }
 
 .cnav-acct-head__name {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
     font-weight: 600;
     font-size: 0.95rem;
-    white-space: nowrap;
+}
+
+/* Si accorcia solo il nome: gemma e fiammella restano intere. */
+.cnav-acct-head__nick {
     overflow: hidden;
     text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .cnav-acct-head__gem {
     font-size: 0.72rem;
     color: #fbbf24;
-    margin-left: 3px;
 }
 
 .cnav-acct-head__meta {
@@ -632,42 +639,22 @@
     transform: translateX(3px);
 }
 
-/* ── Riga stat ───────────────────────────────────────────── */
-
-.cnav-acct-stats {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    padding: 7px 10px;
-    margin-bottom: 6px;
-    border-radius: var(--cn-radius-sm);
-    background: var(--cn-raise);
-}
-
-.cnav-stat {
+/* Giorni di fila, accanto al nome. Le soglie: nav_streak_tone() in nav_config.php. */
+.cnav-streak {
     display: inline-flex;
+    flex: none;
     align-items: center;
-    gap: 5px;
-    font-size: 0.76rem;
-    color: var(--cn-muted);
-    white-space: nowrap;
+    gap: 4px;
+    font-size: 0.85em;
+    font-variant-numeric: tabular-nums;
 }
 
-
-.cnav-stat__val {
-    font-weight: 600;
-    color: var(--cn-text);
-}
-
-.cnav-stat + .cnav-stat {
-    padding-left: 6px;
-    border-left: 1px solid var(--cn-border-soft);
-}
-
-/* Le etichette stanno nel title finche' c'e' spazio solo per i numeri. */
-.cnav-stat__lbl {
-    display: none;
-}
+.cnav-streak--grey { color: #a1a1a6; }
+.cnav-streak--yellow { color: #ffd60a; }
+.cnav-streak--orange { color: #ff9f0a; }
+.cnav-streak--red { color: #ff5a4f; }
+.cnav-streak--purple { color: #c977f5; }
+.cnav-streak--blue { color: #5ac8fa; }
 
 /* ── Piede ───────────────────────────────────────────────── */
 
@@ -872,33 +859,6 @@
         font-size: 1.02rem;
     }
 
-    /* In larghezza piena c'e' spazio per dire cosa sono i numeri. */
-    .cnav-acct-stats {
-        justify-content: space-around;
-        padding: 12px 10px;
-    }
-
-    .cnav-stat {
-        flex-direction: column;
-        align-items: center;
-        gap: 2px;
-        font-size: 0.68rem;
-        text-align: center;
-    }
-
-    .cnav-stat + .cnav-stat {
-        padding-left: 0;
-        border-left: 0;
-    }
-
-    .cnav-stat__val {
-        font-size: 1.05rem;
-    }
-
-    .cnav-stat__lbl {
-        display: block;
-    }
-
     .cnav-acct-foot {
         padding: 10px 12px;
     }
@@ -940,10 +900,6 @@
 
     .cnav-tile__label {
         font-size: 0.7rem;
-    }
-
-    .cnav-stat__lbl {
-        font-size: 0.64rem;
     }
 }
 
@@ -1244,40 +1200,6 @@
 
 .navbarutenti .nav-auth-group .cnav-cta {
     border: 1px solid var(--cn-accent);
-}
-
-/* ── Icona della riga stat ───────────────────────────────────
-   I Godos hanno un'immagine, le altre due voci un glifo: la casella comune
-   li tiene sulla stessa linea di base. */
-
-.cnav-stat__ico {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 18px;
-    height: 18px;
-    flex-shrink: 0;
-}
-
-.cnav-stat__ico img {
-    width: 18px;
-    height: 18px;
-    object-fit: contain;
-}
-
-.cnav-stat__ico i {
-    font-size: 0.82rem;
-    color: var(--cn-text);
-}
-
-.cnav-stat {
-    cursor: default;
-}
-
-.cnav-stat:focus-visible {
-    outline: 2px solid var(--cn-accent);
-    outline-offset: 2px;
-    border-radius: 6px;
 }
 
 /* ── Voce corrente dentro i menu ─────────────────────────── */
