@@ -63,6 +63,40 @@ body[data-theme="light"] .bio-page .cosm-k[data-ck="carbonio"] > .cosm-k-l { opa
 .bio-page .bio-stat-card.cosm-k[data-ck="abisso"]:not(.bio-hero) > .cosm-k-l::before { inset: auto auto auto 100%; top: -26px; width: 96px; margin-left: -70px; }
 .bio-page .bio-stat-card.cosm-k[data-ck="filigrana"]:not(.bio-hero) > .cosm-k-l::before { inset: 5px; mask-size: 0 0, 24px 24px, 0 0, 24px 24px; }
 .bio-page .bio-stat-card.cosm-k[data-ck="lacca"]:not(.bio-hero) > .cosm-k-l::after { background-size: 10px 10px, 10px 10px, 10px 10px, 10px 10px, 0 0, 0 0, 260% 100%; }
+/* ── Il bordo, spesso uguale anche negli angoli ───────────────────────────
+   Con padding e mask content-box Chrome in curva scendeva da 1,5 px a mezzo
+   pixel. Qui la maschera sono quattro archi e quattro lati. Il raggio e' quello
+   interno al bordo della card: con quello esterno restava una fessura nera. */
+.bio-page .cosm-k { --ck-r: max(0px, calc(var(--p-radius-surface, 24px) - var(--p-border-width, 0px))); }
+.bio-page .cosm-k > .cosm-k-l { border-radius: var(--ck-r); }
+.bio-page .cosm-k[data-ck="iride"] > .cosm-k-l::before,
+.bio-page .cosm-k[data-ck="totalita"] > .cosm-k-l::before,
+.bio-page .cosm-k[data-ck="holo"] > .cosm-k-l::after,
+.bio-page .cosm-k[data-ck="lineasottile"] > .cosm-k-l::before,
+.bio-page .cosm-k[data-ck="forziere"] > .cosm-k-l::after,
+.bio-page .cosm-k[data-ck="su_misura"]:not([data-kb="none"]) > .cosm-k-l::after {
+    --r: var(--ck-r);
+    --w: 1.5px;
+    --side: calc(100% - 2 * var(--r));
+    /* I lati sono larghi 4 px e lo spessore lo fa la sfumatura: una misura di 1,5 px il browser la arrotonda. */
+    --line: #000 calc(var(--w) - .2px), transparent calc(var(--w) + .2px);
+    padding: 0;
+    border-radius: var(--r);
+    mask:
+        radial-gradient(circle at 100% 100%, transparent calc(var(--r) - var(--w) - .2px), #000 calc(var(--r) - var(--w) + .2px)) 0 0 / var(--r) var(--r) no-repeat,
+        radial-gradient(circle at 0 100%, transparent calc(var(--r) - var(--w) - .2px), #000 calc(var(--r) - var(--w) + .2px)) 100% 0 / var(--r) var(--r) no-repeat,
+        radial-gradient(circle at 100% 0, transparent calc(var(--r) - var(--w) - .2px), #000 calc(var(--r) - var(--w) + .2px)) 0 100% / var(--r) var(--r) no-repeat,
+        radial-gradient(circle at 0 0, transparent calc(var(--r) - var(--w) - .2px), #000 calc(var(--r) - var(--w) + .2px)) 100% 100% / var(--r) var(--r) no-repeat,
+        linear-gradient(to bottom, var(--line)) var(--r) 0 / var(--side) 4px no-repeat,
+        linear-gradient(to top, var(--line)) var(--r) 100% / var(--side) 4px no-repeat,
+        linear-gradient(to right, var(--line)) 0 var(--r) / 4px var(--side) no-repeat,
+        linear-gradient(to left, var(--line)) 100% var(--r) / 4px var(--side) no-repeat;
+    mask-composite: add;
+}
+.bio-page .cosm-k[data-ck="lineasottile"] > .cosm-k-l::before { --r: max(0px, calc(var(--ck-r) - 7px)); --w: 1px; }
+.bio-page .cosm-k[data-ck="forziere"] > .cosm-k-l::after { --r: max(0px, calc(var(--ck-r) - 6px)); --w: 3px; }
+.bio-page .cosm-k[data-ck="forziere"]:not(.bio-hero) > .cosm-k-l::after { --r: max(0px, calc(var(--ck-r) - 4px)); }
+
 /* Fuori dallo schermo i temi stanno fermi (profile-cosm.js). */
 .cosm-k-l.is-away::before, .cosm-k-l.is-away::after { animation-play-state: paused !important; }
 
@@ -86,12 +120,15 @@ body[data-theme="light"] .bio-page .cosm-k[data-ck="carbonio"] > .cosm-k-l { opa
     .cosm-rs, .cosm-rs > b, .cosm-mw, .cosm-mw > b { position: absolute; display: block; }
     .cosm-rs { inset: var(--ri, 0px); --rw: 1.5px; }
     .cosm-rs > b { background-size: var(--kw) var(--kh) !important; background-repeat: no-repeat !important; will-change: transform; }
-    .cosm-rs > b:nth-child(-n+2) { left: 0; right: 0; height: var(--rr); mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; }
-    .cosm-rs > b:nth-child(1) { top: 0; padding: var(--rw) var(--rw) 0; border-radius: var(--rr) var(--rr) 0 0; background-position: 0 0 !important; }
-    .cosm-rs > b:nth-child(2) { bottom: 0; padding: 0 var(--rw) var(--rw); border-radius: 0 0 var(--rr) var(--rr); background-position: 0 calc(var(--rr) - var(--kh)) !important; }
-    .cosm-rs > b:nth-child(n+3) { top: var(--rr); bottom: var(--rr); width: var(--rw); }
-    .cosm-rs > b:nth-child(3) { left: 0; background-position: 0 calc(-1 * var(--rr)) !important; }
-    .cosm-rs > b:nth-child(4) { right: 0; background-position: calc(var(--rw) - var(--kw)) calc(-1 * var(--rr)) !important; }
+    .cosm-rs > b:nth-child(-n+2) { left: 0; right: 0; height: var(--rr); --in: calc(var(--rr) - var(--rw) - .2px); --out: calc(var(--rr) - var(--rw) + .2px); }
+    .cosm-rs { --line: #000 calc(var(--rw) - .2px), transparent calc(var(--rw) + .2px); }
+    .cosm-rs > b:nth-child(1) { top: 0; border-radius: var(--rr) var(--rr) 0 0; background-position: 0 0 !important;
+        mask: radial-gradient(circle at 100% 100%, transparent var(--in), #000 var(--out)) 0 0 / var(--rr) 100% no-repeat, radial-gradient(circle at 0 100%, transparent var(--in), #000 var(--out)) 100% 0 / var(--rr) 100% no-repeat, linear-gradient(to bottom, var(--line)) var(--rr) 0 / calc(100% - 2 * var(--rr)) 4px no-repeat; }
+    .cosm-rs > b:nth-child(2) { bottom: 0; border-radius: 0 0 var(--rr) var(--rr); background-position: 0 calc(var(--rr) - var(--kh)) !important;
+        mask: radial-gradient(circle at 100% 0, transparent var(--in), #000 var(--out)) 0 0 / var(--rr) 100% no-repeat, radial-gradient(circle at 0 0, transparent var(--in), #000 var(--out)) 100% 0 / var(--rr) 100% no-repeat, linear-gradient(to top, var(--line)) var(--rr) 100% / calc(100% - 2 * var(--rr)) 4px no-repeat; }
+    .cosm-rs > b:nth-child(n+3) { top: var(--rr); bottom: var(--rr); width: 4px; }
+    .cosm-rs > b:nth-child(3) { left: 0; background-position: 0 calc(-1 * var(--rr)) !important; mask: linear-gradient(to right, var(--line)); }
+    .cosm-rs > b:nth-child(4) { right: 0; background-position: calc(4px - var(--kw)) calc(-1 * var(--rr)) !important; mask: linear-gradient(to left, var(--line)); }
 
     .cosm-k[data-ck="iride"] > .is-light::before,
     .cosm-k[data-ck="iride"] > .is-light::after,

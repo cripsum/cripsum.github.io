@@ -119,7 +119,7 @@
             const radius = Math.min(Number(ring.dataset.radius), w / 2, h / 2);
             ring.style.setProperty('--kw', `${w}px`);
             ring.style.setProperty('--kh', `${h}px`);
-            ring.style.setProperty('--rr', `${Math.max(2, radius)}px`);
+            ring.style.setProperty('--rr', `${Math.max(1.5, radius)}px`);
         };
         const sizes = new ResizeObserver((entries) => entries.forEach((entry) => measure(entry.target)));
         themed.forEach((card) => {

@@ -208,7 +208,7 @@
         screenView.addEventListener('scroll', liftKeys);
     }
 
-    // ── Copia link: la conferma sta sulla riga o sull'icona ──
+    // ── Copia link, in Condividi: la conferma sta sull'icona ──
     const copy = async (text) => {
         try {
             await navigator.clipboard.writeText(text);
@@ -227,21 +227,20 @@
         }
     };
     panel.querySelectorAll('[data-pm-copy]').forEach((node) => {
-        const label = node.querySelector('span');
-        const icon = label ? null : node.querySelector('i');
-        const text = label ? label.textContent : node.getAttribute('aria-label');
-        const say = (value) => (label ? (label.textContent = value) : node.setAttribute('aria-label', value));
+        const icon = node.querySelector('i');
+        const text = node.getAttribute('aria-label');
+        const say = (value) => node.setAttribute('aria-label', value);
         let timer;
         node.addEventListener('click', async () => {
             const ok = await copy(node.dataset.pmCopy);
             node.focus({ preventScroll: true });
             node.classList.toggle('is-done', ok);
-            if (icon) icon.className = ok ? 'fa-solid fa-check' : 'fa-solid fa-xmark';
+            icon.className = ok ? 'fa-solid fa-check' : 'fa-solid fa-xmark';
             say(ok ? node.dataset.done : node.dataset.failed);
             clearTimeout(timer);
             timer = setTimeout(() => {
                 node.classList.remove('is-done');
-                if (icon) icon.className = 'fa-regular fa-copy';
+                icon.className = 'fa-regular fa-copy';
                 say(text);
             }, 1800);
         });

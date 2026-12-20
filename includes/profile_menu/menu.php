@@ -54,11 +54,6 @@ $pm_head = static function (string $title) use ($pm_h, $pm_t): void {
                 if ($canEdit) {
                     $pm_row('fa-pen', $pm_t['edit'], cripsum_editor_url($profileLang, $isOwnProfile ? 0 : (int)$profile['id']));
                 }
-                ?>
-                <button class="pm-row" type="button" data-pm-copy="<?php echo $pm_h($profileUrl); ?>" data-done="<?php echo $pm_h($pm_t['copied']); ?>" data-failed="<?php echo $pm_h($pm_t['copy_failed']); ?>">
-                    <i class="fa-solid fa-link" aria-hidden="true"></i><span aria-live="polite"><?php echo $pm_h($pm_t['copy']); ?></span><i class="fa-solid fa-check pm-done" aria-hidden="true"></i>
-                </button>
-                <?php
                 $pm_row('fa-share-nodes', $pm_t['share'], null, 'share');
                 if (!$isPremium && !$isOwnProfile) {
                     $pm_row('fa-gift', $pm_t['gift'], cripsum_main_url($profileLang . '/checkout-premium.php?gift_to=' . rawurlencode($pm_name)));
