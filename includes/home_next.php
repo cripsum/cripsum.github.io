@@ -178,10 +178,6 @@ $hxFooter = __DIR__ . ($hxIsEn ? '/footer-en.php' : '/footer.php');
 
     <link rel="preload" as="image" href="/img/amongus-logo.jpg">
     <link rel="stylesheet" href="<?= home_h($hxHomeCss) ?>">
-    <?php if ($hxRewind !== null): ?>
-        <?php /* il titolo del banner del Rewind usa il peso pieno della storia */ ?>
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@800&amp;display=swap">
-    <?php endif; ?>
     <link rel="stylesheet" href="<?= home_h(cripsum_asset('/assets/news/news-popup.css')) ?>">
     <?php /* L'ingresso della testata aspetta il carattere. Se Poppins arriva mentre le
              parole del titolo stanno salendo, il titolo cambia righe a meta' e tutto

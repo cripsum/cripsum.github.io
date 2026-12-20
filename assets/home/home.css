@@ -578,8 +578,20 @@ html:not(.home-wait) .home-tile.home-reveal.is-visible {
     50% { opacity: 0.15; }
 }
 
+/* Il peso pieno del Rewind, sotto un nome suo. Caricato come «Poppins» lo
+   prendevano anche le altre scritte in grassetto della home (il nome nella
+   navbar), che sul resto del sito si fermano a 600. Il file si scarica solo se
+   il banner c'e'. */
+@font-face {
+    font-family: "Poppins Rewind";
+    font-weight: 800;
+    font-display: swap;
+    src: url("https://fonts.gstatic.com/s/poppins/v24/pxiByp8kv8JHgFVrLDD4Z1xlFQ.woff2") format("woff2");
+}
+
 .home-rw__title {
     margin: 1rem 0 0;
+    font-family: "Poppins Rewind", var(--nx-font);
     font-size: clamp(2.15rem, 1.4rem + 3.2vw, 3.9rem);
     font-weight: 800;
     line-height: 0.98;
