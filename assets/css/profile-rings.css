@@ -127,7 +127,7 @@
     border-radius: var(--av-radius);
     clip-path: var(--av-clip);
     background: var(--ring-c);
-    box-shadow: 0 16px 34px rgba(0, 0, 0, 0.32);
+    box-shadow: 0 16px 34px rgba(0, 0, 0, calc(0.32 * var(--t-shade, 1)));
 }
 
 [data-avatar-border="0"] .bio-avatar-wrap[data-ring]::before {
@@ -148,7 +148,7 @@
     clip-path: var(--av-clip) !important;
     box-shadow: none !important;
     object-fit: cover;
-    background: var(--p-card-base, #0b0d12);
+    background: var(--p-card-solid, #0b0d12);
 }
 
 /* ── Anello: base comune ──────────────────────────────────────────────────── */

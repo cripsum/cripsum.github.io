@@ -131,13 +131,13 @@ function profile_editor_catalog(callable $tt): array
 
         'themes' => [
             ['value' => 'dark_premium', 'label' => 'Dark Premium', 'swatches' => ['#0f5bff', '#c9d9ff', '#030509'], 'settings' => [
-                'accent_color' => '#0f5bff', 'profile_secondary_color' => '#c9d9ff', 'profile_card_color' => '#030509', 'profile_text_color' => '#ffffff',
+                'accent_color' => '#0f5bff', 'profile_secondary_color' => '#c9d9ff', 'profile_card_color' => '#030509', 'profile_text_color' => '#ffffff', 'profile_icon_color' => '#0f5bff',
                 'profile_theme' => 'dark', 'profile_link_style' => 'glass', 'profile_ui_shape' => 'pill', 'profile_socials_style' => 'cards', 'profile_font' => 'Poppins',
                 'profile_card_opacity' => 80, 'profile_card_blur' => 20, 'profile_border_radius' => 24, 'profile_border_width' => 1, 'profile_border_color' => '#0f5bff',
                 'profile_border_opacity' => 40, 'profile_border_style' => 'solid', 'profile_avatar_shape' => 'circle', 'profile_effect' => 'none',
             ]],
             ['value' => 'cyberpunk', 'label' => 'Cyberpunk', 'swatches' => ['#ff007f', '#7f00ff', '#0a0512'], 'settings' => [
-                'accent_color' => '#ff007f', 'profile_secondary_color' => '#7f00ff', 'profile_card_color' => '#0a0512', 'profile_text_color' => '#ffebf5',
+                'accent_color' => '#ff007f', 'profile_secondary_color' => '#7f00ff', 'profile_card_color' => '#0a0512', 'profile_text_color' => '#ffebf5', 'profile_icon_color' => '#ff007f',
                 'profile_theme' => 'dark', 'profile_link_style' => 'neon', 'profile_ui_shape' => 'square', 'profile_socials_style' => 'cards', 'profile_font' => 'Space Grotesk',
                 'profile_card_opacity' => 85, 'profile_card_blur' => 15, 'profile_border_radius' => 8, 'profile_border_width' => 2, 'profile_border_color' => '#ff007f',
                 'profile_border_opacity' => 100, 'profile_border_style' => 'glow', 'profile_avatar_shape' => 'hexagon', 'profile_effect' => 'cyber_grid',
@@ -149,31 +149,31 @@ function profile_editor_catalog(callable $tt): array
                 'profile_border_opacity' => 40, 'profile_border_style' => 'solid', 'profile_avatar_shape' => 'circle', 'profile_effect' => 'none',
             ]],
             ['value' => 'sakura', 'label' => 'Sakura', 'swatches' => ['#ff758c', '#ff7eb3', '#1f1015'], 'settings' => [
-                'accent_color' => '#ff758c', 'profile_secondary_color' => '#ff7eb3', 'profile_card_color' => '#1f1015', 'profile_text_color' => '#fff0f5',
+                'accent_color' => '#ff758c', 'profile_secondary_color' => '#ff7eb3', 'profile_card_color' => '#1f1015', 'profile_text_color' => '#fff0f5', 'profile_icon_color' => '#ff758c',
                 'profile_theme' => 'dark', 'profile_link_style' => 'glass', 'profile_ui_shape' => 'pill', 'profile_socials_style' => 'cards', 'profile_font' => 'Poppins',
                 'profile_card_opacity' => 70, 'profile_card_blur' => 20, 'profile_border_radius' => 26, 'profile_border_width' => 1, 'profile_border_color' => '#ff758c',
                 'profile_border_opacity' => 60, 'profile_border_style' => 'solid', 'profile_avatar_shape' => 'circle', 'profile_effect' => 'sakura_falling',
             ]],
             ['value' => 'anime', 'label' => 'Anime', 'swatches' => ['#ff6b6b', '#feca57', '#1a0f0f'], 'settings' => [
-                'accent_color' => '#ff6b6b', 'profile_secondary_color' => '#feca57', 'profile_card_color' => '#1a0f0f', 'profile_text_color' => '#fff5f5',
+                'accent_color' => '#ff6b6b', 'profile_secondary_color' => '#feca57', 'profile_card_color' => '#1a0f0f', 'profile_text_color' => '#fff5f5', 'profile_icon_color' => '#ff6b6b',
                 'profile_theme' => 'dark', 'profile_link_style' => 'solid', 'profile_ui_shape' => 'rounded', 'profile_socials_style' => 'cards', 'profile_font' => 'Rubik',
                 'profile_card_opacity' => 75, 'profile_card_blur' => 15, 'profile_border_radius' => 18, 'profile_border_width' => 2, 'profile_border_color' => '#ff6b6b',
                 'profile_border_opacity' => 80, 'profile_border_style' => 'solid', 'profile_avatar_shape' => 'squircle', 'profile_effect' => 'soft_particles',
             ]],
             ['value' => 'neon', 'label' => 'Neon Glow', 'swatches' => ['#00f0ff', '#ff007f', '#03030d'], 'settings' => [
-                'accent_color' => '#00f0ff', 'profile_secondary_color' => '#ff007f', 'profile_card_color' => '#03030d', 'profile_text_color' => '#f0f9ff',
+                'accent_color' => '#00f0ff', 'profile_secondary_color' => '#ff007f', 'profile_card_color' => '#03030d', 'profile_text_color' => '#f0f9ff', 'profile_icon_color' => '#00f0ff',
                 'profile_theme' => 'dark', 'profile_link_style' => 'neon', 'profile_ui_shape' => 'pill', 'profile_socials_style' => 'cards', 'profile_font' => 'Poppins',
                 'profile_card_opacity' => 80, 'profile_card_blur' => 25, 'profile_border_radius' => 28, 'profile_border_width' => 1, 'profile_border_color' => '#00f0ff',
                 'profile_border_opacity' => 100, 'profile_border_style' => 'glow', 'profile_avatar_shape' => 'circle', 'profile_effect' => 'ambient',
             ]],
             ['value' => 'rgb', 'label' => 'RGB Gamer', 'swatches' => ['#ff0000', '#00ff00', '#080808'], 'settings' => [
-                'accent_color' => '#ff0000', 'profile_secondary_color' => '#00ff00', 'profile_card_color' => '#080808', 'profile_text_color' => '#f7f8ff',
+                'accent_color' => '#ff0000', 'profile_secondary_color' => '#00ff00', 'profile_card_color' => '#080808', 'profile_text_color' => '#f7f8ff', 'profile_icon_color' => '#ff0000',
                 'profile_theme' => 'dark', 'profile_link_style' => 'outline', 'profile_ui_shape' => 'rounded', 'profile_socials_style' => 'cards', 'profile_font' => 'Minecraft',
                 'profile_card_opacity' => 90, 'profile_card_blur' => 10, 'profile_border_radius' => 12, 'profile_border_width' => 2, 'profile_border_color' => '#00ff00',
                 'profile_border_opacity' => 100, 'profile_border_style' => 'solid', 'profile_avatar_shape' => 'squircle', 'profile_effect' => 'scanlines',
             ]],
             ['value' => 'discord', 'label' => 'Discord', 'swatches' => ['#5865f2', '#57f287', '#2f3136'], 'settings' => [
-                'accent_color' => '#5865f2', 'profile_secondary_color' => '#57f287', 'profile_card_color' => '#2f3136', 'profile_text_color' => '#ffffff',
+                'accent_color' => '#5865f2', 'profile_secondary_color' => '#57f287', 'profile_card_color' => '#2f3136', 'profile_text_color' => '#ffffff', 'profile_icon_color' => '#5865f2',
                 'profile_theme' => 'dark', 'profile_link_style' => 'solid', 'profile_ui_shape' => 'rounded', 'profile_socials_style' => 'cards', 'profile_font' => 'Inter',
                 'profile_card_opacity' => 95, 'profile_card_blur' => 0, 'profile_border_radius' => 10, 'profile_border_width' => 0, 'profile_border_color' => '#5865f2',
                 'profile_border_opacity' => 0, 'profile_border_style' => 'solid', 'profile_avatar_shape' => 'circle', 'profile_effect' => 'none',
@@ -183,6 +183,18 @@ function profile_editor_catalog(callable $tt): array
                 'profile_theme' => 'light', 'profile_link_style' => 'outline', 'profile_ui_shape' => 'square', 'profile_socials_style' => 'cards', 'profile_font' => 'Inter',
                 'profile_card_opacity' => 90, 'profile_card_blur' => 0, 'profile_border_radius' => 0, 'profile_border_width' => 1, 'profile_border_color' => '#111111',
                 'profile_border_opacity' => 100, 'profile_border_style' => 'solid', 'profile_avatar_shape' => 'square', 'profile_effect' => 'none',
+            ]],
+            ['value' => 'paper', 'label' => 'Paper', 'swatches' => ['#9f3a1f', '#b7791f', '#f3ecdf'], 'settings' => [
+                'accent_color' => '#9f3a1f', 'profile_secondary_color' => '#b7791f', 'profile_card_color' => '#fffdf7', 'profile_text_color' => '#2b2622', 'profile_icon_color' => '#9f3a1f',
+                'profile_theme' => 'light', 'profile_link_style' => 'outline', 'profile_ui_shape' => 'rounded', 'profile_socials_style' => 'cards', 'profile_font' => 'DM Sans',
+                'profile_card_opacity' => 92, 'profile_card_blur' => 0, 'profile_border_radius' => 14, 'profile_border_width' => 1, 'profile_border_color' => '#2b2622',
+                'profile_border_opacity' => 20, 'profile_border_style' => 'solid', 'profile_avatar_shape' => 'squircle', 'profile_effect' => 'none', 'profile_bg_color' => '#f3ecdf', 'profile_bg_opacity' => 85,
+            ]],
+            ['value' => 'mint', 'label' => 'Mint', 'swatches' => ['#0b5f58', '#1f8a5f', '#dff3ea'], 'settings' => [
+                'accent_color' => '#0b5f58', 'profile_secondary_color' => '#1f8a5f', 'profile_card_color' => '#ffffff', 'profile_text_color' => '#12302b', 'profile_icon_color' => '#0b5f58',
+                'profile_theme' => 'light', 'profile_link_style' => 'solid', 'profile_ui_shape' => 'pill', 'profile_socials_style' => 'cards', 'profile_font' => 'Nunito',
+                'profile_card_opacity' => 85, 'profile_card_blur' => 16, 'profile_border_radius' => 28, 'profile_border_width' => 1, 'profile_border_color' => '#0b5f58',
+                'profile_border_opacity' => 18, 'profile_border_style' => 'solid', 'profile_avatar_shape' => 'circle', 'profile_effect' => 'none', 'profile_bg_color' => '#dff3ea', 'profile_bg_opacity' => 80,
             ]],
         ],
 

@@ -41,6 +41,7 @@ $nameVars = '--name-color: ' . pe_h($nameStyle['color']) . '; --name-grad-1: ' .
 
 <div data-show-if="profile_name_effect!=<?php echo $ownColorEffects; ?>">
     <?php pe_color('profile_name_color', $nameStyle['color'], ['label' => $tt('Colore del nome', 'Name color'), 'keywords' => 'nome colore']); ?>
+    <?php pe_contrast_note('profile_name_color'); ?>
 </div>
 <p class="pe-note" data-show-if="profile_name_effect=<?php echo $ownColorEffects; ?>">
     <i class="fa-solid fa-circle-info" aria-hidden="true"></i><?php echo pe_h($tt('Questo effetto usa colori suoi, quindi il colore del nome non si applica.', 'This effect uses its own colors, so the name color does not apply.')); ?>

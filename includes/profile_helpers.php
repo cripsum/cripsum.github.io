@@ -329,7 +329,20 @@ function profile_v7_columns(): array
         'profile_cursor_size' => '32',
         'profile_cursor_hotspot' => 'NULL',
         'profile_cursor_hover_hotspot' => 'NULL',
+        // Migration dei colori (migrations/2026_12_24_profilo_colori.sql).
+        // Senza, valgono le stesse conversioni che fa lei.
+        'profile_icon_color' => "'mix'",
+        'profile_pill_color' => 'profile_text_color',
+        'profile_button_color' => 'NULL',
+        'profile_bg_color' => 'NULL',
+        'profile_bg_opacity' => "IF(profile_theme = 'light', NULL, ROUND(67 + 20 * LEAST(1, GREATEST(0, COALESCE(profile_bg_overlay_opacity, 1)))))",
     ];
+}
+
+/** Le opzioni dei colori si offrono solo se si possono salvare. */
+function profile_colors_available(mysqli $mysqli): bool
+{
+    return profile_v7_column_available($mysqli, 'profile_bg_opacity');
 }
 
 /**
@@ -1714,23 +1727,48 @@ function profile_get_youtube_embed_url(string $url): ?string
     return null;
 }
 
+/** I colori di un'etichetta («Nuovo») se scelti; senza, quelli delle pillole (profile-colors.css). */
+function profile_card_tag_style(array $item): string
+{
+    $bg = profile_style_hex($item['card_tag_bg'] ?? null);
+    $color = profile_style_hex($item['card_tag_color'] ?? null);
+
+    return ($bg !== null ? 'background-color: ' . $bg . ';' : '') . ($color !== null ? 'color: ' . $color . ';' : '');
+}
+
+/**
+ * Il testo di un nome con emoji e bandiere dentro <span class="name-emoji">,
+ * che le tiene colorate anche negli effetti sfumati. \X divide per quello che
+ * si vede (una bandiera sono due caratteri). Senza emoji torna il testo e
+ * basta. Gemelle: assets/js/profile-name-effects.js e cosmetics.js.
+ */
+function profile_name_html(string $text): string
+{
+    $html = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
+    if (!preg_match('/[\x{1F000}-\x{1FAFF}\x{FE0F}]/u', $text) || !preg_match_all('/\X/u', $text, $m)) {
+        return $html($text);
+    }
+
+    return implode('', array_map(static fn(string $c): string => preg_match('/[\x{1F000}-\x{1FAFF}\x{FE0F}]/u', $c)
+        ? '<span class="name-emoji">' . $html($c) . '</span>' : $html($c), $m[0]));
+}
+
 function profile_format_name(string $displayName, array $styleConfig): string
 {
     $effect = $styleConfig['effect'] ?? $styleConfig['animation'] ?? 'none';
     if ($effect === 'bounce') {
-        $len = mb_strlen($displayName, 'UTF-8');
+        $chars = preg_match_all('/\X/u', $displayName, $m) ? $m[0] : mb_str_split($displayName);
         $output = '';
-        for ($i = 0; $i < $len; $i++) {
-            $char = mb_substr($displayName, $i, 1, 'UTF-8');
+        foreach ($chars as $i => $char) {
             if ($char === ' ') {
                 $output .= '<span class="name-char space-char" style="--char-index: ' . $i . ';">&nbsp;</span>';
             } else {
-                $output .= '<span class="name-char" style="--char-index: ' . $i . ';">' . htmlspecialchars($char, ENT_QUOTES, 'UTF-8') . '</span>';
+                $output .= '<span class="name-char" style="--char-index: ' . $i . ';">' . profile_name_html($char) . '</span>';
             }
         }
         return $output;
     }
-    return htmlspecialchars($displayName, ENT_QUOTES, 'UTF-8');
+    return profile_name_html($displayName);
 }
 
 function profile_markdown_to_html(?string $markdown): string
@@ -1822,7 +1860,7 @@ function profile_markdown_to_html(?string $markdown): string
 
     $renderTable = function(array $rows): string {
         if (count($rows) === 0) return '';
-        $htmlTable = '<div style="overflow-x: auto; margin: 1rem 0;"><table class="profile-markdown-table" style="width: 100%; border-collapse: collapse; border: 1px solid rgba(255,255,255,0.1);">';
+        $htmlTable = '<div style="overflow-x: auto; margin: 1rem 0;"><table class="profile-markdown-table" style="width: 100%; border-collapse: collapse; border: 1px solid rgba(var(--t-ink, 255, 255, 255), 0.1);">';
         
         $hasHeader = false;
         if (count($rows) > 1) {
@@ -1837,7 +1875,7 @@ function profile_markdown_to_html(?string $markdown): string
             $htmlTable .= '<thead><tr>';
             $cols = explode('|', $rows[0]);
             foreach ($cols as $col) {
-                $htmlTable .= '<th style="border: 1px solid rgba(255,255,255,0.1); padding: 8px 12px; font-weight: 600; text-align: left;">' . trim($col) . '</th>';
+                $htmlTable .= '<th style="border: 1px solid rgba(var(--t-ink, 255, 255, 255), 0.1); padding: 8px 12px; font-weight: 600; text-align: left;">' . trim($col) . '</th>';
             }
             $htmlTable .= '</tr></thead>';
             
@@ -1846,7 +1884,7 @@ function profile_markdown_to_html(?string $markdown): string
                 $htmlTable .= '<tr>';
                 $cols = explode('|', $rows[$r]);
                 foreach ($cols as $col) {
-                    $htmlTable .= '<td style="border: 1px solid rgba(255,255,255,0.1); padding: 8px 12px;">' . trim($col) . '</td>';
+                    $htmlTable .= '<td style="border: 1px solid rgba(var(--t-ink, 255, 255, 255), 0.1); padding: 8px 12px;">' . trim($col) . '</td>';
                 }
                 $htmlTable .= '</tr>';
             }
@@ -1857,7 +1895,7 @@ function profile_markdown_to_html(?string $markdown): string
                 $htmlTable .= '<tr>';
                 $cols = explode('|', $row);
                 foreach ($cols as $col) {
-                    $htmlTable .= '<td style="border: 1px solid rgba(255,255,255,0.1); padding: 8px 12px;">' . trim($col) . '</td>';
+                    $htmlTable .= '<td style="border: 1px solid rgba(var(--t-ink, 255, 255, 255), 0.1); padding: 8px 12px;">' . trim($col) . '</td>';
                 }
                 $htmlTable .= '</tr>';
             }

@@ -285,3 +285,10 @@
         display: none;
     }
 }
+
+/* Emoji e bandiere dentro un nome sfumato: il riempimento trasparente che fa
+   vedere la sfumatura le ridurrebbe a una macchia di colore. */
+.name-emoji {
+    letter-spacing: 0;
+    -webkit-text-fill-color: #fff;
+}

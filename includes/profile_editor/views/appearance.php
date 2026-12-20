@@ -44,11 +44,7 @@ $linkOptions = array_map(static fn($o) => $o + ['art' => '<span class="art-link 
 <?php pe_choice('profile_theme', $style['theme'], [
     ['value' => 'dark', 'label' => $tt('Scuro', 'Dark'), 'icon' => 'fa-solid fa-moon'],
     ['value' => 'light', 'label' => $tt('Chiaro', 'Light'), 'icon' => 'fa-solid fa-sun'],
-    ['value' => 'auto', 'label' => $tt('Automatico', 'Automatic'), 'icon' => 'fa-solid fa-circle-half-stroke'],
-], [
-    'label' => $tt('Modalità', 'Mode'),
-    'help' => pe_h($tt('Automatico segue il tema del dispositivo di chi visita.', 'Automatic follows the visitor\'s device theme.')),
-]); ?>
+], ['label' => $tt('Modalità', 'Mode')]); ?>
 
 <div class="pe-field" data-search="<?php echo pe_h($tt('Palette rapide', 'Quick palettes')); ?>">
     <div class="pe-field-label"><span class="pe-field-title"><?php echo pe_h($tt('Palette rapide', 'Quick palettes')); ?></span></div>
@@ -65,13 +61,35 @@ $linkOptions = array_map(static fn($o) => $o + ['art' => '<span class="art-link 
     <?php pe_color('accent_color', $style['accent'], ['label' => $tt('Colore principale', 'Main color'), 'keywords' => 'accent accento']); ?>
     <?php pe_color('profile_secondary_color', $style['secondary'], ['label' => $tt('Colore secondario', 'Secondary color'), 'keywords' => 'secondary']); ?>
 </div>
-<?php pe_color('profile_text_color', $style['text_color'], [
-    'label' => $tt('Colore del testo', 'Text color'),
-    'auto' => true,
-    'auto_label' => $tt('Segue la modalità', 'Follows the mode'),
-    'keywords' => 'testo text',
-]); ?>
+<?php if (!$colorsReady): ?>
+    <?php pe_color('profile_text_color', $style['text_color'], [
+        'label' => $tt('Colore del testo', 'Text color'),
+        'auto' => true,
+        'auto_label' => $tt('Segue il tema', 'Follows the theme'),
+        'keywords' => 'testo text',
+    ]); ?>
+<?php endif; ?>
 <?php pe_group_end(); ?>
+
+<?php if ($colorsReady): ?>
+<?php /* Cosa prende ogni colore: assets/css/profile-colors.css. */ ?>
+<?php pe_group('grp-text-colors', $tt('Testi e icone', 'Text and icons'), null, ['keywords' => 'colore testo icone pillole pulsanti bottoni text icon pill button color']); ?>
+<?php foreach ([
+    ['profile_text_color', $style['text_color'], $tt('Testi', 'Text'), 'testo scritte bio descrizioni titoli sezioni text'],
+    ['profile_icon_color', $style['icon_color'], $tt('Icone', 'Icons'), 'icone social volume statistiche icons'],
+    ['profile_pill_color', $style['pill_color'], $tt('Pillole', 'Pills'), 'pillole tag etichette stato badge pills'],
+    ['profile_button_color', $style['button_color'], $tt('Pulsanti', 'Buttons'), 'pulsanti bottoni link entra buttons'],
+] as [$colorName, $colorValue, $colorLabel, $colorKeywords]): ?>
+    <?php pe_color($colorName, $colorValue, [
+        'label' => $colorLabel,
+        'auto' => true,
+        'auto_label' => $tt('Segue il tema', 'Follows the theme'),
+        'keywords' => $colorKeywords,
+    ]); ?>
+    <?php pe_contrast_note($colorName); ?>
+<?php endforeach; ?>
+<?php pe_group_end(); ?>
+<?php endif; ?>
 
 <?php pe_group('grp-layout', 'Layout', $tt('Come si dispongono profilo e sezioni sugli schermi grandi. Sul telefono è sempre una colonna.', 'How your profile and sections are arranged on large screens. On phones it is always one column.'), ['keywords' => 'disposizione colonne scroll snap']); ?>
 <?php pe_choice('profile_layout_choice', $layoutChoice, $layoutOptions, ['variant' => 'tiles', 'columns' => 3]); ?>
@@ -103,7 +121,8 @@ $linkOptions = array_map(static fn($o) => $o + ['art' => '<span class="art-link 
 <?php pe_color('profile_card_color', profile_style_hex($profile['profile_card_color'] ?? null), [
     'label' => $tt('Colore', 'Color'),
     'auto' => true,
-    'auto_label' => $tt('Segue la modalità', 'Follows the mode'),
+    'auto_label' => $tt('Segue il tema', 'Follows the theme'),
+    'auto_dark' => '#080c18',
     'keywords' => 'card colore',
 ]); ?>
 <?php pe_slider('profile_card_opacity', $style['card_opacity'], ['label' => $tt('Opacità', 'Opacity'), 'min' => 0, 'max' => 100, 'format' => '%', 'default' => 68, 'help' => pe_h($tt('0% rende i riquadri trasparenti.', '0% makes boxes transparent.'))]); ?>
@@ -117,7 +136,7 @@ $linkOptions = array_map(static fn($o) => $o + ['art' => '<span class="art-link 
     <?php pe_color('profile_border_color', profile_style_hex($profile['profile_border_color'] ?? null), [
         'label' => $tt('Colore', 'Color'),
         'auto' => true,
-        'auto_label' => $tt('Segue la modalità', 'Follows the mode'),
+        'auto_label' => $tt('Segue il tema', 'Follows the theme'),
         'keywords' => 'bordo colore',
     ]); ?>
     <?php pe_slider('profile_border_opacity', (int)($profile['profile_border_opacity'] ?? 100), ['label' => $tt('Opacità', 'Opacity'), 'min' => 0, 'max' => 100, 'format' => '%', 'default' => 100]); ?>
@@ -167,7 +186,18 @@ $linkOptions = array_map(static fn($o) => $o + ['art' => '<span class="art-link 
         <p class="pe-help"><?php echo pe_h($tt('Foto, GIF o video MP4/WEBM, fino a ', 'Photo, GIF or MP4/WEBM video, up to ') . profile_format_bytes($uploadLimits['background'])); ?>.</p>
     </div>
 </div>
-<?php pe_slider('profile_bg_overlay_opacity', $style['bg_overlay_opacity'], ['label' => $tt('Scurisci lo sfondo', 'Darken background'), 'min' => 0, 'max' => 1, 'step' => 0.05, 'format' => 'ratio', 'default' => 1]); ?>
+<?php if ($colorsReady): ?>
+    <?php pe_color('profile_bg_color', $style['bg_color'], [
+        'label' => $tt('Colore', 'Color'),
+        'auto' => true,
+        'auto_label' => $tt('Segue il tema', 'Follows the theme'),
+        'auto_dark' => '#02040a',
+        'keywords' => 'sfondo background colore scurisci schiarisci darken',
+    ]); ?>
+    <?php pe_slider('profile_bg_opacity', $style['bg_opacity'], ['label' => $tt('Opacità del colore', 'Color opacity'), 'min' => 0, 'max' => 100, 'format' => '%', 'default' => 80, 'keywords' => 'scurisci sfondo darken background opacity', 'help' => pe_h($tt('A 0% si vede l\'immagine com\'è.', 'At 0% you see the image as it is.'))]); ?>
+<?php else: ?>
+    <?php pe_slider('profile_bg_overlay_opacity', profile_style_float($profile['profile_bg_overlay_opacity'] ?? null, 0, 1, 1), ['label' => $tt('Scurisci lo sfondo', 'Darken background'), 'min' => 0, 'max' => 1, 'step' => 0.05, 'format' => 'ratio', 'default' => 1]); ?>
+<?php endif; ?>
 <?php pe_slider('profile_bg_blur', $style['bg_blur'], ['label' => $tt('Sfoca lo sfondo', 'Blur background'), 'min' => 0, 'max' => 40, 'format' => 'px', 'default' => 0]); ?>
 <?php pe_slider('profile_bg_orbs_opacity', $style['bg_orbs_opacity'], ['label' => $tt('Luci colorate ai lati', 'Colored side glows'), 'min' => 0, 'max' => 1, 'step' => 0.05, 'format' => 'ratio', 'default' => 0.45]); ?>
 <?php pe_group_end(); ?>

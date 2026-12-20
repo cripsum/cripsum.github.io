@@ -114,22 +114,33 @@ function cosm_html_avatar(string $url, int $size, ?array $frame, string $alt = '
 }
 
 /** Il nome con l'eventuale stile. $lite: versione leggera (chat, righe). */
+/** Il testo di un nome, con le emoji in .name-emoji: come profile_name_html() e nameText() di cosmetics.js. */
+function cosm_name_text(string $text): string
+{
+    if (!preg_match('/[\x{1F000}-\x{1FAFF}\x{FE0F}]/u', $text) || !preg_match_all('/\X/u', $text, $m)) {
+        return cosm_h($text);
+    }
+
+    return implode('', array_map(static fn(string $c): string => preg_match('/[\x{1F000}-\x{1FAFF}\x{FE0F}]/u', $c)
+        ? '<span class="name-emoji">' . cosm_h($c) . '</span>' : cosm_h($c), $m[0]));
+}
+
 function cosm_html_name(string $text, ?array $piece, bool $lite = false, string $extraClass = ''): string
 {
     $class = trim('cosm-n ' . $extraClass);
     if (empty($piece['t'])) {
-        return '<span class="' . cosm_h($class) . '">' . cosm_h($text) . '</span>';
+        return '<span class="' . cosm_h($class) . '">' . cosm_name_text($text) . '</span>';
     }
     if ($piece['t'] === COSM_DESIGN_TEMPLATE) {
         if (empty($piece['d'])) {
-            return '<span class="' . cosm_h($class) . '">' . cosm_h($text) . '</span>';
+            return '<span class="' . cosm_h($class) . '">' . cosm_name_text($text) . '</span>';
         }
         [$attrs, $style] = cosm_design_name_parts($piece['d'], $lite);
         return '<span class="' . cosm_h($class) . '" data-cn="su_misura" data-text="' . cosm_h($text) . '"' . $attrs . ($lite ? ' data-lite' : '')
-            . ' style="' . cosm_h($style) . '">' . cosm_h($text) . '</span>';
+            . ' style="' . cosm_h($style) . '">' . cosm_name_text($text) . '</span>';
     }
     $html = '<span class="' . cosm_h($class) . '" data-cn="' . cosm_token($piece['t']) . '" data-text="' . cosm_h($text) . '"'
-        . ($lite ? ' data-lite' : '') . ' style="' . cosm_h(cosm_palette_vars($piece['p'] ?? '')) . '">' . cosm_h($text) . '</span>';
+        . ($lite ? ' data-lite' : '') . ' style="' . cosm_h(cosm_palette_vars($piece['p'] ?? '')) . '">' . cosm_name_text($text) . '</span>';
     // La tinta su un contenitore: molti stili del nome hanno gia' il loro filter (i bagliori).
     [, $tintStyle] = cosm_tint_bits($piece);
     return $tintStyle === '' ? $html : '<span class="cosm-tint" style="' . cosm_h($tintStyle) . '">' . $html . '</span>';

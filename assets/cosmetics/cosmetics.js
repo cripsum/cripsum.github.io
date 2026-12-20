@@ -143,15 +143,24 @@
         return `<span class="cosm-av" style="--s:${s}px"><img src="${esc(url)}" alt="${esc(opts.alt || '')}" loading="lazy" decoding="async">${frame(piece, opts.lod || lodFor(s))}</span>`;
     }
 
+    // Le emoji in .name-emoji, come cosm_name_text() in render.php.
+    const EMOJI = /[\u{1F000}-\u{1FAFF}\u{FE0F}]/u;
+    const segmenter = window.Intl && Intl.Segmenter ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
+    function nameText(text) {
+        if (!segmenter || !EMOJI.test(text)) return esc(text);
+        return Array.from(segmenter.segment(String(text)), ({ segment: c }) => (EMOJI.test(c) ? `<span class="name-emoji">${esc(c)}</span>` : esc(c))).join('');
+    }
+
     function name(text, piece, opts = {}) {
         const t = esc(text);
-        if (!piece || !piece.t) return `<span class="cosm-n">${t}</span>`;
+        const shown = nameText(text);
+        if (!piece || !piece.t) return `<span class="cosm-n">${shown}</span>`;
         if (piece.t === SM) {
-            if (!piece.d) return `<span class="cosm-n">${t}</span>`;
+            if (!piece.d) return `<span class="cosm-n">${shown}</span>`;
             const [attrs, style] = nameParts(piece.d, !!opts.lite);
-            return `<span class="cosm-n" data-cn="su_misura" data-text="${t}"${attrs}${opts.lite ? ' data-lite' : ''} style="${style}">${t}</span>`;
+            return `<span class="cosm-n" data-cn="su_misura" data-text="${t}"${attrs}${opts.lite ? ' data-lite' : ''} style="${style}">${shown}</span>`;
         }
-        const html = `<span class="cosm-n" data-cn="${safe(piece.t)}" data-text="${t}"${opts.lite ? ' data-lite' : ''} style="${vars(piece.p)}">${t}</span>`;
+        const html = `<span class="cosm-n" data-cn="${safe(piece.t)}" data-text="${t}"${opts.lite ? ' data-lite' : ''} style="${vars(piece.p)}">${shown}</span>`;
         const [, ts] = tintBits(piece); // la tinta su un contenitore: molti stili del nome hanno gia' il loro filter
         return ts ? `<span class="cosm-tint" style="${ts}">${html}</span>` : html;
     }

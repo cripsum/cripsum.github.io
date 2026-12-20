@@ -45,7 +45,11 @@
         if (!base) return null;
 
         if (animation === 'marquee') {
-            const chars = Array.from(keepSpaces(alt || base) + BLANK.repeat(4));
+            const line = keepSpaces(alt || base) + BLANK.repeat(4);
+            // Per caratteri visibili: girando, una bandiera non si spezza.
+            const chars = window.Intl?.Segmenter
+                ? Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(line), (s) => s.segment)
+                : Array.from(line);
             const frames = chars.map((_, i) => chars.slice(i).concat(chars.slice(0, i)).join(''));
             return { frames, interval: ms };
         }
@@ -70,7 +74,9 @@
      */
     const start = (options, onFrame) => {
         const write = onFrame || ((frame) => { document.title = frame; });
-        const p = plan(options);
+        // L'anteprima nell'editor (onFrame) si muove comunque: serve a scegliere.
+        const calm = !onFrame && !!global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const p = calm ? null : plan(options);
         if (!p) {
             write(clean(options.title));
             return () => {};

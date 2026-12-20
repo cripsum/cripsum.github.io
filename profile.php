@@ -182,6 +182,10 @@ if ($profile) {
                 if (!is_scalar($val) && $val !== null) continue;
                 $profile[$key] = $val;
             }
+            $profile = profile_colors_from_input($draft) + $profile;
+            if (!profile_colors_available($mysqli)) {
+                $profile = profile_colors_from_legacy($profile) + $profile;
+            }
 
             // `profile_name_style` is stored as one JSON column but edited as a
             // set of separate fields, so it has to be rebuilt for the preview.
@@ -447,7 +451,6 @@ function profile_render_background(?array $profile, ?string $backgroundUrl, stri
                 <source src="<?php echo profile_h($defaultBackgroundVideo); ?>" type="video/mp4">
             </video>
         <?php endif; ?>
-        <div class="bio-background__overlay"></div>
         <div class="bio-orb bio-orb--one"></div>
         <div class="bio-orb bio-orb--two"></div>
     </div>
@@ -489,6 +492,7 @@ function profile_render_audio_player(array $o = []): void
     $cover = trim((string)($o['cover'] ?? ''));
     $src = trim((string)($o['src'] ?? ''));
     $volume = (float)($o['volume'] ?? 0.18);
+    $say = static fn(string $it, string $en): string => cripsum_preferred_lang() === 'en' ? $en : $it;
     $withAudio = !empty($o['with_audio']);
     $hidden = !empty($o['hidden']);
 ?>
@@ -513,18 +517,18 @@ function profile_render_audio_player(array $o = []): void
                 <span class="profile-artist-span" style="<?php echo $artist !== '' ? '' : 'display: none;'; ?>"><?php echo profile_h($artist); ?></span>
             </div>
             <span class="bio-audio__eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-            <button class="bio-small-button js-profile-audio-toggle" type="button" aria-label="Play pause"><i id="profileAudioIcon" class="fa-solid fa-play"></i></button>
+            <button class="bio-small-button js-profile-audio-toggle" type="button" aria-label="<?php echo $say('Riproduci o metti in pausa', 'Play or pause'); ?>"><i id="profileAudioIcon" class="fa-solid fa-play"></i></button>
         </div>
         <div class="bio-audio__progress">
             <span id="profileAudioCurrent">0:00</span>
             <span class="bio-audio__track">
                 <span class="bio-audio__buffered" aria-hidden="true"></span>
-                <input id="profileAudioProgress" type="range" min="0" max="100" step="0.1" value="0" aria-label="Audio progress">
+                <input id="profileAudioProgress" type="range" min="0" max="100" step="0.1" value="0" aria-label="<?php echo $say('Avanzamento del brano', 'Song progress'); ?>">
             </span>
             <span id="profileAudioTotal">0:00</span>
         </div>
         <div class="bio-audio__bottom">
-            <button class="bio-small-button js-profile-volume-toggle" type="button" aria-label="Mute"><i id="profileVolumeIcon" class="fa-solid fa-volume-low"></i></button>
+            <button class="bio-small-button js-profile-volume-toggle" type="button" aria-label="<?php echo $say('Attiva o disattiva l\'audio', 'Turn sound on or off'); ?>"><i id="profileVolumeIcon" class="fa-solid fa-volume-low"></i></button>
             <input id="profileVolumeSlider" type="range" min="0" max="1" step="0.01" value="<?php echo $volume; ?>" aria-label="Volume">
         </div>
     </div>
@@ -595,10 +599,6 @@ $secondaryColor = $style['secondary'];
 $linkStyle = $style['link_style'];
 $avatarShape = $style['avatar_shape'];
 $controlShape = $style['control_shape'];
-// Con il tema "auto" la pagina parte scura e uno script in testa al body
-// passa al chiaro se il sistema di chi visita lo preferisce.
-$themeAttr = $theme === 'auto' ? 'dark' : $theme;
-
 $rawLayout = $profile ? (string)($profile['profile_layout'] ?? 'standard') : 'standard';
 $layoutAliases = [
     'left-tabs' => 'standard',
@@ -885,68 +885,26 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
     ?>
     <title><?php echo profile_h($pageTitle); ?></title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="/assets/css/profile.css?v=7.4.1">
-    <link rel="stylesheet" href="/assets/css/profile-rings.css?v=1.1.0">
+    <link rel="stylesheet" href="<?php echo cripsum_asset('/assets/css/profile.css'); ?>">
+    <link rel="stylesheet" href="<?php echo cripsum_asset('/assets/css/profile-colors.css'); ?>">
+    <link rel="stylesheet" href="<?php echo cripsum_asset('/assets/profile-menu/menu.css'); ?>">
+    <link rel="stylesheet" href="<?php echo cripsum_asset('/assets/css/profile-rings.css'); ?>">
     <link rel="stylesheet" href="/assets/css/profile-effects.css?v=1.1.0">
-    <link rel="stylesheet" href="/assets/css/profile-name-effects.css?v=1.1.0">
+    <link rel="stylesheet" href="<?php echo profile_h(cripsum_asset('/assets/css/profile-name-effects.css')); ?>">
     <link rel="stylesheet" href="/assets/chat/kit.css?v=<?php echo @filemtime(__DIR__ . '/assets/chat/kit.css') ?: 1; ?>">
 <?php if ($cosm): ?>
     <link rel="stylesheet" href="<?php echo profile_h(cosm_asset_url('cosmetics.css')); ?>">
     <link rel="stylesheet" href="<?php echo profile_h(cosm_asset_url('cosmetics-profile.css')); ?>">
     <link rel="stylesheet" href="<?php echo profile_h(cosm_asset_url('profile-cosm.css')); ?>">
 <?php endif; ?>
-    <style>
-        .profile-dropdown-item--gift,
-        .profile-dropdown-item--gift * {
-            cursor: pointer !important;
-        }
-
-        .profile-dropdown-item--gift {
-            color: #eab308 !important;
-            font-weight: 700 !important;
-            background: rgba(234, 179, 8, 0.08) !important;
-            border: 1px dashed rgba(234, 179, 8, 0.4) !important;
-            margin: 6px 0 !important;
-            box-shadow: 0 0 12px rgba(234, 179, 8, 0.15);
-            animation: giftPulse 2s infinite ease-in-out;
-        }
-
-        .profile-dropdown-item--gift i {
-            color: #eab308 !important;
-            filter: drop-shadow(0 0 3px rgba(234, 179, 8, 0.5));
-        }
-
-        .profile-dropdown-item--gift:hover {
-            background: rgba(234, 179, 8, 0.16) !important;
-            color: #fff !important;
-            box-shadow: 0 0 16px rgba(234, 179, 8, 0.3) !important;
-        }
-
-        .profile-dropdown-item--gift:hover i {
-            color: #fff !important;
-        }
-
-        @keyframes giftPulse {
-
-            0%,
-            100% {
-                border-color: rgba(234, 179, 8, 0.4);
-                box-shadow: 0 0 12px rgba(234, 179, 8, 0.15);
-            }
-
-            50% {
-                border-color: rgba(234, 179, 8, 0.8);
-                box-shadow: 0 0 18px rgba(234, 179, 8, 0.35);
-            }
-        }
-    </style>
-    <script src="/assets/js/profile-tab-title.js?v=1.0.0" defer></script>
+    <script src="<?php echo profile_h(cripsum_asset('/assets/js/profile-tab-title.js')); ?>" defer></script>
     <script src="/assets/js/profile-effects.js?v=1.2.0" defer></script>
-    <script src="/assets/js/profile-name-effects.js?v=1.1.0" defer></script>
+    <script src="<?php echo profile_h(cripsum_asset('/assets/js/profile-name-effects.js')); ?>" defer></script>
     <script src="/assets/js/profile-cursor.js?v=1.0.0" defer></script>
-    <script src="/assets/js/profile.js?v=7.4.2" defer></script>
+    <script src="<?php echo cripsum_asset('/assets/js/profile.js'); ?>" defer></script>
+    <script src="<?php echo cripsum_asset('/assets/profile-menu/menu.js'); ?>" defer></script>
     <?php if (isset($_GET['preview_mode'])): ?>
-        <script src="/assets/js/profile-style.js?v=6.3.0" defer></script>
+        <script src="<?php echo profile_h(cripsum_asset('/assets/js/profile-style.js')); ?>" defer></script>
         <style>
             .profile-smart-page {
                 padding-top: 1.5rem !important;
@@ -1111,11 +1069,11 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
             gap: 16px !important;
             padding: 14px 10px !important;
             border-radius: 100px !important;
-            background: rgba(8, 12, 24, 0.3) !important;
+            background: color-mix(in srgb, var(--p-card-base) 30%, transparent) !important;
             backdrop-filter: blur(16px) !important;
             -webkit-backdrop-filter: blur(16px) !important;
-            border: 1px solid rgba(255, 255, 255, 0.08) !important;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3) !important;
+            border: 1px solid rgba(var(--t-ink), 0.08) !important;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, calc(0.3 * var(--t-shade))) !important;
             transition: opacity 0.4s ease, transform 0.4s ease !important;
             pointer-events: auto !important;
         }
@@ -1124,7 +1082,7 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
             width: 8px !important;
             height: 8px !important;
             border-radius: 50% !important;
-            background: rgba(255, 255, 255, 0.3) !important;
+            background: color-mix(in srgb, var(--p-icon-control) 30%, transparent) !important;
             border: none !important;
             padding: 0 !important;
             cursor: pointer !important;
@@ -1134,7 +1092,7 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
         }
 
         .profile-snap-dot:hover {
-            background: rgba(255, 255, 255, 0.8) !important;
+            background: color-mix(in srgb, var(--p-icon-control) 80%, transparent) !important;
             opacity: 1 !important;
             transform: scale(1.2) !important;
         }
@@ -1155,8 +1113,8 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
             right: 24px !important;
             top: 50% !important;
             transform: translateY(-50%) translateX(10px) !important;
-            background: rgba(8, 12, 24, 0.85) !important;
-            color: #fff !important;
+            background: var(--t-tip) !important;
+            color: var(--t-text) !important;
             padding: 4px 10px !important;
             border-radius: 6px !important;
             font-size: 0.7rem !important;
@@ -1165,8 +1123,8 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
             opacity: 0 !important;
             pointer-events: none !important;
             transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1) !important;
-            border: 1px solid rgba(255, 255, 255, 0.08) !important;
-            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2) !important;
+            border: 1px solid rgba(var(--t-ink), 0.08) !important;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, calc(0.2 * var(--t-shade))) !important;
         }
 
         .profile-snap-dot:hover::after {
@@ -1206,8 +1164,7 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
     data-user-id="<?php echo (int)($_SESSION['user_id'] ?? 0); ?>"
     data-current-user-id="<?php echo (int)($_SESSION['user_id'] ?? 0); ?>"
     data-csrf="<?php echo $socialCsrfToken; ?>"
-    data-theme="<?php echo profile_h($themeAttr); ?>"
-    data-owner-theme="<?php echo profile_h($theme); ?>"
+    data-theme="<?php echo profile_h($theme); ?>"
     <?php if (isset($_GET['preview_mode']) && $canEdit): ?>data-preview-premium="<?php echo $isPremium ? '1' : '0'; ?>"<?php endif; ?>
     data-accent="<?php echo profile_h($accent); ?>"
     data-profile-url="<?php echo profile_h($profileUrl); ?>"
@@ -1234,20 +1191,6 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
     data-music-theme="<?php echo (int)($profile['is_premium'] ?? 0) === 1 ? profile_h($profile['profile_music_theme'] ?? 'default') : 'default'; ?>"
     <?php if ($cursorConfig): ?>data-cursor-config="<?php echo profile_h(json_encode($cursorConfig, JSON_UNESCAPED_SLASHES)); ?>"<?php endif; ?>
     style="--profile-ring: <?php echo profile_h($avatarRingColor); ?>;">
-
-    <?php if ($theme === 'auto'): ?>
-        <script>
-            // Tema "auto": segue il sistema di chi visita, salvo che abbia scelto
-            // un tema a mano dal menu del profilo.
-            (function () {
-                var saved = null;
-                try { saved = localStorage.getItem('cripsum.profile.viewerTheme'); } catch (e) {}
-                if (!saved && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
-                    document.body.setAttribute('data-theme', 'light');
-                }
-            })();
-        </script>
-    <?php endif; ?>
 
     <?php if ($profile && profile_flag($profile, 'profile_click_to_enter', false)): ?>
         <div id="clickToEnterOverlay" class="click-to-enter-overlay">
@@ -1298,66 +1241,12 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
         ?>
         <main class="bio-page profile-smart-page <?php echo (!$hasRightContent) ? 'profile-smart-page--single' : ''; ?> layout-<?php echo profile_h($layoutCss); ?>" id="bioPage">
             <div class="profile-smart-hero-wrapper">
-                <section class="bio-hero bio-card profile-smart-hero js-tilt-card js-reveal<?php echo $cosmHtml['heroClass']; ?>" aria-label="Public Profile" <?php echo $tiltAttrs; ?><?php echo $cosmHtml['heroAttrs']; ?>>
+                <section class="bio-hero bio-card profile-smart-hero js-tilt-card js-reveal<?php echo $cosmHtml['heroClass']; ?>" aria-label="<?php echo $pt('Profilo', 'Profile'); ?>" <?php echo $tiltAttrs; ?><?php echo $cosmHtml['heroAttrs']; ?>>
 <?php echo $cosmHtml['heroLayer']; ?>                    <div class="profile-hero-actions-top">
                         <?php // Le visite stanno sempre qui, anche con il box statistiche attivo: lo stato va nella riga in fondo alla card. ?>
                         <span class="bio-pill bio-pill--views<?php echo $viewsPill ? '' : ' bio-pill--bare'; ?>" data-views-pill>
                             <i class="fa-solid fa-eye"></i><span class="profile-views-count"><?php echo profile_compact_number($profile['profile_views'] ?? 0); ?></span><span class="profile-views-label"<?php echo $viewsLabel ? '' : ' hidden'; ?>><?php echo $pt('visite', 'views'); ?></span>
                         </span>
-
-                        <?php if (!isset($_GET['preview_mode'])): ?>
-                            <div class="profile-dropdown-wrap">
-                                <button class="bio-small-button js-profile-dropdown-trigger" type="button" aria-label="Menu" aria-expanded="false">
-                                    <i class="fa-solid fa-ellipsis-h"></i>
-                                </button>
-                                <div class="profile-dropdown-menu">
-                                    <?php if ($canEdit): ?>
-                                        <a class="profile-dropdown-item" href="<?php echo htmlspecialchars(cripsum_editor_url($lang, profile_is_staff() && !$isOwnProfile ? (int)$profile['id'] : 0), ENT_QUOTES, 'UTF-8'); ?>">
-                                            <i class="fa-solid fa-pen"></i>
-                                            <span><?php echo $pt('Modifica profilo', 'Edit profile'); ?></span>
-                                        </a>
-                                    <?php endif; ?>
-                                    <?php if (!$isPremium && !$isOwnProfile): ?>
-                                        <a class="profile-dropdown-item profile-dropdown-item--gift" href="/<?php echo $lang; ?>/checkout-premium.php?gift_to=<?php echo urlencode($profile['username']); ?>">
-                                            <i class="fa-solid fa-gift"></i>
-                                            <span><?php echo $pt('Regala Premium', 'Gift Premium'); ?></span>
-                                        </a>
-                                    <?php endif; ?>
-                                    <a class="profile-dropdown-item" href="/<?php echo $lang; ?>/home">
-                                        <i class="fa-solid fa-home"></i>
-                                        <span>Home Page</span>
-                                    </a>
-                                    <button class="profile-dropdown-item js-open-search" type="button">
-                                        <i class="fa-solid fa-search"></i>
-                                        <span><?php echo $pt('Cerca utenti', 'Search users'); ?></span>
-                                    </button>
-                                    <button class="profile-dropdown-item js-open-navigation" type="button">
-                                        <i class="fa-solid fa-compass"></i>
-                                        <span><?php echo $pt('Apri navigazione', 'Open Navigation'); ?></span>
-                                    </button>
-                                    <button class="profile-dropdown-item js-copy-profile" type="button">
-                                        <i class="fa-solid fa-link"></i>
-                                        <span><?php echo $pt('Copia link', 'Copy link'); ?></span>
-                                    </button>
-                                    <button class="profile-dropdown-item js-share-profile" type="button">
-                                        <i class="fa-solid fa-share-nodes"></i>
-                                        <span><?php echo $pt('Condividi profilo', 'Share Profile'); ?></span>
-                                    </button>
-                                    <button class="profile-dropdown-item js-open-report" type="button" data-user-id="<?php echo (int)$profile['id']; ?>" data-username="<?php echo profile_h($profile['username']); ?>">
-                                        <i class="fa-solid fa-flag"></i>
-                                        <span><?php echo $pt('Segnala profilo', 'Report Profile'); ?></span>
-                                    </button>
-                                    <button class="profile-dropdown-item js-open-qr" type="button">
-                                        <i class="fa-solid fa-qrcode"></i>
-                                        <span>QR Code</span>
-                                    </button>
-                                    <button class="profile-dropdown-item js-theme-toggle" type="button">
-                                        <i class="fa-solid fa-moon"></i>
-                                        <span class="theme-label-text"><?php echo $pt('Modalità scura', 'Dark Mode'); ?></span>
-                                    </button>
-                                </div>
-                            </div>
-                        <?php endif; ?>
                     </div>
 
                     <div class="bio-avatar-wrap profile-smart-avatar<?php echo (!$isOwnProfile) ? ' user-card-trigger' : ''; ?><?php echo $cosmHtml['wrapClass']; ?>" data-ring="<?php echo profile_h($avatarRingStyle); ?>"
@@ -1371,7 +1260,7 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
                     if ($miniPool && $showMiniBadges) {
                         ob_start();
                     ?>
-                        <div class="profile-mini-badges badges-pos-<?php echo profile_h($badgesPosition); ?>" aria-label="Badge">
+                        <div class="profile-mini-badges badges-pos-<?php echo profile_h($badgesPosition); ?>" role="group" aria-label="Badge">
                             <?php
                             $badgesToDisplay = ($isPremium || $miniAll) ? $miniPool : array_slice($miniPool, 0, 4);
                             foreach ($badgesToDisplay as $badge):
@@ -1480,13 +1369,19 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
                             </div>
                         <?php endif; ?>
                     <?php endif; ?> <?php if ($showDiscord && $discordId): ?>
-                        <div class="profile-discord-left js-reveal" aria-label="Attività Discord">
+                        <div class="profile-discord-left js-reveal" aria-label="<?php echo $pt('Attività su Discord', 'Discord activity'); ?>">
                             <div class="profile-discord-left__title">
                                 <span><i class="fa-brands fa-discord"></i>Discord</span>
                             </div>
                             <div class="discord-box" id="discordBox">
-                                <?php $discordProfileId = $discordId;
-                                        require __DIR__ . '/includes/discord_status.php'; ?>
+                                <?php
+                                // Dentro una funzione: il file usa nomi comuni ($customStatus, $user,
+                                // $data...) e senza sovrascriveva quelli del profilo. Lo stato in
+                                // fondo alla card diventava «Array».
+                                (static function (string $discordProfileId): void {
+                                    require __DIR__ . '/includes/discord_status.php';
+                                })((string)$discordId);
+                                ?>
                             </div>
                         </div>
                     <?php endif; ?>
@@ -1508,7 +1403,7 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
                             $discordIconUrl = "https://cdn.discordapp.com/icons/" . rawurlencode($discordGuildId) . "/" . rawurlencode($discordServerIcon) . "." . $format . "?size=128";
                         }
                         ?>
-                        <div class="profile-discord-left js-reveal" aria-label="Server Discord" style="margin-top: 1.25rem;">
+                        <div class="profile-discord-left js-reveal" aria-label="<?php echo $pt('Server Discord', 'Discord server'); ?>" style="margin-top: 1.25rem;">
                             <div class="profile-discord-left__title">
                                 <span><i class="fa-brands fa-discord"></i><?php echo (isset($lang) && $lang === 'en') ? 'Discord Server' : 'Server Discord'; ?></span>
                             </div>
@@ -1625,7 +1520,7 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
             </div>
 
             <?php if ($hasRightContent): ?>
-                <section class="bio-content profile-smart-content <?php echo $layoutCss === 'center-split' ? 'profile-smart-content--split' : ''; ?>" aria-label="Contenuti profilo">
+                <section class="bio-content profile-smart-content <?php echo $layoutCss === 'center-split' ? 'profile-smart-content--split' : ''; ?>" aria-label="<?php echo $pt('Contenuti del profilo', 'Profile content'); ?>">
                     <?php
                     $sectionsHtml = [];
 
@@ -1649,7 +1544,7 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
                                                 <strong>
                                                     <?php echo profile_h($linkTitle); ?>
                                                     <?php if ((int)($profile['is_premium'] ?? 0) === 1 && !empty($item['card_tag_text'])): ?>
-                                                        <span class="profile-card-tag" style="background-color: <?php echo profile_h($item['card_tag_bg'] ?: 'rgba(255,255,255,0.1)'); ?>; color: <?php echo profile_h($item['card_tag_color'] ?: '#ffffff'); ?>;">
+                                                        <span class="profile-card-tag" style="<?php echo profile_h(profile_card_tag_style($item)); ?>">
                                                             <?php echo profile_h($item['card_tag_text']); ?>
                                                         </span>
                                                     <?php endif; ?>
@@ -1683,7 +1578,7 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
                                                 <span><i class="<?php echo $embedType === 'spotify' ? 'fa-brands fa-spotify' : ($embedType === 'youtube' ? 'fa-brands fa-youtube' : 'fa-solid fa-code'); ?>"></i><?php echo profile_h($embedTitle); ?></span>
                                             </div>
                                         <?php endif; ?>
-                                        <iframe src="<?php echo profile_h($embedUrl); ?>" width="100%" height="<?php echo $embedType === 'spotify' ? '352' : '315'; ?>" frameBorder="0" allowfullscreen="" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
+                                        <iframe title="<?php echo profile_h($embedTitle); ?>" src="<?php echo profile_h($embedUrl); ?>" width="100%" height="<?php echo $embedType === 'spotify' ? '352' : '315'; ?>" frameBorder="0" allowfullscreen="" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
                                     </div>
                                 <?php endforeach; ?>
                             </div>
@@ -1729,7 +1624,7 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
                                         <strong>
                                             <?php echo profile_h($project['title']); ?>
                                             <?php if ((int)($profile['is_premium'] ?? 0) === 1 && !empty($project['card_tag_text'])): ?>
-                                                <span class="profile-card-tag" style="background-color: <?php echo profile_h($project['card_tag_bg'] ?: 'rgba(255,255,255,0.1)'); ?>; color: <?php echo profile_h($project['card_tag_color'] ?: '#ffffff'); ?>;">
+                                                <span class="profile-card-tag" style="<?php echo profile_h(profile_card_tag_style($project)); ?>">
                                                     <?php echo profile_h($project['card_tag_text']); ?>
                                                 </span>
                                             <?php endif; ?>
@@ -1785,14 +1680,14 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
                                                     <strong>
                                                         <?php echo profile_h($block['title']); ?>
                                                         <?php if ((int)($profile['is_premium'] ?? 0) === 1 && !empty($block['card_tag_text'])): ?>
-                                                            <span class="profile-card-tag" style="background-color: <?php echo profile_h($block['card_tag_bg'] ?: 'rgba(255,255,255,0.1)'); ?>; color: <?php echo profile_h($block['card_tag_color'] ?: '#ffffff'); ?>;">
+                                                            <span class="profile-card-tag" style="<?php echo profile_h(profile_card_tag_style($block)); ?>">
                                                                 <?php echo profile_h($block['card_tag_text']); ?>
                                                             </span>
                                                         <?php endif; ?>
                                                     </strong>
                                                 <?php elseif ((int)($profile['is_premium'] ?? 0) === 1 && !empty($block['card_tag_text'])): ?>
                                                     <div style="margin-bottom: 0.4rem;">
-                                                        <span class="profile-card-tag" style="margin-left: 0; background-color: <?php echo profile_h($block['card_tag_bg'] ?: 'rgba(255,255,255,0.1)'); ?>; color: <?php echo profile_h($block['card_tag_color'] ?: '#ffffff'); ?>;">
+                                                        <span class="profile-card-tag" style="margin-left: 0; <?php echo profile_h(profile_card_tag_style($block)); ?>">
                                                             <?php echo profile_h($block['card_tag_text']); ?>
                                                         </span>
                                                     </div>
@@ -1852,7 +1747,7 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
                                         <strong>
                                             <?php echo profile_h($content['title']); ?>
                                             <?php if ((int)($profile['is_premium'] ?? 0) === 1 && !empty($content['card_tag_text'])): ?>
-                                                <span class="profile-card-tag" style="background-color: <?php echo profile_h($content['card_tag_bg'] ?: 'rgba(255,255,255,0.1)'); ?>; color: <?php echo profile_h($content['card_tag_color'] ?: '#ffffff'); ?>;">
+                                                <span class="profile-card-tag" style="<?php echo profile_h(profile_card_tag_style($content)); ?>">
                                                     <?php echo profile_h($content['card_tag_text']); ?>
                                                 </span>
                                             <?php endif; ?>
@@ -2069,20 +1964,6 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
             <?php endif; ?>
         </main>
 
-    <?php /* Navigazione, ricerca utenti e segnalazione: i pulsanti del menu li
-             cercano per id, e senza questo markup non si apriva niente. */ ?>
-    <?php include __DIR__ . '/includes/profile_overlays.php'; ?>
-
-    <div class="profile-qr-modal" id="profileQrModal" aria-hidden="true">
-        <div class="profile-qr-backdrop js-close-qr"></div>
-        <section class="bio-card profile-qr-card" role="dialog" aria-modal="true" aria-label="QR Profile">
-            <button class="bio-small-button js-close-qr" type="button" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
-            <strong><?php echo $pt('QR del profilo', 'QR Profile'); ?></strong>
-            <img class="profile-qr-image" alt="QR code of the profile" src="/api/profile_qr.php?url=<?php echo rawurlencode($profileUrl); ?>" data-qr-src="/api/profile_qr.php?url=<?php echo rawurlencode($profileUrl); ?>">
-            <button class="bio-button bio-button--primary js-copy-profile" type="button"><i class="fa-solid fa-link"></i><?php echo $pt('Copia link', 'Copy link'); ?></button>
-        </section>
-    </div>
-
     <div class="bio-toast" id="bioToast" role="status" aria-live="polite"></div>
 
     <?php if ($hasMusic): ?>
@@ -2097,7 +1978,7 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
             data-default-volume="<?php echo $audioDefaultVolume; ?>"
             data-show-audio-btn="<?php echo $showAudioBtn ? '1' : '0'; ?>"
             data-bg-use-video-audio="<?php echo $bgUseVideoAudio ? '1' : '0'; ?>">
-            <button class="profile-floating-audio-btn" type="button" aria-label="Mute/Unmute">
+            <button class="profile-floating-audio-btn" type="button" aria-label="<?php echo $pt('Attiva o disattiva l\'audio', 'Turn sound on or off'); ?>">
                 <i class="fa-solid fa-volume-high"></i>
             </button>
             <div class="profile-floating-audio-slider-wrap">
@@ -2105,6 +1986,7 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
             </div>
         </div>
     <?php endif; ?>
+    <?php include __DIR__ . '/includes/profile_menu/menu.php'; ?>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
     <?php if (isset($_GET['preview_mode'])): ?>
         <script>

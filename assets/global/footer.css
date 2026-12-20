@@ -307,6 +307,7 @@ html:root body:has(.static-top-btn, .tp-top) .ft-end {
 }
 
 @media (prefers-reduced-motion: reduce) {
+    html:root .modern-footer :is(a, button),
     html:root .ga-switch__track,
     html:root .ga-switch__track::after {
         transition: none;

@@ -68,7 +68,9 @@ function profile_build_preset_data(mysqli $mysqli, int $targetUserId): ?array
         'profile_music_cover', 'profile_views_label', 'profile_views_pill',
         'profile_show_fav_games', 'profile_show_fav_watch', 'profile_show_fav_music', 'profile_show_fav_read',
         // Migration del cursore, con la stessa regola.
-        'profile_cursor_size', 'profile_cursor_hotspot', 'profile_cursor_hover_hotspot'
+        'profile_cursor_size', 'profile_cursor_hotspot', 'profile_cursor_hover_hotspot',
+        // Migration dei colori, con la stessa regola.
+        'profile_icon_color', 'profile_pill_color', 'profile_button_color', 'profile_bg_color', 'profile_bg_opacity'
     ];
 
     $profile = profile_get_edit_profile($mysqli, $targetUserId);
@@ -339,7 +341,8 @@ switch ($action) {
             'profile_cursor_custom_url', 'profile_cursor_custom_center', 'profile_cursor_custom_hover_url', 'profile_cursor_custom_hover_center',
             'profile_music_cover', 'profile_views_label', 'profile_views_pill',
             'profile_show_fav_games', 'profile_show_fav_watch', 'profile_show_fav_music', 'profile_show_fav_read',
-            'profile_cursor_size', 'profile_cursor_hotspot', 'profile_cursor_hover_hotspot'
+            'profile_cursor_size', 'profile_cursor_hotspot', 'profile_cursor_hover_hotspot',
+            'profile_icon_color', 'profile_pill_color', 'profile_button_color', 'profile_bg_color', 'profile_bg_opacity'
         ];
 
         // Preset data is user-controlled JSON, so the free-form columns that end
@@ -369,6 +372,10 @@ switch ($action) {
                 ? null
                 : profile_cursor_hotspot_for($presetData, $hotspotCol, $cursorCenterCol);
         }
+        // I preset di prima dei quattro colori si convertono come i profili; gli
+        // altri si ricontrollano campo per campo.
+        $presetData = (array_key_exists('profile_bg_opacity', $presetData) ? profile_colors_from_input($presetData) : profile_colors_from_legacy($presetData)) + $presetData;
+
         // Required colours always keep a value; optional ones may be cleared —
         // matching what api/update_profile.php stores for the same columns.
         foreach (['accent_color', 'profile_secondary_color', 'avatar_ring_color'] as $colorCol) {

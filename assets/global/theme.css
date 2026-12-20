@@ -49,7 +49,7 @@ html[data-theme="next"] {
     --nx-ok: #30d158;
     --nx-danger: #ff453a;
 
-    --nx-font: "Poppins", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --nx-font: "Bandiere", "Poppins", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     --nx-ease: cubic-bezier(0.16, 1, 0.3, 1);
     --nx-radius: 24px;
     --nx-radius-lg: 36px;

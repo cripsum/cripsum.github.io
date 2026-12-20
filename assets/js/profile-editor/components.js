@@ -436,6 +436,7 @@
 
     const autoPreviewColor = (wrap) => {
         const theme = document.querySelector('input[name="profile_theme"]:checked')?.value || 'dark';
+        if (wrap.dataset.autoDark) return theme === 'light' ? wrap.dataset.autoLight : wrap.dataset.autoDark;
         return wrap.dataset.autoPreview || (theme === 'light' ? '#111827' : '#ffffff');
     };
 
@@ -443,6 +444,13 @@
         const input = wrap.querySelector('input');
         const trigger = wrap.querySelector('.pe-color-trigger');
         if (!input || !trigger) return;
+        // Le icone dei profili nati prima dei quattro colori: si lasciano, non si scelgono.
+        if (input.value === 'mix') {
+            trigger.querySelector('.pe-swatch').style.background = PE.hex(document.querySelector('input[name="accent_color"]')?.value) || '#ffffff';
+            trigger.querySelector('.pe-swatch').classList.remove('is-auto');
+            trigger.querySelector('.pe-color-text').textContent = PE.t('Come prima', 'As before');
+            return;
+        }
         const value = PE.hex(input.value);
         const isAuto = !value && wrap.dataset.allowAuto === '1';
         trigger.querySelector('.pe-swatch').style.background = value || (isAuto ? autoPreviewColor(wrap) : '#000000');

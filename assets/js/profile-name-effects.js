@@ -71,13 +71,32 @@
         },
     };
 
+    // Una bandiera sono due caratteri, altre emoji di piu': si divide per quello
+    // che si vede. Le emoji vanno in .name-emoji, come in profile_name_html().
+    const EMOJI = /[\u{1F000}-\u{1FAFF}\u{FE0F}]/u;
+    const segmenter = global.Intl?.Segmenter ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
+    const letters = (text) => (segmenter ? Array.from(segmenter.segment(text), (s) => s.segment) : Array.from(text));
+
+    const fill = (el, text) => {
+        el.textContent = '';
+        if (!EMOJI.test(text)) { el.textContent = text; return; }
+        letters(text).forEach((char) => {
+            if (!EMOJI.test(char)) { el.append(char); return; }
+            const span = document.createElement('span');
+            span.className = 'name-emoji';
+            span.textContent = char;
+            el.append(span);
+        });
+        el.normalize();
+    };
+
     const splitLetters = (el, text) => {
         el.textContent = '';
-        Array.from(text).forEach((char, index) => {
+        letters(text).forEach((char, index) => {
             const span = document.createElement('span');
             span.className = char === ' ' ? 'name-char space-char' : 'name-char';
             span.style.setProperty('--char-index', String(index));
-            span.textContent = char === ' ' ? '\u00a0' : char;
+            fill(span, char === ' ' ? '\u00a0' : char);
             el.appendChild(span);
         });
     };
@@ -150,11 +169,11 @@
         if (PER_LETTER.includes(name)) {
             splitLetters(el, text);
         } else if (el.querySelector('.name-char') || el.textContent !== text) {
-            el.textContent = text;
+            fill(el, text);
         }
 
         startParticles(el, name);
     };
 
-    global.CripsumNameEffects = { EFFECTS, apply };
+    global.CripsumNameEffects = { EFFECTS, apply, fill };
 })(window);

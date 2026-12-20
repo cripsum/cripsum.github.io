@@ -38,7 +38,7 @@
             // Cambia solo il testo (l'editor manda il nome a ogni tasto).
             const text = opts && opts.text !== undefined ? String(opts.text) : null;
             if (text && shopName.textContent !== text) {
-                shopName.textContent = text;
+                window.CripsumNameEffects.fill(shopName, text);
                 shopName.dataset.text = text;
                 el.dataset.text = text;
             }

@@ -1258,3 +1258,10 @@ html:root [data-cfl="su_misura"] .cosm-fl-bubble.cosm-fl-bubble { border-radius:
     transform: translateX(-100%); animation: cvSweep .9s var(--cosm-ease, ease) .1s both; }
 .cosm-fl-in[data-cfl="su_misura"][data-ar="flash"] .cosm-fl-bubble { animation: cosmSmFlash .8s ease-out both; }
 @keyframes cosmSmFlash { from { box-shadow: inset 0 0 0 var(--sk-bw, 1px) var(--sk-edge, #fff), 0 0 0 3px var(--sk-edge, #fff), 0 0 22px var(--sk-edge, #fff); } }
+
+/* Emoji e bandiere dentro un nome sfumato: il riempimento trasparente che fa
+   vedere la sfumatura le ridurrebbe a una macchia di colore. */
+.name-emoji {
+    letter-spacing: 0;
+    -webkit-text-fill-color: #fff;
+}

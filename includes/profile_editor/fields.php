@@ -260,11 +260,19 @@ function pe_color(string $name, ?string $value, array $o = []): void
     echo pe_label_row($o);
     echo '<div class="pe-color" data-color-field'
         . (!empty($o['auto']) ? ' data-allow-auto="1" data-auto-label="' . pe_h($o['auto_label'] ?? pe_t('Automatico', 'Automatic')) . '"' : '')
-        . (!empty($o['auto_preview']) ? ' data-auto-preview="' . pe_h($o['auto_preview']) . '"' : '') . '>';
+        . (!empty($o['auto_preview']) ? ' data-auto-preview="' . pe_h($o['auto_preview']) . '"' : '')
+        // Il colore «del tema» quando non e' quello dei testi: con lo scuro...
+        . (!empty($o['auto_dark']) ? ' data-auto-dark="' . pe_h($o['auto_dark']) . '" data-auto-light="' . pe_h($o['auto_light'] ?? '#ffffff') . '"' : '') . '>';
     echo '<input type="hidden" name="' . pe_h($name) . '" id="' . pe_h($id) . '" value="' . pe_h($value ?? '') . '"' . pe_disabled($o) . '>';
     echo '</div>';
     echo pe_help($o);
     echo '</div>';
+}
+
+/** L'avviso «si legge poco» di un colore: lo riempie editor.js (checkContrast). */
+function pe_contrast_note(string $colorName): void
+{
+    echo '<div class="pe-contrast" data-contrast-for="' . pe_h($colorName) . '" role="status" hidden><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><span></span><button type="button" class="pe-link">' . pe_h(pe_t('Sistema', 'Fix')) . '</button></div>';
 }
 
 /**

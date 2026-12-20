@@ -1,0 +1,567 @@
+/* Il menu dei profili (includes/profile_menu/menu.php).
+
+   Il pulsante ha lo stesso guscio del volume. Il pannello prende dal profilo
+   bordo, angoli e carattere, ma il fondo e' sempre scuro e pieno: con card
+   trasparenti o colori accesi i testi resterebbero illeggibili. */
+
+.pm {
+    --pm-ease: cubic-bezier(0.16, 1, 0.3, 1);
+    --pm-edge: 24px;
+    --pm-size: calc(2.3rem + 0.7rem + 2 * var(--p-border-width, 1px));
+    --pm-bottom: max(var(--pm-edge), env(safe-area-inset-bottom));
+    --pm-line: color-mix(in srgb, var(--profile-border-color, #ffffff) 26%, #2a2a2e);
+    --pm-row-radius: clamp(2px, calc(var(--p-radius-surface, 24px) - 8px), 14px);
+    inset: auto 0 0;
+    z-index: 9998;
+    height: 0;
+}
+
+.pm-button {
+    position: fixed;
+    bottom: var(--pm-bottom);
+    display: grid;
+    place-items: center;
+    width: var(--pm-size);
+    height: var(--pm-size);
+    padding: 0;
+    border: var(--p-border-width, 1px) solid var(--border);
+    border-radius: var(--p-radius-control, 999px);
+    background: var(--card);
+    color: var(--p-icon-control, currentColor);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    backdrop-filter: blur(var(--profile-card-blur, 20px));
+    -webkit-backdrop-filter: blur(var(--profile-card-blur, 20px));
+    box-shadow: 0 4px 30px rgba(0, 0, 0, calc(0.2 * var(--t-shade, 1)));
+    transition: transform 220ms var(--pm-ease), opacity 240ms ease, visibility 240ms;
+}
+
+.pm[data-side="right"] .pm-button { right: var(--pm-edge); }
+.pm[data-side="left"] .pm-button { left: var(--pm-edge); }
+
+.pm-button:active { transform: scale(0.92); }
+
+.pm-button:focus-visible {
+    outline: 2px solid var(--t-text, #ffffff);
+    outline-offset: 3px;
+}
+
+.pm-lines {
+    position: relative;
+    width: 18px;
+    height: 12px;
+}
+
+.pm-lines b {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 2px;
+    border-radius: 2px;
+    background: currentColor;
+    transition: transform 320ms var(--pm-ease), opacity 160ms ease;
+}
+
+.pm-lines b:nth-child(2) { top: 5px; }
+.pm-lines b:nth-child(3) { top: 10px; }
+
+.pm-button[aria-expanded="true"] b:nth-child(1) { transform: translateY(5px) rotate(45deg); }
+.pm-button[aria-expanded="true"] b:nth-child(2) { opacity: 0; transform: scaleX(0.2); }
+.pm-button[aria-expanded="true"] b:nth-child(3) { transform: translateY(-5px) rotate(-45deg); }
+
+/* «Clicca per entrare»: il pulsante arriva dopo l'ingresso. */
+body.click-to-enter-active .pm-button {
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(16px);
+}
+
+/* ── Il pannello ─────────────────────────────────────────── */
+
+.pm-panel {
+    position: fixed;
+    inset: auto;
+    bottom: calc(var(--pm-bottom) + var(--pm-size) + 12px);
+    --pm-max: min(640px, calc(100dvh - var(--pm-bottom) - var(--pm-size) - 12px - var(--pm-edge)));
+    width: min(340px, 100vw - 2 * var(--pm-edge));
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--pm-line);
+    border-radius: clamp(6px, var(--p-radius-surface, 24px), 24px);
+    background: #161619;
+    color: #f5f5f7;
+    font-size: 15px;
+    line-height: 1.3;
+    text-align: left;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+    opacity: 0;
+    transform: translateY(10px) scale(0.94);
+    transition: opacity 160ms ease, transform 200ms var(--pm-ease), display 200ms allow-discrete, overlay 200ms allow-discrete;
+}
+
+.pm-panel:focus { outline: 0; }
+.pm-panel::backdrop { background: transparent; }
+
+.pm[data-side="right"] .pm-panel { right: var(--pm-edge); transform-origin: calc(100% - 25px) 100%; }
+.pm[data-side="left"] .pm-panel { left: var(--pm-edge); transform-origin: 25px 100%; }
+
+.pm-panel[open] {
+    opacity: 1;
+    transform: none;
+    transition-duration: 180ms, 340ms, 340ms, 340ms;
+}
+
+@starting-style {
+    .pm-panel[open] {
+        opacity: 0;
+        transform: translateY(10px) scale(0.94);
+    }
+}
+
+.pm-grip { display: none; }
+
+/* Una vista alla volta: entra di lato e il pannello cambia altezza con lei. */
+.pm-body {
+    overflow: hidden;
+    transition: height 340ms var(--pm-ease);
+}
+
+.pm-view {
+    max-height: calc(var(--pm-max) - 2px);
+    padding: 8px;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+}
+
+.pm-view[hidden], .pm-panel [hidden] { display: none !important; }
+.pm-view.is-entering { animation: pm-enter 320ms var(--pm-ease); }
+
+@keyframes pm-enter {
+    from { opacity: 0; transform: translateX(var(--pm-from, 26px)); }
+}
+
+.pm-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    min-height: 46px;
+    padding: 6px 14px;
+    border: 0;
+    border-radius: var(--pm-row-radius);
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 500;
+    text-align: left;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 140ms ease;
+}
+
+.pm-row > i:first-child {
+    flex: 0 0 20px;
+    font-size: 15px;
+    text-align: center;
+    opacity: 0.72;
+}
+
+.pm-row > span {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.pm-row:focus-visible,
+.pm-row:active { background: rgba(255, 255, 255, 0.08); outline: 0; }
+
+@media (hover: hover) {
+    .pm-row:hover { background: rgba(255, 255, 255, 0.08); color: inherit; }
+}
+
+.pm-row:focus-visible { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.5); }
+
+.pm-chevron { font-size: 11px; opacity: 0.45; }
+
+.pm-done {
+    color: #30d158;
+    font-size: 13px;
+    opacity: 0;
+    transform: scale(0.5);
+    transition: opacity 160ms ease, transform 260ms var(--pm-ease);
+}
+
+.pm-row.is-done .pm-done { opacity: 1; transform: none; }
+
+.pm-panel hr {
+    height: 1px;
+    margin: 8px 14px;
+    border: 0;
+    background: rgba(255, 255, 255, 0.1);
+    opacity: 1;
+}
+
+/* ── Dentro le viste ─────────────────────────────────────── */
+
+.pm-head {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 44px;
+    margin-bottom: 6px;
+}
+
+.pm-head h2,
+.pm-end h2 {
+    min-width: 0;
+    margin: 0;
+    color: inherit;
+    font: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: normal;
+    overflow-wrap: anywhere;
+}
+
+.pm-panel h2:focus { outline: 0; }
+
+.pm-icon {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: inherit;
+    font-size: 15px;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 140ms ease;
+}
+
+.pm-icon:active { background: rgba(255, 255, 255, 0.08); }
+.pm-icon:focus-visible, .pm-btn:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.7); outline-offset: -2px; }
+.pm-icon.is-done { color: #30d158; }
+
+.pm-pad { padding: 2px 12px 12px; }
+
+.pm-field {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 48px;
+    padding: 0 14px;
+    border: 1px solid transparent;
+    border-radius: var(--pm-row-radius);
+    background: rgba(255, 255, 255, 0.08);
+    transition: border-color 140ms ease;
+}
+
+.pm-field:focus-within:has(input) { border-color: rgba(255, 255, 255, 0.5); }
+.pm-field > i { opacity: 0.6; }
+.pm-field .pm-icon { width: 40px; height: 40px; margin-right: -10px; }
+
+.pm-link {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    user-select: all;
+}
+
+.pm-field input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    appearance: none;
+}
+
+.pm-field input::-webkit-search-cancel-button { display: none; }
+.pm-panel ::placeholder { color: rgba(255, 255, 255, 0.55); opacity: 1; }
+
+.pm-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    width: 100%;
+    min-height: 46px;
+    padding: 6px 14px;
+    border: 0;
+    border-radius: clamp(2px, var(--p-radius-surface, 24px), 99px);
+    background: rgba(255, 255, 255, 0.1);
+    color: inherit;
+    font: inherit;
+    font-weight: 500;
+    text-align: center;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 140ms ease, opacity 140ms ease;
+}
+
+.pm-btn:active { background: rgba(255, 255, 255, 0.18); }
+.pm-btn--full, .pm-btn--full:hover, .pm-btn--full:active { background: #f5f5f7; color: #111113; }
+.pm-btn:disabled { opacity: 0.4; }
+
+@media (hover: hover) {
+    .pm-icon:hover { background: rgba(255, 255, 255, 0.08); }
+    .pm-btn:not(.pm-btn--full):hover { background: rgba(255, 255, 255, 0.16); }
+    .pm-btn--full:not(:disabled):hover { background: #ffffff; }
+}
+
+/* Condividi */
+.pm-qr {
+    display: block;
+    width: min(196px, 60vw);
+    aspect-ratio: 1;
+    margin: 4px auto 16px;
+    padding: 14px;
+    border-radius: clamp(4px, var(--p-radius-surface, 24px), 18px);
+    background: #ffffff;
+    fill: #111113;
+}
+
+.pm-two {
+    display: grid;
+    grid-auto-columns: 1fr;
+    grid-auto-flow: column;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+/* Cerca: lo spazio dei risultati c'e' gia', cosi' il pannello non salta a ogni lettera. */
+.pm-found {
+    display: grid;
+    align-content: start;
+    min-height: 318px;
+    margin: 8px -6px 0;
+    transition: opacity 140ms ease;
+}
+
+.pm-found:empty { display: none; }
+.pm-found.is-waiting { opacity: 0.45; }
+
+.pm-person {
+    gap: 12px;
+    min-height: 53px;
+    padding: 6px 10px;
+}
+
+.pm-person[aria-selected="true"] { background: rgba(255, 255, 255, 0.08); }
+
+.pm-person > img {
+    flex: none;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.pm-person b { display: flex; align-items: center; gap: 5px; font-weight: 500; line-height: 1.25; }
+.pm-person b > bdi { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pm-person b > img { flex: none; width: 14px; height: 14px; }
+.pm-person small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; opacity: 0.6; }
+
+.pm-note-center {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 12px;
+    min-height: 318px;
+    margin-top: 8px;
+    color: rgba(255, 255, 255, 0.65);
+    text-align: center;
+}
+
+.pm-found:not(:empty) + .pm-note-center { display: none; }
+.pm-note-center .pm-btn { width: auto; padding-inline: 22px; color: #f5f5f7; }
+
+/* Segnala */
+.pm-reasons { display: grid; gap: 2px; margin: 0 -4px; }
+
+.pm-reason {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 46px;
+    margin: 0;
+    padding: 4px 8px;
+    border-radius: var(--pm-row-radius);
+    font-weight: 500;
+    transition: background-color 140ms ease;
+}
+
+.pm-reason:has(:focus-visible) { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.5); }
+@media (hover: hover) { .pm-reason:hover { background: rgba(255, 255, 255, 0.06); } }
+
+.pm-reason input {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    appearance: none;
+    border: 2px solid rgba(255, 255, 255, 0.4);
+    border-radius: 50%;
+    outline: 0;
+    background: none;
+    transition: border-width 200ms var(--pm-ease), border-color 200ms ease;
+}
+
+.pm-reason input:checked { border: 6px solid #f5f5f7; }
+
+/* I dettagli si aprono dopo aver scelto il motivo. */
+.pm-more { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows 340ms var(--pm-ease), visibility 340ms; }
+.pm-more > div { min-height: 0; overflow: hidden; }
+form:has([name="reason"]:checked) .pm-more { grid-template-rows: 1fr; visibility: visible; }
+
+.pm-more textarea {
+    display: block;
+    width: 100%;
+    height: 92px;
+    margin: 8px 0 0;
+    padding: 12px 14px;
+    border: 1px solid transparent;
+    border-radius: var(--pm-row-radius);
+    outline: 0;
+    background: rgba(255, 255, 255, 0.08);
+    color: inherit;
+    font: inherit;
+    line-height: 1.45;
+    resize: none;
+}
+
+.pm-more textarea:focus { border-color: rgba(255, 255, 255, 0.5); }
+.pm-text { margin: 4px 2px 18px; line-height: 1.45; }
+.pm-small { margin: 10px 2px 12px; color: rgba(255, 255, 255, 0.65); font-size: 13px; line-height: 1.45; }
+.pm-error { margin: 0 2px 12px; color: #ff8a80; font-size: 14px; line-height: 1.4; }
+
+.pm-end { padding: 22px 12px 12px; text-align: center; }
+.pm-end h2 { margin: 14px 0 4px; font-size: 19px; }
+.pm-end p { margin: 0 0 20px; color: rgba(255, 255, 255, 0.65); }
+.pm-tick { width: 54px; height: 54px; }
+.pm-tick circle { fill: #30d158; }
+.pm-tick path { fill: none; stroke: #0b1a10; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 40; animation: pm-tick 420ms 140ms var(--pm-ease) backwards; }
+
+@keyframes pm-tick {
+    from { stroke-dashoffset: 40; }
+}
+
+/* I cursori personalizzati piu' grandi sono un'immagine che segue il mouse
+   sotto al pannello: qui torna quello normale. */
+#profileMenu#profileMenu, #profileMenu#profileMenu * { cursor: default !important; }
+#profileMenu#profileMenu :is(a, button:not(:disabled), label), #profileMenu#profileMenu :is(a, button:not(:disabled), label) * { cursor: pointer !important; }
+#profileMenu#profileMenu :is(input[type="search"], textarea, .pm-link) { cursor: text !important; }
+body:has(#profileMenu[open]) .cripsum-cursor-follower { visibility: hidden; }
+
+/* ── Telefono: il pannello sale dal basso ────────────────── */
+
+@media (max-width: 900px) {
+    /* L'ultima riga della pagina non finisce sotto al pulsante. */
+    body.public-profile-body:not(.profile-fits-viewport, .snap-active) .bio-page { padding-bottom: calc(24px + 3rem + 24px + env(safe-area-inset-bottom)) !important; }
+}
+
+@media (max-width: 640px) {
+    /* L'avviso passa sopra al pulsante. */
+    body.public-profile-body #bioToast { bottom: calc(24px + 3rem + 14px + env(safe-area-inset-bottom)) !important; }
+
+    .pm.is-away .pm-button {
+        opacity: 0;
+        visibility: hidden;
+        transform: translateY(16px);
+    }
+
+    .pm .pm-panel,
+    .pm[data-side] .pm-panel {
+        /* --pm-keys: quanto copre la tastiera (menu.js). */
+        --pm-max: calc(min(88dvh, 100dvh - var(--pm-keys, 0px) - 16px) - 26px);
+        inset: auto 0 var(--pm-keys, 0px);
+        width: 100%;
+        padding: 0 0 env(safe-area-inset-bottom);
+        border-width: 1px 0 0;
+        border-radius: clamp(8px, var(--p-radius-surface, 24px), 26px) clamp(8px, var(--p-radius-surface, 24px), 26px) 0 0;
+        font-size: 16px;
+        opacity: 1;
+        transform: translateY(100%);
+        transition: transform 260ms cubic-bezier(0.4, 0, 1, 1), display 260ms allow-discrete, overlay 260ms allow-discrete;
+    }
+
+    .pm .pm-panel[open] {
+        transform: translateY(var(--pm-drag, 0px));
+        transition: transform 440ms var(--pm-ease), display 440ms allow-discrete, overlay 440ms allow-discrete;
+    }
+
+    .pm .pm-panel.is-dragging { transition: none; }
+
+    @starting-style {
+        .pm .pm-panel[open] { opacity: 1; transform: translateY(100%); }
+    }
+
+    .pm-panel::backdrop {
+        background: rgba(0, 0, 0, 0.55);
+        opacity: 0;
+        transition: opacity 260ms ease, display 260ms allow-discrete, overlay 260ms allow-discrete;
+    }
+
+    .pm-panel[open]::backdrop { opacity: 1; }
+
+    @starting-style {
+        .pm-panel[open]::backdrop { opacity: 0; }
+    }
+
+    html:has(#profileMenu[open]) { overflow: hidden; }
+
+    .pm-grip {
+        display: grid;
+        place-items: center;
+        height: 26px;
+        touch-action: none;
+    }
+
+    .pm-grip::after {
+        content: "";
+        width: 38px;
+        height: 4px;
+        border-radius: 4px;
+        background: rgba(255, 255, 255, 0.3);
+    }
+
+    .pm-view { padding-top: 0; }
+    .pm-row, .pm-reason { min-height: 54px; }
+    .pm-person { min-height: 57px; }
+    .pm-head { touch-action: none; }
+    .pm-found, .pm-note-center { min-height: 342px; }
+    .pm.is-typing :is(.pm-found, .pm-note-center) { min-height: 180px; }
+}
+
+/* Schermi bassi: tutto il modulo della segnalazione ci sta senza scorrere. */
+@media (max-height: 640px) {
+    .pm-row, .pm-reason { min-height: 44px; }
+    .pm-more textarea { height: 64px; }
+    .pm-found, .pm-note-center { min-height: 180px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pm * { animation: none !important; }
+    .pm *, .pm .pm-panel, .pm .pm-panel[open], .pm-panel::backdrop { transition-duration: 1ms; }
+}
+
+/* Contrasto elevato di Windows: i fondi spariscono, e con loro le tre righe. */
+@media (forced-colors: active) {
+    .pm-lines b { forced-color-adjust: none; background: ButtonText; }
+    .pm-row[aria-selected="true"], .pm-row:focus-visible { outline: 2px solid Highlight; outline-offset: -2px; }
+    .pm-btn { border: 1px solid ButtonText; }
+    .pm-qr { forced-color-adjust: none; }
+}

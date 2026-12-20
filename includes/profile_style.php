@@ -27,7 +27,8 @@
 const PROFILE_STYLE_CONTROL_SHAPES = ['square', 'rounded', 'pill'];
 const PROFILE_STYLE_AVATAR_SHAPES = ['circle', 'squircle', 'square', 'hexagon', 'octagon', 'badge'];
 const PROFILE_STYLE_LINK_STYLES = ['glass', 'solid', 'outline', 'neon'];
-const PROFILE_STYLE_THEMES = ['dark', 'light', 'auto'];
+/** «auto» non c'e' piu' (i colori scelti vanno bene in un tema solo): chi ce l'ha salvato vede lo scuro. */
+const PROFILE_STYLE_THEMES = ['dark', 'light'];
 
 /** Effetti del nome. Sono esclusivi: la sfumatura e' uno di loro. */
 const PROFILE_NAME_EFFECTS = ['none', 'gradient', 'rainbow', 'glow', 'sparkles', 'fire', 'water', 'glitch', 'neon', 'bounce'];
@@ -167,11 +168,11 @@ function profile_font_stylesheet_url(string $font): string
     return 'https://fonts.googleapis.com/css2?family=' . $entry['css'] . '&display=swap';
 }
 
-/** La famiglia da mettere in `--profile-font`, riserva compresa. */
+/** La famiglia da mettere in `--profile-font`, riserva compresa. «Bandiere» (css/style.css) ha solo quelle. */
 function profile_font_css_family(string $font): string
 {
     $entry = profile_font_catalog()[$font] ?? null;
-    return "'" . str_replace("'", '', $font) . "', " . ($entry['stack'] ?? 'sans-serif');
+    return "'Bandiere', '" . str_replace("'", '', $font) . "', " . ($entry['stack'] ?? 'sans-serif');
 }
 
 /** Anelli della foto profilo (assets/css/profile-rings.css). */
@@ -257,6 +258,72 @@ function profile_style_control_shape(?string $uiShape, ?string $buttonShape): st
     };
 }
 
+/**
+ * Le icone dei profili nati prima dei quattro colori: contenuti nel colore
+ * principale, comandi (volume, play) e social a sole icone in quello del testo,
+ * loghi Discord nel loro blu. Non si sceglie dall'editor: si lascia soltanto.
+ */
+const PROFILE_ICON_MIX = 'mix';
+
+/** Quanto il colore di sfondo copre l'immagine, se il proprietario non l'ha deciso. */
+const PROFILE_BG_OPACITY = ['dark' => 80, 'light' => 65];
+
+/** Il colore delle icone da un valore salvato o inviato: #rrggbb, 'mix' o null (tema). */
+function profile_style_icon_color($value): ?string
+{
+    return $value === PROFILE_ICON_MIX ? PROFILE_ICON_MIX : profile_style_hex(is_string($value) ? $value : null);
+}
+
+/**
+ * I colori nuovi di un profilo o di un preset salvato prima che esistessero.
+ * Gli stessi calcoli di migrations/2026_12_24_profilo_colori.sql.
+ */
+function profile_colors_from_legacy(array $p): array
+{
+    return [
+        'profile_icon_color' => PROFILE_ICON_MIX,
+        'profile_pill_color' => profile_style_hex($p['profile_text_color'] ?? null),
+        'profile_button_color' => null,
+        'profile_bg_color' => null,
+        'profile_bg_opacity' => ($p['profile_theme'] ?? '') === 'light' ? null
+            : (int)round(67 + 20 * profile_style_float($p['profile_bg_overlay_opacity'] ?? null, 0, 1, 1)),
+    ];
+}
+
+/** Le colonne dei colori da quello che manda l'editor, solo quelle presenti. */
+function profile_colors_from_input(array $input): array
+{
+    $out = [];
+    if (array_key_exists('profile_icon_color', $input)) {
+        $out['profile_icon_color'] = profile_style_icon_color($input['profile_icon_color']);
+    }
+    foreach (['profile_pill_color', 'profile_button_color', 'profile_bg_color'] as $column) {
+        if (array_key_exists($column, $input)) {
+            $out[$column] = profile_style_hex(is_string($input[$column]) ? $input[$column] : null);
+        }
+    }
+    if (array_key_exists('profile_bg_opacity', $input)) {
+        $value = $input['profile_bg_opacity'];
+        $out['profile_bg_opacity'] = $value === null || $value === '' ? null : profile_style_int($value, 0, 100, PROFILE_BG_OPACITY['dark']);
+    }
+
+    return $out;
+}
+
+/** Bianco o nero, quello che si legge sopra un riempimento coi due colori del profilo. */
+function profile_style_on_fill(string $accent, string $secondary): string
+{
+    $a = profile_style_rgb($accent);
+    $b = profile_style_rgb($secondary);
+    $light = 0.0;
+    foreach ([0.2126, 0.7152, 0.0722] as $i => $weight) {
+        $c = ($a[$i] + $b[$i]) / 510;
+        $light += $weight * ($c <= 0.04045 ? $c / 12.92 : (($c + 0.055) / 1.055) ** 2.4);
+    }
+
+    return 1.05 / ($light + 0.05) >= 2.2 ? '#ffffff' : '#111827';
+}
+
 /** Il valore da scrivere in `profile_button_shape` per una forma nuova. */
 function profile_style_button_shape_for(string $controlShape): string
 {
@@ -309,7 +376,11 @@ function profile_style_resolve(array $p): array
         // Senza un colore scelto i riquadri seguono il tema attivo, anche quando
         // chi visita lo cambia dal menu del profilo.
         'card_color_auto' => $cardColor === null,
+        // Null = colore del tema (assets/css/profile-colors.css).
         'text_color' => profile_style_hex($p['profile_text_color'] ?? null),
+        'icon_color' => profile_style_icon_color($p['profile_icon_color'] ?? null),
+        'pill_color' => profile_style_hex($p['profile_pill_color'] ?? null),
+        'button_color' => profile_style_hex($p['profile_button_color'] ?? null),
         'card_opacity' => profile_style_int($p['profile_card_opacity'] ?? null, 0, 100, 68),
         'card_blur' => profile_style_int($p['profile_card_blur'] ?? null, 0, 40, 20),
         'surface_radius' => profile_style_int($p['profile_border_radius'] ?? null, 0, 40, 30),
@@ -327,7 +398,8 @@ function profile_style_resolve(array $p): array
         'social_spacing' => profile_style_int($p['profile_icon_spacing'] ?? null, 0, 24, 8),
         'badge_size' => profile_style_int($p['profile_badge_size'] ?? null, 16, 60, 24),
         'button_height' => profile_style_int($p['profile_button_size'] ?? null, 32, 80, 48),
-        'bg_overlay_opacity' => profile_style_float($p['profile_bg_overlay_opacity'] ?? null, 0, 1, 1),
+        'bg_color' => profile_style_hex($p['profile_bg_color'] ?? null),
+        'bg_opacity' => profile_style_int($p['profile_bg_opacity'] ?? null, 0, 100, PROFILE_BG_OPACITY[$isLight ? 'light' : 'dark']),
         'bg_blur' => profile_style_int($p['profile_bg_blur'] ?? null, 0, 40, 0),
         'bg_orbs_opacity' => profile_style_float($p['profile_bg_orbs_opacity'] ?? null, 0, 1, 0.45),
     ];
@@ -370,6 +442,7 @@ function profile_style_css_vars(array $s): array
 
         '--profile-card-opacity' => (string)round($s['card_opacity'] / 100, 3),
         '--profile-card-blur' => $s['card_blur'] . 'px',
+        '--p-card-solid' => $cardBase,
         '--card' => 'color-mix(in srgb, ' . $cardBase . ' ' . $s['card_opacity'] . '%, transparent)',
         '--profile-card-bg' => 'color-mix(in srgb, ' . $cardBase . ' ' . $s['card_opacity'] . '%, transparent)',
         '--card-strong' => 'color-mix(in srgb, ' . $cardBase . ' ' . min(100, $s['card_opacity'] + 20) . '%, transparent)',
@@ -406,7 +479,8 @@ function profile_style_css_vars(array $s): array
         '--badge-size' => $s['badge_size'] . 'px',
         '--button-height' => $s['button_height'] . 'px',
 
-        '--profile-bg-overlay-opacity' => (string)$s['bg_overlay_opacity'],
+        '--c-bg-media' => (string)round(1 - $s['bg_opacity'] / 100, 3),
+        '--c-button-fill' => $s['button_color'] ?? profile_style_on_fill($s['accent'], $s['secondary']),
         '--profile-bg-blur' => $s['bg_blur'] . 'px',
         '--profile-bg-scale' => (string)(1 + $s['bg_blur'] * 0.005),
         '--profile-bg-orbs-opacity' => (string)$s['bg_orbs_opacity'],
@@ -418,8 +492,32 @@ function profile_style_css_vars(array $s): array
     if (empty($s['border_color_auto'])) {
         $vars['--profile-border-color'] = $s['border_color'];
     }
+    // Solo i colori scelti: per gli altri decide il tema, nel foglio dei colori.
     if ($s['text_color'] !== null) {
-        $vars['--profile-text-color'] = $s['text_color'];
+        $vars['--c-text'] = $s['text_color'];
+        $vars['--c-text-2'] = 'color-mix(in srgb, ' . $s['text_color'] . ' 80%, transparent)';
+        $vars['--c-text-3'] = 'color-mix(in srgb, ' . $s['text_color'] . ' 70%, transparent)';
+    }
+    if ($s['icon_color'] === PROFILE_ICON_MIX) {
+        // --c-icon-mix: le poche cose colorate che oggi stanno fra pillole e
+        // pulsanti (icone dei link, etichette dei preferiti).
+        $vars['--c-icon'] = $vars['--c-icon-mix'] = $s['accent'];
+        $vars['--c-icon-brand'] = '#5865f2';
+        if ($s['text_color'] !== null) {
+            $vars['--c-icon-control'] = $s['text_color'];
+        }
+    } elseif ($s['icon_color'] !== null) {
+        $vars['--c-icon'] = $vars['--c-icon-brand'] = $vars['--c-icon-control'] = $s['icon_color'];
+    }
+    if ($s['pill_color'] !== null) {
+        $vars['--c-pill'] = $s['pill_color'];
+    }
+    if ($s['button_color'] !== null) {
+        $vars['--c-button'] = $s['button_color'];
+        $vars['--c-button-2'] = 'color-mix(in srgb, ' . $s['button_color'] . ' 76%, transparent)';
+    }
+    if ($s['bg_color'] !== null) {
+        $vars['--c-bg'] = $s['bg_color'];
     }
 
     return $vars;

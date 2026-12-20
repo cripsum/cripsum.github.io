@@ -112,7 +112,7 @@ if ($badgeSize < 16 || $badgeSize > 60) $badgeSize = 24;
 $buttonSize = (int)($_POST['profile_button_size'] ?? 48);
 if ($buttonSize < 32 || $buttonSize > 80) $buttonSize = 48;
 
-$theme = profile_allowed_value((string)($_POST['profile_theme'] ?? 'dark'), ['dark', 'light', 'auto'], 'dark');
+$theme = profile_allowed_value((string)($_POST['profile_theme'] ?? 'dark'), ['dark', 'light'], 'dark');
 // L'editor sceglie uno fra cinque layout; "a schermate" e' standard + snap.
 [$layout, $layoutSnapChoice] = profile_layout_from_input($_POST, $isPremium);
 $visibility = profile_allowed_value((string)($_POST['profile_visibility'] ?? 'public'), ['public', 'logged_in', 'friends', 'private'], 'public');
@@ -132,7 +132,9 @@ $showAudioPlayer = profile_bool_from_post('profile_show_audio_player', true);
 $showAudioBtn = profile_bool_from_post('profile_show_audio_btn', true);
 $audioBtnPosition = profile_allowed_value((string)($_POST['profile_audio_btn_position'] ?? 'bottom-right'), ['top-left', 'top-right', 'bottom-left', 'bottom-right'], 'bottom-right');
 $audioDefaultVolume = min(max((float)($_POST['profile_audio_default_volume'] ?? 0.18), 0.0), 1.0);
-$bgOverlayOpacity = min(max((float)($_POST['profile_bg_overlay_opacity'] ?? 1.0), 0.0), 1.0);
+// Fino alla migration dei colori l'editor manda ancora il vecchio «Scurisci lo
+// sfondo»; dopo non arriva piu' e la colonna resta com'e'.
+$bgOverlayOpacity = isset($_POST['profile_bg_overlay_opacity']) ? min(max((float)$_POST['profile_bg_overlay_opacity'], 0.0), 1.0) : null;
 $bgBlur = min(max((int)($_POST['profile_bg_blur'] ?? 0), 0), 40);
 $bgOrbsOpacity = min(max((float)($_POST['profile_bg_orbs_opacity'] ?? 0.45), 0.0), 1.0);
 $profileEffect = profile_allowed_value((string)($_POST['profile_effect'] ?? 'none'), ['none', 'cursor_glow', 'soft_particles', 'scanlines', 'ambient', 'aurora', 'gradient_waves', 'stars', 'spotlight', 'digital_noise', 'glass_rain', 'sakura_falling', 'cyber_grid', 'bg_grain'], 'none');
@@ -415,7 +417,7 @@ try {
             profile_ui_shape = ?, profile_avatar_shape = ?, profile_social_size = ?, profile_icon_spacing = ?, profile_badge_size = ?, profile_button_size = ?, profile_avatar_border = ?,
             custom_alias = ?, tilt_enabled = ?, tilt_max = ?, tilt_glare = ?, tilt_zoom = ?, tilt_speed = ?, profile_tags_json = ?, profile_tab_title = ?, profile_tab_animation = ?, profile_tab_animation_speed = ?, profile_tab_animation_text = ?, profile_corner_style = ?, profile_corner_style_custom = ?, profile_border_style = ?,
             profile_show_audio_btn = ?, profile_audio_btn_position = ?, profile_audio_default_volume = ?,
-            profile_bg_overlay_opacity = ?, profile_bg_blur = ?, profile_bg_orbs_opacity = ?,
+            profile_bg_overlay_opacity = COALESCE(?, profile_bg_overlay_opacity), profile_bg_blur = ?, profile_bg_orbs_opacity = ?,
             profile_bg_use_video_audio = ?,
             profile_updated_at = NOW()
         WHERE id = ?
@@ -630,6 +632,12 @@ try {
         'profile_cursor_hotspot' => ['s', $cursorHotspot],
         'profile_cursor_hover_hotspot' => ['s', $cursorHoverHotspot],
     ];
+
+    // Migration dei colori: solo i campi arrivati, cosi' una scheda dell'editor
+    // aperta da prima non li azzera.
+    foreach (profile_colors_from_input($_POST) as $column => $value) {
+        $v7Values[$column] = [$column === 'profile_bg_opacity' ? 'i' : 's', $value];
+    }
 
     $v7Set = [];
     $v7Types = '';

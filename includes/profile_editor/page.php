@@ -77,6 +77,8 @@ if (!profile_favorites_available($mysqli)) {
     }
 }
 $style = profile_style_resolve($profile);
+// Senza la migration dei colori restano le opzioni di prima.
+$colorsReady = profile_colors_available($mysqli);
 $nameStyle = profile_name_style_normalize($profile['profile_name_style'] ?? null, $style['text_color'], $style['theme']);
 [$layoutChoice] = profile_layout_choice_for($profile);
 
@@ -273,22 +275,22 @@ $pflag = static fn(string $col, int $default = 1): bool => (int)($profile[$col] 
     <?php include __DIR__ . '/../head-import.php'; ?>
     <title><?php echo pe_h($tt('Modifica profilo', 'Edit profile')); ?> · Cripsum™</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <link rel="stylesheet" href="/assets/css/profile-editor.css?v=7.5.0">
+    <link rel="stylesheet" href="<?php echo pe_h(cripsum_asset('/assets/css/profile-editor.css')); ?>">
     <link rel="stylesheet" href="/assets/css/profile-markdown-guide.css?v=6.0.0">
-    <link rel="stylesheet" href="/assets/css/profile-rings.css?v=1.1.0">
+    <link rel="stylesheet" href="<?php echo cripsum_asset('/assets/css/profile-rings.css'); ?>">
     <link rel="stylesheet" href="/assets/css/profile-effects.css?v=1.1.0">
-    <link rel="stylesheet" href="/assets/css/profile-name-effects.css?v=1.1.0">
+    <link rel="stylesheet" href="<?php echo pe_h(cripsum_asset('/assets/css/profile-name-effects.css')); ?>">
     <link rel="stylesheet" href="/assets/css/photo-cropper.css?v=1.3">
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js" defer></script>
     <script src="/assets/js/profile-markdown-guide.js?v=6.0.0" defer></script>
     <script src="/assets/js/photo-cropper.js?v=1.3" defer></script>
-    <script src="/assets/js/profile-tab-title.js?v=1.0.0" defer></script>
+    <script src="<?php echo pe_h(cripsum_asset('/assets/js/profile-tab-title.js')); ?>" defer></script>
     <script src="/assets/js/profile-effects.js?v=1.2.0" defer></script>
-    <script src="/assets/js/profile-name-effects.js?v=1.1.0" defer></script>
+    <script src="<?php echo pe_h(cripsum_asset('/assets/js/profile-name-effects.js')); ?>" defer></script>
     <script src="/assets/js/profile-cursor.js?v=1.0.0" defer></script>
-    <script src="/assets/js/profile-editor/components.js?v=7.4.0" defer></script>
+    <script src="<?php echo pe_h(cripsum_asset('/assets/js/profile-editor/components.js')); ?>" defer></script>
     <script src="/assets/js/profile-editor/items.js?v=7.4.1" defer></script>
-    <script src="/assets/js/profile-editor/editor.js?v=7.5.2" defer></script>
+    <script src="<?php echo pe_h(cripsum_asset('/assets/js/profile-editor/editor.js')); ?>" defer></script>
 <?php if ($cosmEditor): /* R9: anche lo stato leggero (badge accanto al nome) usa questi file */ ?>
     <link rel="stylesheet" href="<?php echo pe_h(cripsum_asset('/assets/cosmetics/cosmetics.css')); ?>">
     <link rel="stylesheet" href="<?php echo pe_h(cripsum_asset('/assets/cosmetics/cosmetics-profile.css')); ?>">

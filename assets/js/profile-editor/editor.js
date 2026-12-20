@@ -33,6 +33,7 @@
         'accent_color', 'profile_secondary_color', 'profile_text_color', 'profile_theme', 'profile_card_color', 'profile_card_opacity', 'profile_card_blur',
         'profile_border_radius', 'profile_ui_shape', 'profile_avatar_shape', 'profile_border_width', 'profile_border_color', 'profile_border_opacity', 'profile_border_style',
         'profile_link_style', 'profile_button_size', 'profile_social_size', 'profile_icon_spacing', 'profile_badge_size', 'profile_font',
+        'profile_icon_color', 'profile_pill_color', 'profile_button_color', 'profile_bg_color', 'profile_bg_opacity',
         'profile_bg_overlay_opacity', 'profile_bg_blur', 'profile_bg_orbs_opacity',
         'display_name', 'username', 'bio',
         'profile_name_color', 'profile_name_effect', 'profile_name_grad_color1', 'profile_name_grad_color2', 'profile_name_grad_angle', 'profile_name_glow_color',
@@ -298,7 +299,93 @@
     const byName = (name) => form.querySelector(`[name="${CSS.escape(name)}"]:not([type="hidden"])`) || form.querySelector(`[name="${CSS.escape(name)}"]`);
     const radioValue = (name) => form.querySelector(`input[name="${CSS.escape(name)}"]:checked`)?.value ?? '';
 
+    // ── Leggibilità dei colori ──────────────────────────────────────────────
+    const toRgb = (color) => [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
+    const toHex = (parts) => '#' + parts.map((x) => Math.round(x).toString(16).padStart(2, '0')).join('');
+    const blend = (top, under, alpha) => toHex(toRgb(top).map((x, i) => x * alpha + toRgb(under)[i] * (1 - alpha)));
+    const luminance = (color) => toRgb(color).reduce((sum, x, i) => {
+        const c = x / 255;
+        return sum + [0.2126, 0.7152, 0.0722][i] * (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+    }, 0);
+    const contrast = (a, b) => {
+        const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m);
+        return (x + 0.05) / (y + 0.05);
+    };
+    /** La tinta piu' vicina a `color` che si legge su `under`: verso il bianco o verso il nero. */
+    const readable = (color, under, min) => {
+        for (let step = 0.04; step <= 1.001; step += 0.04) {
+            const options = ['#ffffff', '#000000'].map((end) => blend(end, color, Math.min(step, 1))).filter((c) => contrast(c, under) >= min);
+            if (options.length) return options[0];
+        }
+        return luminance(under) > 0.4 ? '#111827' : '#ffffff';
+    };
+
+    /** Un riquadro com'e' sopra il colore di sfondo, coi valori del form o quelli che stanno per arrivare. */
+    const cardColor = (next = {}) => {
+        const raw = (name, fallback) => next[name] ?? (byName(name)?.value || fallback);
+        const light = (next.profile_theme ?? radioValue('profile_theme')) === 'light';
+        return blend(PE.hex(raw('profile_card_color', '')) || (light ? '#ffffff' : '#080c18'), PE.hex(raw('profile_bg_color', '')) || (light ? '#ffffff' : '#02040a'), Number(raw('profile_card_opacity', 68)) / 100);
+    };
+    /** Il nome bianco o nero di base passa a quello dei due che si legge; un colore scelto resta. */
+    const nameColor = (next = {}) => {
+        const current = PE.hex(byName('profile_name_color')?.value);
+        if (!['#ffffff', '#f7f8ff', '#111827', '#111111'].includes(current)) return current || '';
+        const card = cardColor(next);
+        return contrast('#ffffff', card) >= contrast('#111827', card) ? '#ffffff' : '#111827';
+    };
+
+    /**
+     * Gli avvisi sotto i colori. Il fondo e' il riquadro sopra il colore
+     * di sfondo: dell'immagine non si sa niente, quindi con riquadri quasi
+     * trasparenti sopra un'immagine ben visibile non si dice nulla.
+     */
+    const checkContrast = () => {
+        const notes = $$('[data-contrast-for]');
+        if (!notes.length) return;
+        const light = radioValue('profile_theme') === 'light';
+        const value = (name) => PE.hex(byName(name)?.value);
+        const base = light ? '#111827' : '#f7f8ff';
+        const accent = value('accent_color') || '#0f5bff';
+        const cardOpacity = Number(byName('profile_card_opacity')?.value ?? 68) / 100;
+        const bgOpacity = Number(byName('profile_bg_opacity')?.value ?? 80) / 100;
+        const card = cardColor();
+        const unsure = cardOpacity < 0.4 && bgOpacity < 0.6;
+        const filled = radioValue('profile_link_style') === 'solid';
+        const fill = blend(accent, value('profile_secondary_color') || accent, 0.5);
+        const ownColors = ['gradient', 'rainbow', 'fire', 'water']; // PROFILE_NAME_EFFECTS_OWN_COLORS
+        const rules = {
+            profile_name_color: { color: ownColors.includes(radioValue('profile_name_effect')) ? null : value('profile_name_color'), under: card, min: 2, text: t('Il nome si legge poco sui riquadri.', 'Your name is hard to read on the boxes.') },
+            profile_text_color: { color: value('profile_text_color') || base, under: card, min: 4.5, text: t('I testi si leggono poco sui riquadri.', 'Text is hard to read on the boxes.') },
+            profile_icon_color: { color: value('profile_icon_color'), under: card, min: 3, text: t('Le icone si vedono poco sui riquadri.', 'Icons are hard to see on the boxes.') },
+            profile_pill_color: { color: value('profile_pill_color'), under: blend(accent, card, 0.12), min: 4.5, text: t('Le pillole si leggono poco.', 'Pills are hard to read.') },
+            profile_button_color: { color: value('profile_button_color'), under: filled ? fill : card, min: filled ? 3 : 4.5, text: t('I pulsanti si leggono poco.', 'Buttons are hard to read.') },
+        };
+        notes.forEach((note) => {
+            const rule = rules[note.dataset.contrastFor];
+            const bad = !!rule?.color && !unsure && contrast(rule.color, rule.under) < rule.min;
+            if (bad) {
+                note.querySelector('span').textContent = rule.text;
+                note.querySelector('button').onclick = () => applySettings({ [note.dataset.contrastFor]: readable(rule.color, rule.under, rule.min) });
+            }
+            note.hidden = !bad;
+        });
+    };
+
     const syncDerived = (changed = null) => {
+        // Cambiando tema cambiano i colori di chi «segue il tema».
+        if (changed?.name === 'profile_theme') {
+            if (byName('profile_name_color')) byName('profile_name_color').value = nameColor();
+            $$('[data-color-field]', form).forEach(PE.syncColor);
+        }
+        checkContrast();
+
+        // L'anteprima piccola dello sfondo, col suo colore sopra.
+        const bgPreview = document.getElementById('peBgPreview');
+        if (bgPreview && byName('profile_bg_opacity')) {
+            bgPreview.style.setProperty('--pe-bg-color', PE.hex(byName('profile_bg_color')?.value) || (radioValue('profile_theme') === 'light' ? '#ffffff' : '#02040a'));
+            bgPreview.style.setProperty('--pe-bg-media', String(1 - Number(byName('profile_bg_opacity').value) / 100));
+        }
+
         // Anello: "Nessuno" spegne l'anello.
         const ringValue = radioValue('avatar_ring_style');
         const ringEnabled = document.getElementById('peRingEnabled');
@@ -785,8 +872,11 @@
         if (!data.premium) return;
         const theme = data.catalog.themes.find((th) => th.value === btn.dataset.themePreset);
         if (!theme) return;
-        const values = { ...theme.settings };
+        // I colori che lo stile non dice tornano al tema: quelli di prima
+        // potrebbero non leggersi sui riquadri nuovi.
+        const values = { profile_icon_color: '', profile_pill_color: '', profile_button_color: '', profile_bg_color: '', ...theme.settings };
         values.profile_border_style = values.profile_border_style === 'glow' ? '1' : '0';
+        values.profile_name_color = nameColor(values);
         applySettings(values, t(`Tema «${theme.label}» applicato.`, `“${theme.label}” theme applied.`));
     }));
 
@@ -802,10 +892,12 @@
         );
         if (!ok) return;
         applySettings({
+            profile_name_color: nameColor({ profile_theme: 'dark', profile_card_color: '', profile_bg_color: '', profile_card_opacity: 68 }),
             profile_theme: 'dark', accent_color: '#0f5bff', profile_secondary_color: '#8b5cf6', profile_text_color: '', profile_layout_choice: 'standard',
             profile_border_radius: 30, profile_ui_shape: 'pill', profile_avatar_shape: 'circle', profile_card_color: '', profile_card_opacity: 68, profile_card_blur: 20,
             profile_border_width: 1, profile_border_color: '', profile_border_opacity: 100, profile_border_style: '0', profile_link_style: 'glass', profile_button_size: 48,
             profile_socials_style: 'cards', profile_social_size: 42, profile_icon_spacing: 8, profile_font: 'Poppins',
+            profile_icon_color: '', profile_pill_color: '', profile_button_color: '', profile_bg_color: '', profile_bg_opacity: 80,
             profile_bg_overlay_opacity: 1, profile_bg_blur: 0, profile_bg_orbs_opacity: 0.45,
         }, t('Aspetto ripristinato.', 'Style reset.'));
     });

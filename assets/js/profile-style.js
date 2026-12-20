@@ -9,7 +9,7 @@
 (function (global) {
     'use strict';
 
-    const THEMES = ['dark', 'light', 'auto'];
+    const THEMES = ['dark', 'light'];
     const AVATAR_SHAPES = ['circle', 'squircle', 'square', 'hexagon', 'octagon', 'badge'];
     const LINK_STYLES = ['glass', 'solid', 'outline', 'neon'];
     const NAME_EFFECTS = ['none', 'gradient', 'rainbow', 'glow', 'sparkles', 'fire', 'water', 'glitch', 'neon', 'bounce'];
@@ -47,6 +47,19 @@
         return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
     };
 
+    /** Gemelli di PROFILE_BG_OPACITY, profile_style_icon_color() e profile_style_on_fill(). */
+    const BG_OPACITY = { dark: 80, light: 65 };
+    const iconColor = (value) => (value === 'mix' ? 'mix' : hex(value));
+    const onFill = (accent, secondary) => {
+        const a = rgb(accent);
+        const b = rgb(secondary);
+        const light = [0.2126, 0.7152, 0.0722].reduce((sum, weight, i) => {
+            const c = (a[i] + b[i]) / 510;
+            return sum + weight * (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+        }, 0);
+        return 1.05 / (light + 0.05) >= 2.2 ? '#ffffff' : '#111827';
+    };
+
     function controlShape(uiShape, buttonShape) {
         const ui = String(uiShape || '');
         if (ui === '' || ui === 'circle') {
@@ -76,6 +89,17 @@
 
         const cardColor = hex(p.profile_card_color);
 
+        // Senza la migration dei colori l'editor manda ancora «Scurisci lo sfondo»:
+        // stessa conversione di profile_colors_from_legacy().
+        if (p.profile_bg_opacity === undefined && p.profile_bg_overlay_opacity !== undefined) {
+            p = {
+                ...p,
+                profile_icon_color: 'mix',
+                profile_pill_color: p.profile_text_color,
+                profile_bg_opacity: isLight ? '' : Math.round(67 + 20 * float(p.profile_bg_overlay_opacity, 0, 1, 1)),
+            };
+        }
+
         return {
             theme,
             accent,
@@ -83,6 +107,9 @@
             card_color: cardColor || (isLight ? '#ffffff' : '#080c18'),
             card_color_auto: cardColor === null,
             text_color: hex(p.profile_text_color),
+            icon_color: iconColor(p.profile_icon_color),
+            pill_color: hex(p.profile_pill_color),
+            button_color: hex(p.profile_button_color),
             card_opacity: int(p.profile_card_opacity, 0, 100, 68),
             card_blur: int(p.profile_card_blur, 0, 40, 20),
             surface_radius: int(p.profile_border_radius, 0, 40, 30),
@@ -99,7 +126,8 @@
             social_spacing: int(p.profile_icon_spacing, 0, 24, 8),
             badge_size: int(p.profile_badge_size, 16, 60, 24),
             button_height: int(p.profile_button_size, 32, 80, 48),
-            bg_overlay_opacity: float(p.profile_bg_overlay_opacity, 0, 1, 1),
+            bg_color: hex(p.profile_bg_color),
+            bg_opacity: int(p.profile_bg_opacity, 0, 100, BG_OPACITY[isLight ? 'light' : 'dark']),
             bg_blur: int(p.profile_bg_blur, 0, 40, 0),
             bg_orbs_opacity: float(p.profile_bg_orbs_opacity, 0, 1, 0.45),
         };
@@ -143,6 +171,7 @@
             '--accent-2': s.secondary,
             '--profile-card-opacity': String(Math.round(s.card_opacity * 10) / 1000),
             '--profile-card-blur': s.card_blur + 'px',
+            '--p-card-solid': cardBase,
             '--card': `color-mix(in srgb, ${cardBase} ${s.card_opacity}%, transparent)`,
             '--profile-card-bg': `color-mix(in srgb, ${cardBase} ${s.card_opacity}%, transparent)`,
             '--card-strong': `color-mix(in srgb, ${cardBase} ${Math.min(100, s.card_opacity + 20)}%, transparent)`,
@@ -171,7 +200,8 @@
             '--social-icon-spacing': s.social_spacing + 'px',
             '--badge-size': s.badge_size + 'px',
             '--button-height': s.button_height + 'px',
-            '--profile-bg-overlay-opacity': String(s.bg_overlay_opacity),
+            '--c-bg-media': String(Math.round((1 - s.bg_opacity / 100) * 1000) / 1000),
+            '--c-button-fill': s.button_color || onFill(s.accent, s.secondary),
             '--profile-bg-blur': s.bg_blur + 'px',
             '--profile-bg-scale': String(1 + s.bg_blur * 0.005),
             '--profile-bg-orbs-opacity': String(s.bg_orbs_opacity),
@@ -181,7 +211,19 @@
         // null qui significa removeProperty in apply().
         vars['--profile-card-color'] = s.card_color_auto ? null : s.card_color;
         vars['--profile-border-color'] = s.border_color_auto ? null : s.border_color;
-        vars['--profile-text-color'] = s.text_color;
+        const mix = (color, pct) => (color ? `color-mix(in srgb, ${color} ${pct}%, transparent)` : null);
+        const mixed = s.icon_color === 'mix';
+        vars['--c-text'] = s.text_color;
+        vars['--c-text-2'] = mix(s.text_color, 80);
+        vars['--c-text-3'] = mix(s.text_color, 70);
+        vars['--c-icon'] = mixed ? s.accent : s.icon_color;
+        vars['--c-icon-mix'] = mixed ? s.accent : null;
+        vars['--c-icon-brand'] = mixed ? '#5865f2' : s.icon_color;
+        vars['--c-icon-control'] = mixed ? s.text_color : s.icon_color;
+        vars['--c-pill'] = s.pill_color;
+        vars['--c-button'] = s.button_color;
+        vars['--c-button-2'] = mix(s.button_color, 76);
+        vars['--c-bg'] = s.bg_color;
 
         return vars;
     }
@@ -221,18 +263,16 @@
         const s = resolve(settings);
         Object.entries(cssVars(s)).forEach(([name, value]) => {
             if (value === null || value === undefined) {
-                body.style.removeProperty(name);
+                // La pagina ha gia' i valori salvati in un suo <style>: togliere il
+                // nostro li farebbe tornare. «initial» li annulla, e vale il tema.
+                if (name.startsWith('--c-')) body.style.setProperty(name, 'initial', 'important');
+                else body.style.removeProperty(name);
             } else {
                 body.style.setProperty(name, value, 'important');
             }
         });
 
-        // In anteprima conta il tema scelto dal proprietario, non quello che il
-        // visitatore puo' forzare dal menu del profilo.
-        body.dataset.ownerTheme = s.theme;
-        body.dataset.theme = s.theme === 'auto'
-            ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
-            : s.theme;
+        body.dataset.theme = s.theme;
         body.dataset.controlShape = s.control_shape;
         body.dataset.avatarShape = s.avatar_shape;
         body.dataset.profileLinkStyle = s.link_style;

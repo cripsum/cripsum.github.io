@@ -1,0 +1,209 @@
+/* ============================================================
+   I colori del profilo
+   ============================================================
+
+   Il proprietario ne sceglie quattro: testi, icone, pillole, pulsanti. Arrivano
+   sul <body> come --c-… da includes/profile_style.php (e, in anteprima, da
+   assets/js/profile-style.js), ma solo se scelti. Senza, vale il colore del tema,
+   che sta qui sotto: e' l'unico posto in cui i due temi si separano. Una regola
+   che nel chiaro riscrive un elemento lo toglie dalle mani del proprietario.
+
+   Non seguono queste regole: il nome (effetti del nome), il titolo dello shop, i
+   badge, le rarita' e le etichette a cui e' stato dato un colore.
+
+   Per una cosa nuova: solo icona = Icone, con una scritta = Pulsanti. */
+
+body.public-profile-body {
+    --t-text: #f7f8ff;
+    --t-text-2: #a8b0c7;
+    --t-text-3: #727b94;
+    --t-bg: #02040a;
+    --t-online: rgb(158, 255, 202);
+    /* Velature e bordi sottili sopra i riquadri, alone dietro i testi senza
+       fondo, incavi (codice, testata degli embed), suggerimenti, forza delle ombre. */
+    --t-ink: 255, 255, 255;
+    --t-halo: 0, 0, 0;
+    --t-sink: rgba(0, 0, 0, 0.24);
+    --t-tip: rgba(10, 10, 16, 0.86);
+    --t-shade: 1;
+}
+
+body.public-profile-body[data-theme="light"] {
+    --t-text: #111827;
+    --t-text-2: #42506a;
+    --t-text-3: #4d5666;
+    --t-bg: #ffffff;
+    --t-online: #14532d;
+    --t-ink: 71, 85, 120;
+    --t-halo: 255, 255, 255;
+    --t-sink: rgba(17, 24, 39, 0.06);
+    --t-tip: rgba(255, 255, 255, 0.94);
+    --t-shade: 0.4;
+}
+
+/* ── Testi ───────────────────────────────────────────────────
+   Solo dentro il profilo: le finestre sopra la pagina hanno i colori loro. */
+
+body.public-profile-body :is(.bio-page, .profile-floating-audio-btn-container, .profile-snap-dots, .pm) {
+    --text: var(--c-text, var(--t-text));
+    --muted: var(--c-text-2, var(--t-text-2));
+    --muted-2: var(--c-text-3, var(--t-text-3));
+    --profile-text-color: var(--text);
+    --p-icon: var(--c-icon, var(--t-text));
+    --p-icon-brand: var(--c-icon-brand, var(--t-text));
+    --p-icon-control: var(--c-icon-control, var(--t-text));
+    color: var(--text);
+}
+
+body.public-profile-body .bio-page :is(.bio-social, .bio-featured-link, .bio-project-card, .bio-preview-card, .profile-block-card, .profile-favorite-card, .profile-activity-pill) {
+    color: var(--text);
+}
+
+body.public-profile-body .bio-preview-card__label {
+    color: var(--c-text-2, var(--c-icon-mix, var(--muted)));
+}
+
+body.public-profile-body :is(.profile-embed-header, .ds-error, .profile-block-custom-content blockquote) {
+    color: var(--muted);
+}
+
+/* Bootstrap colora di rosa il codice in linea. */
+body.public-profile-body .profile-block-custom-content code:not(pre code) {
+    color: var(--text);
+}
+
+/* ── Icone ───────────────────────────────────────────────── */
+
+body.public-profile-body :is(.bio-social__icon, .bio-section-heading, .bio-stat-card__icon, .bio-project-card__icon, .bio-preview-card__icon, .profile-embed-header, .profile-owner-nudge, .ds-error, .profile-card-media__fallback) i,
+body.public-profile-body .profile-small-meta > span:not(.bio-pill) > i {
+    color: var(--p-icon) !important;
+}
+
+body.public-profile-body :is(.bio-social-icon, .ds-open, .bio-small-button, .profile-floating-audio-btn),
+body.public-profile-body :is(.ds-open, .bio-small-button, .bio-audio__header strong, .bio-audio__disc, .bio-pill--bare) i {
+    color: var(--p-icon-control) !important;
+}
+
+body.public-profile-body .bio-social-icon:hover {
+    color: #fff !important;
+}
+
+body.public-profile-body .ds-name svg,
+body.public-profile-body .profile-discord-left__title i,
+body.public-profile-body .profile-small-meta > span:not(.bio-pill) > i.fa-discord {
+    color: var(--p-icon-brand) !important;
+}
+
+body.public-profile-body .ds-name svg {
+    fill: currentColor;
+}
+
+body.public-profile-body .profile-floating-audio-slider {
+    background: color-mix(in srgb, var(--p-icon-control) 20%, transparent);
+}
+
+/* ── Pillole ─────────────────────────────────────────────────
+   Senza una scelta ognuna tiene il tono che ha nel tema. */
+
+body.public-profile-body .bio-pill:not(.bio-pill--bare),
+body.public-profile-body .bio-pill:not(.bio-pill--bare) :is(i, span:not(.bio-dot)),
+body.public-profile-body .profile-activity-pill :is(i, span) {
+    color: var(--c-pill, var(--t-text)) !important;
+}
+
+body.public-profile-body .profile-activity-pill > i {
+    color: var(--c-pill, var(--c-icon-mix, var(--t-text))) !important;
+}
+
+body.public-profile-body .profile-small-meta .bio-pill--status > i {
+    color: var(--c-pill, var(--c-icon-mix, var(--t-text-2))) !important;
+}
+
+body.public-profile-body .profile-small-meta .bio-pill--status,
+body.public-profile-body .profile-favorite-meta {
+    color: var(--c-pill, var(--t-text-2)) !important;
+}
+
+body.public-profile-body .profile-small-meta .bio-pill--live {
+    color: var(--c-pill, var(--t-online)) !important;
+}
+
+body.public-profile-body .profile-activity-pill small {
+    color: var(--c-pill, var(--t-text-3)) !important;
+}
+
+body.public-profile-body .profile-tag-pill {
+    --tag-fg: var(--c-pill, var(--t-text));
+}
+
+body.public-profile-body .profile-favorite-tag {
+    color: var(--c-pill, var(--c-icon-mix, var(--t-text)));
+}
+
+body.public-profile-body .profile-card-tag {
+    color: var(--c-pill, var(--t-text));
+}
+
+/* I colori scelti per la singola etichetta stanno nel suo style e vincono. */
+body.public-profile-body .profile-card-tag {
+    background-color: color-mix(in srgb, var(--c-pill, var(--t-text)) 12%, transparent);
+}
+
+/* ── Pulsanti ────────────────────────────────────────────────
+   Quelli pieni, senza una scelta, prendono il bianco o il nero che si legge sul
+   riempimento (--c-button-fill). */
+
+body.public-profile-body .bio-page :is(.bio-button, .bio-button i, .bio-button span) {
+    color: var(--c-button, var(--t-text)) !important;
+}
+
+body.public-profile-body .bio-page :is(.bio-button--primary, .bio-button--primary i, .bio-button--primary span) {
+    color: var(--c-button-fill) !important;
+}
+
+body.public-profile-body .profile-link-button {
+    --p-button: var(--c-button, var(--t-text));
+    --p-button-2: var(--c-button-2, var(--t-text-2));
+    --p-button-icon: var(--c-button, var(--c-icon-mix, var(--t-text)));
+}
+
+body.public-profile-body:is([data-profile-link-style="solid"], [data-profile-link-style="gradient"]) .profile-link-button {
+    --p-button: var(--c-button-fill);
+    --p-button-2: color-mix(in srgb, var(--c-button-fill) 84%, transparent);
+    --p-button-icon: var(--c-button-fill);
+}
+
+body.public-profile-body .profile-link-button,
+body.public-profile-body .profile-link-button strong,
+body.public-profile-body .profile-link-button > i {
+    color: var(--p-button) !important;
+}
+
+body.public-profile-body .profile-link-button .bio-featured-link__icon i {
+    color: var(--p-button-icon) !important;
+}
+
+body.public-profile-body .profile-link-button em {
+    color: var(--p-button-2) !important;
+}
+
+body.public-profile-body .click-to-enter-btn {
+    color: var(--c-button, var(--t-text));
+}
+
+/* ── Sfondo ──────────────────────────────────────────────────
+   Un colore pieno e, sopra, l'immagine o il video con l'opacita' che resta:
+   a 0% di colore si vede l'immagine com'e'. Nessun velo e nessun filtro. */
+
+body.public-profile-body {
+    background: var(--c-bg, var(--t-bg));
+}
+
+body.public-profile-body .bio-background {
+    background: var(--c-bg, var(--t-bg));
+}
+
+body.public-profile-body .bio-background .bio-background__media {
+    opacity: var(--c-bg-media, 0.2);
+    filter: blur(var(--profile-bg-blur, 0px)) !important;
+}

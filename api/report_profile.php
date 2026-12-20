@@ -8,12 +8,14 @@ require_once __DIR__ . '/../includes/discord_notify.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
+$say = static fn(string $it, string $en): string => cripsum_preferred_lang() === 'en' ? $en : $it;
+
 if (!isLoggedIn()) {
     http_response_code(401);
     echo json_encode([
         'ok' => false,
-        'error' => 'Devi essere loggato per segnalare un profilo.',
-        'redirect' => '/it/accedi'
+        'error' => $say('Devi essere loggato per segnalare un profilo.', 'You need to log in to report a profile.'),
+        'redirect' => '/' . cripsum_preferred_lang() . '/accedi'
     ]);
     exit();
 }
@@ -31,7 +33,7 @@ if (!is_array($input)) {
 $csrf = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? ($input['csrf_token'] ?? null);
 if (!csrf_validate(is_string($csrf) ? $csrf : null)) {
     http_response_code(419);
-    echo json_encode(['ok' => false, 'error' => 'Sessione scaduta. Ricarica la pagina.', 'code' => 'CSRF_FAILED']);
+    echo json_encode(['ok' => false, 'error' => $say('Sessione scaduta. Ricarica la pagina.', 'Session expired. Reload the page.'), 'code' => 'CSRF_FAILED']);
     exit();
 }
 
@@ -42,21 +44,34 @@ $allowedReasons = ['spam', 'inappropriate', 'harassment', 'other'];
 
 if ($reported_id <= 0) {
     http_response_code(400);
-    echo json_encode(['ok' => false, 'error' => 'ID utente segnalato non valido.']);
+    echo json_encode(['ok' => false, 'error' => $say('Questo utente non esiste.', 'This user does not exist.')]);
     exit();
 }
 
 if ($reported_id === $reporter_id) {
     http_response_code(400);
-    echo json_encode(['ok' => false, 'error' => 'Non puoi segnalare il tuo stesso profilo.']);
+    echo json_encode(['ok' => false, 'error' => $say('Non puoi segnalare il tuo stesso profilo.', 'You cannot report your own profile.')]);
     exit();
 }
 
 if (!in_array($reason, $allowedReasons, true)) {
     http_response_code(400);
-    echo json_encode(['ok' => false, 'error' => 'Seleziona un motivo per la segnalazione.']);
+    echo json_encode(['ok' => false, 'error' => $say('Seleziona un motivo per la segnalazione.', 'Choose a reason for the report.')]);
     exit();
 }
+
+$repStmt = $mysqli->prepare("SELECT username, display_name FROM utenti WHERE id = ? LIMIT 1");
+$repStmt->bind_param('i', $reported_id);
+$repStmt->execute();
+$reportedRow = $repStmt->get_result()->fetch_assoc();
+$repStmt->close();
+if (!$reportedRow) {
+    http_response_code(404);
+    echo json_encode(['ok' => false, 'error' => $say('Questo utente non esiste.', 'This user does not exist.')]);
+    exit();
+}
+$reportedUsername = (string)$reportedRow['username'];
+$reportedDisplayName = trim((string)($reportedRow['display_name'] ?? ''));
 
 // Make sure profile_reports table exists
 if (!admin_table_exists($mysqli, 'profile_reports')) {
@@ -91,16 +106,15 @@ $stmt = $mysqli->prepare("
 if ($stmt) {
     $stmt->bind_param('iiss', $reported_id, $reporter_id, $reason, $detail);
     if ($stmt->execute()) {
-        $repStmt = $mysqli->prepare("SELECT username, display_name FROM utenti WHERE id = ? LIMIT 1");
-        $reportedUsername = '';
-        $reportedDisplayName = '';
-        if ($repStmt) {
-            $repStmt->bind_param('i', $reported_id);
-            $repStmt->execute();
-            $reportedRow = $repStmt->get_result()->fetch_assoc() ?: [];
-            $reportedUsername = $reportedRow['username'] ?? "ID #{$reported_id}";
-            $reportedDisplayName = trim((string)($reportedRow['display_name'] ?? ''));
-            $repStmt->close();
+        // E' salvata: chi segnala lo sa subito. Il messaggio su Discord puo'
+        // metterci secondi, o non partire: se ne accorge il log, non l'utente.
+        echo json_encode(['ok' => true]);
+        session_write_close();
+        ignore_user_abort(true);
+        if (function_exists('fastcgi_finish_request')) {
+            @fastcgi_finish_request();
+        } elseif (function_exists('litespeed_finish_request')) {
+            @litespeed_finish_request();
         }
 
         $reporterUsername = $_SESSION['username'] ?? '';
@@ -125,7 +139,7 @@ if ($stmt) {
         ];
         $readableReason = $reasonMap[$reason] ?? $reason;
 
-        $discordSent = notifyDiscordSupportReport('profile', [
+        notifyDiscordSupportReport('profile', [
             'target_id' => $reported_id,
             'target_name' => $reportedDisplayName !== ''
                 ? "{$reportedDisplayName} (@{$reportedUsername})"
@@ -140,21 +154,12 @@ if ($stmt) {
             'reporter_role' => $reporterRole,
             'reporter_discord_id' => $reporterDiscordId
         ]);
-
-        if (!$discordSent) {
-            http_response_code(502);
-            echo json_encode(['ok' => false, 'error' => 'Segnalazione salvata, ma il supporto Discord non è raggiungibile.']);
-            $stmt->close();
-            exit();
-        }
-
-        echo json_encode(['ok' => true, 'message' => 'Segnalazione inviata con successo.']);
     } else {
         http_response_code(500);
-        echo json_encode(['ok' => false, 'error' => 'Errore durante l\'invio della segnalazione.']);
+        echo json_encode(['ok' => false, 'error' => $say('La segnalazione non è partita. Riprova.', 'The report was not sent. Try again.')]);
     }
     $stmt->close();
 } else {
     http_response_code(500);
-    echo json_encode(['ok' => false, 'error' => 'Errore preparamento database.']);
+    echo json_encode(['ok' => false, 'error' => $say('La segnalazione non è partita. Riprova.', 'The report was not sent. Try again.')]);
 }

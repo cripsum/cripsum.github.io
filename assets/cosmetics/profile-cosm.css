@@ -37,6 +37,8 @@ body[data-theme="light"] .profile-display-name:has(> .cosm-n[data-cn], > .cosm-t
 /* ── Tema della card: vince il suo bordo, restano colore, opacita' e sfocatura ── */
 .bio-hero.cosm-k { border-color: transparent !important; }
 .bio-hero.cosm-k::before { opacity: 0 !important; }
+/* Carbonio nasce per le card scure: sul chiaro le sue righe coprono i testi. */
+body[data-theme="light"] .bio-page .cosm-k[data-ck="carbonio"] > .cosm-k-l { opacity: .3; }
 /* «Su tutte le card»: le altre card (sezioni e statistiche) hanno lo stesso tema in una versione raccolta. I disegni
    pensati per la card principale, alta e con la foto al centro, qui finirebbero sotto titoli e testi: si fanno piccoli
    e stanno negli angoli a destra, dove le sezioni non cominciano a scrivere. */

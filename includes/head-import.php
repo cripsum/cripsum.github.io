@@ -155,7 +155,7 @@
         <link rel="manifest" href="/manifest.json" />
         <link rel="apple-touch-icon" href="/img/app-192.png" />
         <link href="https://fonts.googleapis.com/css?family=Poppins" rel="stylesheet" />
-        <link rel="stylesheet" href="/css/style.css?v=28" />
+        <link rel="stylesheet" href="/css/style.css?v=29" />
         <link rel="stylesheet" href="/css/navbar-search.css?v=<?= @filemtime(__DIR__ . '/../css/navbar-search.css') ?: 1 ?>" />
         <link rel="stylesheet" href="/css/animations.css" />
         <link rel="stylesheet" href="/css/achievement-style.css?v=3.0" />
