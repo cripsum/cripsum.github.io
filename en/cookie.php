@@ -155,7 +155,7 @@ $lastUpdated = 'December 21, 2026';
 
                 <section class="static-legal-section static-reveal" id="manage">
                     <h2>5. How to manage them</h2>
-                    <p>You can change your choices at any time, here or with «Cookie preferences» at the bottom of every page. Your choice applies to cripsum.com and bio.cripsum.com, in this browser, for 6 months: then we ask again.</p>
+                    <p>You can change your choices at any time, here or with «Cookie preferences» at the bottom of every page. Your choice applies to cripsum.com and bio.cripsum.com for 6 months, then we ask again. If you are signed in we also save it to your account, so it applies on every browser and device you sign in from; if you are not signed in it stays in this browser only.</p>
                     <p><button type="button" class="ft-btn" data-consent-open><i class="fa-solid fa-cookie-bite" aria-hidden="true"></i>Cookie preferences</button></p>
                     <p>You can also view and delete cookies in your browser settings, or block third-party ones. Guides for the main browsers: <a href="https://support.google.com/chrome/answer/95647" target="_blank" rel="noopener">Chrome</a>, <a href="https://support.mozilla.org/kb/clear-cookies-and-site-data-firefox" target="_blank" rel="noopener">Firefox</a>, <a href="https://support.apple.com/guide/safari/sfri11471/mac" target="_blank" rel="noopener">Safari</a>, <a href="https://support.microsoft.com/edge/manage-cookies-in-microsoft-edge-view-allow-block-delete-and-use" target="_blank" rel="noopener">Edge</a>.</p>
                 </section>

@@ -15,6 +15,10 @@
  * La X del banner vale «Rifiuta», come chiede il Garante: chiudere senza
  * scegliere non accende niente. La scelta dura 6 mesi, poi il banner torna.
  *
+ * Da connesso la scelta vale per l'account: head-import.php mette in
+ * window.cripsumConsentAccount quella salvata (se piu' recente del cookie la
+ * riscriviamo qui nel cookie), e ogni nuova scelta va a api/cookie_consent.php.
+ *
  * Da fuori:
  *   cripsumConsent.get()                 -> { decided, analytics, media }
  *   cripsumConsent.set({ analytics, media })
@@ -111,26 +115,61 @@
 
     /* ── Stato ───────────────────────────────────────────────── */
 
+    const now = () => Math.floor(Date.now() / 1000);
+
     const read = () => {
         const match = document.cookie.match(/(?:^|;\s*)cripsum_consent=([^;]*)/);
         if (match) {
             const parts = decodeURIComponent(match[1]).split('.');
-            if (parts.length >= 4 && Number(parts[0]) === VERSION) {
-                return { decided: true, analytics: parts[1] === '1', media: parts[2] === '1' };
+            const time = Number(parts[3]) || 0;
+            if (parts.length >= 4 && Number(parts[0]) === VERSION && time > now() - MAX_AGE) {
+                return { decided: true, analytics: parts[1] === '1', media: parts[2] === '1', time };
             }
         }
-        return { decided: false, analytics: false, media: false };
+        return { decided: false, analytics: false, media: false, time: 0 };
     };
 
+    // Il cookie scade 6 mesi dopo la scelta, non dopo l'ultima scrittura.
     const write = (next) => {
         const host = location.hostname;
         const domain = /(^|\.)cripsum\.com$/.test(host) ? '; domain=.cripsum.com' : '';
         const secure = location.protocol === 'https:' ? '; Secure' : '';
-        const value = [VERSION, next.analytics ? 1 : 0, next.media ? 1 : 0, Math.floor(Date.now() / 1000)].join('.');
-        document.cookie = `${NAME}=${value}; path=/; max-age=${MAX_AGE}; SameSite=Lax${domain}${secure}`;
+        const value = [VERSION, next.analytics ? 1 : 0, next.media ? 1 : 0, next.time].join('.');
+        const maxAge = Math.max(1, MAX_AGE - (now() - next.time));
+        document.cookie = `${NAME}=${value}; path=/; max-age=${maxAge}; SameSite=Lax${domain}${secure}`;
     };
 
     let state = read();
+
+    // La scelta dell'account, se e' piu' recente di quella di questo browser:
+    // fatta su un altro dispositivo, o qui prima di cancellare i cookie.
+    const account = window.cripsumConsentAccount || null;
+    const saved = account && account.state;
+    if (saved && Number(saved.time) > state.time && Number(saved.time) > now() - MAX_AGE) {
+        state = { decided: true, analytics: Boolean(saved.analytics), media: Boolean(saved.media), time: Number(saved.time) };
+        write(state);
+    }
+
+    // Da connesso: la scelta va anche nell'account. Il server risponde con la
+    // sua ora, che rimettiamo nel cookie: tutti i dispositivi usano lo stesso orologio.
+    const saveToAccount = (next) => {
+        if (!account) return;
+        const token = document.querySelector('meta[name="csrf-token"]')?.content || '';
+        fetch('/api/cookie_consent.php', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': token },
+            body: JSON.stringify({ analytics: next.analytics, media: next.media }),
+        })
+            .then((response) => (response.ok ? response.json() : null))
+            .then((data) => {
+                const time = Number(data && data.ok && data.time);
+                if (!time || state.analytics !== next.analytics || state.media !== next.media) return;
+                state = { ...state, time };
+                write(state);
+            })
+            .catch(() => {});
+    };
 
     /* ── Google Analytics ────────────────────────────────────── */
 
@@ -249,8 +288,9 @@
 
     const set = (next) => {
         const before = state;
-        state = { decided: true, analytics: Boolean(next.analytics), media: Boolean(next.media) };
+        state = { decided: true, analytics: Boolean(next.analytics), media: Boolean(next.media), time: now() };
         write(state);
+        saveToAccount(state);
         try {
             localStorage.removeItem(LEGACY_KEY);
         } catch (_) {}

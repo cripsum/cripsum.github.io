@@ -62,10 +62,14 @@
         /*
          * Consenso ai cookie: banner, preferenze, Google Analytics (parte solo
          * dopo un «si'») e riquadri «Carica» al posto dei lettori esterni.
-         * Le regole sono in includes/consent.php. gtag() c'e' subito, cosi' chi
+         * Le regole sono in includes/consent.php, che con l'account connesso
+         * tiene la scelta uguale su tutti i dispositivi. gtag() c'e' subito, cosi' chi
          * lo chiama prima del consenso mette solo in coda e non contatta Google.
          */
+        require_once __DIR__ . '/consent.php';
         $consentV = static fn(string $file): string => $file . '?v=' . (@filemtime(__DIR__ . '/..' . $file) ?: 1);
+        // Da connesso: la scelta salvata nell'account, per gli altri dispositivi.
+        echo cripsum_consent_head();
         ?>
         <script>
             window.dataLayer = window.dataLayer || [];
