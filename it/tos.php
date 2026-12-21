@@ -158,7 +158,7 @@ $lastUpdated = '19 dicembre 2026';
                         <li>I contenuti che pubblichi (testi, immagini, video, link, profilo) restano tuoi e ne sei responsabile. Pubblicandoli dichiari di avere i diritti necessari e il consenso delle persone che compaiono.</li>
                         <li>Ci dai una licenza gratuita, non esclusiva e valida in tutto il mondo per ospitarli, mostrarli agli altri utenti nelle sezioni in cui li pubblichi e adattarli al sito (miniature, anteprime), solo per far funzionare il sito.</li>
                         <li>La licenza finisce quando cancelli il contenuto o l'account, tranne che per le copie di backup, che si sovrascrivono da sole in poche settimane.</li>
-                        <li>Shitpost e Top Rimasti vengono approvati dallo staff prima di essere pubblicati.</li>
+                        <li>Lo staff può controllare Shitpost e Top Rimasti prima che vengano pubblicati, oppure dopo.</li>
                         <li>Possiamo rimuovere o nascondere contenuti che violano questi Termini o la legge, come spiegato nella sezione 8.</li>
                     </ul>
                 </section>

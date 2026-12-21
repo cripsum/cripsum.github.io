@@ -1238,9 +1238,11 @@
         post_id: 'post #', title: 'titolo', comment_id: 'commento #', from: 'da', via: 'tramite', nome: 'nome', titolo: 'titolo', member_id: 'membro #', candidatura_id: 'candidatura #', edit_id: 'edit #', category_id: 'categoria #', visibile: 'visibile', stato: 'stato', nascosti: 'nascosti',
         versione: 'versione', nota: 'nota', aggiunti: 'aggiunti', tolti: 'tolti', interruttore: 'interruttore', acceso: 'acceso',
         giorno: 'giorno', legame: 'legame', nuovo: 'nuovo',
+        approvazione: 'approvazione staff', auto_approva: 'approvazione automatica', auto_approva_soglia: 'soglia fiducia',
+        shitpost_aperto: 'shitpost aperti', rimasto_aperto: 'Top Rimasti aperti', max_post_giorno: 'post al giorno', max_in_attesa: 'post in attesa', max_media: 'media per post',
         stagione: 'stagione', fine: 'fine', giorni: 'giorni', vittoria_del_giorno: 'prima vittoria del giorno', partita: 'partita #', modalita: 'modalità',
     };
-    const LOG_FLAGS = ['email_verificata', 'is_premium', 'nsfw', 'richpresence', 'twofa_enabled', 'limitato', 'in_pool_standard', 'is_animated'];
+    const LOG_FLAGS = ['email_verificata', 'is_premium', 'nsfw', 'richpresence', 'twofa_enabled', 'limitato', 'in_pool_standard', 'is_animated', 'approvazione', 'auto_approva', 'shitpost_aperto', 'rimasto_aperto'];
     const CURRENCY_IMAGES = { Godos: '/img/godos.png', 'Godo Shards': '/img/godoshards.png', Frammenti: '/img/frammento.svg' };
     const LOG_DURATIONS = { '1h': '1 ora', '1d': '1 giorno', '3d': '3 giorni', '7d': '7 giorni', '30d': '30 giorni', permanent: 'per sempre', custom: 'data scelta' };
     const logValue = (key, value) => {

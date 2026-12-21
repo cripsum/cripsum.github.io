@@ -158,7 +158,7 @@ $lastUpdated = 'December 19, 2026';
                         <li>The content you post (text, images, videos, links, profile) remains yours and you are responsible for it. By posting it you confirm that you have the necessary rights and the consent of the people who appear in it.</li>
                         <li>You give us a free, non-exclusive, worldwide licence to host it, show it to other users in the sections where you post it and adapt it to the site (thumbnails, previews), only to make the site work.</li>
                         <li>The licence ends when you delete the content or your account, except for backup copies, which overwrite themselves within a few weeks.</li>
-                        <li>Shitposts and Top Rimasti posts are approved by staff before they are published.</li>
+                        <li>Staff may check Shitposts and Top Rimasti posts before they are published, or afterwards.</li>
                         <li>We may remove or hide content that breaks these Terms or the law, as explained in section 8.</li>
                     </ul>
                 </section>

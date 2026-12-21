@@ -36,6 +36,8 @@ const CM_PAGE_SIZE = 18;
 const CM_DEFAULT_SETTINGS = [
     'shitpost_aperto' => 1,
     'rimasto_aperto' => 1,
+    // 1: i post degli utenti passano dalla coda dello staff; 0: escono subito.
+    'approvazione' => 1,
     'auto_approva' => 0,
     'auto_approva_soglia' => 5,
     'max_post_giorno' => 10,
@@ -205,6 +207,7 @@ function cm_settings(mysqli $mysqli): array
         error_log('[community] regole: ' . $e->getMessage());
     }
 
+    $settings['approvazione'] = $settings['approvazione'] === 0 ? 0 : 1;
     $settings['max_media'] = max(1, min(10, $settings['max_media']));
     $settings['max_post_giorno'] = max(1, min(100, $settings['max_post_giorno']));
     $settings['max_in_attesa'] = max(1, min(50, $settings['max_in_attesa']));
@@ -238,10 +241,19 @@ function cm_approved_count(mysqli $mysqli, int $userId): int
     return $total;
 }
 
-/** Lo staff pubblica subito; gli altri solo se la regola è accesa e hanno abbastanza post approvati. */
+/** I post degli utenti aspettano lo staff? Spenta dal pannello, escono subito. */
+function cm_review_on(mysqli $mysqli): bool
+{
+    return cm_settings($mysqli)['approvazione'] === 1;
+}
+
+/**
+ * Lo staff pubblica subito, e tutti quando l'approvazione è spenta; gli
+ * altri solo se la regola è accesa e hanno abbastanza post approvati.
+ */
 function cm_auto_approve(mysqli $mysqli, array $user): bool
 {
-    if (cv2_is_admin($user)) {
+    if (cv2_is_admin($user) || !cm_review_on($mysqli)) {
         return true;
     }
 
@@ -420,7 +432,9 @@ function cm_check_can_post(mysqli $mysqli, string $type, array $user): void
     if ($today >= $settings['max_post_giorno']) {
         cv2_fail(cm_t('Hai raggiunto il limite di post per oggi.', 'You reached today\'s post limit.'), 429);
     }
-    if ($pending >= $settings['max_in_attesa']) {
+    // Con l'approvazione spenta i post nuovi non vanno in coda: quelli
+    // rimasti in attesa da prima non devono bloccare chi pubblica.
+    if ($pending >= $settings['max_in_attesa'] && cm_review_on($mysqli)) {
         cv2_fail(cm_t(
             'Hai già ' . $pending . ' post in attesa: aspetta che vengano controllati.',
             'You already have ' . $pending . ' posts waiting for review.'

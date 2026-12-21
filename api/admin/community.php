@@ -361,6 +361,7 @@ try {
         $limits = [
             'shitpost_aperto' => [0, 1],
             'rimasto_aperto' => [0, 1],
+            'approvazione' => [0, 1],
             'auto_approva' => [0, 1],
             'auto_approva_soglia' => [1, 500],
             'max_post_giorno' => [1, 100],

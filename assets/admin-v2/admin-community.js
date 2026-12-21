@@ -484,6 +484,7 @@
                 <div class="admin-field--full cmod-rules">
                     ${toggle('shitpost_aperto', 'Shitpost aperti', 'Spento: gli utenti non possono pubblicare shitpost.')}
                     ${toggle('rimasto_aperto', 'Top Rimasti aperti', 'Spento: gli utenti non possono candidare rimasti.')}
+                    ${toggle('approvazione', 'Approvazione dello staff', 'Spento: i post nuovi escono subito. Quelli già in attesa restano in coda.')}
                     ${toggle('auto_approva', 'Approvazione automatica', 'Chi ha abbastanza post approvati va online senza passare dalla coda.')}
                 </div>
                 ${number('auto_approva_soglia', 'Post approvati per la fiducia', 1, 500, 'Somma di shitpost e rimasti online.')}
@@ -491,6 +492,19 @@
                 ${number('max_in_attesa', 'Post in attesa per utente', 1, 50, 'Oltre, deve aspettare il controllo.')}
                 ${number('max_media', 'Media per post', 1, 10, data.multi_media ? 'Immagini, GIF e video nello stesso post.' : 'Serve la migration: per ora uno solo.')}
             </form>`, `<button class="admin-btn" data-admin-close="1">Annulla</button><button class="admin-btn admin-btn--primary" id="cmodRulesSave" ${data.available ? '' : 'disabled'}>Salva</button>`);
+
+        // Senza approvazione la fiducia e il limite dei post in attesa non contano.
+        const rulesForm = $('#cmodRulesForm');
+        const paintReview = () => {
+            const on = rulesForm.elements.approvazione.checked;
+            ['auto_approva', 'auto_approva_soglia', 'max_in_attesa'].forEach((name) => {
+                const input = rulesForm.elements[name];
+                input.disabled = !on;
+                input.closest('.admin-field, .admin-check')?.classList.toggle('is-off', !on);
+            });
+        };
+        rulesForm?.elements.approvazione.addEventListener('change', paintReview);
+        if (rulesForm) paintReview();
 
         $('#cmodRulesSave')?.addEventListener('click', async () => {
             const form = $('#cmodRulesForm');

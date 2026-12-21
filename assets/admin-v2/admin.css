@@ -1527,6 +1527,7 @@ body.modal-open {
 .cmod-rules { display: grid; gap: .5rem; }
 .cmod-rule span { display: grid; }
 .cmod-rule small { color: var(--admin-muted-2); font-weight: 500; }
+#cmodRulesForm .is-off { opacity: .5; }
 
 @media (max-width: 1180px) {
     .cmod-preview { grid-template-columns: 1fr; }
