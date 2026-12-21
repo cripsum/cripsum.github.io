@@ -1420,7 +1420,6 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
                                         <?php endif; ?>
 
                                         <div class="profile-discord-server-info">
-                                            <span class="profile-discord-server-label"><?php echo (isset($lang) && $lang === 'en') ? 'DISCORD SERVER' : 'SERVER DISCORD'; ?></span>
                                             <strong class="profile-discord-server-name"><?php echo htmlspecialchars($discordServerName, ENT_QUOTES, 'UTF-8'); ?></strong>
                                             <div class="profile-discord-server-stats">
                                                 <span class="discord-stat-online"><span class="discord-stat-dot online"></span><?php echo number_format($discordOnline); ?> Online</span>

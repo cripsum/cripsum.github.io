@@ -4056,12 +4056,6 @@ body.click-to-enter-active {
     gap: 0.2rem;
     text-align: left;
 }
-.profile-discord-server-label {
-    font-size: 0.68rem;
-    font-weight: 700;
-    color: var(--muted);
-    letter-spacing: 0.05em;
-}
 .profile-discord-server-name {
     font-size: 1.15rem;
     font-weight: 700;
