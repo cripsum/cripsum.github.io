@@ -88,14 +88,9 @@ body.public-profile-body .bio-social-icon:hover {
     color: #fff !important;
 }
 
-body.public-profile-body .ds-name svg,
 body.public-profile-body .profile-discord-left__title i,
 body.public-profile-body .profile-small-meta > span:not(.bio-pill) > i.fa-discord {
     color: var(--p-icon-brand) !important;
-}
-
-body.public-profile-body .ds-name svg {
-    fill: currentColor;
 }
 
 body.public-profile-body .profile-floating-audio-slider {

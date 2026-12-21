@@ -1330,13 +1330,6 @@ body[data-music-theme="synthwave"] .bio-audio__bottom {
     font-weight: 700;
 }
 
-.ds-name svg {
-    width: 18px;
-    height: 18px;
-    color: #5865f2;
-    flex: none;
-}
-
 .ds-status-text,
 .ds-activity-details,
 .ds-activity-state,
