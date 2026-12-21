@@ -53,7 +53,7 @@
     })();
 
     const T = en ? {
-        intro: '<strong>Accept and get the whole site.</strong> Cookies let videos and music play right inside profiles, edits and Cripsumpedia, and tell us which pages you use most, so we know what to improve. No ads, ever.',
+        intro: 'We use cookies to play videos and music from YouTube, Spotify and Streamable, and to understand how the site is used with Google Analytics. No ads.',
         policy: 'Cookie Policy',
         reject: 'Reject',
         accept: 'Accept',
@@ -77,7 +77,7 @@
         external: 'External content',
         thisSite: 'This site',
     } : {
-        intro: '<strong>Accetta e goditi il sito al completo.</strong> I cookie fanno partire video e musica direttamente dentro profili, edit e Cripsumpedia, e ci dicono quali pagine usate di più, così sappiamo cosa migliorare. Niente pubblicità, mai.',
+        intro: 'Usiamo i cookie per riprodurre video e musica di YouTube, Spotify e Streamable e per capire, con Google Analytics, come viene usato il sito. Niente pubblicità.',
         policy: 'Cookie policy',
         reject: 'Rifiuta',
         accept: 'Accetta',

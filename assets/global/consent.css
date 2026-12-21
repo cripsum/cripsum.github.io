@@ -118,7 +118,7 @@
 
 .cookie-card .cookie-text {
     padding-right: 32px;
-    color: var(--cookie-text-2);
+    color: var(--cookie-text);
     font-size: 14px;
     line-height: 1.55;
 }
