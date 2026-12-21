@@ -399,12 +399,15 @@
             }
 
             if (edit.embed) {
-                player.append(el('iframe', {
+                const frame = el('iframe', {
                     src: edit.embed,
                     title: edit.title,
                     allow: 'autoplay; fullscreen; picture-in-picture',
                     allowfullscreen: true,
-                }));
+                });
+                // Streamable e' un contenuto esterno: senza permesso esce il
+                // riquadro «Carica» (assets/global/consent.js).
+                player.append(window.cripsumConsent ? window.cripsumConsent.frame(frame, 'streamable') : frame);
             }
         };
 

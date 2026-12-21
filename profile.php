@@ -8,6 +8,7 @@ require_once __DIR__ . '/includes/profile_sections_favorites.php';
 require_once __DIR__ . '/includes/mission_tracker.php';
 require_once __DIR__ . '/includes/social_functions.php';
 require_once __DIR__ . '/includes/bio_sso.php';
+require_once __DIR__ . '/includes/consent.php';
 
 if (empty($_SESSION['social_csrf'])) {
     $_SESSION['social_csrf'] = bin2hex(random_bytes(32));
@@ -1578,7 +1579,17 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
                                                 <span><i class="<?php echo $embedType === 'spotify' ? 'fa-brands fa-spotify' : ($embedType === 'youtube' ? 'fa-brands fa-youtube' : 'fa-solid fa-code'); ?>"></i><?php echo profile_h($embedTitle); ?></span>
                                             </div>
                                         <?php endif; ?>
-                                        <iframe title="<?php echo profile_h($embedTitle); ?>" src="<?php echo profile_h($embedUrl); ?>" width="100%" height="<?php echo $embedType === 'spotify' ? '352' : '315'; ?>" frameBorder="0" allowfullscreen="" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
+                                        <?php /* Senza il permesso ai contenuti esterni esce il riquadro «Carica» (includes/consent.php). */ ?>
+                                        <?php echo cripsum_consent_iframe([
+                                            'title' => $embedTitle,
+                                            'src' => $embedUrl,
+                                            'width' => '100%',
+                                            'height' => $embedType === 'spotify' ? '352' : '315',
+                                            'frameBorder' => '0',
+                                            'allowfullscreen' => '',
+                                            'allow' => 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture',
+                                            'loading' => 'lazy',
+                                        ], $embedType === 'custom' ? 'custom' : $embedType, $profileLang); ?>
                                     </div>
                                 <?php endforeach; ?>
                             </div>

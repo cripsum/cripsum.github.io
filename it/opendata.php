@@ -8,18 +8,9 @@ checkBan($mysqli);
 <html lang="en">
 
 <head>
-  <!-- Google tag (gtag.js) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-T0CTM2SBJJ"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-
-    function gtag() {
-      dataLayer.push(arguments);
-    }
-    gtag("js", new Date());
-
-    gtag("config", "G-T0CTM2SBJJ");
-  </script>
+  <!-- Consenso ai cookie: Google Analytics parte solo dopo un «sì» (assets/global/consent.js). -->
+  <link rel="stylesheet" href="/assets/global/consent.css?v=<?= @filemtime(__DIR__ . '/../assets/global/consent.css') ?: 1 ?>">
+  <script src="/assets/global/consent.js?v=<?= @filemtime(__DIR__ . '/../assets/global/consent.js') ?: 1 ?>" defer></script>
   <meta charset="UTF-8" />
   <link
     href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"

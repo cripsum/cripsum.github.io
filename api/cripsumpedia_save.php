@@ -153,7 +153,7 @@ if ($action === 'preview') {
     if (cp_len($markdown) > CP_LIMITS['content']) cp_json(['ok' => false, 'message' => $say('Testo troppo lungo.', 'Text too long.')], 413);
     $html = cp_resolve_wiki_links(cp_markdown_render($markdown), $mysqli, $lang);
     $html = cp_autolink_html($html, $mysqli, $lang, (int)($input['entry_id'] ?? 0));
-    cp_json(['ok' => true, 'html' => $html]);
+    cp_json(['ok' => true, 'html' => cripsum_consent_gate_html($html, $lang)]);
 }
 
 if ($action === 'check_title') {

@@ -82,7 +82,7 @@ if ($revision) {
 $labels = $w['fields'];
 $conflictNames = array_map(static fn(string $field): string => mb_strtolower($labels[$field] ?? $field, 'UTF-8'), $conflicts);
 $resultTitle = $result ? (string)($result['fields']['title'] ?? '') : '';
-$resultHtml = $result ? cp_autolink_html(cp_resolve_wiki_links(cp_markdown_render((string)($result['fields']['content_md'] ?? '')), $mysqli, $lang), $mysqli, $lang, $entry ? (int)$entry['id'] : null) : '';
+$resultHtml = $result ? cripsum_consent_gate_html(cp_autolink_html(cp_resolve_wiki_links(cp_markdown_render((string)($result['fields']['content_md'] ?? '')), $mysqli, $lang), $mysqli, $lang, $entry ? (int)$entry['id'] : null), $lang) : '';
 $resultImage = $result && trim((string)($result['fields']['image_url'] ?? '')) !== '' ? cp_asset_url((string)$result['fields']['image_url']) : null;
 $kindLabel = static fn(array $row): string => $row['kind'] === 'new'
     ? cp_type_label((string)($row['entry_type'] ?: 'person'), $lang) . ' · ' . $w['kind_new']

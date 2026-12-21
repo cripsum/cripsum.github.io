@@ -1,0 +1,471 @@
+/* ============================================================
+   Consenso ai cookie (assets/global/consent.js)
+   ============================================================
+
+   Il banner, le preferenze e il riquadro «Carica» al posto dei lettori
+   esterni. Arriva su tutte le pagine, anche su quelle senza il tema del sito
+   (profili, editor, Lootbox): per questo ha i colori suoi, gli stessi di
+   assets/global/theme.css, e rimette a zero quello che i fogli delle pagine
+   danno a pulsanti, paragrafi e link.
+
+   I due pulsanti della scelta hanno lo stesso peso: «Rifiuta» non deve
+   essere meno visibile di «Accetta». */
+
+.cookie-card {
+    --cookie-bg: #161617;
+    --cookie-2: #1f1f21;
+    --cookie-3: #2a2a2d;
+    --cookie-4: #36363a;
+    --cookie-line: #2a2a2d;
+    --cookie-text: #f5f5f7;
+    --cookie-text-2: #a1a1a6;
+    --cookie-ease: cubic-bezier(0.16, 1, 0.3, 1);
+
+    position: fixed;
+    z-index: 2147482500;
+    left: 24px;
+    bottom: 24px;
+    box-sizing: border-box;
+    width: min(400px, calc(100vw - 48px));
+    margin: 0;
+    padding: 20px;
+    border: 1px solid var(--cookie-line);
+    border-radius: 24px;
+    background: var(--cookie-bg);
+    color: var(--cookie-text);
+    box-shadow: 0 24px 56px rgba(0, 0, 0, 0.55);
+    font-family: var(--nx-font, "Poppins", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+    font-size: 15px;
+    font-weight: 400;
+    line-height: 1.5;
+    letter-spacing: normal;
+    text-align: left;
+    text-transform: none;
+    color-scheme: dark;
+    cursor: auto;
+}
+
+.cookie-card *,
+.cookie-card *::before,
+.cookie-card *::after {
+    box-sizing: border-box;
+}
+
+.cookie-card :is(p, ul, li) {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.cookie-card :is(button, a) {
+    -webkit-tap-highlight-color: transparent;
+}
+
+.cookie-card :is(button, a):focus-visible {
+    outline: 2px solid var(--cookie-text);
+    outline-offset: 2px;
+}
+
+/* ── Chiudi ──────────────────────────────────────────────── */
+
+.cookie-card .cookie-x {
+    position: absolute;
+    z-index: 1;
+    top: 12px;
+    right: 12px;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 99px;
+    background: transparent;
+    color: var(--cookie-text-2);
+    box-shadow: none;
+    cursor: pointer;
+    transition: background-color 220ms var(--cookie-ease), color 220ms var(--cookie-ease);
+}
+
+.cookie-card .cookie-x svg {
+    display: block;
+}
+
+/* ── Le due viste ────────────────────────────────────────── */
+
+.cookie-card .cookie-vp {
+    position: relative;
+}
+
+/* Durante il cambio taglia quello che esce: fuori dal cambio no, se no
+   taglierebbe anche il contorno del pulsante col fuoco. */
+.cookie-card .cookie-vp.is-moving {
+    overflow: hidden;
+}
+
+.cookie-card .cookie-view[hidden] {
+    display: none;
+}
+
+.cookie-card .cookie-view.is-leaving {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    pointer-events: none;
+}
+
+.cookie-card .cookie-text {
+    padding-right: 32px;
+    color: var(--cookie-text-2);
+    font-size: 14px;
+    line-height: 1.55;
+}
+
+.cookie-card .cookie-text strong {
+    color: var(--cookie-text);
+    font-weight: 600;
+}
+
+.cookie-card .cookie-link {
+    color: var(--cookie-text);
+    font-weight: 500;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    text-decoration-color: rgba(245, 245, 247, 0.35);
+    border-radius: 4px;
+    transition: text-decoration-color 220ms var(--cookie-ease);
+}
+
+.cookie-card .cookie-title {
+    min-height: 36px;
+    padding: 6px 44px 0 2px;
+    color: var(--cookie-text);
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+/* ── Pulsanti ────────────────────────────────────────────── */
+
+.cookie-card .cookie-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+.cookie-card .cookie-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: 44px;
+    margin: 0;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 980px;
+    background: var(--cookie-3);
+    color: var(--cookie-text);
+    box-shadow: none;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.2;
+    text-transform: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 220ms var(--cookie-ease), transform 220ms var(--cookie-ease);
+}
+
+.cookie-card .cookie-btn:active {
+    transform: scale(0.97);
+}
+
+.cookie-card .cookie-more {
+    display: block;
+    width: 100%;
+    min-height: 40px;
+    margin: 6px 0 -6px;
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    background: none;
+    color: var(--cookie-text-2);
+    box-shadow: none;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: color 220ms var(--cookie-ease);
+}
+
+/* ── Righe delle preferenze ──────────────────────────────── */
+
+.cookie-card .cookie-list {
+    margin-top: 10px;
+    border-top: 1px solid var(--cookie-line);
+}
+
+.cookie-card .cookie-list > li {
+    border-bottom: 1px solid var(--cookie-line);
+}
+
+.cookie-card .cookie-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+    min-height: 64px;
+    margin: 0;
+    padding: 10px 2px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: var(--cookie-text);
+    box-shadow: none;
+    font: inherit;
+    text-align: left;
+}
+
+.cookie-card .cookie-row--switch {
+    cursor: pointer;
+}
+
+.cookie-card .cookie-row--switch:focus-visible {
+    outline-offset: -2px;
+    border-radius: 12px;
+}
+
+.cookie-card .cookie-row__txt {
+    display: grid;
+    flex: 1;
+    gap: 1px;
+    min-width: 0;
+}
+
+.cookie-card .cookie-row__name {
+    font-size: 15px;
+    font-weight: 500;
+}
+
+.cookie-card .cookie-row__what {
+    color: var(--cookie-text-2);
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.cookie-card .cookie-row__fixed {
+    flex: none;
+    color: var(--cookie-text-2);
+    font-size: 13px;
+}
+
+/* L'interruttore: lo stesso di quello che stava nel footer. */
+.cookie-card .cookie-switch {
+    position: relative;
+    flex: none;
+    width: 46px;
+    height: 28px;
+    border-radius: 99px;
+    background: var(--cookie-3);
+    transition: background-color 260ms var(--cookie-ease);
+}
+
+.cookie-card .cookie-switch::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 22px;
+    height: 22px;
+    border-radius: 99px;
+    background: var(--cookie-text-2);
+    transition: transform 340ms var(--cookie-ease), background-color 200ms ease;
+}
+
+.cookie-card [aria-checked="true"] .cookie-switch {
+    background: var(--cookie-text);
+}
+
+.cookie-card [aria-checked="true"] .cookie-switch::after {
+    background: var(--cookie-bg);
+    transform: translateX(18px);
+}
+
+.cookie-card .cookie-link--foot {
+    display: inline-block;
+    margin: 14px 2px 0;
+    color: var(--cookie-text-2);
+    font-size: 13px;
+    font-weight: 400;
+}
+
+@media (hover: hover) {
+    .cookie-card .cookie-btn:hover {
+        background: var(--cookie-4);
+    }
+
+    .cookie-card .cookie-x:hover {
+        background: var(--cookie-2);
+        color: var(--cookie-text);
+    }
+
+    .cookie-card .cookie-more:hover {
+        color: var(--cookie-text);
+    }
+
+    .cookie-card .cookie-link:hover {
+        text-decoration-color: currentColor;
+    }
+
+    .cookie-card .cookie-row--switch:hover .cookie-switch {
+        background: var(--cookie-4);
+    }
+
+    .cookie-card .cookie-row--switch[aria-checked="true"]:hover .cookie-switch {
+        background: #ffffff;
+    }
+}
+
+/* ── Telefono ────────────────────────────────────────────── */
+
+@media (max-width: 560px) {
+    .cookie-card {
+        left: 10px;
+        right: 10px;
+        bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+        width: auto;
+        padding: 18px;
+        border-radius: 22px;
+    }
+
+    .cookie-card .cookie-x {
+        top: 10px;
+        right: 10px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cookie-card *,
+    .cookie-gate * {
+        transition: none !important;
+    }
+}
+
+/* ============================================================
+   Il riquadro «Carica» al posto di un lettore esterno
+   ============================================================
+
+   Sta dentro pagine con colori molto diversi (profili chiari e scuri, la
+   sala degli edit, Cripsumpedia): prende il colore del testo intorno e ci
+   costruisce sopra fondo e bordo, cosi' sta bene ovunque. */
+
+.cookie-gate {
+    position: relative;
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    min-height: 152px;
+    padding: 20px;
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+    border-radius: inherit;
+    background: color-mix(in srgb, currentColor 6%, transparent);
+    font-family: var(--nx-font, "Poppins", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+    text-align: center;
+}
+
+.cookie-gate *,
+.cookie-gate *::before,
+.cookie-gate *::after {
+    box-sizing: border-box;
+}
+
+.cookie-gate__in {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    max-width: 320px;
+}
+
+.cookie-gate .cookie-gate__icon {
+    margin-bottom: 6px;
+    font-size: 26px;
+    line-height: 1;
+    opacity: 0.9;
+}
+
+.cookie-gate .cookie-gate__name {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+.cookie-gate .cookie-gate__note {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.45;
+    opacity: 0.68;
+}
+
+.cookie-gate .cookie-gate__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.cookie-gate .cookie-gate__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 38px;
+    margin: 0;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 980px;
+    box-shadow: none;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.2;
+    text-transform: none;
+    cursor: pointer;
+    transition: opacity 220ms cubic-bezier(0.16, 1, 0.3, 1), transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Tinti con il colore del testo intorno, non pieni: cosi' si leggono sia sui
+   profili chiari sia su quelli scuri. */
+.cookie-gate .cookie-gate__btn {
+    color: inherit;
+    background: color-mix(in srgb, currentColor 16%, transparent);
+    font-weight: 600;
+}
+
+.cookie-gate .cookie-gate__btn--quiet {
+    background: transparent;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 18%, transparent);
+    font-weight: 500;
+}
+
+.cookie-gate .cookie-gate__btn:active {
+    transform: scale(0.97);
+}
+
+.cookie-gate .cookie-gate__btn:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+}
+
+@media (hover: hover) {
+    .cookie-gate .cookie-gate__btn:hover {
+        opacity: 0.86;
+    }
+}

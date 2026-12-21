@@ -5,7 +5,7 @@ require_once '../config/database.php';
 require_once '../includes/functions.php';
 checkBan($mysqli);
 
-$lastUpdated = '19 dicembre 2026';
+$lastUpdated = '21 dicembre 2026';
 ?>
 <!DOCTYPE html>
 <html lang="it"<?= cripsum_theme_html_attr() ?>>
@@ -63,7 +63,7 @@ $lastUpdated = '19 dicembre 2026';
                         <li>Per usare il sito ci servono username, email e password. Non ti chiediamo nome, cognome, indirizzo o data di nascita.</li>
                         <li>Il tuo profilo, i post e le classifiche li possono vedere tutti. Le chat private e di gruppo no: nemmeno lo staff le legge, salvo i singoli messaggi che un partecipante sceglie di segnalare.</li>
                         <li>Non vendiamo i tuoi dati e sul sito non c'è pubblicità.</li>
-                        <li>Usiamo Google Analytics per contare le visite: puoi spegnerlo quando vuoi dal pulsante in fondo a ogni pagina.</li>
+                        <li>Usiamo Google Analytics per contare le visite solo se ci dai il permesso dal banner dei cookie; puoi cambiare idea quando vuoi da «Preferenze cookie» in fondo a ogni pagina.</li>
                         <li>Se compri qualcosa, il pagamento lo gestiscono PayPal o Stripe: i dati della carta non li vediamo.</li>
                         <li>Dalle impostazioni puoi scaricare tutti i tuoi dati o cancellare l'account.</li>
                         <li>Per qualsiasi dubbio scrivi a <a href="mailto:privacy@cripsum.com">privacy@cripsum.com</a>.</li>
@@ -127,7 +127,7 @@ $lastUpdated = '19 dicembre 2026';
                     <ul>
                         <li>Candidature per la pagina Chi siamo: il tuo account, il nome da mostrare, descrizione, foto, social e link che ci mandi. Le guardiamo dal pannello del sito e ti rispondiamo nella posta del sito; la foto la vede solo lo staff finché la candidatura non viene accettata.</li>
                         <li>Le richieste di esportazione dei dati e di cancellazione dell'account.</li>
-                        <li>Dati di navigazione (come IP, pagine visitate e dispositivo) tramite i registri tecnici del server e, se non lo disattivi, Google Analytics (sezione 6).</li>
+                        <li>Dati di navigazione (come IP, pagine visitate e dispositivo) tramite i registri tecnici del server e, solo se ci dai il permesso, Google Analytics (sezione 6).</li>
                         <li>Il checkout del Negozio e del Merch è finto: quello che scrivi nel modulo non viene inviato né salvato.</li>
                     </ul>
                 </section>
@@ -181,7 +181,7 @@ $lastUpdated = '19 dicembre 2026';
                                 </tr>
                                 <tr>
                                     <td>Statistiche aggregate sulle visite con Google Analytics</td>
-                                    <td>Legittimo interesse a capire come viene usato il sito (lett. f), con Google Signals e pubblicità disattivati. Puoi opporti quando vuoi dal pulsante nel footer</td>
+                                    <td>Consenso (lett. a), che dai dal banner dei cookie, con Google Signals e pubblicità disattivati. Lo revochi quando vuoi da «Preferenze cookie» nel footer</td>
                                 </tr>
                                 <tr>
                                     <td>Notifiche interne allo staff su un canale privato del nostro server Discord (per esempio nuove registrazioni con username ed email) e ringraziamento pubblico sul server Discord a chi compra il Premium</td>
@@ -229,7 +229,7 @@ $lastUpdated = '19 dicembre 2026';
 
                 <section class="static-legal-section static-reveal" id="cookie">
                     <h2>6. Cookie e statistiche</h2>
-                    <p>Usiamo cookie tecnici per farti restare connesso, ricordare la lingua e proteggere l'account: senza, il sito non funziona. Usiamo anche Google Analytics per contare le visite, con Google Signals e personalizzazione degli annunci disattivati. È attivo di default e puoi spegnerlo quando vuoi dal pulsante «Google Analytics» nel footer: spegnerlo non cambia nulla nel funzionamento del sito. Tutti i dettagli sono nella <a href="cookie">Cookie policy</a>.</p>
+                    <p>Usiamo cookie tecnici per farti restare connesso, ricordare la lingua e proteggere l'account: senza, il sito non funziona. Con il tuo permesso, che chiediamo con il banner alla prima visita, usiamo anche Google Analytics per contare le visite, con Google Signals e personalizzazione degli annunci disattivati, e carichiamo i video e la musica di YouTube, Spotify e Streamable. Senza permesso nessuno dei due parte, e il sito funziona lo stesso. Puoi cambiare idea quando vuoi da «Preferenze cookie» nel footer. Tutti i dettagli sono nella <a href="cookie">Cookie policy</a>.</p>
                 </section>
 
                 <section class="static-legal-section static-reveal" id="destinatari">
@@ -397,10 +397,10 @@ $lastUpdated = '19 dicembre 2026';
                         <li>cancellare i dati, salvo quelli che dobbiamo tenere per legge o per difenderci;</li>
                         <li>limitare il trattamento in alcuni casi;</li>
                         <li>ricevere i dati in un formato leggibile da un computer (portabilità);</li>
-                        <li>opporti ai trattamenti basati sul legittimo interesse, per esempio Google Analytics o le statistiche del Rewind;</li>
+                        <li>opporti ai trattamenti basati sul legittimo interesse, per esempio le statistiche del Rewind;</li>
                         <li>revocare il consenso quando vuoi, senza che questo tocchi quello che è stato fatto prima.</li>
                     </ul>
-                    <p>Molte cose le puoi fare da solo: in Impostazioni trovi «I tuoi dati» per scaricare tutto quello che abbiamo su di te ed «Elimina account» per cancellarlo. Gli altri strumenti sono lo scollegamento di Discord, la Rich Presence, le impostazioni del Rewind e della chat, la scheda Sviluppatori (API, chiavi e app collegate) e il pulsante di Google Analytics nel footer.</p>
+                    <p>Molte cose le puoi fare da solo: in Impostazioni trovi «I tuoi dati» per scaricare tutto quello che abbiamo su di te ed «Elimina account» per cancellarlo. Gli altri strumenti sono lo scollegamento di Discord, la Rich Presence, le impostazioni del Rewind e della chat, la scheda Sviluppatori (API, chiavi e app collegate) e «Preferenze cookie» nel footer.</p>
                     <p>Per il resto scrivi a <a href="mailto:privacy@cripsum.com">privacy@cripsum.com</a>, possibilmente dall'email del tuo account, così possiamo verificare che sei tu. Rispondiamo entro un mese, prorogabile di altri due solo se la richiesta è complessa, e ti diciamo il motivo.</p>
                     <p>Puoi anche presentare reclamo al <strong>Garante per la protezione dei dati personali</strong> (<a href="https://www.garanteprivacy.it" target="_blank" rel="noopener">garanteprivacy.it</a>) o all'autorità del Paese UE in cui vivi.</p>
                 </section>

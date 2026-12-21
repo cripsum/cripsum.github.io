@@ -70,12 +70,8 @@ $footerSocial = [
     <div class="ft-tools">
         <?php /* Lo scherzo che prima scorreva in fondo alla home. Vale l'achievement 10. */ ?>
         <a class="ft-btn" href="https://youtu.be/xvFZjo5PgG0?si=uPsap7ILF_8aYheh" target="_blank" rel="noopener" data-footer-joke><i class="fa-solid fa-gift" aria-hidden="true"></i><?= $footerT('V-bucks gratis', 'Free V-bucks') ?></a>
-        <?php /* Nascosto finche' footer.js non trova window.cripsumAnalytics. */ ?>
-        <button type="button" class="ga-switch" role="switch" aria-checked="true" data-analytics-toggle data-label-on="<?= $footerT('Attivi', 'On') ?>" data-label-off="<?= $footerT('Spenti', 'Off') ?>" hidden>
-            <span class="ga-switch__name"><?= $footerT('Cookie di Google Analytics', 'Google Analytics cookies') ?></span>
-            <span class="ga-switch__state" data-analytics-label aria-hidden="true"><?= $footerT('Attivi', 'On') ?></span>
-            <span class="ga-switch__track" aria-hidden="true"></span>
-        </button>
+        <?php /* Riapre le preferenze dei cookie (assets/global/consent.js). */ ?>
+        <button type="button" class="ft-btn" data-consent-open><i class="fa-solid fa-cookie-bite" aria-hidden="true"></i><?= $footerT('Preferenze cookie', 'Cookie preferences') ?></button>
     </div>
 
     <div class="ft-end">

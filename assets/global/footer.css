@@ -6,7 +6,7 @@
    vero: da' alle regole il peso che serve per vincere su css/style-dark.css, che
    ha ancora il suo .modern-footer.
 
-   L'interruttore .ga-switch sta qui perche' lo usa anche la pagina Cookie. */
+   .ft-btn lo usa anche la pagina Cookie, per il pulsante delle preferenze. */
 
 html:root .modern-footer {
     position: relative;
@@ -44,7 +44,7 @@ html:root .modern-footer a {
 }
 
 html:root .modern-footer :is(a, button):focus-visible,
-html:root .ga-switch:focus-visible {
+html:root .ft-btn:focus-visible {
     outline: 2px solid var(--nx-text);
     outline-offset: 3px;
 }
@@ -129,7 +129,7 @@ html:root .ft-link {
     transition: color 240ms var(--nx-ease);
 }
 
-/* ── Lo scherzo e Google Analytics ───────────────────────── */
+/* ── Lo scherzo e le preferenze dei cookie ───────────────── */
 
 html:root .ft-tools {
     display: flex;
@@ -149,70 +149,16 @@ html:root .ft-btn {
     justify-content: center;
     gap: 0.6rem;
     min-height: 44px;
+    margin: 0;
     padding: 0 1.2rem;
+    border: 0;
     border-radius: var(--nx-pill);
     background: var(--nx-surface-2);
     color: var(--nx-text);
-    font-weight: 500;
-    transition: background-color 240ms var(--nx-ease);
-}
-
-html:root .ga-switch {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.75rem;
-    min-height: 44px;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    border-radius: 8px;
-    background: none;
-    color: var(--nx-text);
     font: inherit;
-    text-align: left;
+    font-weight: 500;
     cursor: pointer;
-}
-
-html:root .ga-switch[hidden] {
-    display: none;
-}
-
-/* Larga quanto la parola piu' lunga: il nome non si sposta quando cambia. */
-html:root .ga-switch__state {
-    min-width: 3.25rem;
-    color: var(--nx-text-2);
-    text-align: right;
-}
-
-html:root .ga-switch__track {
-    position: relative;
-    flex: none;
-    width: 46px;
-    height: 28px;
-    border-radius: 99px;
-    background: var(--nx-surface-3);
-    transition: background-color 250ms var(--nx-ease);
-}
-
-html:root .ga-switch__track::after {
-    content: "";
-    position: absolute;
-    top: 3px;
-    left: 3px;
-    width: 22px;
-    height: 22px;
-    border-radius: 99px;
-    background: var(--nx-text-2);
-    transition: transform 320ms var(--nx-ease), background-color 200ms ease;
-}
-
-html:root .ga-switch[aria-checked="true"] .ga-switch__track {
-    background: var(--nx-text);
-}
-
-html:root .ga-switch[aria-checked="true"] .ga-switch__track::after {
-    background: var(--nx-bg);
-    transform: translateX(18px);
+    transition: background-color 240ms var(--nx-ease);
 }
 
 /* ── Ultima riga ─────────────────────────────────────────── */
@@ -299,17 +245,11 @@ html:root body:has(.static-top-btn, .tp-top) .ft-end {
         align-items: stretch;
         gap: 0.75rem;
     }
-
-    /* Il nome a sinistra, stato e interruttore a destra: come nelle impostazioni. */
-    html:root .ft-tools .ga-switch__name {
-        flex: 1;
-    }
 }
 
 @media (prefers-reduced-motion: reduce) {
     html:root .modern-footer :is(a, button),
-    html:root .ga-switch__track,
-    html:root .ga-switch__track::after {
+    html:root .ft-btn {
         transition: none;
     }
 }

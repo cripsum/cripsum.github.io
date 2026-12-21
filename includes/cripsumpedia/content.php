@@ -17,7 +17,8 @@
 // 2: i titoletti hanno un id, per l'indice della voce (fase 2).
 // 3: id uguali su ogni sistema («Curiosità» → «curiosita»).
 // 4: [[Titolo]], foto nel testo solo dal sito, link di fuori nofollow (fase 4).
-const CP_RENDER_STAMP = '<!--cp-render:4-->';
+// 5: i video di YouTube segnati come contenuto esterno (consenso ai cookie).
+const CP_RENDER_STAMP = '<!--cp-render:5-->';
 
 /** Il testo in HTML col timbro, pronto da salvare. Vuoto se non c'è testo. */
 function cp_render_for_storage(string $markdown): string
@@ -47,7 +48,8 @@ function cp_entry_content_html(mysqli $mysqli, array $entry, string $lang): stri
     if ($html === null) {
         $html = cp_markdown_render($markdown);
     }
-    return cp_autolink_html(cp_resolve_wiki_links($html, $mysqli, $lang), $mysqli, $lang, (int)($entry['id'] ?? 0));
+    $html = cp_autolink_html(cp_resolve_wiki_links($html, $mysqli, $lang), $mysqli, $lang, (int)($entry['id'] ?? 0));
+    return cripsum_consent_gate_html($html, $lang);
 }
 
 /** «Cripsum», « cripsum » e «CRIPSUM» sono lo stesso titolo. */

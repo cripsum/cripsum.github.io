@@ -8,6 +8,7 @@ require_once __DIR__ . '/../includes/functions.php';
 require_once __DIR__ . '/../includes/theme.php';
 require_once __DIR__ . '/../includes/cripsum_og.php';
 require_once __DIR__ . '/../includes/security_helpers.php';
+require_once __DIR__ . '/../includes/consent.php';
 require_once __DIR__ . '/../includes/cripsumpedia/schema.php';
 require_once __DIR__ . '/../includes/cripsumpedia/content.php';
 require_once __DIR__ . '/../includes/cripsumpedia/revisions.php';
@@ -1068,7 +1069,9 @@ function cp_markdown_render(string $markdown, bool $nested = false): string
 
         if (preg_match('/^(https?:\/\/(?:www\.)?(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]{6,}))/u', $block, $m)) {
             $videoId = cp_h($m[2]);
-            $html[] = '<div class="cp-embed"><iframe src="https://www.youtube.com/embed/' . $videoId . '" title="YouTube video" loading="lazy" allowfullscreen></iframe></div>';
+            // L'HTML finisce salvato nel database: qui l'iframe esce sempre intero,
+            // il riquadro «Carica» lo mette cripsum_consent_gate_html() quando si mostra.
+            $html[] = '<div class="cp-embed"><iframe src="https://www.youtube.com/embed/' . $videoId . '" title="YouTube video" loading="lazy" allowfullscreen data-consent="media" data-consent-service="youtube"></iframe></div>';
             continue;
         }
 

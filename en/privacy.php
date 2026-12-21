@@ -5,7 +5,7 @@ require_once '../config/database.php';
 require_once '../includes/functions.php';
 checkBan($mysqli);
 
-$lastUpdated = 'December 19, 2026';
+$lastUpdated = 'December 21, 2026';
 ?>
 <!DOCTYPE html>
 <html lang="en"<?= cripsum_theme_html_attr() ?>>
@@ -63,7 +63,7 @@ $lastUpdated = 'December 19, 2026';
                         <li>To use the site we need a username, an email and a password. We do not ask for your name, address or date of birth.</li>
                         <li>Everyone can see your profile, posts and leaderboards. Private and group chats cannot be seen by others: not even staff read them, except for the single messages a participant chooses to report.</li>
                         <li>We do not sell your data and there are no ads on the site.</li>
-                        <li>We use Google Analytics to count visits: you can turn it off at any time with the button at the bottom of every page.</li>
+                        <li>We use Google Analytics to count visits only if you allow it in the cookie banner; you can change your mind at any time with «Cookie preferences» at the bottom of every page.</li>
                         <li>If you buy something, PayPal or Stripe handle the payment: we never see your card details.</li>
                         <li>In the settings you can download all your data or delete your account.</li>
                         <li>For any question write to <a href="mailto:privacy@cripsum.com">privacy@cripsum.com</a>.</li>
@@ -127,7 +127,7 @@ $lastUpdated = 'December 19, 2026';
                     <ul>
                         <li>Applications for the About us page: your account, the name to show, description, photo, socials and links you send us. We review them in the site panel and answer in your site inbox; only the staff can see the photo until the application is accepted.</li>
                         <li>Requests to export your data or delete your account.</li>
-                        <li>Browsing data (such as IP, pages visited and device) through the server's technical logs and, unless you turn it off, Google Analytics (section 6).</li>
+                        <li>Browsing data (such as IP, pages visited and device) through the server's technical logs and, only if you allow it, Google Analytics (section 6).</li>
                         <li>The Shop and Merch checkout is fake: what you type in the form is not sent or stored.</li>
                     </ul>
                 </section>
@@ -181,7 +181,7 @@ $lastUpdated = 'December 19, 2026';
                                 </tr>
                                 <tr>
                                     <td>Aggregate visit statistics with Google Analytics</td>
-                                    <td>Legitimate interest in understanding how the site is used (point f), with Google Signals and ads turned off. You can object at any time with the button in the footer</td>
+                                    <td>Consent (point a), which you give in the cookie banner, with Google Signals and ads turned off. You can withdraw it at any time with «Cookie preferences» in the footer</td>
                                 </tr>
                                 <tr>
                                     <td>Internal staff notifications in a private channel of our Discord server (for example new sign-ups with username and email) and a public thank-you on the Discord server to whoever buys Premium</td>
@@ -229,7 +229,7 @@ $lastUpdated = 'December 19, 2026';
 
                 <section class="static-legal-section static-reveal" id="cookies">
                     <h2>6. Cookies and analytics</h2>
-                    <p>We use technical cookies to keep you signed in, remember your language and protect your account: without them the site does not work. We also use Google Analytics to count visits, with Google Signals and ad personalisation turned off. It is on by default and you can turn it off at any time with the «Google Analytics» button in the footer: turning it off changes nothing in how the site works. All the details are in the <a href="cookie">Cookie Policy</a>.</p>
+                    <p>We use technical cookies to keep you signed in, remember your language and protect your account: without them the site does not work. With your permission, which we ask for with the banner on your first visit, we also use Google Analytics to count visits, with Google Signals and ad personalisation turned off, and load videos and music from YouTube, Spotify and Streamable. Without permission neither of them starts, and the site works just the same. You can change your mind at any time with «Cookie preferences» in the footer. All the details are in the <a href="cookie">Cookie Policy</a>.</p>
                 </section>
 
                 <section class="static-legal-section static-reveal" id="recipients">
@@ -397,10 +397,10 @@ $lastUpdated = 'December 19, 2026';
                         <li>delete your data, except what we must keep by law or to defend ourselves;</li>
                         <li>restrict processing in some cases;</li>
                         <li>receive your data in a machine-readable format (portability);</li>
-                        <li>object to processing based on legitimate interest, for example Google Analytics or Rewind statistics;</li>
+                        <li>object to processing based on legitimate interest, for example Rewind statistics;</li>
                         <li>withdraw your consent at any time, without affecting what was done before.</li>
                     </ul>
-                    <p>You can do many of these things yourself: in Settings you find «Your data» to download everything we hold about you and «Delete account» to delete it. The other tools are disconnecting Discord, Rich Presence, the Rewind and chat settings, the Developers tab (API, keys and connected apps) and the Google Analytics button in the footer.</p>
+                    <p>You can do many of these things yourself: in Settings you find «Your data» to download everything we hold about you and «Delete account» to delete it. The other tools are disconnecting Discord, Rich Presence, the Rewind and chat settings, the Developers tab (API, keys and connected apps) and «Cookie preferences» in the footer.</p>
                     <p>For everything else write to <a href="mailto:privacy@cripsum.com">privacy@cripsum.com</a>, preferably from your account email, so we can check it is you. We reply within one month, extendable by two more months only for complex requests, and we tell you why.</p>
                     <p>You can also lodge a complaint with the Italian Data Protection Authority, <strong>Garante per la protezione dei dati personali</strong> (<a href="https://www.garanteprivacy.it" target="_blank" rel="noopener">garanteprivacy.it</a>), or with the authority of the EU country where you live.</p>
                 </section>

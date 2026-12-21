@@ -5,7 +5,7 @@ require_once '../config/database.php';
 require_once '../includes/functions.php';
 checkBan($mysqli);
 
-$lastUpdated = 'October 10, 2026';
+$lastUpdated = 'December 21, 2026';
 ?>
 <!DOCTYPE html>
 <html lang="en"<?= cripsum_theme_html_attr() ?>>
@@ -40,8 +40,8 @@ $lastUpdated = 'October 10, 2026';
                 <h2>Contents</h2>
                 <a href="#what">1. What they are</a>
                 <a href="#technical">2. Technical cookies</a>
-                <a href="#analytics">3. Google Analytics</a>
-                <a href="#third-parties">4. Third-party content</a>
+                <a href="#analytics">3. Statistics</a>
+                <a href="#third-parties">4. External content</a>
                 <a href="#manage">5. How to manage them</a>
                 <a href="#changes">6. Changes and contact</a>
             </aside>
@@ -87,13 +87,18 @@ $lastUpdated = 'October 10, 2026';
                                     <td>1 year</td>
                                 </tr>
                                 <tr>
+                                    <td><code>cripsum_consent</code></td>
+                                    <td>Remembers your choices on statistics and external content</td>
+                                    <td>6 months</td>
+                                </tr>
+                                <tr>
                                     <td>Achievement and page cookies</td>
                                     <td>Remember the progress of some achievements and small preferences, for example edits already watched</td>
                                     <td>Until you delete them</td>
                                 </tr>
                                 <tr>
                                     <td>localStorage (<code>cripsum.*</code> and similar)</td>
-                                    <td>Preferences such as volume, sounds, filters, sorting, chat alerts and your Google Analytics choice; drafts of messages you have not sent yet and recently used emoji</td>
+                                    <td>Preferences such as volume, sounds, filters, sorting, chat alerts; drafts of messages you have not sent yet and recently used emoji</td>
                                     <td>Until you delete them</td>
                                 </tr>
                                 <tr>
@@ -112,8 +117,8 @@ $lastUpdated = 'October 10, 2026';
                 </section>
 
                 <section class="static-legal-section static-reveal" id="analytics">
-                    <h2>3. Google Analytics</h2>
-                    <p>We use Google Analytics to know how many people visit the site and which pages they use most. We use it only for aggregate statistics about our site: Google Signals and ad personalisation are turned off and Google Analytics does not store IP addresses.</p>
+                    <h2>3. Statistics (Google Analytics)</h2>
+                    <p>With your permission we use Google Analytics to know how many people visit the site and which pages they use most. We use it only for aggregate statistics about our site: Google Signals and ad personalisation are turned off and Google Analytics does not store IP addresses.</p>
                     <div class="static-table-wrap">
                         <table class="static-table">
                             <thead>
@@ -132,30 +137,27 @@ $lastUpdated = 'October 10, 2026';
                             </tbody>
                         </table>
                     </div>
-                    <p>Google Analytics is on by default. You can turn it off at any time with the switch below or the one in the footer of every page: the site stops loading it, deletes its cookies and remembers your choice in this browser. Turning it off changes nothing in how the site works.</p>
-                    <p>
-                        <button type="button" class="ga-switch" role="switch" aria-checked="true" data-analytics-toggle data-label-on="On" data-label-off="Off" hidden>
-                            <span class="ga-switch__name">Google Analytics cookies</span>
-                            <span class="ga-switch__state" data-analytics-label aria-hidden="true">On</span>
-                            <span class="ga-switch__track" aria-hidden="true"></span>
-                        </button>
-                    </p>
+                    <p>Google Analytics starts only if you accept it, in the banner shown on your first visit or in the preferences. If you don't choose, or close the banner with the X, it stays off. If you turn it off after turning it on, the site stops loading it and deletes its cookies. On or off, the site works the same way.</p>
                     <p>Google's privacy policy: <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">policies.google.com/privacy</a>.</p>
                 </section>
 
                 <section class="static-legal-section static-reveal" id="third-parties">
-                    <h2>4. Third-party content</h2>
-                    <p>Some pages show content from other services: YouTube and Streamable videos, Spotify tracks, Tenor and Klipy GIFs, images from Discord and other sites. When you load them, your browser connects to those services, which receive your IP and may store their own cookies under their policies. Some graphic libraries come from jsDelivr, Cloudflare and Google (fonts and jQuery).</p>
+                    <h2>4. External content</h2>
+                    <p>Videos and music from YouTube, Spotify and Streamable, in profiles, edits and Cripsumpedia, load only if you accept external content. Without permission you see a box in their place: «Load» opens just that one, «Always load» accepts external content from then on. When a player loads, the service receives your IP and may store its own cookies under its policies.</p>
+                    <p>Some pages also show Tenor and Klipy GIFs and images from Discord and other sites, and some graphic libraries come from jsDelivr, Cloudflare and Google (fonts and jQuery): to show them your browser connects to those services, which receive your IP.</p>
                     <ul>
                         <li>YouTube: <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">policies.google.com/privacy</a></li>
                         <li>Spotify: <a href="https://www.spotify.com/legal/privacy-policy/" target="_blank" rel="noopener">spotify.com/legal/privacy-policy</a></li>
+                        <li>Streamable: <a href="https://streamable.com/privacy" target="_blank" rel="noopener">streamable.com/privacy</a></li>
                         <li>Discord: <a href="https://discord.com/privacy" target="_blank" rel="noopener">discord.com/privacy</a></li>
                     </ul>
                 </section>
 
                 <section class="static-legal-section static-reveal" id="manage">
                     <h2>5. How to manage them</h2>
-                    <p>Besides the Google Analytics button, you can view and delete cookies in your browser settings, or block third-party ones. Guides for the main browsers: <a href="https://support.google.com/chrome/answer/95647" target="_blank" rel="noopener">Chrome</a>, <a href="https://support.mozilla.org/kb/clear-cookies-and-site-data-firefox" target="_blank" rel="noopener">Firefox</a>, <a href="https://support.apple.com/guide/safari/sfri11471/mac" target="_blank" rel="noopener">Safari</a>, <a href="https://support.microsoft.com/edge/manage-cookies-in-microsoft-edge-view-allow-block-delete-and-use" target="_blank" rel="noopener">Edge</a>.</p>
+                    <p>You can change your choices at any time, here or with «Cookie preferences» at the bottom of every page. Your choice applies to cripsum.com and bio.cripsum.com, in this browser, for 6 months: then we ask again.</p>
+                    <p><button type="button" class="ft-btn" data-consent-open><i class="fa-solid fa-cookie-bite" aria-hidden="true"></i>Cookie preferences</button></p>
+                    <p>You can also view and delete cookies in your browser settings, or block third-party ones. Guides for the main browsers: <a href="https://support.google.com/chrome/answer/95647" target="_blank" rel="noopener">Chrome</a>, <a href="https://support.mozilla.org/kb/clear-cookies-and-site-data-firefox" target="_blank" rel="noopener">Firefox</a>, <a href="https://support.apple.com/guide/safari/sfri11471/mac" target="_blank" rel="noopener">Safari</a>, <a href="https://support.microsoft.com/edge/manage-cookies-in-microsoft-edge-view-allow-block-delete-and-use" target="_blank" rel="noopener">Edge</a>.</p>
                 </section>
 
                 <section class="static-legal-section static-reveal" id="changes">
