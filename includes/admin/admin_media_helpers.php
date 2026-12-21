@@ -13,7 +13,10 @@
  * resta finche' serve a qualcuno.
  */
 
-const ADMIN_MEDIA_FOLDERS = ['negozio', 'merch', 'download', 'gacha', 'personaggi', 'esports', 'team', 'edits', 'news', 'cosmetici', 'emojis', 'stickers'];
+// home: le slide della homepage. icone-achievement: le icone caricate dal
+// pannello; non img/achievements/, dove stanno quelle disegnate a mano e
+// generate dallo script, che la pulizia non deve mai toccare.
+const ADMIN_MEDIA_FOLDERS = ['negozio', 'merch', 'download', 'gacha', 'personaggi', 'esports', 'team', 'edits', 'news', 'cosmetici', 'emojis', 'stickers', 'home', 'icone-achievement'];
 
 /**
  * Cartelle di audio/ in cui carica il pannello (la musica dei player del
@@ -97,8 +100,8 @@ function admin_media_video_relative(?string $value): ?string
 
 /**
  * Le colonne che possono contenere un'immagine del pannello. Ci sono anche
- * tabelle dove il pannello non carica (achievement, slide, badge, banner):
- * se qualcuno ci ha incollato un percorso, il file resta.
+ * tabelle dove il pannello non carica (badge, banner): se qualcuno ci ha
+ * incollato un percorso, il file resta.
  */
 function admin_media_reference_columns(mysqli $mysqli): array
 {

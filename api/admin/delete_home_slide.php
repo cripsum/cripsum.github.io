@@ -15,13 +15,16 @@ try {
 
     // Il titolo si legge prima di cancellare: serve nel registro, dove "slide
     // #14 eliminata" non direbbe niente a chi lo rilegge fra sei mesi.
-    $stmtRead = $mysqli->prepare('SELECT titolo FROM home_slides WHERE id = ? LIMIT 1');
+    $stmtRead = $mysqli->prepare('SELECT titolo, media FROM home_slides WHERE id = ? LIMIT 1');
     $titolo = '';
+    $media = '';
 
     if ($stmtRead) {
         $stmtRead->bind_param('i', $id);
         $stmtRead->execute();
-        $titolo = (string)($stmtRead->get_result()->fetch_assoc()['titolo'] ?? '');
+        $row = $stmtRead->get_result()->fetch_assoc() ?: [];
+        $titolo = (string)($row['titolo'] ?? '');
+        $media = (string)($row['media'] ?? '');
         $stmtRead->close();
     }
 
@@ -42,6 +45,11 @@ try {
 
     if (!$removed) {
         admin_fail('Slide non trovata.', 404);
+    }
+
+    // L'immagine caricata dal pannello va via, se nessun'altra slide la usa.
+    if ($media !== '') {
+        admin_media_cleanup($mysqli, [$media], (int)$adminUser['id']);
     }
 
     admin_log($mysqli, (int)$adminUser['id'], 'delete_home_slide', null, ['slide_id' => $id, 'titolo' => $titolo]);

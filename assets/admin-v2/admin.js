@@ -192,6 +192,51 @@
             : `<span class="admin-thumb admin-thumb--fallback"><i class="${icon}"></i></span>`;
     };
 
+    /*
+     * Un campo immagine come quelli delle news e del negozio: anteprima,
+     * percorso (si puo' sempre incollare a mano) e «Carica». Il file va in
+     * img/{folder}/ con upload_media.php; nel campo finisce l'indirizzo
+     * (/img/...) o, con relative, il percorso dentro img/ (le icone degli
+     * achievement si salvano cosi'). bindImageFields() lo fa funzionare.
+     */
+    const imageFieldHtml = ({ name, value = '', folder, placeholder = '/img/... oppure https://...', relative = false }) => `
+        <div class="shop-admin-media" data-image-field data-folder="${escapeHtml(folder)}"${relative ? ' data-relative="1"' : ''}>
+            <span class="shop-admin-media__preview" data-image-thumb>${thumb(value)}</span>
+            <div class="admin-input-group">
+                <input name="${escapeHtml(name)}" value="${escapeHtml(value || '')}" maxlength="255" placeholder="${escapeHtml(placeholder)}" data-image-value>
+                <label class="admin-btn shop-admin-upload" title="Carica un'immagine"><i class="fa-solid fa-upload"></i> Carica<input type="file" accept="image/jpeg,image/png,image/gif,image/webp,image/svg+xml,.svg" data-image-file hidden></label>
+            </div>
+        </div>`;
+
+    const bindImageFields = (root) => {
+        $$('[data-image-field]', root).forEach((field) => {
+            const text = $('[data-image-value]', field);
+            const preview = $('[data-image-thumb]', field);
+            text.addEventListener('input', () => { preview.innerHTML = thumb(text.value); });
+            $('[data-image-file]', field).addEventListener('change', async (event) => {
+                const input = event.target;
+                const file = input.files?.[0];
+                if (!file) return;
+                try {
+                    showToast('Caricamento immagine...');
+                    const fd = new FormData();
+                    fd.append('file', file);
+                    fd.append('type', 'image');
+                    fd.append('folder', field.dataset.folder);
+                    const res = await api('upload_media.php', { method: 'POST', body: fd });
+                    trackUpload(res.url);
+                    text.value = field.dataset.relative ? res.filename : res.url;
+                    text.dispatchEvent(new Event('input', { bubbles: true }));
+                    showToast('Immagine caricata.');
+                } catch (error) {
+                    showToast(error.message, true);
+                } finally {
+                    input.value = '';
+                }
+            });
+        });
+    };
+
     const closeButtons = (root = document) => {
         $$('[data-admin-close], [data-admin-close="1"]', root).forEach((button) => {
             if (button.dataset.adminCloseBound === '1') return;
@@ -714,12 +759,13 @@
             <div class="admin-field admin-field--full"><label>Descrizione</label><textarea name="descrizione" maxlength="600">${escapeHtml(item.descrizione || '')}</textarea></div>
             <div class="admin-field admin-field--full"><label>Descrizione in inglese</label><textarea name="descrizione_en" maxlength="600">${escapeHtml(item.descrizione_en || '')}</textarea></div>
             ${extra}
-            <div class="admin-field admin-field--full"><label>Icona</label><input name="img_url" value="${escapeHtml(item.img_url || '')}" placeholder="achievements/nome.svg (dentro img/) oppure https://…"></div>
+            <div class="admin-field admin-field--full"><label>Icona</label>${imageFieldHtml({ name: 'img_url', value: item.img_url || '', folder: 'icone-achievement', relative: true, placeholder: 'achievements/nome.svg (dentro img/) oppure https://…' })}</div>
         </form>`;
     };
 
     const openAchievementForm = (item = null) => {
         openModal(item ? 'Modifica achievement' : 'Nuovo achievement', item ? `ID ${item.id}${item.chiave ? ' · ' + item.chiave : ''}` : '', achievementFormHtml(item || {}), `<button class="admin-btn" data-admin-close="1">Annulla</button><button class="admin-btn admin-btn--primary" id="saveAchievementBtn">Salva</button>`);
+        bindImageFields($('#achievementForm'));
 
         // Metrica e soglia servono solo se conta il server.
         const mode = $('#achModo');
@@ -1960,7 +2006,7 @@
             ${item.id ? `<input type="hidden" name="id" value="${Number(item.id)}">` : ''}
             <div class="admin-field admin-field--full">
                 <label>Immagine</label>
-                <input name="media" value="${escapeHtml(item.media || '')}" placeholder="/img/waguri.jpeg oppure https://...">
+                ${imageFieldHtml({ name: 'media', value: item.media || '', folder: 'home', placeholder: '/img/waguri.jpeg oppure https://...' })}
             </div>
             <div class="admin-field admin-field--full">
                 <label>Link del bottone</label>
@@ -1984,6 +2030,7 @@
             homeSlideFormHtml(item || {}),
             '<button class="admin-btn" data-admin-close="1">Annulla</button><button class="admin-btn admin-btn--primary" id="saveHomeSlideBtn">Salva</button>'
         );
+        bindImageFields($('#homeSlideForm'));
 
         $('#saveHomeSlideBtn')?.addEventListener('click', async () => {
             const form = $('#homeSlideForm');

@@ -91,6 +91,16 @@ try {
     }
 
     if ($id > 0) {
+        // L'immagine di prima: se cambia e non serve piu' a nessuno, va via dopo il salvataggio.
+        $before = '';
+        $stmtBefore = $mysqli->prepare('SELECT media FROM home_slides WHERE id = ? LIMIT 1');
+        if ($stmtBefore) {
+            $stmtBefore->bind_param('i', $id);
+            $stmtBefore->execute();
+            $before = (string)($stmtBefore->get_result()->fetch_assoc()['media'] ?? '');
+            $stmtBefore->close();
+        }
+
         $stmt = $mysqli->prepare(
             'UPDATE home_slides
              SET media = ?, link = ?, titolo = ?, titolo_en = ?, descrizione = ?,
@@ -114,6 +124,9 @@ try {
         }
 
         $stmt->close();
+        if ($before !== '' && $before !== $media) {
+            admin_media_cleanup($mysqli, [$before], (int)$adminUser['id']);
+        }
         admin_log($mysqli, (int)$adminUser['id'], 'update_home_slide', null, ['slide_id' => $id, 'titolo' => $titolo]);
         admin_ok(['message' => 'Slide salvata.', 'id' => $id]);
     }

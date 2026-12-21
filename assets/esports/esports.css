@@ -24,7 +24,9 @@
     --es-line-strong: rgba(255, 255, 255, 0.18);
     --es-card: rgba(12, 14, 20, 0.72);
     --es-surface: rgba(255, 255, 255, 0.045);
-    --es-display: "Chakra Petch", "Poppins", system-ui, sans-serif;
+    /* "Bandiere" prima di tutto: su Windows le emoji delle bandiere sono solo
+       lettere. Il font (css/style.css) copre solo le bandiere, il resto passa avanti. */
+    --es-display: "Bandiere", "Chakra Petch", "Poppins", system-ui, sans-serif;
     --es-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
@@ -39,7 +41,7 @@ body.es-page {
     min-height: 100vh;
     margin: 0;
     color: var(--es-text);
-    font-family: "Poppins", system-ui, sans-serif;
+    font-family: "Bandiere", "Poppins", system-ui, sans-serif;
     overflow-x: hidden;
 }
 
@@ -281,7 +283,7 @@ body.es-page {
 }
 
 .es-former__count {
-    font-family: "Poppins", system-ui, sans-serif;
+    font-family: "Bandiere", "Poppins", system-ui, sans-serif;
     font-size: 0.95rem;
     font-weight: 700;
     color: var(--es-muted);
@@ -1940,7 +1942,7 @@ html:root .es-hero__text {
 
 /* ── Titoli di sezione ed etichette: Poppins, minuscolo ──── */
 html:root :is(.es-section__title, .es-block__title, .es-clip__title, .es-empty h1, .es-empty h2) {
-    font-family: "Poppins", system-ui, sans-serif;
+    font-family: "Bandiere", "Poppins", system-ui, sans-serif;
     font-weight: 600;
     letter-spacing: -0.01em;
     text-transform: none;
@@ -1956,7 +1958,7 @@ html:root .es-section__title::before {
 }
 
 html:root :is(.es-card__role, .es-rank__label, .es-phero__meta, .es-music__info small, .es-stat dt, .es-crosshair__label, .es-fact dt, .es-step small, .es-step em) {
-    font-family: "Poppins", system-ui, sans-serif;
+    font-family: "Bandiere", "Poppins", system-ui, sans-serif;
     font-weight: 500;
     letter-spacing: 0;
     text-transform: none;
