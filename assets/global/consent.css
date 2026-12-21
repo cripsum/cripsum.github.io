@@ -21,8 +21,10 @@
     --cookie-text-2: #a1a1a6;
     --cookie-ease: cubic-bezier(0.16, 1, 0.3, 1);
 
-    position: fixed;
-    z-index: 2147482500;
+    /* !important: alcune pagine spostano tutti i figli di <body> (i profili li
+       fanno absolute con z-index 4) e il banner finirebbe sotto, non cliccabile. */
+    position: fixed !important;
+    z-index: 2147482500 !important;
     left: 24px;
     bottom: 24px;
     box-sizing: border-box;

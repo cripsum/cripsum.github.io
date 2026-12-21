@@ -1604,10 +1604,10 @@ body[data-music-theme="synthwave"] .bio-audio__bottom {
 }
 
 /* Layers that float above the page (overlays, cursors, tooltips) keep their
-   own fixed positioning and z-index: they are excluded here and in the
-   public-profile flex fix below, which used to turn them into `relative` /
+   own fixed positioning and z-index (the cookie banner too, consent.css):
+   they are excluded here and in the public-profile flex fix below, which used to turn them into `relative` /
    `absolute` boxes stacked under the profile card. */
-.bio-v2-body > *:not(.bio-background):not(:is(.profile-snap-dots, .click-to-enter-overlay, [style*="position: fixed"])) {
+.bio-v2-body > *:not(.bio-background):not(:is(.profile-snap-dots, .click-to-enter-overlay, .cookie-card, [style*="position: fixed"])) {
     position: relative;
     z-index: 4;
 }
@@ -4774,7 +4774,7 @@ body.public-profile-body .bio-page {
    position:absolute removes them from the flex flow. Floating layers are
    left alone: they are already out of the flow as `fixed`, and forcing them
    to `absolute` pinned them to the top of the document, under the card. */
-body.public-profile-body > *:not(.bio-page):not(.bio-background):not(.profile-effects-layer):not(.profile-effects-foreground-layer):not(.profile-floating-audio-btn-container):not(:is(.profile-snap-dots, .click-to-enter-overlay, [style*="position: fixed"])) {
+body.public-profile-body > *:not(.bio-page):not(.bio-background):not(.profile-effects-layer):not(.profile-effects-foreground-layer):not(.profile-floating-audio-btn-container):not(:is(.profile-snap-dots, .click-to-enter-overlay, .cookie-card, [style*="position: fixed"])) {
     position: absolute !important;
     pointer-events: auto;
 }
