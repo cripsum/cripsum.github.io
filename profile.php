@@ -205,7 +205,7 @@ if ($profile) {
             }
 
             // Le statistiche scelte stanno dentro la configurazione delle sezioni.
-            if (isset($draft['profile_stats_json'])) {
+            if (($draft['profile_stats_json'] ?? '') !== '') {
                 $profile['profile_sections_config'] = profile_stats_merge_config(
                     $profile['profile_sections_config'] ?? null,
                     profile_stats_clean_keys($draft['profile_stats_json'], $isPremium)
@@ -1099,12 +1099,12 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
         }
 
         .profile-snap-dot.is-active {
-            background: var(--accent, #0f5bff) !important;
+            background: var(--c-accent-text, var(--accent)) !important;
             height: 22px !important;
             border-radius: 100px !important;
             opacity: 1 !important;
             transform: scale(1) !important;
-            box-shadow: 0 0 12px var(--accent, #0f5bff) !important;
+            box-shadow: 0 0 12px var(--c-accent-text, var(--accent)) !important;
         }
 
         /* Tooltips */

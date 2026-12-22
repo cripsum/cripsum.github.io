@@ -85,7 +85,7 @@ body.public-profile-body :is(.ds-open, .bio-small-button, .bio-audio__header str
 }
 
 body.public-profile-body .bio-social-icon:hover {
-    color: #fff !important;
+    color: var(--c-on-accent, #fff) !important;
 }
 
 body.public-profile-body .profile-discord-left__title i,

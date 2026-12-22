@@ -199,7 +199,7 @@ $linkOptions = array_map(static fn($o) => $o + ['art' => '<span class="art-link 
     <?php pe_slider('profile_bg_overlay_opacity', profile_style_float($profile['profile_bg_overlay_opacity'] ?? null, 0, 1, 1), ['label' => $tt('Scurisci lo sfondo', 'Darken background'), 'min' => 0, 'max' => 1, 'step' => 0.05, 'format' => 'ratio', 'default' => 1]); ?>
 <?php endif; ?>
 <?php pe_slider('profile_bg_blur', $style['bg_blur'], ['label' => $tt('Sfoca lo sfondo', 'Blur background'), 'min' => 0, 'max' => 40, 'format' => 'px', 'default' => 0]); ?>
-<?php pe_slider('profile_bg_orbs_opacity', $style['bg_orbs_opacity'], ['label' => $tt('Luci colorate ai lati', 'Colored side glows'), 'min' => 0, 'max' => 1, 'step' => 0.05, 'format' => 'ratio', 'default' => 0.45]); ?>
+<?php pe_slider('profile_bg_orbs_opacity', $style['bg_orbs_opacity'], ['label' => $tt('Luci colorate ai lati', 'Colored side glows'), 'min' => 0, 'max' => 1, 'step' => 0.05, 'format' => 'ratio', 'default' => 0]); ?>
 <?php pe_group_end(); ?>
 
 <div class="pe-reset">

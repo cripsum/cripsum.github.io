@@ -320,7 +320,7 @@ body.public-profile-body .bio-pill--views {
 .bio-preview-card__icon,
 .bio-stat-card i,
 .bio-section-heading i {
-    color: var(--accent);
+    color: var(--c-accent-text, var(--accent));
 }
 
 .bio-button,
@@ -567,7 +567,7 @@ a.profile-favorite-card:active {
     border-radius: 999px;
     appearance: none;
     -webkit-appearance: none;
-    background: var(--accent);
+    background: var(--c-accent-text, var(--accent));
     box-shadow: 0 0 0 6px rgba(var(--accent-rgb), 0.16);
 }
 
@@ -576,7 +576,7 @@ a.profile-favorite-card:active {
     height: 17px;
     border: 0;
     border-radius: 999px;
-    background: var(--accent);
+    background: var(--c-accent-text, var(--accent));
     box-shadow: 0 0 0 6px rgba(var(--accent-rgb), 0.16);
 }
 
@@ -682,8 +682,8 @@ a.profile-favorite-card:active {
 .bio-audio input[type="range"]#profileAudioProgress {
     position: relative;
     background: linear-gradient(to right,
-            var(--accent) 0%,
-            var(--accent) var(--audio-progress, 0%),
+            var(--c-accent-text, var(--accent)) 0%,
+            var(--c-accent-text, var(--accent)) var(--audio-progress, 0%),
             transparent var(--audio-progress, 0%));
 }
 
@@ -704,7 +704,7 @@ a.profile-favorite-card:active {
     width: 3px;
     height: 30%;
     border-radius: 2px;
-    background: var(--accent);
+    background: var(--c-accent-text, var(--accent));
     opacity: 0.55;
 }
 
@@ -1109,7 +1109,7 @@ body[data-music-theme="synthwave"] .bio-audio__bottom {
 }
 
 .bio-featured-link__content small {
-    color: var(--accent);
+    color: var(--c-accent-text, var(--accent));
     font-size: 0.72rem;
     font-weight: 700;
     text-transform: uppercase;
@@ -1206,7 +1206,7 @@ body[data-music-theme="synthwave"] .bio-audio__bottom {
     padding: 0.34rem 0.55rem;
     border: 1px solid rgba(var(--accent-rgb), 0.28);
     border-radius: var(--ui-shape-button, 999px);
-    color: var(--accent);
+    color: var(--c-accent-text, var(--accent));
     background: rgba(var(--accent-rgb), 0.08);
     font-size: 0.72rem;
     font-weight: 700;
@@ -1722,7 +1722,7 @@ body[data-music-theme="synthwave"] .bio-audio__bottom {
     border: 1px solid rgba(var(--accent-rgb), 0.32);
     border-radius: var(--ui-shape-button, 999px);
     background: rgba(var(--accent-rgb), 0.12);
-    color: var(--accent);
+    color: var(--c-accent-text, var(--accent));
     transition: transform var(--transition), border-color var(--transition), background var(--transition);
 }
 .profile-mini-badge i {
@@ -1772,7 +1772,7 @@ body[data-music-theme="synthwave"] .bio-audio__bottom {
 }
 
 .profile-small-meta i {
-    color: var(--accent);
+    color: var(--c-accent-text, var(--accent));
 }
 
 .profile-owner-nudge {
@@ -1792,7 +1792,7 @@ body[data-music-theme="synthwave"] .bio-audio__bottom {
 
 .profile-owner-nudge i,
 .profile-owner-nudge a {
-    color: var(--accent);
+    color: var(--c-accent-text, var(--accent));
 }
 
 .profile-owner-nudge a {
@@ -1869,7 +1869,7 @@ body[data-music-theme="synthwave"] .bio-audio__bottom {
     width: 3.4rem;
     height: 3.4rem;
     border-radius: 18px;
-    color: var(--accent);
+    color: var(--c-accent-text, var(--accent));
     background: rgba(var(--accent-rgb), 0.12);
     flex: none;
 }
@@ -2070,7 +2070,7 @@ body[data-theme="light"] select option {
     margin-top: 0.7rem;
     padding: 0.25rem 0.5rem;
     border-radius: var(--ui-shape-button, 999px);
-    color: var(--accent);
+    color: var(--c-accent-text, var(--accent));
     background: rgba(var(--accent-rgb), 0.12);
     font-size: 0.72rem;
     font-weight: 700;
@@ -2112,7 +2112,7 @@ body[data-theme="light"] select option {
 }
 
 .profile-activity-pill i {
-    color: var(--accent);
+    color: var(--c-accent-text, var(--accent));
 }
 
 .profile-activity-pill span {
@@ -2989,7 +2989,7 @@ body[data-profile-link-style="neon"] .profile-link-button {
     inset: 0;
     display: none;
     place-items: center;
-    color: var(--accent);
+    color: var(--c-accent-text, var(--accent));
     font-size: 1.5rem;
     background: rgba(var(--accent-rgb), 0.1);
 }
@@ -3367,7 +3367,7 @@ a.profile-favorite-card:hover .profile-favorite-art img {
     padding: 0.16rem 0.42rem;
     border: 1px solid rgba(var(--accent-rgb), 0.24);
     border-radius: var(--ui-shape-button, 999px);
-    color: var(--accent);
+    color: var(--c-accent-text, var(--accent));
     background: rgba(var(--accent-rgb), 0.12);
     font-size: 0.64rem;
     font-weight: 700;
@@ -3472,7 +3472,7 @@ a.profile-favorite-card:hover .profile-favorite-art img {
     place-items: center;
     width: 100%;
     height: 100%;
-    color: var(--accent);
+    color: var(--c-accent-text, var(--accent));
     background: rgba(var(--accent-rgb), 0.1);
     font-size: 2.4rem;
 }
@@ -3520,7 +3520,7 @@ a.profile-favorite-card:hover .profile-favorite-art img {
     text-transform: uppercase;
     letter-spacing: 0.06em;
     background: rgba(var(--accent-rgb), 0.12);
-    color: var(--accent);
+    color: var(--c-accent-text, var(--accent));
     border: 1px solid rgba(var(--accent-rgb), 0.24);
     flex-shrink: 0;
 }
@@ -3693,7 +3693,7 @@ body.click-to-enter-active {
 }
 .click-to-enter-btn:hover {
     transform: scale(1.04);
-    color: var(--profile-accent, #0f5bff);
+    color: var(--c-accent-text, var(--profile-accent, #0f5bff));
     text-shadow: 0 4px 18px color-mix(in srgb, var(--profile-accent, #0f5bff) 60%, rgba(var(--t-halo, 0, 0, 0), 0.8));
 }
 @keyframes breathingText {
@@ -3794,7 +3794,7 @@ body.click-to-enter-active {
     gap: 0.5rem;
 }
 .profile-embed-header i {
-    color: var(--profile-accent);
+    color: var(--c-accent-text, var(--profile-accent));
 }
 .profile-embed-spotify iframe {
     border-radius: 0 0 16px 16px;
@@ -4854,7 +4854,7 @@ body.public-profile-body .profile-effects-foreground-layer {
 
 /* Extended Markdown & Premium Link Styles */
 .profile-block-custom-content a {
-    color: var(--accent, #0f5bff) !important;
+    color: var(--c-accent-text, var(--accent, #0f5bff)) !important;
     font-weight: 600;
     text-decoration: none;
     border-bottom: 2px solid transparent;
@@ -5394,7 +5394,7 @@ body.public-profile-body .bio-stat-card .bio-stat-card__icon,
     height: 2.1rem;
     margin-bottom: 0.7rem;
     border-radius: var(--p-radius-icon, 50%);
-    color: var(--accent);
+    color: var(--c-accent-text, var(--accent));
     background: rgba(var(--accent-rgb), 0.14);
     box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.22);
 }

@@ -79,8 +79,8 @@ $displayNameDb = $displayName !== '' ? $displayName : null;
 $bio = trim((string)($_POST['bio'] ?? ''));
 $bio = mb_substr($bio, 0, 280, 'UTF-8');
 $bioDb = $bio !== '' ? $bio : null;
-$accentColor = profile_normalize_hex_color($_POST['accent_color'] ?? '#0f5bff');
-$secondaryColor = profile_normalize_hex_color($_POST['profile_secondary_color'] ?? '#8b5cf6');
+$accentColor = profile_normalize_hex_color($_POST['accent_color'] ?? '');
+$secondaryColor = profile_normalize_hex_color($_POST['profile_secondary_color'] ?? PROFILE_SITE_LOOK['dark']['profile_secondary_color']);
 $cardColorDb = profile_optional_hex_color($_POST['profile_card_color'] ?? '');
 $textColorDb = profile_optional_hex_color($_POST['profile_text_color'] ?? '');
 $linkStyle = profile_allowed_value((string)($_POST['profile_link_style'] ?? 'glass'), ['glass', 'solid', 'outline', 'neon'], 'glass');
@@ -136,7 +136,7 @@ $audioDefaultVolume = min(max((float)($_POST['profile_audio_default_volume'] ?? 
 // sfondo»; dopo non arriva piu' e la colonna resta com'e'.
 $bgOverlayOpacity = isset($_POST['profile_bg_overlay_opacity']) ? min(max((float)$_POST['profile_bg_overlay_opacity'], 0.0), 1.0) : null;
 $bgBlur = min(max((int)($_POST['profile_bg_blur'] ?? 0), 0), 40);
-$bgOrbsOpacity = min(max((float)($_POST['profile_bg_orbs_opacity'] ?? 0.45), 0.0), 1.0);
+$bgOrbsOpacity = min(max((float)($_POST['profile_bg_orbs_opacity'] ?? 0), 0.0), 1.0);
 $profileEffect = profile_allowed_value((string)($_POST['profile_effect'] ?? 'none'), ['none', 'cursor_glow', 'soft_particles', 'scanlines', 'ambient', 'aurora', 'gradient_waves', 'stars', 'spotlight', 'digital_noise', 'glass_rain', 'sakura_falling', 'cyber_grid', 'bg_grain'], 'none');
 $allowedFreeEffects = ['none', 'cursor_glow', 'stars', 'soft_particles', 'scanlines', 'ambient', 'aurora', 'gradient_waves', 'cyber_grid'];
 if (!$isPremium && !in_array($profileEffect, $allowedFreeEffects, true)) {
@@ -568,8 +568,9 @@ try {
     }
 
     // La scelta delle statistiche vale per tutti i piani e vive dentro la
-    // configurazione delle sezioni. Un client che non la manda la conserva.
-    if (array_key_exists('profile_stats_json', $_POST)) {
+    // configurazione delle sezioni. Un client che non la manda la conserva, e
+    // vuota vuol dire «mai scelte»: restano le quattro di sempre.
+    if ((string)($_POST['profile_stats_json'] ?? '') !== '') {
         $statsKeys = profile_stats_clean_keys((string)$_POST['profile_stats_json'], $isPremium);
     } else {
         $currentStats = profile_stats_selection($profile);

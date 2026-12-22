@@ -296,7 +296,7 @@ body.pc-open {
 
 .pc-btn--primary {
     border: none;
-    color: #fff;
+    color: var(--pe-on-accent, #fff);
     font-weight: 600;
     background: linear-gradient(135deg, var(--pc-accent), color-mix(in srgb, var(--pc-accent) 70%, #000));
     box-shadow: 0 4px 12px rgba(var(--pc-accent-rgb), 0.3);

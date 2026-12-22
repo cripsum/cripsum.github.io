@@ -329,7 +329,7 @@
     /** Il nome bianco o nero di base passa a quello dei due che si legge; un colore scelto resta. */
     const nameColor = (next = {}) => {
         const current = PE.hex(byName('profile_name_color')?.value);
-        if (!['#ffffff', '#f7f8ff', '#111827', '#111111'].includes(current)) return current || '';
+        if (!['#ffffff', '#f7f8ff', '#f5f5f7', '#111827', '#111111'].includes(current)) return current || '';
         const card = cardColor(next);
         return contrast('#ffffff', card) >= contrast('#111827', card) ? '#ffffff' : '#111827';
     };
@@ -345,7 +345,7 @@
         const light = radioValue('profile_theme') === 'light';
         const value = (name) => PE.hex(byName(name)?.value);
         const base = light ? '#111827' : '#f7f8ff';
-        const accent = value('accent_color') || '#0f5bff';
+        const accent = value('accent_color') || data.siteLook.dark.accent_color;
         const cardOpacity = Number(byName('profile_card_opacity')?.value ?? 68) / 100;
         const bgOpacity = Number(byName('profile_bg_opacity')?.value ?? 80) / 100;
         const card = cardColor();
@@ -374,6 +374,16 @@
     const syncDerived = (changed = null) => {
         // Cambiando tema cambiano i colori di chi «segue il tema».
         if (changed?.name === 'profile_theme') {
+            // Chi ha ancora i colori del sito passa a quelli dell'altro tema;
+            // quelli cambiati a mano restano.
+            const next = radioValue('profile_theme') === 'light' ? 'light' : 'dark';
+            const from = data.siteLook[next === 'light' ? 'dark' : 'light'];
+            if (PE.hex(byName('accent_color')?.value) === from.accent_color) {
+                Object.entries(data.siteLook[next]).forEach(([name, color]) => {
+                    const input = byName(name);
+                    if (input && (PE.hex(input.value) || '') === from[name]) input.value = color;
+                });
+            }
             if (byName('profile_name_color')) byName('profile_name_color').value = nameColor();
             $$('[data-color-field]', form).forEach(PE.syncColor);
         }
@@ -469,11 +479,13 @@
         PE.cursorEditor?.sync();
 
         // L'accento dell'editor segue quello del profilo.
-        const accent = PE.hex(byName('accent_color')?.value);
+        const chosen = PE.hex(byName('accent_color')?.value);
+        const accent = chosen === data.siteLook.dark.accent_color ? data.neutralAccent : chosen;
         if (accent) {
             // --editor-accent serve al ritaglio foto, --accent alla guida Markdown.
             const rgb = [1, 3, 5].map((i) => parseInt(accent.slice(i, i + 2), 16)).join(', ');
             document.body.style.setProperty('--pe-accent', accent);
+            document.body.style.setProperty('--pe-on-accent', luminance(accent) > 0.45 ? '#111827' : '#ffffff');
             document.body.style.setProperty('--editor-accent', accent);
             document.body.style.setProperty('--editor-accent-rgb', rgb);
             document.body.style.setProperty('--accent', accent);
@@ -892,13 +904,13 @@
         );
         if (!ok) return;
         applySettings({
-            profile_name_color: nameColor({ profile_theme: 'dark', profile_card_color: '', profile_bg_color: '', profile_card_opacity: 68 }),
-            profile_theme: 'dark', accent_color: '#0f5bff', profile_secondary_color: '#8b5cf6', profile_text_color: '', profile_layout_choice: 'standard',
-            profile_border_radius: 30, profile_ui_shape: 'pill', profile_avatar_shape: 'circle', profile_card_color: '', profile_card_opacity: 68, profile_card_blur: 20,
+            profile_name_color: nameColor({ profile_theme: 'dark', profile_card_opacity: 68, ...data.siteLook.dark }),
+            profile_theme: 'dark', ...data.siteLook.dark, profile_layout_choice: 'clean',
+            profile_border_radius: 30, profile_ui_shape: 'pill', profile_avatar_shape: 'circle', profile_card_opacity: 68, profile_card_blur: 20,
             profile_border_width: 1, profile_border_color: '', profile_border_opacity: 100, profile_border_style: '0', profile_link_style: 'glass', profile_button_size: 48,
-            profile_socials_style: 'cards', profile_social_size: 42, profile_icon_spacing: 8, profile_font: 'Poppins',
-            profile_icon_color: '', profile_pill_color: '', profile_button_color: '', profile_bg_color: '', profile_bg_opacity: 80,
-            profile_bg_overlay_opacity: 1, profile_bg_blur: 0, profile_bg_orbs_opacity: 0.45,
+            profile_socials_style: 'icons', profile_social_size: 42, profile_icon_spacing: 8, profile_font: 'Poppins',
+            profile_icon_color: '', profile_pill_color: '', profile_button_color: '', profile_bg_opacity: 80,
+            profile_bg_overlay_opacity: 1, profile_bg_blur: 0, profile_bg_orbs_opacity: 0,
         }, t('Aspetto ripristinato.', 'Style reset.'));
     });
 

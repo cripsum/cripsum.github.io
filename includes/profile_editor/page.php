@@ -77,6 +77,10 @@ if (!profile_favorites_available($mysqli)) {
     }
 }
 $style = profile_style_resolve($profile);
+// L'editor prende il colore del profilo; il grigio di partenza sul pannello
+// scuro non si vedrebbe (interruttori, barre), quindi li' usa il bianco del sito.
+const PROFILE_EDITOR_NEUTRAL = '#f5f5f7';
+$editorAccent = $style['accent'] === PROFILE_SITE_LOOK['dark']['accent_color'] ? PROFILE_EDITOR_NEUTRAL : $style['accent'];
 // Senza la migration dei colori restano le opzioni di prima.
 $colorsReady = profile_colors_available($mysqli);
 $nameStyle = profile_name_style_normalize($profile['profile_name_style'] ?? null, $style['text_color'], $style['theme']);
@@ -222,6 +226,8 @@ $editorData = [
     'serverUploadLimit' => $serverUploadLimit,
     'uploadLimits' => $uploadLimits,
     'catalog' => $catalog,
+    'siteLook' => PROFILE_SITE_LOOK,
+    'neutralAccent' => PROFILE_EDITOR_NEUTRAL,
     'nameEffectsOwnColors' => PROFILE_NAME_EFFECTS_OWN_COLORS,
     'items' => [
         'socials' => $socials,
@@ -280,7 +286,7 @@ $pflag = static fn(string $col, int $default = 1): bool => (int)($profile[$col] 
     <link rel="stylesheet" href="<?php echo cripsum_asset('/assets/css/profile-rings.css'); ?>">
     <link rel="stylesheet" href="/assets/css/profile-effects.css?v=1.1.0">
     <link rel="stylesheet" href="<?php echo pe_h(cripsum_asset('/assets/css/profile-name-effects.css')); ?>">
-    <link rel="stylesheet" href="/assets/css/photo-cropper.css?v=1.3">
+    <link rel="stylesheet" href="/assets/css/photo-cropper.css?v=1.4">
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js" defer></script>
     <script src="/assets/js/profile-markdown-guide.js?v=6.0.0" defer></script>
     <script src="/assets/js/photo-cropper.js?v=1.3" defer></script>
@@ -304,7 +310,7 @@ $pflag = static fn(string $col, int $default = 1): bool => (int)($profile[$col] 
 <?php endif; ?>
 </head>
 
-<body class="pe-body<?php echo $isPremium ? ' is-premium' : ''; ?>" style="--pe-accent: <?php echo pe_h($style['accent']); ?>; --editor-accent: <?php echo pe_h($style['accent']); ?>;">
+<body class="pe-body<?php echo $isPremium ? ' is-premium' : ''; ?>" style="--pe-accent: <?php echo pe_h($editorAccent); ?>; --pe-on-accent: <?php echo profile_style_contrast_text($editorAccent); ?>; --editor-accent: <?php echo pe_h($editorAccent); ?>;">
     <script type="application/json" id="peData"><?php echo json_encode($editorData, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT); ?></script>
 <?php if ($cosmEditor): ?>
     <script type="application/json" id="peCosmState"><?php echo json_encode(['state' => $cosmEditor, 'lang' => $editorLang, 'shop' => cripsum_main_url($editorLang . '/shop'), 'display' => profile_display_name($profile)], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT); ?></script>

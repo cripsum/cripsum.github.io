@@ -30,6 +30,24 @@ const PROFILE_STYLE_LINK_STYLES = ['glass', 'solid', 'outline', 'neon'];
 /** «auto» non c'e' piu' (i colori scelti vanno bene in un tema solo): chi ce l'ha salvato vede lo scuro. */
 const PROFILE_STYLE_THEMES = ['dark', 'light'];
 
+/**
+ * I colori di un profilo mai personalizzato: quelli del sito
+ * (assets/global/theme.css). Nel database sono i valori di partenza delle
+ * colonne (migrations/2026_12_26_profilo_predefinito.sql); qui li leggono
+ * l'editor («Ripristina» e il passaggio scuro/chiaro) e i valori di ripiego.
+ * Vuoto = segue il tema.
+ */
+const PROFILE_SITE_LOOK = [
+    'dark' => [
+        'accent_color' => '#282828', 'profile_secondary_color' => '#282828', 'avatar_ring_color' => '#282828',
+        'profile_text_color' => '#f5f5f7', 'profile_card_color' => '#161617', 'profile_bg_color' => '#0a0a0b',
+    ],
+    'light' => [
+        'accent_color' => '#282828', 'profile_secondary_color' => '#282828', 'avatar_ring_color' => '#282828',
+        'profile_text_color' => '', 'profile_card_color' => '', 'profile_bg_color' => '',
+    ],
+];
+
 /** Effetti del nome. Sono esclusivi: la sfumatura e' uno di loro. */
 const PROFILE_NAME_EFFECTS = ['none', 'gradient', 'rainbow', 'glow', 'sparkles', 'fire', 'water', 'glitch', 'neon', 'bounce'];
 
@@ -345,7 +363,7 @@ function profile_style_resolve(array $p): array
     $theme = in_array($p['profile_theme'] ?? '', PROFILE_STYLE_THEMES, true) ? $p['profile_theme'] : 'dark';
     $isLight = $theme === 'light';
 
-    $accent = profile_style_hex($p['accent_color'] ?? null) ?? '#0f5bff';
+    $accent = profile_style_hex($p['accent_color'] ?? null) ?? PROFILE_SITE_LOOK['dark']['accent_color'];
     $secondary = profile_style_hex($p['profile_secondary_color'] ?? null) ?? $accent;
 
     $borderWidth = profile_style_int($p['profile_border_width'] ?? null, 0, 5, 1);
@@ -401,7 +419,7 @@ function profile_style_resolve(array $p): array
         'bg_color' => profile_style_hex($p['profile_bg_color'] ?? null),
         'bg_opacity' => profile_style_int($p['profile_bg_opacity'] ?? null, 0, 100, PROFILE_BG_OPACITY[$isLight ? 'light' : 'dark']),
         'bg_blur' => profile_style_int($p['profile_bg_blur'] ?? null, 0, 40, 0),
-        'bg_orbs_opacity' => profile_style_float($p['profile_bg_orbs_opacity'] ?? null, 0, 1, 0.45),
+        'bg_orbs_opacity' => profile_style_float($p['profile_bg_orbs_opacity'] ?? null, 0, 1, 0),
     ];
 }
 
@@ -480,6 +498,7 @@ function profile_style_css_vars(array $s): array
         '--button-height' => $s['button_height'] . 'px',
 
         '--c-bg-media' => (string)round(1 - $s['bg_opacity'] / 100, 3),
+        '--c-on-accent' => profile_style_on_fill($s['accent'], $s['accent']),
         '--c-button-fill' => $s['button_color'] ?? profile_style_on_fill($s['accent'], $s['secondary']),
         // A zero niente filtro: anche blur(0px) fa ridisegnare tutto lo sfondo a ogni fotogramma.
         '--profile-bg-filter' => $s['bg_blur'] > 0 ? 'blur(' . $s['bg_blur'] . 'px)' : 'none',
@@ -487,6 +506,11 @@ function profile_style_css_vars(array $s): array
         '--profile-bg-orbs-opacity' => (string)$s['bg_orbs_opacity'],
     ];
 
+    // Il grigio di partenza va bene per fondi e bordi, ma sullo scuro una
+    // scritta o una barra di quel colore non si vede: usano quello dei testi.
+    if ($s['theme'] === 'dark' && $s['accent'] === PROFILE_SITE_LOOK['dark']['accent_color']) {
+        $vars['--c-accent-text'] = 'var(--c-text, var(--t-text))';
+    }
     if (empty($s['card_color_auto'])) {
         $vars['--profile-card-color'] = $s['card_color'];
     }

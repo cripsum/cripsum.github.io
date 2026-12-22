@@ -64,7 +64,7 @@ function profile_normalize_hex_color(?string $color): string
     if (preg_match('/^#[0-9a-fA-F]{6}$/', $color)) {
         return strtolower($color);
     }
-    return '#0f5bff';
+    return PROFILE_SITE_LOOK['dark']['accent_color'];
 }
 
 function profile_optional_hex_color(?string $color): ?string

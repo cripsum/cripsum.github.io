@@ -12,6 +12,8 @@
     const THEMES = ['dark', 'light'];
     const AVATAR_SHAPES = ['circle', 'squircle', 'square', 'hexagon', 'octagon', 'badge'];
     const LINK_STYLES = ['glass', 'solid', 'outline', 'neon'];
+    /** Gemello di PROFILE_SITE_LOOK['dark']['accent_color']. */
+    const SITE_ACCENT = '#282828';
     const NAME_EFFECTS = ['none', 'gradient', 'rainbow', 'glow', 'sparkles', 'fire', 'water', 'glitch', 'neon', 'bounce'];
     const NAME_EFFECTS_OWN_COLORS = ['gradient', 'rainbow', 'fire', 'water'];
     const RING_STYLES = ['none', 'spin', 'pulse', 'orbit', 'glow', 'dual', 'rainbow', 'halo', 'neon', 'spark', 'glitch'];
@@ -74,7 +76,7 @@
     function resolve(p) {
         const theme = THEMES.includes(p.profile_theme) ? p.profile_theme : 'dark';
         const isLight = theme === 'light';
-        const accent = hex(p.accent_color) || '#0f5bff';
+        const accent = hex(p.accent_color) || SITE_ACCENT;
 
         let borderWidth = int(p.profile_border_width, 0, 5, 1);
         let borderOpacity = int(p.profile_border_opacity, 0, 100, 100);
@@ -129,7 +131,7 @@
             bg_color: hex(p.profile_bg_color),
             bg_opacity: int(p.profile_bg_opacity, 0, 100, BG_OPACITY[isLight ? 'light' : 'dark']),
             bg_blur: int(p.profile_bg_blur, 0, 40, 0),
-            bg_orbs_opacity: float(p.profile_bg_orbs_opacity, 0, 1, 0.45),
+            bg_orbs_opacity: float(p.profile_bg_orbs_opacity, 0, 1, 0),
         };
     }
 
@@ -201,6 +203,7 @@
             '--badge-size': s.badge_size + 'px',
             '--button-height': s.button_height + 'px',
             '--c-bg-media': String(Math.round((1 - s.bg_opacity / 100) * 1000) / 1000),
+            '--c-on-accent': onFill(s.accent, s.accent),
             '--c-button-fill': s.button_color || onFill(s.accent, s.secondary),
             '--profile-bg-filter': s.bg_blur > 0 ? `blur(${s.bg_blur}px)` : 'none',
             '--profile-bg-scale': String(1 + s.bg_blur * 0.005),
@@ -209,6 +212,7 @@
 
         // Le variabili opzionali vanno anche tolte quando tornano "automatiche":
         // null qui significa removeProperty in apply().
+        vars['--c-accent-text'] = s.theme === 'dark' && s.accent === SITE_ACCENT ? 'var(--c-text, var(--t-text))' : null;
         vars['--profile-card-color'] = s.card_color_auto ? null : s.card_color;
         vars['--profile-border-color'] = s.border_color_auto ? null : s.border_color;
         const mix = (color, pct) => (color ? `color-mix(in srgb, ${color} ${pct}%, transparent)` : null);

@@ -59,7 +59,7 @@ profile_json_response([
         'bio' => $profile['bio'],
         'avatar_url' => '/includes/get_pfp.php?id=' . $profileId . '&t=' . $stamp,
         'banner_url' => !empty($profile['profile_banner_type']) ? '/includes/get_profile_banner.php?id=' . $profileId . '&t=' . $stamp : null,
-        'accent_color' => profile_normalize_hex_color($profile['accent_color'] ?? '#0f5bff'),
+        'accent_color' => profile_normalize_hex_color($profile['accent_color'] ?? ''),
         'theme' => $profile['profile_theme'] === 'light' ? 'light' : 'dark',
         'layout' => $profile['profile_layout'],
         'visibility' => $profile['profile_visibility'],

@@ -212,7 +212,8 @@
     function banner(user) {
         const accent = safeColor(user.style && user.style.accent_color) || '#2f6bff';
         const node = h('div', { class: 'ck-ucard__banner' });
-        node.style.background = 'linear-gradient(135deg, ' + accent + ', #0a0e1a 130%)';
+        // I colori di partenza dei profili (PROFILE_SITE_LOOK): un grigio pieno, senza sfumatura blu.
+        node.style.background = accent.toLowerCase() === '#282828' ? '#282828' : 'linear-gradient(135deg, ' + accent + ', #0a0e1a 130%)';
 
         const url = K.safeUrl(user.profile_banner_url, '');
         if (url) {

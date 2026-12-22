@@ -9,7 +9,10 @@
  */
 
 .pe-body {
-    --pe-accent: #0f5bff;
+    /* Un accento quasi nero qui non si vedrebbe: page.php (PROFILE_EDITOR_NEUTRAL) ed editor.js usano questo. */
+    --pe-accent: #f5f5f7;
+    /* Testo e icone sopra un riempimento col colore del profilo. */
+    --pe-on-accent: #111827;
     --pe-accent-soft: color-mix(in srgb, var(--pe-accent) 16%, transparent);
     --pe-accent-line: color-mix(in srgb, var(--pe-accent) 45%, transparent);
     --pe-accent-text: color-mix(in srgb, var(--pe-accent) 55%, #ffffff);
@@ -307,7 +310,7 @@
 }
 
 .pe-btn-primary {
-    color: #fff !important;
+    color: var(--pe-on-accent) !important;
     background: var(--pe-accent);
     /* Il filo si vede quando il colore del profilo e' scuro come il pannello. */
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14), 0 6px 18px color-mix(in srgb, var(--pe-accent) 30%, transparent);
@@ -496,7 +499,7 @@
 }
 
 .pe-rail-btn.is-active i {
-    color: #fff;
+    color: var(--pe-on-accent);
     background: var(--pe-accent);
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14), 0 6px 16px color-mix(in srgb, var(--pe-accent) 35%, transparent);
 }
@@ -986,7 +989,7 @@
 
 .pe-switch-input:checked + .pe-switch::after {
     transform: translateX(16px);
-    background: #fff;
+    background: var(--pe-on-accent);
 }
 
 .pe-switch-input:focus-visible + .pe-switch {
@@ -1838,7 +1841,7 @@
 }
 
 .pe-iconpicker-item.is-active {
-    color: #fff;
+    color: var(--pe-on-accent);
     background: var(--pe-accent);
 }
 
@@ -2911,7 +2914,7 @@
     width: 18px;
     height: 18px;
     border-radius: 50%;
-    color: #fff;
+    color: var(--pe-on-accent);
     background: var(--pe-accent);
     font-size: 0.6rem;
     opacity: 0;
@@ -4478,7 +4481,7 @@
 
 .pe-toast-action:hover {
     background: var(--pe-accent);
-    color: #fff;
+    color: var(--pe-on-accent);
 }
 
 .pe-uploads {
@@ -4773,7 +4776,7 @@
         padding: 0 1.1rem;
         border: 0;
         border-radius: 999px;
-        color: #fff;
+        color: var(--pe-on-accent);
         background: var(--pe-accent);
         box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
         font: 700 0.88rem/1 "Bandiere", "Inter", system-ui, sans-serif;
