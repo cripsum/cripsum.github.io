@@ -5,6 +5,8 @@
 require_once __DIR__ . '/stats_tracker.php';
 require_once __DIR__ . '/profile_style.php';
 require_once __DIR__ . '/profile_stats.php';
+require_once __DIR__ . '/profile_markdown.php';
+require_once __DIR__ . '/profile_items.php';
 
 if (!function_exists('profile_h')) {
     function profile_h($value): string
@@ -476,7 +478,6 @@ function profile_get_public_profile(mysqli $mysqli, string $identifier, bool $al
             u.profile_social_size,
             u.profile_icon_spacing,
             u.profile_badge_size,
-            u.profile_button_size,
             u.profile_avatar_border,
             u.custom_alias,
             u.tilt_enabled,
@@ -626,7 +627,6 @@ function profile_get_public_profile_by_alias(mysqli $mysqli, string $alias): ?ar
             u.profile_social_size,
             u.profile_icon_spacing,
             u.profile_badge_size,
-            u.profile_button_size,
             u.profile_avatar_border,
             u.custom_alias,
             u.tilt_enabled,
@@ -690,7 +690,7 @@ function profile_get_public_profile_by_alias(mysqli $mysqli, string $alias): ?ar
 
 function profile_get_edit_profile(mysqli $mysqli, int $userId): ?array
 {
-    $stmt = $mysqli->prepare("SELECT " . profile_v7_select_sql($mysqli) . " id, username, is_premium, profile_layout_snap, profile_music_theme, profile_cursor_effect, profile_cursor_custom_url, profile_cursor_custom_center, profile_cursor_custom_hover_url, profile_cursor_custom_hover_center, profile_bg_grain, display_name, bio, data_creazione, ruolo, profile_banner_type, accent_color, profile_secondary_color, profile_card_color, profile_text_color, profile_link_style, profile_button_shape, profile_theme, profile_layout, profile_visibility, discord_id, discord_username, discord_global_name, discord_avatar, discord_use_avatar, discord_use_display_name, discord_connected_at, profile_status, profile_show_stats, profile_show_socials, profile_show_links, profile_show_projects, profile_show_contents, profile_show_blocks, profile_show_badges, profile_show_activity, profile_show_discord, profile_music_url, profile_music_mime, profile_music_title, profile_music_artist, profile_show_audio_player, profile_effect, avatar_ring_enabled, avatar_ring_style, avatar_ring_color, profile_views, featured_badge_id, featured_project_id, featured_content_id, profile_show_characters, profile_updated_at, profile_enter_text, profile_click_to_enter, profile_socials_style, profile_show_embeds, profile_sections_order, profile_badges_display, profile_badges_position, discord_server_invite, discord_server_cache, discord_server_cache_time, profile_font, profile_border_radius, profile_card_opacity, profile_card_blur, profile_border_opacity, profile_border_color, profile_border_width, profile_name_style, profile_ui_shape, profile_avatar_shape, profile_social_size, profile_icon_spacing, profile_badge_size, profile_button_size, profile_avatar_border, custom_alias, tilt_enabled, tilt_max, tilt_glare, tilt_zoom, tilt_speed, profile_tags_json, profile_tab_title, profile_tab_animation, profile_tab_animation_speed, profile_tab_animation_text, profile_corner_style, profile_corner_style_custom, profile_border_style, profile_sections_config, profile_cursor_custom_center, profile_cursor_custom_hover_url, profile_cursor_custom_hover_center, profile_hide_meta, profile_show_audio_btn, profile_audio_btn_position, profile_audio_default_volume, profile_bg_overlay_opacity, profile_bg_blur, profile_bg_orbs_opacity, profile_bg_use_video_audio FROM utenti WHERE id = ? LIMIT 1");
+    $stmt = $mysqli->prepare("SELECT " . profile_v7_select_sql($mysqli) . " id, username, is_premium, profile_layout_snap, profile_music_theme, profile_cursor_effect, profile_cursor_custom_url, profile_cursor_custom_center, profile_cursor_custom_hover_url, profile_cursor_custom_hover_center, profile_bg_grain, display_name, bio, data_creazione, ruolo, profile_banner_type, accent_color, profile_secondary_color, profile_card_color, profile_text_color, profile_link_style, profile_button_shape, profile_theme, profile_layout, profile_visibility, discord_id, discord_username, discord_global_name, discord_avatar, discord_use_avatar, discord_use_display_name, discord_connected_at, profile_status, profile_show_stats, profile_show_socials, profile_show_links, profile_show_projects, profile_show_contents, profile_show_blocks, profile_show_badges, profile_show_activity, profile_show_discord, profile_music_url, profile_music_mime, profile_music_title, profile_music_artist, profile_show_audio_player, profile_effect, avatar_ring_enabled, avatar_ring_style, avatar_ring_color, profile_views, featured_badge_id, featured_project_id, featured_content_id, profile_show_characters, profile_updated_at, profile_enter_text, profile_click_to_enter, profile_socials_style, profile_show_embeds, profile_sections_order, profile_badges_display, profile_badges_position, discord_server_invite, discord_server_cache, discord_server_cache_time, profile_font, profile_border_radius, profile_card_opacity, profile_card_blur, profile_border_opacity, profile_border_color, profile_border_width, profile_name_style, profile_ui_shape, profile_avatar_shape, profile_social_size, profile_icon_spacing, profile_badge_size, profile_avatar_border, custom_alias, tilt_enabled, tilt_max, tilt_glare, tilt_zoom, tilt_speed, profile_tags_json, profile_tab_title, profile_tab_animation, profile_tab_animation_speed, profile_tab_animation_text, profile_corner_style, profile_corner_style_custom, profile_border_style, profile_sections_config, profile_cursor_custom_center, profile_cursor_custom_hover_url, profile_cursor_custom_hover_center, profile_hide_meta, profile_show_audio_btn, profile_audio_btn_position, profile_audio_default_volume, profile_bg_overlay_opacity, profile_bg_blur, profile_bg_orbs_opacity, profile_bg_use_video_audio FROM utenti WHERE id = ? LIMIT 1");
     $stmt->bind_param('i', $userId);
     $stmt->execute();
     $profile = $stmt->get_result()->fetch_assoc();
@@ -727,28 +727,6 @@ function profile_increment_views(mysqli $mysqli, int $profileId): void
     }
 }
 
-function profile_list_socials(mysqli $mysqli, int $userId, bool $onlyVisible = true): array
-{
-    $sql = "SELECT id, platform, label, display_username, url, sort_order, is_visible, icon FROM utenti_social WHERE utente_id = ?" . ($onlyVisible ? " AND is_visible = 1" : "") . " ORDER BY sort_order ASC, id ASC";
-    $stmt = $mysqli->prepare($sql);
-    $stmt->bind_param('i', $userId);
-    $stmt->execute();
-    $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
-    $stmt->close();
-    return $rows ?: [];
-}
-
-function profile_list_links(mysqli $mysqli, int $userId, bool $onlyVisible = true): array
-{
-    $sql = "SELECT id, title, description, url, icon, button_style, sort_order, is_visible, card_tag_text, card_tag_bg, card_tag_color FROM utenti_links WHERE utente_id = ?" . ($onlyVisible ? " AND is_visible = 1" : "") . " ORDER BY sort_order ASC, id ASC";
-    $stmt = $mysqli->prepare($sql);
-    $stmt->bind_param('i', $userId);
-    $stmt->execute();
-    $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
-    $stmt->close();
-    return $rows ?: [];
-}
-
 /**
  * Le card di progetti e contenuti hanno una colonna `icon` solo dopo
  * migrations/2026-09-13_profile_item_icons.sql. Finche' manca, l'icona non si
@@ -778,43 +756,6 @@ function profile_item_icon_value($raw, bool $isPremium): ?string
     return $icon !== '' ? $icon : null;
 }
 
-function profile_list_projects(mysqli $mysqli, int $userId, bool $onlyVisible = true): array
-{
-    $iconCol = profile_item_icons_available($mysqli) ? 'icon' : 'NULL AS icon';
-    $sql = "SELECT id, title, description, url, image_url, $iconCol, tech_stack, status, sort_order, is_visible, card_tag_text, card_tag_bg, card_tag_color FROM utenti_projects WHERE utente_id = ?" . ($onlyVisible ? " AND is_visible = 1" : "") . " ORDER BY sort_order ASC, id ASC";
-    $stmt = $mysqli->prepare($sql);
-    $stmt->bind_param('i', $userId);
-    $stmt->execute();
-    $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
-    $stmt->close();
-    return $rows ?: [];
-}
-
-function profile_list_contents(mysqli $mysqli, int $userId, bool $onlyVisible = true): array
-{
-    $iconCol = profile_item_icons_available($mysqli) ? 'icon' : 'NULL AS icon';
-    $sql = "SELECT id, content_type, title, description, url, thumbnail_url, $iconCol, sort_order, is_visible, card_tag_text, card_tag_bg, card_tag_color FROM utenti_contents WHERE utente_id = ?" . ($onlyVisible ? " AND is_visible = 1" : "") . " ORDER BY sort_order ASC, id ASC";
-    $stmt = $mysqli->prepare($sql);
-    $stmt->bind_param('i', $userId);
-    $stmt->execute();
-    $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
-    $stmt->close();
-    return $rows ?: [];
-}
-
-
-function profile_list_blocks(mysqli $mysqli, int $userId, bool $onlyVisible = true): array
-{
-    $sql = "SELECT id, block_type, title, body, media_url, media_type, sort_order, is_visible, card_tag_text, card_tag_bg, card_tag_color, no_card_style, media_position, text_align, media_align, media_fit FROM utenti_profile_blocks WHERE utente_id = ?" . ($onlyVisible ? " AND is_visible = 1" : "") . " ORDER BY sort_order ASC, id ASC";
-    $stmt = $mysqli->prepare($sql);
-    if (!$stmt) return [];
-    $stmt->bind_param('i', $userId);
-    $stmt->execute();
-    $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
-    $stmt->close();
-    return $rows ?: [];
-}
-
 /** Le sezioni del profilo, nell'ordine predefinito. */
 const PROFILE_SECTION_KEYS = [
     'links', 'embeds', 'stats', 'projects', 'blocks', 'contents',
@@ -840,6 +781,50 @@ const PROFILE_REPEATABLE_SECTIONS = [
     'links', 'embeds', 'projects', 'contents', 'blocks',
     'fav_games', 'fav_watch', 'fav_music', 'fav_read',
 ];
+
+/** Gli aspetti di ogni sezione; il primo e' quello di partenza. */
+const PROFILE_SECTION_LOOKS = [
+    'links' => ['rows', 'tiles', 'mono', 'covers'],
+    'projects' => ['cards', 'list'],
+    'contents' => ['grid', 'tall'],
+    'fav_games' => ['covers', 'feature', 'list'],
+    'fav_watch' => ['covers', 'feature', 'list'],
+    'fav_music' => ['tracks', 'vinyl'],
+    'fav_read' => ['covers', 'feature', 'list'],
+    'characters' => ['cards', 'select'],
+    'badges' => ['medals', 'list'],
+];
+
+/**
+ * La configurazione delle sezioni come arriva dall'editor o da un preset.
+ *
+ * Per ogni sezione: `look` (l'aspetto, di tutti), titolo, icona e «senza titolo»
+ * (li mostra solo chi ha il Premium, ma restano salvati), `hide` per i tipi di
+ * attivita' che non si vogliono far vedere. Le schermate stanno a parte e le
+ * statistiche le mette profile_stats_merge_config(). Null = niente da salvare.
+ */
+function profile_sections_config_clean(?string $json): ?string
+{
+    $raw = json_decode((string)$json, true);
+    $clean = [];
+    foreach (is_array($raw) ? $raw : [] as $key => $conf) {
+        if ($key === PROFILE_SCREENS_KEY) {
+            if ($screens = profile_screens_sanitize($conf)) $clean[$key] = $screens;
+            continue;
+        }
+        if (!is_array($conf) || !in_array($key, PROFILE_SECTION_KEYS, true)) continue;
+
+        $text = static fn(string $name, int $max): string => is_string($conf[$name] ?? null) ? profile_clean_text($conf[$name], $max) : '';
+        $row = ['hidden' => empty($conf['hidden']) ? 0 : 1, 'title' => $text('title', 80), 'icon' => $text('icon', 255)];
+        if (in_array($conf['look'] ?? null, PROFILE_SECTION_LOOKS[$key] ?? [], true)) $row['look'] = $conf['look'];
+        if ($key === 'activity' && is_array($conf['hide'] ?? null)) {
+            $hide = array_slice(array_values(array_filter($conf['hide'], static fn($v): bool => is_string($v) && preg_match('/^[a-z_]{1,20}$/', $v) === 1)), 0, 20);
+            if ($hide) $row['hide'] = $hide;
+        }
+        $clean[$key] = $row;
+    }
+    return $clean ? (string)json_encode($clean, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : null;
+}
 
 /**
  * Le schermate del layout "A schermate".
@@ -936,6 +921,9 @@ function profile_screens_sanitize($raw): array
             if (!in_array($key, PROFILE_SECTION_KEYS, true)) continue;
 
             $part = ['s' => $key];
+            if (in_array($slot['l'] ?? null, PROFILE_SECTION_LOOKS[$key] ?? [], true)) {
+                $part['l'] = $slot['l'];
+            }
             $repeatable = in_array($key, PROFILE_REPEATABLE_SECTIONS, true);
 
             // Le sezioni con dati sempre uguali compaiono una volta sola:
@@ -1017,85 +1005,13 @@ const PROFILE_FAVORITE_KINDS = [
 /** Quanti preferiti per sezione: quattro, otto con il Premium. */
 function profile_favorites_limit(bool $isPremium): int
 {
-    return $isPremium ? 8 : 4;
+    return profile_item_limit('favorites', $isPremium);
 }
 
-/**
- * I preferiti di un utente, divisi per tipo.
- *
- * Senza la migration v7 la tabella non esiste: si restituiscono liste vuote e
- * le quattro sezioni non compaiono nemmeno, invece di far saltare la query.
- *
- * @return array<string,array<int,array<string,mixed>>> tipo => righe
- */
-function profile_list_favorites(mysqli $mysqli, int $userId, bool $onlyVisible = true): array
+function profile_flag(array $profile, string $key, bool $default = true): bool
 {
-    $empty = array_fill_keys(array_values(PROFILE_FAVORITE_KINDS), []);
-    if (!profile_favorites_available($mysqli)) {
-        return $empty;
-    }
-
-    $sql = 'SELECT id, kind, title, subtitle, image_url, url, meta, source, sort_order, is_visible
-            FROM utenti_profile_favorites
-            WHERE utente_id = ?' . ($onlyVisible ? ' AND is_visible = 1' : '') . '
-            ORDER BY sort_order ASC, id ASC';
-
-    $stmt = $mysqli->prepare($sql);
-    if (!$stmt) {
-        return $empty;
-    }
-    $stmt->bind_param('i', $userId);
-    $stmt->execute();
-    $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
-    $stmt->close();
-
-    $byKind = $empty;
-    foreach ($rows as $row) {
-        $kind = (string)($row['kind'] ?? '');
-        if (!isset($byKind[$kind])) continue;
-        $byKind[$kind][] = $row;
-    }
-    return $byKind;
-}
-
-function profile_media_type_from_url(?string $url, string $fallback = 'image'): string
-{
-    $path = strtolower((string)(parse_url((string)$url, PHP_URL_PATH) ?: ''));
-    if (preg_match('/\.(mp4|webm)$/', $path)) return 'video';
-    if (preg_match('/\.gif$/', $path)) return 'gif';
-    if (preg_match('/\.(jpg|jpeg|png|webp|avif)$/', $path)) return 'image';
-    return profile_allowed_value($fallback, ['image', 'gif', 'video'], 'image');
-}
-
-function profile_content_type_label(string $type): string
-{
-    return match ($type) {
-        'edit' => 'Edit',
-        'video' => 'Video',
-        'game' => 'Gioco',
-        'post' => 'Post',
-        'text' => 'Testo',
-        'image' => 'Immagine',
-        'gif' => 'GIF',
-        default => 'Contenuto',
-    };
-}
-
-function profile_activity_icon(string $type): string
-{
-    return match ($type) {
-        'project' => 'fa-solid fa-cubes',
-        'content' => 'fa-solid fa-play',
-        'badge' => 'fa-solid fa-trophy',
-        'link' => 'fa-solid fa-link',
-        'social' => 'fa-solid fa-share-nodes',
-        'media' => 'fa-solid fa-image',
-        'music' => 'fa-solid fa-music',
-        'discord' => 'fa-brands fa-discord',
-        'status' => 'fa-solid fa-signal',
-        'theme' => 'fa-solid fa-palette',
-        default => 'fa-solid fa-clock',
-    };
+    if (!array_key_exists($key, $profile)) return $default;
+    return (int)$profile[$key] === 1;
 }
 
 function profile_hex_to_rgb(string $hex): ?array
@@ -1287,66 +1203,6 @@ function profile_unlock_achievement(mysqli $mysqli, int $userId, int $achievemen
     return ach_grant($mysqli, $userId, $achievementId);
 }
 
-function profile_recent_activity(mysqli $mysqli, int $userId): array
-{
-    $items = [];
-
-    $stmt = $mysqli->prepare("SELECT activity_type, label, url, created_at FROM utenti_profile_activity WHERE utente_id = ? AND is_public = 1 ORDER BY created_at DESC LIMIT 8");
-    if ($stmt) {
-        $stmt->bind_param('i', $userId);
-        $stmt->execute();
-        $items = $stmt->get_result()->fetch_all(MYSQLI_ASSOC) ?: [];
-        $stmt->close();
-    }
-
-    $stmt = $mysqli->prepare("SELECT 'badge' AS activity_type, CONCAT('Badge: ', a.nome_en) AS label, NULL AS url, ua.data AS created_at FROM utenti_achievement ua INNER JOIN achievement a ON a.id = ua.achievement_id WHERE ua.utente_id = ? ORDER BY ua.data DESC LIMIT 4");
-    if ($stmt) {
-        $stmt->bind_param('i', $userId);
-        $stmt->execute();
-        $items = array_merge($items, $stmt->get_result()->fetch_all(MYSQLI_ASSOC) ?: []);
-        $stmt->close();
-    }
-
-    $stmt = $mysqli->prepare("SELECT 'project' AS activity_type, CONCAT('Project: ', title) AS label, url, COALESCE(updated_at, created_at) AS created_at FROM utenti_projects WHERE utente_id = ? AND is_visible = 1 ORDER BY COALESCE(updated_at, created_at) DESC LIMIT 3");
-    if ($stmt) {
-        $stmt->bind_param('i', $userId);
-        $stmt->execute();
-        $items = array_merge($items, $stmt->get_result()->fetch_all(MYSQLI_ASSOC) ?: []);
-        $stmt->close();
-    }
-
-    $stmt = $mysqli->prepare("SELECT 'content' AS activity_type, CONCAT('Content: ', title) AS label, url, COALESCE(updated_at, created_at) AS created_at FROM utenti_contents WHERE utente_id = ? AND is_visible = 1 ORDER BY COALESCE(updated_at, created_at) DESC LIMIT 3");
-    if ($stmt) {
-        $stmt->bind_param('i', $userId);
-        $stmt->execute();
-        $items = array_merge($items, $stmt->get_result()->fetch_all(MYSQLI_ASSOC) ?: []);
-        $stmt->close();
-    }
-
-    if ($stmt = $mysqli->prepare("SELECT 'media' AS activity_type, CONCAT(block_type, ' section') AS label, NULL AS url, created_at FROM utenti_profile_blocks WHERE utente_id = ? AND is_visible = 1 ORDER BY created_at DESC LIMIT 3")) {
-        $stmt->bind_param('i', $userId);
-        $stmt->execute();
-        $items = array_merge($items, $stmt->get_result()->fetch_all(MYSQLI_ASSOC) ?: []);
-        $stmt->close();
-    }
-
-    usort($items, function ($a, $b) {
-        return strtotime((string)($b['created_at'] ?? '1970-01-01')) <=> strtotime((string)($a['created_at'] ?? '1970-01-01'));
-    });
-
-    $seen = [];
-    $deduped = [];
-    foreach ($items as $item) {
-        $key = ($item['activity_type'] ?? '') . '|' . ($item['label'] ?? '') . '|' . ($item['created_at'] ?? '');
-        if (isset($seen[$key])) continue;
-        $seen[$key] = true;
-        $deduped[] = $item;
-        if (count($deduped) >= 6) break;
-    }
-
-    return $deduped;
-}
-
 /** Toglie Discord dal profilo. La usano auth/discord_disconnect.php e le impostazioni. */
 function profile_unlink_discord(mysqli $mysqli, int $userId): bool
 {
@@ -1380,12 +1236,14 @@ function profile_unlink_discord(mysqli $mysqli, int $userId): bool
 
 function profile_record_activity(mysqli $mysqli, int $userId, string $type, string $label, ?string $url = null): void
 {
+    // I pagamenti restano fra i dati di chi li ha fatti, mai in pubblico.
+    $public = in_array($type, ['premium_upgrade', 'premium_gift', 'shards_purchase'], true) ? 0 : 1;
     $type = profile_allowed_value($type, ['profile_update', 'project', 'content', 'badge', 'link', 'social', 'media', 'music', 'discord', 'status', 'theme'], 'profile_update');
     $label = profile_clean_text($label, 120);
     if ($label === '') return;
     $url = profile_is_safe_url($url) ? trim((string)$url) : null;
-    $stmt = $mysqli->prepare("INSERT INTO utenti_profile_activity (utente_id, activity_type, label, url, is_public) VALUES (?, ?, ?, ?, 1)");
-    $stmt->bind_param('isss', $userId, $type, $label, $url);
+    $stmt = $mysqli->prepare("INSERT INTO utenti_profile_activity (utente_id, activity_type, label, url, is_public) VALUES (?, ?, ?, ?, ?)");
+    $stmt->bind_param('isssi', $userId, $type, $label, $url, $public);
     $stmt->execute();
     $stmt->close();
 }
@@ -1567,17 +1425,6 @@ function profile_social_icon_class(string $platform): string
     return $map[strtolower($platform)] ?? 'fa-solid fa-link';
 }
 
-function profile_status_label(string $status): string
-{
-    return match ($status) {
-        'active' => 'Attivo',
-        'paused' => 'In pausa',
-        'finished' => 'Finito',
-        'idea' => 'Idea',
-        default => 'Attivo',
-    };
-}
-
 /** I tag del profilo ripuliti (al massimo 10), per il salvataggio e per i preset. $raw: il JSON dell'editor. */
 function profile_tags_clean($raw, bool $isPremium): array
 {
@@ -1611,14 +1458,6 @@ function profile_bool_from_post(string $key, bool $default = true): int
     $value = $_POST[$key];
     if (is_array($value)) return 0;
     return in_array((string)$value, ['1', 'true', 'on', 'yes'], true) ? 1 : 0;
-}
-
-function profile_badge_rarity(int $points): array
-{
-    if ($points >= 100) return ['label' => 'Legendary', 'class' => 'legendary'];
-    if ($points >= 50) return ['label' => 'Epic', 'class' => 'epic'];
-    if ($points >= 20) return ['label' => 'Rare', 'class' => 'rare'];
-    return ['label' => 'Common', 'class' => 'common'];
 }
 
 function profile_list_inventory_characters(mysqli $mysqli, int $userId): array
@@ -1659,7 +1498,8 @@ function profile_list_displayed_characters(mysqli $mysqli, int $userId): array
             p.nome,
             COALESCE(p.img_url, '') AS img_url,
             COALESCE(p.rarità, '')  AS rarità,
-            up.quantità
+            up.quantità,
+            up.data
         FROM utenti_profile_characters upc
         INNER JOIN personaggi p
                ON p.id = upc.personaggio_id
@@ -1692,33 +1532,8 @@ function profile_character_img_url(array $character): string
 }
 
 /**
- * Mappa la rarità al CSS class name (allineato a .rarity-* dei badge).
- * Aggiungi qui altri alias se il tuo sistema usa nomi diversi.
- */
-function profile_character_rarity_class(string $rarity): string
-{
-    return match (strtolower(trim($rarity))) {
-        'leggendario', 'legendary', '5', '5★', 'ur'  => 'legendary',
-        'epico',       'epic',      '4', '4★', 'ssr' => 'epic',
-        'raro',        'rare',      '3', '3★', 'sr'  => 'rare',
-        default                                       => 'common',
-    };
-}
-
-/**
  * Recupera l'elenco degli embed configurati dall'utente.
  */
-function profile_list_embeds(mysqli $mysqli, int $userId, bool $onlyVisible = true): array
-{
-    $sql = "SELECT id, type, title, url, sort_order, is_visible FROM utenti_embeds WHERE utente_id = ?" . ($onlyVisible ? " AND is_visible = 1" : "") . " ORDER BY sort_order ASC, id ASC";
-    $stmt = $mysqli->prepare($sql);
-    if (!$stmt) return [];
-    $stmt->bind_param('i', $userId);
-    $stmt->execute();
-    $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
-    $stmt->close();
-    return $rows ?: [];
-}
 
 /**
  * Converte un URL di Spotify nel rispettivo link di embed sicuro.
@@ -1750,15 +1565,6 @@ function profile_get_youtube_embed_url(string $url): ?string
         return 'https://www.youtube.com/embed/videoseries?list=' . $matches[1];
     }
     return null;
-}
-
-/** I colori di un'etichetta («Nuovo») se scelti; senza, quelli delle pillole (profile-colors.css). */
-function profile_card_tag_style(array $item): string
-{
-    $bg = profile_style_hex($item['card_tag_bg'] ?? null);
-    $color = profile_style_hex($item['card_tag_color'] ?? null);
-
-    return ($bg !== null ? 'background-color: ' . $bg . ';' : '') . ($color !== null ? 'color: ' . $color . ';' : '');
 }
 
 /**
@@ -1794,255 +1600,6 @@ function profile_format_name(string $displayName, array $styleConfig): string
         return $output;
     }
     return profile_name_html($displayName);
-}
-
-function profile_markdown_to_html(?string $markdown): string
-{
-    if ($markdown === null || $markdown === '') {
-        return '';
-    }
-
-    $markdown = str_replace(["\r\n", "\r"], "\n", $markdown);
-
-    $tokens = [];
-    $tokenPrefix = 'CRIPSUMMDTOKEN';
-    while (str_contains($markdown, $tokenPrefix)) {
-        $tokenPrefix .= 'X';
-    }
-    $storeToken = static function (string $safeHtml) use (&$tokens, $tokenPrefix): string {
-        $token = '@@' . $tokenPrefix . count($tokens) . '@@';
-        $tokens[$token] = $safeHtml;
-        return $token;
-    };
-
-    // Protect fenced code before applying any inline formatting.
-    $markdown = preg_replace_callback(
-        '/(^|\n)```[^\n]*\n(.*?)\n```(?=\n|$)/s',
-        static function (array $matches) use ($storeToken): string {
-            return $matches[1] . $storeToken('<pre><code>' . profile_h($matches[2]) . '</code></pre>');
-        },
-        $markdown
-    ) ?? $markdown;
-
-    $html = profile_h($markdown);
-
-    // Inline code must stay literal, including underscores and asterisks.
-    $html = preg_replace_callback('/`([^`\n]+)`/', static function (array $matches) use ($storeToken): string {
-        return $storeToken('<code>' . $matches[1] . '</code>');
-    }, $html) ?? $html;
-
-    $sanitizeDestination = static function (string $destination, bool $image = false): ?string {
-        $destination = html_entity_decode(trim($destination), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-        if ($destination === '' || preg_match('/[\x00-\x1F\x7F<>"\']/', $destination)) {
-            return null;
-        }
-
-        if (str_starts_with($destination, '/')) {
-            if (str_starts_with($destination, '//') || str_contains($destination, '\\')) return null;
-            $path = (string)(parse_url($destination, PHP_URL_PATH) ?? '');
-            if (preg_match('#(?:^|/)\.\.(?:/|$)#', $path)) return null;
-            return $destination;
-        }
-
-        if (!filter_var($destination, FILTER_VALIDATE_URL)) return null;
-        $scheme = strtolower((string)(parse_url($destination, PHP_URL_SCHEME) ?? ''));
-        $allowedSchemes = $image ? ['http', 'https'] : ['http', 'https', 'mailto'];
-        return in_array($scheme, $allowedSchemes, true) ? $destination : null;
-    };
-
-    // Extract media and links before emphasis so underscores in URLs stay literal.
-    $html = preg_replace_callback('/!\[([^\]\n]*)\]\(([^)\n]+)\)/', static function (array $matches) use ($sanitizeDestination, $storeToken): string {
-        $url = $sanitizeDestination($matches[2], true);
-        if ($url === null) return $matches[0];
-        return $storeToken('<img src="' . profile_h($url) . '" alt="' . $matches[1] . '" loading="lazy">');
-    }, $html) ?? $html;
-
-    $html = preg_replace_callback('/\[([^\]\n]+)\]\(([^)\n]+)\)/', static function (array $matches) use ($sanitizeDestination, $storeToken): string {
-        $url = $sanitizeDestination($matches[2], false);
-        if ($url === null) return $matches[0];
-        return $storeToken('<a href="' . profile_h($url) . '" target="_blank" rel="noopener noreferrer">' . $matches[1] . '</a>');
-    }, $html) ?? $html;
-
-    // Underscores are intentionally plain text. Emphasis only uses asterisks.
-    $html = preg_replace('/~~([^~\n]+)~~/', '<del>$1</del>', $html) ?? $html;
-    $html = preg_replace('/(?<!\*)\*\*([^*\n]+)\*\*(?!\*)/', '<strong>$1</strong>', $html) ?? $html;
-    $html = preg_replace('/(?<!\*)\*([^*\n]+)\*(?!\*)/', '<em>$1</em>', $html) ?? $html;
-
-    $html = preg_replace('/^######\s+(.*?)$/m', '<h6>$1</h6>', $html);
-    $html = preg_replace('/^#####\s+(.*?)$/m', '<h5>$1</h5>', $html);
-    $html = preg_replace('/^####\s+(.*?)$/m', '<h4>$1</h4>', $html);
-    $html = preg_replace('/^###\s+(.*?)$/m', '<h3>$1</h3>', $html);
-    $html = preg_replace('/^##\s+(.*?)$/m', '<h2>$1</h2>', $html);
-    $html = preg_replace('/^#\s+(.*?)$/m', '<h1>$1</h1>', $html);
-
-    $html = preg_replace('/^\s*(?:\*{3,}|-{3,})\s*$/m', '<hr>', $html);
-
-    $lines = explode("\n", $html);
-    $inList = false;
-    $inBlockquote = false;
-    $inTable = false;
-    $tableRows = [];
-
-    $renderTable = function(array $rows): string {
-        if (count($rows) === 0) return '';
-        $htmlTable = '<div style="overflow-x: auto; margin: 1rem 0;"><table class="profile-markdown-table" style="width: 100%; border-collapse: collapse; border: 1px solid rgba(var(--t-ink, 255, 255, 255), 0.1);">';
-        
-        $hasHeader = false;
-        if (count($rows) > 1) {
-            $separator = trim($rows[1]);
-            $separator = str_replace(['-', ':', ' ', '|'], '', $separator);
-            if ($separator === '') {
-                $hasHeader = true;
-            }
-        }
-        
-        if ($hasHeader) {
-            $htmlTable .= '<thead><tr>';
-            $cols = explode('|', $rows[0]);
-            foreach ($cols as $col) {
-                $htmlTable .= '<th style="border: 1px solid rgba(var(--t-ink, 255, 255, 255), 0.1); padding: 8px 12px; font-weight: 600; text-align: left;">' . trim($col) . '</th>';
-            }
-            $htmlTable .= '</tr></thead>';
-            
-            $htmlTable .= '<tbody>';
-            for ($r = 2; $r < count($rows); $r++) {
-                $htmlTable .= '<tr>';
-                $cols = explode('|', $rows[$r]);
-                foreach ($cols as $col) {
-                    $htmlTable .= '<td style="border: 1px solid rgba(var(--t-ink, 255, 255, 255), 0.1); padding: 8px 12px;">' . trim($col) . '</td>';
-                }
-                $htmlTable .= '</tr>';
-            }
-            $htmlTable .= '</tbody>';
-        } else {
-            $htmlTable .= '<tbody>';
-            foreach ($rows as $row) {
-                $htmlTable .= '<tr>';
-                $cols = explode('|', $row);
-                foreach ($cols as $col) {
-                    $htmlTable .= '<td style="border: 1px solid rgba(var(--t-ink, 255, 255, 255), 0.1); padding: 8px 12px;">' . trim($col) . '</td>';
-                }
-                $htmlTable .= '</tr>';
-            }
-            $htmlTable .= '</tbody>';
-        }
-        $htmlTable .= '</table></div>';
-        return $htmlTable;
-    };
-
-    foreach ($lines as $i => $line) {
-        $trimmed = trim($line);
-
-        if (preg_match('/^\|(.*)\|$/', $trimmed, $matches)) {
-            if ($inList) {
-                $lines[$i - 1] .= '</' . $inList . '>';
-                $inList = false;
-            }
-            if ($inBlockquote) {
-                $lines[$i - 1] .= '</blockquote>';
-                $inBlockquote = false;
-            }
-
-            if (!$inTable) {
-                $inTable = true;
-                $tableRows = [];
-            }
-            $tableRows[] = $matches[1];
-            $lines[$i] = '__MARKDOWN_TABLE_ROW_PLACEHOLDER__'; 
-            continue;
-        } else {
-            if ($inTable) {
-                $tableHtml = $renderTable($tableRows);
-                for ($k = $i - 1; $k >= 0; $k--) {
-                    if ($lines[$k] === '__MARKDOWN_TABLE_ROW_PLACEHOLDER__') {
-                        $lines[$k] = $tableHtml;
-                        break;
-                    }
-                }
-                $inTable = false;
-            }
-        }
-
-        if (preg_match('/^&gt;\s?(.*)$/', $trimmed, $matches)) {
-            if ($inList) {
-                $lines[$i] = '</' . $inList . '>' . $lines[$i];
-                $inList = false;
-            }
-            $bqContent = $matches[1];
-            if (!$inBlockquote) {
-                $lines[$i] = '<blockquote>' . $bqContent;
-                $inBlockquote = true;
-            } else {
-                $lines[$i] = $bqContent;
-            }
-            continue;
-        } else {
-            if ($inBlockquote) {
-                $lines[$i] = '</blockquote>' . $line;
-                $inBlockquote = false;
-            }
-        }
-
-        if (preg_match('/^[\*\-]\s+(.*)$/', $trimmed, $matches)) {
-            $li = $matches[1];
-            if ($inList !== 'ul') {
-                $prefix = $inList ? '</' . $inList . '>' : '';
-                $lines[$i] = $prefix . '<ul><li>' . $li . '</li>';
-                $inList = 'ul';
-            } else {
-                $lines[$i] = '<li>' . $li . '</li>';
-            }
-        } else if (preg_match('/^\d+\.\s+(.*)$/', $trimmed, $matches)) {
-            $li = $matches[1];
-            if ($inList !== 'ol') {
-                $prefix = $inList ? '</' . $inList . '>' : '';
-                $lines[$i] = $prefix . '<ol><li>' . $li . '</li>';
-                $inList = 'ol';
-            } else {
-                $lines[$i] = '<li>' . $li . '</li>';
-            }
-        } else {
-            if ($inList) {
-                $lines[$i] = '</' . $inList . '>' . $line;
-                $inList = false;
-            }
-        }
-    }
-
-    if ($inTable) {
-        $tableHtml = $renderTable($tableRows);
-        for ($k = count($lines) - 1; $k >= 0; $k--) {
-            if ($lines[$k] === '__MARKDOWN_TABLE_ROW_PLACEHOLDER__') {
-                $lines[$k] = $tableHtml;
-                break;
-            }
-        }
-    }
-    if ($inBlockquote) {
-        $lines[] = '</blockquote>';
-    }
-    if ($inList) {
-        $lines[] = '</' . $inList . '>';
-    }
-
-    $lines = array_filter($lines, function($l) { return $l !== '__MARKDOWN_TABLE_ROW_PLACEHOLDER__'; });
-    $html = implode("\n", $lines);
-
-    $html = nl2br($html);
-
-    if ($tokens) {
-        $html = strtr($html, $tokens);
-    }
-
-    $html = preg_replace('/(<h[1-6]>.*?<\/h[1-6]>)<br\s*\/?>/', '$1', $html);
-    $html = preg_replace('/(<\/?(?:ul|ol)>)<br\s*\/?>/', '$1', $html);
-    $html = preg_replace('/(<li>.*?<\/li>)<br\s*\/?>/', '$1', $html);
-    $html = preg_replace('/(<\/blockquote>)<br\s*\/?>/', '$1', $html);
-    $html = preg_replace('/(<hr>)<br\s*\/?>/', '$1', $html);
-    $html = preg_replace('/(<\/table>|<\/tr>|<\/thead>|<\/tbody>|<div style="overflow-x: auto; margin: 1rem 0;">)<br\s*\/?>/', '$1', $html);
-    $html = preg_replace('/(<\/pre>)<br\s*\/?>/', '$1', $html);
-
-    return $html;
 }
 
 function profile_render_icon(?string $icon, string $default = 'fa-solid fa-link', string $class = ''): string
@@ -2220,6 +1777,8 @@ function profile_cleanup_unused_media(mysqli $mysqli, int $userId): void
         return true;
     };
 
+    // Le colonne arrivate con la migration delle sezioni (2026_12_27).
+    $sections = profile_sections_ready($mysqli);
     $sources = [
         // Active profile columns, including the JSON ones that can embed
         // uploaded icons (sections config, tags, name style, ...).
@@ -2227,8 +1786,8 @@ function profile_cleanup_unused_media(mysqli $mysqli, int $userId): void
                 profile_sections_config, profile_tags_json, profile_music_url, profile_name_style"
             . (profile_v7_column_available($mysqli, 'profile_music_cover') ? ', profile_music_cover' : '') . "
          FROM utenti WHERE id = ?",
-        "SELECT title, body, media_url FROM utenti_profile_blocks WHERE utente_id = ?",
-        "SELECT title, description, url, icon FROM utenti_links WHERE utente_id = ?",
+        "SELECT title, body, media_url" . ($sections ? ', design' : '') . " FROM utenti_profile_blocks WHERE utente_id = ?",
+        "SELECT title, description, url, icon" . ($sections ? ', image_url' : '') . " FROM utenti_links WHERE utente_id = ?",
         "SELECT title, description, url, image_url" . (profile_item_icons_available($mysqli) ? ', icon' : '') . " FROM utenti_projects WHERE utente_id = ?",
         "SELECT title, description, url, thumbnail_url" . (profile_item_icons_available($mysqli) ? ', icon' : '') . " FROM utenti_contents WHERE utente_id = ?",
         "SELECT label, url, icon FROM utenti_social WHERE utente_id = ?",
@@ -2238,7 +1797,7 @@ function profile_cleanup_unused_media(mysqli $mysqli, int $userId): void
     ];
 
     if (profile_favorites_available($mysqli)) {
-        $sources[] = "SELECT image_url, url FROM utenti_profile_favorites WHERE utente_id = ?";
+        $sources[] = "SELECT image_url, url" . ($sections ? ', image_wide' : '') . " FROM utenti_profile_favorites WHERE utente_id = ?";
     }
 
     foreach ($sources as $sql) {

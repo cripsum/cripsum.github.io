@@ -12,7 +12,6 @@ $layoutOptions = array_map(static fn($o) => $o + ['art' => $layoutArt[$o['value'
 
 $shapeOptions = array_map(static fn($o) => $o + ['art' => '<span class="art-shape art-shape--' . $o['value'] . '"><i></i><b></b></span>'], $catalog['control_shapes']);
 $avatarOptions = array_map(static fn($o) => $o + ['art' => '<span class="art-avatar" data-shape="' . $o['value'] . '"></span>'], $catalog['avatar_shapes']);
-$linkOptions = array_map(static fn($o) => $o + ['art' => '<span class="art-link art-link--' . $o['value'] . '"></span>'], $catalog['link_styles']);
 ?>
 
 <?php pe_group('grp-theme', $tt('Tema', 'Theme'), $tt('Un punto di partenza: cambia colori, forme e font in un clic. Poi puoi ritoccare tutto.', 'A starting point: changes colors, shapes and fonts in one click. You can tweak everything afterwards.'), ['keywords' => 'preset temi look stile']); ?>
@@ -148,9 +147,7 @@ $linkOptions = array_map(static fn($o) => $o + ['art' => '<span class="art-link 
 </div>
 <?php pe_group_end(); ?>
 
-<?php pe_group('grp-buttons', $tt('Pulsanti e social', 'Buttons and socials'), null, ['keywords' => 'link pulsanti social icone stile']); ?>
-<?php pe_choice('profile_link_style', $style['link_style'], $linkOptions, ['label' => $tt('Stile dei pulsanti link', 'Link button style'), 'variant' => 'tiles', 'columns' => 4]); ?>
-<?php pe_slider('profile_button_size', $style['button_height'], ['label' => $tt('Altezza dei pulsanti link', 'Link button height'), 'min' => 32, 'max' => 80, 'format' => 'px', 'default' => 48]); ?>
+<?php pe_group('grp-buttons', 'Social', null, ['keywords' => 'social icone stile']); ?>
 <?php pe_choice('profile_socials_style', $style['socials_style'], [
     ['value' => 'cards', 'label' => $tt('Card con nome', 'Cards with name'), 'icon' => 'fa-solid fa-table-cells-large'],
     ['value' => 'icons', 'label' => $tt('Solo icone', 'Icons only'), 'icon' => 'fa-solid fa-circle-dot'],

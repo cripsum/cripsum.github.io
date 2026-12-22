@@ -6,6 +6,8 @@
  * sezione: prima erano tre schede diverse in due aree diverse.
  */
 
+require_once __DIR__ . '/../looks.php';
+
 $badgesDisplay = (string)($profile['profile_badges_display'] ?? 'both');
 $badgesVisible = $pflag('profile_show_badges');
 // "Nascondi completamente" era un doppione dell'occhio della sezione.
@@ -41,12 +43,16 @@ $sectionSearchLabel = [
     'fav_music' => $tt('Cerca una canzone', 'Find a song'),
     'fav_read' => $tt('Cerca un libro, un manga o una light novel', 'Find a book, manga or light novel'),
 ];
+// Senza la migration delle sezioni un blocco composto non ha dove salvarsi.
+if (!$sectionsReady) {
+    unset($sectionItemsLabel['blocks']);
+}
 $sectionDescriptions = [
-    'links' => $tt('Pulsanti grandi verso i tuoi siti.', 'Big buttons pointing to your sites.'),
+    'links' => $tt('I tuoi siti, uno per uno.', 'Your sites, one by one.'),
     'embeds' => $tt('Playlist Spotify, video YouTube e widget.', 'Spotify playlists, YouTube videos and widgets.'),
     'stats' => $tt('Tempo sul sito, collezione, giochi e altro: scegli cosa mostrare.', 'Time on site, collection, games and more: choose what to show.'),
     'projects' => $tt('Una vetrina dei tuoi progetti.', 'A showcase of your projects.'),
-    'blocks' => $tt('Testo, immagini o video, come preferisci.', 'Text, images or video, however you like.'),
+    'blocks' => $tt('Una pagina tua: testi, foto, gallerie, barre, pulsanti.', 'A page of your own: text, photos, galleries, bars, buttons.'),
     'contents' => $tt('Edit, video e post da mettere in mostra.', 'Edits, videos and posts to show off.'),
     'characters' => $tt('I personaggi del tuo inventario, fino a 12.', 'Characters from your inventory, up to 12.'),
     'badges' => $tt('Scegli quali badge mostrare e in che ordine.', 'Choose which badges to show and in what order.'),
@@ -100,7 +106,7 @@ $sectionDescriptions = [
         $config = is_array($sectionsConfig[$sectionKey] ?? null) ? $sectionsConfig[$sectionKey] : [];
         $headerLocked = !$isPremium;
     ?>
-        <article class="pe-section" data-section="<?php echo $sectionKey; ?>" data-description="<?php echo pe_h($sectionDescriptions[$sectionKey]); ?>" data-search="<?php echo pe_h($section['label'] . ' ' . $sectionDescriptions[$sectionKey]); ?>" id="sec-<?php echo $sectionKey; ?>">
+        <article class="pe-section" data-section="<?php echo $sectionKey; ?>" data-look="<?php echo pe_h($sectionLooks[$sectionKey] ?? ''); ?>" data-description="<?php echo pe_h($sectionDescriptions[$sectionKey]); ?>" data-search="<?php echo pe_h($section['label'] . ' ' . $sectionDescriptions[$sectionKey]); ?>" id="sec-<?php echo $sectionKey; ?>">
             <header class="pe-section-head">
                 <span class="pe-drag" title="<?php echo pe_h($tt('Trascina per spostare', 'Drag to move')); ?>"><i class="fa-solid fa-grip-vertical" aria-hidden="true"></i></span>
                 <button type="button" class="pe-section-toggle" aria-expanded="false" aria-controls="sec-body-<?php echo $sectionKey; ?>">
@@ -124,6 +130,8 @@ $sectionDescriptions = [
             </header>
 
             <div class="pe-section-body" id="sec-body-<?php echo $sectionKey; ?>" hidden>
+                <?php if (isset($sectionLooks[$sectionKey])) pe_look_choice($sectionKey, $sectionLooks[$sectionKey], $catalog['section_looks'][$sectionKey]); ?>
+
                 <?php if (isset($sectionSearchLabel[$sectionKey])): ?>
                     <button type="button" class="pe-btn pe-btn-primary pe-search-media" data-search-media="<?php echo $sectionKey; ?>" data-search-kind="<?php echo pe_h($section['favorite']); ?>">
                         <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span><?php echo pe_h($sectionSearchLabel[$sectionKey]); ?></span>
@@ -149,7 +157,18 @@ $sectionDescriptions = [
                 <?php endif; ?>
 
                 <?php if ($sectionKey === 'activity'): ?>
-                    <p class="pe-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><?php echo pe_h($sectionDescriptions[$sectionKey]); ?></p>
+                    <?php $activityHidden = profile_activity_hidden($sectionsConfig); ?>
+                    <?php foreach (profile_activity_labels($editorLang) as $activityType => $activityLabel): ?>
+                        <label class="pe-toggle">
+                            <span class="pe-toggle-text"><span class="pe-toggle-title"><?php echo pe_h($activityLabel); ?></span></span>
+                            <input class="pe-switch-input" type="checkbox" role="switch" data-config="show" value="<?php echo pe_h($activityType); ?>" <?php echo in_array($activityType, $activityHidden, true) ? '' : 'checked'; ?>>
+                            <span class="pe-switch" aria-hidden="true"></span>
+                        </label>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+
+                <?php if ($sectionKey === 'blocks' && !$sectionsReady): ?>
+                    <p class="pe-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><?php echo pe_h($tt('I tuoi blocchi restano sul profilo. Si potranno modificare appena finisce un aggiornamento del sito.', 'Your blocks stay on your profile. You can edit them as soon as a site update is finished.')); ?></p>
                 <?php endif; ?>
 
                 <?php if ($sectionKey === 'characters'): ?>

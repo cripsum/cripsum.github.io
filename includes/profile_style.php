@@ -26,7 +26,6 @@
 
 const PROFILE_STYLE_CONTROL_SHAPES = ['square', 'rounded', 'pill'];
 const PROFILE_STYLE_AVATAR_SHAPES = ['circle', 'squircle', 'square', 'hexagon', 'octagon', 'badge'];
-const PROFILE_STYLE_LINK_STYLES = ['glass', 'solid', 'outline', 'neon'];
 /** «auto» non c'e' piu' (i colori scelti vanno bene in un tema solo): chi ce l'ha salvato vede lo scuro. */
 const PROFILE_STYLE_THEMES = ['dark', 'light'];
 
@@ -410,12 +409,10 @@ function profile_style_resolve(array $p): array
         'border_opacity' => $borderOpacity,
         // L'editor manda l'interruttore come 1/0, il database tiene 'glow'.
         'border_glow' => in_array($borderStyle, ['glow', '1'], true),
-        'link_style' => in_array($p['profile_link_style'] ?? '', PROFILE_STYLE_LINK_STYLES, true) ? $p['profile_link_style'] : 'glass',
         'socials_style' => ($p['profile_socials_style'] ?? '') === 'icons' ? 'icons' : 'cards',
         'social_size' => profile_style_int($p['profile_social_size'] ?? null, 32, 72, 42),
         'social_spacing' => profile_style_int($p['profile_icon_spacing'] ?? null, 0, 24, 8),
         'badge_size' => profile_style_int($p['profile_badge_size'] ?? null, 16, 60, 24),
-        'button_height' => profile_style_int($p['profile_button_size'] ?? null, 32, 80, 48),
         'bg_color' => profile_style_hex($p['profile_bg_color'] ?? null),
         'bg_opacity' => profile_style_int($p['profile_bg_opacity'] ?? null, 0, 100, PROFILE_BG_OPACITY[$isLight ? 'light' : 'dark']),
         'bg_blur' => profile_style_int($p['profile_bg_blur'] ?? null, 0, 40, 0),
@@ -495,7 +492,6 @@ function profile_style_css_vars(array $s): array
         '--social-icon-size' => $s['social_size'] . 'px',
         '--social-icon-spacing' => $s['social_spacing'] . 'px',
         '--badge-size' => $s['badge_size'] . 'px',
-        '--button-height' => $s['button_height'] . 'px',
 
         '--c-bg-media' => (string)round(1 - $s['bg_opacity'] / 100, 3),
         '--c-on-accent' => profile_style_on_fill($s['accent'], $s['accent']),
@@ -510,6 +506,7 @@ function profile_style_css_vars(array $s): array
     // scritta o una barra di quel colore non si vede: usano quello dei testi.
     if ($s['theme'] === 'dark' && $s['accent'] === PROFILE_SITE_LOOK['dark']['accent_color']) {
         $vars['--c-accent-text'] = 'var(--c-text, var(--t-text))';
+        $vars['--c-on-accent-text'] = 'var(--p-card-solid)';
     }
     if (empty($s['card_color_auto'])) {
         $vars['--profile-card-color'] = $s['card_color'];

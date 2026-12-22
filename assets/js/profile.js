@@ -209,54 +209,6 @@
         });
     };
 
-    const initEmbedInteractions = () => {
-        const isItalian = document.documentElement.lang === 'it';
-
-        document.querySelectorAll('.profile-embed-wrapper').forEach((wrapper) => {
-            const iframe = wrapper.querySelector('iframe');
-            if (!iframe || wrapper.dataset.embedInteractionReady === '1') return;
-
-            wrapper.dataset.embedInteractionReady = '1';
-
-            const shield = document.createElement('button');
-            shield.type = 'button';
-            shield.className = 'profile-embed-interaction-shield';
-            shield.setAttribute('aria-label', isItalian ? 'Interagisci con embed' : 'Interact with embed');
-            shield.setAttribute('title', isItalian ? 'Interagisci con embed' : 'Interact with embed');
-            shield.innerHTML = '<i class="fa-solid fa-hand-pointer"></i>';
-
-            const exitButton = document.createElement('button');
-            exitButton.type = 'button';
-            exitButton.className = 'profile-embed-interaction-exit';
-            exitButton.setAttribute('aria-label', isItalian ? 'Torna alla navigazione' : 'Return to navigation');
-            exitButton.setAttribute('title', isItalian ? 'Torna alla navigazione' : 'Return to navigation');
-            exitButton.innerHTML = '<i class="fa-solid fa-arrow-pointer"></i>';
-
-            const deactivate = () => {
-                wrapper.classList.remove('is-interacting');
-                iframe.blur();
-            };
-
-            shield.addEventListener('click', (event) => {
-                event.preventDefault();
-                event.stopPropagation();
-                wrapper.classList.add('is-interacting');
-                iframe.focus();
-            });
-
-            exitButton.addEventListener('click', (event) => {
-                event.preventDefault();
-                event.stopPropagation();
-                deactivate();
-                shield.focus({ preventScroll: true });
-            });
-
-            wrapper.addEventListener('mouseleave', deactivate);
-            wrapper.appendChild(shield);
-            wrapper.appendChild(exitButton);
-        });
-    };
-
     const initTilt = () => {
         const cards = document.querySelectorAll('.js-tilt-card');
         const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -1053,16 +1005,6 @@
         window.addEventListener('pageshow', (event) => { if (event.persisted) redraw(); });
     };
 
-    const persistDetailsState = () => {
-        const details = document.querySelectorAll('.bio-details');
-        details.forEach((detail, index) => {
-            const key = `cripsum.profile.details.${index}`;
-            const saved = sessionStorage.getItem(key);
-            if (saved !== null) detail.open = saved === 'open';
-            detail.addEventListener('toggle', () => sessionStorage.setItem(key, detail.open ? 'open' : 'closed'));
-        });
-    };
-
     /**
      * Ricompone le sezioni secondo le schermate scelte (layout a scorrimento).
      *
@@ -1141,7 +1083,8 @@
          * della sezione; con `h`, l'intestazione sparisce.
          */
         const applyHeading = (el, slot) => {
-            let heading = el.querySelector(':scope > .bio-section-heading');
+            const inside = el.querySelector(':scope > .pf-in') || el;
+            let heading = inside.querySelector(':scope > .pf-head');
             if (slot.h) {
                 heading?.remove();
                 return;
@@ -1153,26 +1096,24 @@
             if (!heading) {
                 // I blocchi liberi non hanno intestazione finche' non se ne
                 // sceglie una: la copia se la crea uguale alle altre.
-                heading = document.createElement('div');
-                heading.className = 'bio-section-heading profile-clean-heading';
-                heading.innerHTML = '<div><span></span></div>';
-                el.insertBefore(heading, el.firstChild);
+                heading = document.createElement('h2');
+                heading.className = 'pf-head';
+                heading.innerHTML = '<span class="pf-head__t"></span>';
+                inside.insertBefore(heading, inside.firstChild);
             }
-            const span = heading.querySelector('span');
-            if (!span) return;
-
-            const oldIcon = span.querySelector('i, .profile-custom-icon-wrap');
-            const oldTitle = Array.from(span.childNodes)
-                .filter((node) => node.nodeType === Node.TEXT_NODE)
-                .map((node) => node.textContent)
-                .join('')
-                .trim();
-
-            span.textContent = '';
-            if (icon) span.appendChild(iconNode(icon));
-            else if (oldIcon) span.appendChild(oldIcon);
-            span.appendChild(document.createTextNode(title || oldTitle));
-            if (title) el.dataset.sectionTitle = title;
+            if (icon) {
+                let box = heading.querySelector('.pf-head__i');
+                if (!box) {
+                    box = document.createElement('span');
+                    box.className = 'pf-head__i';
+                    heading.insertBefore(box, heading.firstChild);
+                }
+                box.replaceChildren(iconNode(icon));
+            }
+            if (title) {
+                heading.querySelector('.pf-head__t').textContent = title;
+                el.dataset.sectionTitle = title;
+            }
         };
 
         const built = [];
@@ -1211,6 +1152,8 @@
                 if (box) wanted.forEach((node) => box.appendChild(node));
 
                 applyHeading(el, slot);
+                // L'aspetto proprio di una copia (assets/profile-sections/sections.css).
+                if (typeof slot.l === 'string' && slot.l) el.dataset.look = slot.l;
                 if (isFirst) firstVisible.set(slot.s, el);
                 el.dataset.snapScreen = String(screenIndex);
                 built.push(el);
@@ -1244,17 +1187,6 @@
         });
 
         kept.forEach((el) => {
-            const box = itemsOf(el);
-            if (box) {
-                const count = box.children.length;
-                // Contatori che decidono le colonne: dopo la divisione vanno
-                // rifatti, o una sezione con due schede si impagina come se
-                // ne avesse otto.
-                if (box.hasAttribute('data-count')) box.dataset.count = String(count);
-                if (box.classList.contains('profile-link-grid')) {
-                    box.className = box.className.replace(/\bprofile-link-count-\d+\b/g, '').trim() + ' profile-link-count-' + count;
-                }
-            }
             // Anche le sezioni senza elenco (statistiche, badge, attivita')
             // vanno rimesse in fila: saltarle le lasciava dov'erano, e
             // l'ordine delle schermate non tornava.
@@ -1280,7 +1212,6 @@
         try { localStorage.removeItem('cripsum.profile.viewerTheme'); } catch (_) {}
         initReveal();
         initLiveDiscordAvatars();
-        initEmbedInteractions();
         initTilt();
         initProfileAudio();
         initFloatingAudioBtn();
@@ -1289,7 +1220,6 @@
         initCustomCursorImage();
         initActivityCarousel();
         updateActivityTimestamps();
-        persistDetailsState();
         initLights();
         initWakeRedraw();
 
@@ -1605,7 +1535,7 @@
 
             const contentWrapper = bioPage.querySelector('.profile-smart-content');
             if (contentWrapper) {
-                const children = Array.from(contentWrapper.querySelectorAll(':scope > section, :scope > div.bio-stats-grid, .profile-split-item'));
+                const children = Array.from(contentWrapper.querySelectorAll(':scope > section, .profile-split-item'));
                 children.sort((a, b) => {
                     const styleA = a.style ? a.style.getPropertyValue('--profile-split-order') : '';
                     const styleB = b.style ? b.style.getPropertyValue('--profile-split-order') : '';
@@ -1857,39 +1787,18 @@
                 }
 
                 if (!label) {
-                    const titleEl = slide.querySelector('h2, h3, .section-title, .bio-card-title, .bio-section-heading span, .profile-clean-heading span, .profile-spotlight-content strong, .profile-embed-header span');
+                    const titleEl = slide.querySelector('h2, h3');
                     if (titleEl) {
                         label = titleEl.textContent.trim();
                     }
                 }
 
                 if (!label) {
-                    let secType = '';
-                    if (sectionEl) {
-                        secType = sectionEl.getAttribute('data-section-type') || '';
-                    }
-
-                    if (secType === 'characters' || slide.querySelector('.profile-characters-section, .profile-character-grid')) {
-                        label = 'Character';
-                    } else if (secType === 'embeds' || slide.querySelector('.profile-embeds-section, .profile-embed-wrapper, iframe')) {
-                        label = 'Embed';
-                    } else if (secType === 'blocks' || slide.querySelector('.profile-block-grid, .profile-block-card')) {
-                        label = 'Block';
-                    } else if (secType === 'projects' || slide.querySelector('.bio-project-grid, .bio-project-card')) {
-                        label = 'Project';
-                    } else if (secType === 'links' || slide.querySelector('.profile-link-grid, .bio-featured-link')) {
-                        label = 'Link';
-                    } else if (secType === 'badges' || slide.querySelector('.profile-badge-grid, .custom-badge-card')) {
-                        label = 'Badge';
-                    } else if (secType === 'stats' || slide.querySelector('.bio-stats-grid')) {
-                        label = 'Stats';
-                    } else if (secType === 'contents') {
-                        label = 'Content';
-                    } else if (secType === 'activity') {
-                        label = 'Activity';
-                    } else {
-                        label = 'Section ' + index;
-                    }
+                    // I blocchi liberi non hanno un titolo finche' non se ne scrive uno.
+                    const isItalian = document.documentElement.lang === 'it';
+                    label = sectionEl?.dataset.sectionType === 'blocks'
+                        ? (isItalian ? 'Blocco' : 'Block')
+                        : `${isItalian ? 'Sezione' : 'Section'} ${index}`;
                 }
             }
             dot.setAttribute('data-label', label);

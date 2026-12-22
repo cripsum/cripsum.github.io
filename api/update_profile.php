@@ -83,7 +83,6 @@ $accentColor = profile_normalize_hex_color($_POST['accent_color'] ?? '');
 $secondaryColor = profile_normalize_hex_color($_POST['profile_secondary_color'] ?? PROFILE_SITE_LOOK['dark']['profile_secondary_color']);
 $cardColorDb = profile_optional_hex_color($_POST['profile_card_color'] ?? '');
 $textColorDb = profile_optional_hex_color($_POST['profile_text_color'] ?? '');
-$linkStyle = profile_allowed_value((string)($_POST['profile_link_style'] ?? 'glass'), ['glass', 'solid', 'outline', 'neon'], 'glass');
 // Forme, bordo e nome passano da profile_style.php, come la lettura.
 $styleColumns = profile_style_columns_from_input($_POST, $profile);
 $buttonShape = $styleColumns['profile_button_shape'];
@@ -109,8 +108,6 @@ $iconSpacing = (int)($_POST['profile_icon_spacing'] ?? 8);
 if ($iconSpacing < 0 || $iconSpacing > 24) $iconSpacing = 8;
 $badgeSize = (int)($_POST['profile_badge_size'] ?? 24);
 if ($badgeSize < 16 || $badgeSize > 60) $badgeSize = 24;
-$buttonSize = (int)($_POST['profile_button_size'] ?? 48);
-if ($buttonSize < 32 || $buttonSize > 80) $buttonSize = 48;
 
 $theme = profile_allowed_value((string)($_POST['profile_theme'] ?? 'dark'), ['dark', 'light'], 'dark');
 // L'editor sceglie uno fra cinque layout; "a schermate" e' standard + snap.
@@ -347,55 +344,19 @@ function profile_decode_rows(string $key): array
     return is_array($rows) ? $rows : [];
 }
 
-// Il tetto vero e' per sezione (4, 8 con il Premium) e si applica piu' sotto:
-// qui si taglia solo la lista in arrivo, che non ha motivo di essere lunga.
-$favoriteRows = array_slice(profile_decode_rows('favorites_json'), 0, 64);
-$socialRows = profile_decode_rows('socials_json');
-$linkRows = profile_decode_rows('links_json');
-$projectRows = profile_decode_rows('projects_json');
-$contentRows = profile_decode_rows('contents_json');
-$blockRows = profile_decode_rows('blocks_json');
-$badgeRows = profile_decode_rows('badges_json');
-$embedRows = profile_decode_rows('embeds_json');
-
-if (!$isPremium) {
-    $socialRows = array_slice($socialRows, 0, 5);
-    $linkRows = array_slice($linkRows, 0, 5);
-    $projectRows = array_slice($projectRows, 0, 3);
-    $contentRows = array_slice($contentRows, 0, 3);
-    $blockRows = array_slice($blockRows, 0, 1);
-    $embedRows = array_slice($embedRows, 0, 3);
-} else {
-    $socialRows = array_slice($socialRows, 0, 100);
-    $linkRows = array_slice($linkRows, 0, 100);
-    $projectRows = array_slice($projectRows, 0, 100);
-    $contentRows = array_slice($contentRows, 0, 100);
-    $blockRows = array_slice($blockRows, 0, 100);
-    $embedRows = array_slice($embedRows, 0, 100);
-}
-
-$allowedPlatforms = ['tiktok', 'instagram', 'youtube', 'twitch', 'github', 'discord', 'telegram', 'x', 'twitter', 'spotify', 'soundcloud', 'steam', 'reddit', 'pinterest', 'snapchat', 'facebook', 'linkedin', 'paypal', 'patreon', 'kick', 'bluesky', 'threads', 'behance', 'dribbble', 'website', 'email', 'other'];
-$allowedStatuses = ['active', 'paused', 'finished', 'idea'];
-$allowedContentTypes = ['edit', 'video', 'game', 'post', 'other'];
-$allowedBlockTypes = ['text', 'image', 'gif', 'video'];
-if ($isPremium) {
-    $allowedBlockTypes[] = 'markdown';
-    $allowedBlockTypes[] = 'html';
-}
-
 try {
     $mysqli->begin_transaction();
 
     $stmt = $mysqli->prepare("
         UPDATE utenti
-        SET username = ?, display_name = ?, bio = ?, accent_color = ?, profile_secondary_color = ?, profile_card_color = ?, profile_text_color = ?, profile_link_style = ?, profile_button_shape = ?, profile_theme = ?, profile_layout = ?, profile_visibility = ?, discord_id = ?, discord_use_avatar = ?, discord_use_display_name = ?, profile_status = ?,
+        SET username = ?, display_name = ?, bio = ?, accent_color = ?, profile_secondary_color = ?, profile_card_color = ?, profile_text_color = ?, profile_button_shape = ?, profile_theme = ?, profile_layout = ?, profile_visibility = ?, discord_id = ?, discord_use_avatar = ?, discord_use_display_name = ?, profile_status = ?,
             profile_music_url = ?, profile_music_title = ?, profile_music_artist = ?, profile_effect = ?, avatar_ring_style = ?, avatar_ring_color = ?,
             profile_show_stats = ?, profile_show_socials = ?, profile_show_links = ?, profile_show_projects = ?, profile_show_contents = ?, profile_show_blocks = ?, profile_show_badges = ?, profile_show_activity = ?, profile_show_discord = ?, profile_show_audio_player = ?, avatar_ring_enabled = ?, profile_show_characters = ?,
             profile_enter_text = ?, profile_click_to_enter = ?, profile_socials_style = ?, profile_show_embeds = ?, profile_sections_order = ?, profile_badges_display = ?,
             profile_badges_position = ?, discord_server_invite = ?, discord_server_cache = ?, discord_server_cache_time = ?,
             profile_font = ?, profile_border_radius = ?, profile_card_opacity = ?, profile_card_blur = ?, profile_border_opacity = ?, profile_border_color = ?, profile_border_width = ?,
             profile_name_style = ?,
-            profile_ui_shape = ?, profile_avatar_shape = ?, profile_social_size = ?, profile_icon_spacing = ?, profile_badge_size = ?, profile_button_size = ?, profile_avatar_border = ?,
+            profile_ui_shape = ?, profile_avatar_shape = ?, profile_social_size = ?, profile_icon_spacing = ?, profile_badge_size = ?, profile_avatar_border = ?,
             custom_alias = ?, tilt_enabled = ?, tilt_max = ?, tilt_glare = ?, tilt_zoom = ?, tilt_speed = ?, profile_tags_json = ?, profile_tab_title = ?, profile_tab_animation = ?, profile_tab_animation_speed = ?, profile_tab_animation_text = ?, profile_corner_style = ?, profile_corner_style_custom = ?, profile_border_style = ?,
             profile_show_audio_btn = ?, profile_audio_btn_position = ?, profile_audio_default_volume = ?,
             profile_bg_overlay_opacity = COALESCE(?, profile_bg_overlay_opacity), profile_bg_blur = ?, profile_bg_orbs_opacity = ?,
@@ -404,7 +365,7 @@ try {
         WHERE id = ?
     ");
     $stmt->bind_param(
-        'sssssssssssssiisssssssiiiiiiiiiiiisisisssssisiiiisisssiiiiisiiddisssissisisddidii',
+        'ssssssssssssiisssssssiiiiiiiiiiiisisisssssisiiiisisssiiiisiiddisssissisisddidii',
         $username,
         $displayNameDb,
         $bioDb,
@@ -412,7 +373,6 @@ try {
         $secondaryColor,
         $cardColorDb,
         $textColorDb,
-        $linkStyle,
         $buttonShape,
         $theme,
         $layout,
@@ -462,7 +422,6 @@ try {
         $socialSize,
         $iconSpacing,
         $badgeSize,
-        $buttonSize,
         $avatarBorder,
         $customAliasDb,
         $tiltEnabled,
@@ -505,34 +464,6 @@ try {
         $cursorCustomUrlDb = $cursorCustomUrl !== '' ? $cursorCustomUrl : null;
         $bgGrain = ($profileEffect === 'bg_grain') ? 1 : 0;
         $musicTheme = profile_allowed_value((string)($_POST['profile_music_theme'] ?? 'default'), ['default', 'retro', 'cyberpunk', 'synthwave'], 'default');
-        
-        $sectionsConfig = isset($_POST['profile_sections_config']) ? trim((string)$_POST['profile_sections_config']) : '';
-        if ($sectionsConfig !== '') {
-            $decoded = json_decode($sectionsConfig, true);
-            if (json_last_error() !== JSON_ERROR_NONE) {
-                $sectionsConfig = null;
-            } else {
-                $sanitized = [];
-                foreach ($decoded as $key => $conf) {
-                    // La composizione delle schermate non e' una sezione: ha
-                    // una forma sua e un suo controllo.
-                    if ($key === PROFILE_SCREENS_KEY) {
-                        $screens = profile_screens_sanitize($conf);
-                        if ($screens) {
-                            $sanitized[PROFILE_SCREENS_KEY] = $screens;
-                        }
-                        continue;
-                    }
-                    if (!is_array($conf)) continue;
-                    $sanitized[$key] = [
-                        'hidden' => !empty($conf['hidden']) ? 1 : 0,
-                        'title' => isset($conf['title']) ? profile_clean_text($conf['title'], 80) : '',
-                        'icon' => isset($conf['icon']) ? profile_clean_text($conf['icon'], 255) : '',
-                    ];
-                }
-                $sectionsConfig = json_encode($sanitized);
-            }
-        }
         $hideMeta = profile_bool_from_post('profile_hide_meta', false) ? 1 : 0;
 
         $cursorCustomHoverUrl = isset($_POST['profile_cursor_custom_hover_url']) ? trim((string)$_POST['profile_cursor_custom_hover_url']) : '';
@@ -557,7 +488,6 @@ try {
         $cursorCustomUrlDb = null;
         $bgGrain = 0;
         $musicTheme = 'default';
-        $sectionsConfig = null;
         $hideMeta = 0;
         $cursorCustomCenter = 0;
         $cursorCustomHoverUrlDb = null;
@@ -566,6 +496,10 @@ try {
         $cursorHotspot = null;
         $cursorHoverHotspot = null;
     }
+
+    // L'aspetto delle sezioni e' di tutti i piani; un client che non manda la
+    // configurazione conserva quella salvata.
+    $sectionsConfig = profile_sections_config_clean((string)($_POST['profile_sections_config'] ?? $profile['profile_sections_config'] ?? ''));
 
     // La scelta delle statistiche vale per tutti i piani e vive dentro la
     // configurazione delle sezioni. Un client che non la manda la conserva, e
@@ -715,376 +649,14 @@ try {
         $stmt->close();
     }
 
-    $stmt = $mysqli->prepare("DELETE FROM utenti_social WHERE utente_id = ?");
-    $stmt->bind_param('i', $targetUserId);
-    $stmt->execute();
-    $stmt->close();
-
-    $insertSocial = $mysqli->prepare("INSERT INTO utenti_social (utente_id, platform, label, display_username, url, sort_order, is_visible, icon) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
-    foreach ($socialRows as $i => $row) {
-        $platform = strtolower(profile_clean_text($row['platform'] ?? 'other', 32));
-        $platform = in_array($platform, $allowedPlatforms, true) ? $platform : 'other';
-        $label = profile_clean_text($row['label'] ?? $platform, 40);
-        $displayUsername = profile_clean_text($row['display_username'] ?? '', 60);
-        $displayUsernameDb = $displayUsername !== '' ? $displayUsername : null;
-        $url = trim((string)($row['url'] ?? ''));
-        $visible = !empty($row['is_visible']) ? 1 : 0;
-        $icon = ($isPremium && isset($row['icon'])) ? profile_clean_text($row['icon'], 255) : null;
-        if ($url === '') continue;
-        if (!profile_is_safe_url($url, true)) throw new RuntimeException('Invalid social URL: ' . $label);
-        $insertSocial->bind_param('issssiis', $targetUserId, $platform, $label, $displayUsernameDb, $url, $i, $visible, $icon);
-        if (!$insertSocial->execute()) throw new RuntimeException('Error saving social.');
-    }
-    $insertSocial->close();
-
-    $stmt = $mysqli->prepare("DELETE FROM utenti_links WHERE utente_id = ?");
-    $stmt->bind_param('i', $targetUserId);
-    $stmt->execute();
-    $stmt->close();
-
-    $insertLink = $mysqli->prepare("INSERT INTO utenti_links (utente_id, title, description, url, icon, button_style, is_featured, is_visible, sort_order, card_tag_text, card_tag_bg, card_tag_color) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
-    foreach ($linkRows as $i => $row) {
-        $title = profile_clean_text($row['title'] ?? '', 60);
-        $description = profile_clean_text($row['description'] ?? '', 160);
-        $url = trim((string)($row['url'] ?? ''));
-        $icon = profile_clean_text($row['icon'] ?? 'fa-solid fa-link', 255);
-        if (!$isPremium && (preg_match('/^https?:\/\//i', $icon) || str_starts_with($icon, '/uploads/') || str_contains($icon, '.'))) {
-            $icon = 'fa-solid fa-link';
-        }
-        $buttonStyle = profile_allowed_value((string)($row['button_style'] ?? 'card'), ['card', 'compact', 'icon'], 'card');
-        $featured = 0; // il pin non esiste piu': la colonna resta solo per compatibilita'
-        $visible = !empty($row['is_visible']) ? 1 : 0;
-        if ($title === '' && $url === '') continue;
-        if ($title === '') throw new RuntimeException('A link must have a title.');
-        if (!profile_is_safe_url($url, true)) throw new RuntimeException('Invalid link URL: ' . $title);
-
-        $tagText = null;
-        $tagBg = null;
-        $tagColor = null;
-        if ($isPremium) {
-            $tagText = profile_clean_text($row['card_tag_text'] ?? '', 50);
-            if ($tagText === '') {
-                $tagText = null;
-            } else {
-                $tagBg = profile_optional_hex_color($row['card_tag_bg'] ?? '');
-                $tagColor = profile_optional_hex_color($row['card_tag_color'] ?? '');
-            }
-        }
-
-        $insertLink->bind_param('isssssiiisss', $targetUserId, $title, $description, $url, $icon, $buttonStyle, $featured, $visible, $i, $tagText, $tagBg, $tagColor);
-        if (!$insertLink->execute()) throw new RuntimeException('Error saving link.');
-    }
-    $insertLink->close();
-
-    $stmt = $mysqli->prepare("DELETE FROM utenti_projects WHERE utente_id = ?");
-    $stmt->bind_param('i', $targetUserId);
-    $stmt->execute();
-    $stmt->close();
-
-    // L'icona sta in una colonna che esiste solo dopo la migration: si
-    // scrive a parte, dopo l'inserimento.
-    $setProjectIcon = profile_item_icons_available($mysqli) ? $mysqli->prepare("UPDATE utenti_projects SET icon = ? WHERE id = ?") : null;
-    $setContentIcon = profile_item_icons_available($mysqli) ? $mysqli->prepare("UPDATE utenti_contents SET icon = ? WHERE id = ?") : null;
-    $insertProject = $mysqli->prepare("INSERT INTO utenti_projects (utente_id, title, description, url, image_url, tech_stack, status, is_featured, is_visible, sort_order, card_tag_text, card_tag_bg, card_tag_color) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
-    foreach ($projectRows as $i => $row) {
-        $title = profile_clean_text($row['title'] ?? '', 70);
-        $description = profile_clean_text($row['description'] ?? '', 260);
-        $url = trim((string)($row['url'] ?? ''));
-        $imageUrl = trim((string)($row['image_url'] ?? ''));
-        $techStack = profile_clean_text($row['tech_stack'] ?? '', 160);
-        $status = profile_allowed_value((string)($row['status'] ?? 'active'), $allowedStatuses, 'active');
-        $featured = 0; // il pin non esiste piu': la colonna resta solo per compatibilita'
-        $visible = !empty($row['is_visible']) ? 1 : 0;
-        if ($title === '') continue;
-        if (!profile_is_safe_url($url, false)) throw new RuntimeException('Invalid project URL: ' . $title);
-        if (!profile_is_safe_url($imageUrl, false)) throw new RuntimeException('Invalid project image: ' . $title);
-
-        $tagText = null;
-        $tagBg = null;
-        $tagColor = null;
-        if ($isPremium) {
-            $tagText = profile_clean_text($row['card_tag_text'] ?? '', 50);
-            if ($tagText === '') {
-                $tagText = null;
-            } else {
-                $tagBg = profile_optional_hex_color($row['card_tag_bg'] ?? '');
-                $tagColor = profile_optional_hex_color($row['card_tag_color'] ?? '');
-            }
-        }
-
-        $insertProject->bind_param('issssssiiisss', $targetUserId, $title, $description, $url, $imageUrl, $techStack, $status, $featured, $visible, $i, $tagText, $tagBg, $tagColor);
-        if (!$insertProject->execute()) throw new RuntimeException('Error saving project.');
-        if ($setProjectIcon) {
-            $itemIcon = profile_item_icon_value($row['icon'] ?? '', $isPremium);
-            $itemId = (int)$mysqli->insert_id;
-            $setProjectIcon->bind_param('si', $itemIcon, $itemId);
-            $setProjectIcon->execute();
-        }
-    }
-    $insertProject->close();
-
-    $stmt = $mysqli->prepare("DELETE FROM utenti_contents WHERE utente_id = ?");
-    $stmt->bind_param('i', $targetUserId);
-    $stmt->execute();
-    $stmt->close();
-
-    $insertContent = $mysqli->prepare("INSERT INTO utenti_contents (utente_id, content_type, title, description, url, thumbnail_url, is_featured, is_visible, sort_order, card_tag_text, card_tag_bg, card_tag_color) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
-    foreach ($contentRows as $i => $row) {
-        $type = profile_allowed_value((string)($row['content_type'] ?? 'other'), $allowedContentTypes, 'other');
-        $title = profile_clean_text($row['title'] ?? '', 70);
-        $description = profile_clean_text($row['description'] ?? '', 220);
-        $url = trim((string)($row['url'] ?? ''));
-        $thumb = trim((string)($row['thumbnail_url'] ?? ''));
-        $featured = 0; // il pin non esiste piu': la colonna resta solo per compatibilita'
-        $visible = !empty($row['is_visible']) ? 1 : 0;
-        if ($title === '') continue;
-        if (!profile_is_safe_url($url, false)) throw new RuntimeException('Invalid content URL: ' . $title);
-        if (!profile_is_safe_url($thumb, false)) throw new RuntimeException('Invalid thumbnail: ' . $title);
-
-        $tagText = null;
-        $tagBg = null;
-        $tagColor = null;
-        if ($isPremium) {
-            $tagText = profile_clean_text($row['card_tag_text'] ?? '', 50);
-            if ($tagText === '') {
-                $tagText = null;
-            } else {
-                $tagBg = profile_optional_hex_color($row['card_tag_bg'] ?? '');
-                $tagColor = profile_optional_hex_color($row['card_tag_color'] ?? '');
-            }
-        }
-
-        $insertContent->bind_param('isssssiiisss', $targetUserId, $type, $title, $description, $url, $thumb, $featured, $visible, $i, $tagText, $tagBg, $tagColor);
-        if (!$insertContent->execute()) throw new RuntimeException('Error saving content.');
-        if ($setContentIcon) {
-            $itemIcon = profile_item_icon_value($row['icon'] ?? '', $isPremium);
-            $itemId = (int)$mysqli->insert_id;
-            $setContentIcon->bind_param('si', $itemIcon, $itemId);
-            $setContentIcon->execute();
-        }
-    }
-    $insertContent->close();
-
-    $stmt = $mysqli->prepare("DELETE FROM utenti_profile_blocks WHERE utente_id = ?");
-    $stmt->bind_param('i', $targetUserId);
-    $stmt->execute();
-    $stmt->close();
-
-    $insertBlock = $mysqli->prepare("INSERT INTO utenti_profile_blocks (utente_id, block_type, title, body, media_url, media_type, is_featured, is_visible, sort_order, card_tag_text, card_tag_bg, card_tag_color, no_card_style, media_position, text_align, media_align, media_fit) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
-    foreach ($blockRows as $i => $row) {
-        $type = profile_allowed_value((string)($row['block_type'] ?? 'text'), $allowedBlockTypes, 'text');
-        $title = profile_clean_text($row['title'] ?? '', 80);
-        $body = trim((string)($row['body'] ?? ''));
-        $maxLen = ($isPremium && in_array($type, ['markdown', 'html'], true)) ? 5000 : 700;
-        $body = mb_substr($body, 0, $maxLen, 'UTF-8');
-        $mediaUrl = trim((string)($row['media_url'] ?? ''));
-        $featured = 0; // il pin non esiste piu': la colonna resta solo per compatibilita'
-        $visible = !empty($row['is_visible']) ? 1 : 0;
-
-        if ($title === '' && $body === '' && $mediaUrl === '') continue;
-
-        if ($mediaUrl !== '') {
-            if (!profile_is_safe_url($mediaUrl, true)) {
-                throw new RuntimeException('Invalid media URL in custom block.');
-            }
-            if (isset($row['media_type']) && in_array($row['media_type'], ['image', 'gif', 'video'], true)) {
-                $mediaType = $row['media_type'];
-            } else {
-                $mediaType = profile_media_type_from_url($mediaUrl, $type === 'gif' ? 'gif' : ($type === 'video' ? 'video' : 'image'));
-            }
-        } else {
-            $mediaUrl = null;
-            $mediaType = 'text';
-        }
-
-        $tagText = null;
-        $tagBg = null;
-        $tagColor = null;
-        if ($isPremium) {
-            $tagText = profile_clean_text($row['card_tag_text'] ?? '', 50);
-            if ($tagText === '') {
-                $tagText = null;
-            } else {
-                $tagBg = profile_optional_hex_color($row['card_tag_bg'] ?? '');
-                $tagColor = profile_optional_hex_color($row['card_tag_color'] ?? '');
-            }
-        }
-        $noCardStyle = (!empty($row['no_card_style']) && $isPremium) ? 1 : 0;
-
-        $allowedMediaPos = ['top', 'bottom'];
-        $allowedTextAlign = ['left', 'center', 'right'];
-        $allowedMediaAlign = ['left', 'center', 'right'];
-        $allowedMediaFit = ['cover', 'contain', 'original'];
-        $mediaPosition = ($isPremium && isset($row['media_position']) && in_array($row['media_position'], $allowedMediaPos, true)) ? $row['media_position'] : 'top';
-        $textAlign = ($isPremium && isset($row['text_align']) && in_array($row['text_align'], $allowedTextAlign, true)) ? $row['text_align'] : 'left';
-        $mediaAlign = ($isPremium && isset($row['media_align']) && in_array($row['media_align'], $allowedMediaAlign, true)) ? $row['media_align'] : 'center';
-        $mediaFit = ($isPremium && isset($row['media_fit']) && in_array($row['media_fit'], $allowedMediaFit, true)) ? $row['media_fit'] : 'cover';
-
-        $insertBlock->bind_param('isssssiiisssissss', $targetUserId, $type, $title, $body, $mediaUrl, $mediaType, $featured, $visible, $i, $tagText, $tagBg, $tagColor, $noCardStyle, $mediaPosition, $textAlign, $mediaAlign, $mediaFit);
-        if (!$insertBlock->execute()) throw new RuntimeException('Error saving custom blocks.');
-    }
-    $insertBlock->close();
-
-    $stmt = $mysqli->prepare("DELETE FROM utenti_embeds WHERE utente_id = ?");
-    $stmt->bind_param('i', $targetUserId);
-    if (!$stmt->execute()) throw new RuntimeException('Error cleaning embeds.');
-    $stmt->close();
-
-    $insertEmbed = $mysqli->prepare("INSERT INTO utenti_embeds (utente_id, type, title, url, sort_order, is_visible) VALUES (?, ?, ?, ?, ?, ?)");
-    foreach ($embedRows as $i => $row) {
-        $type = profile_allowed_value((string)($row['type'] ?? 'spotify'), ['spotify', 'youtube', 'custom'], 'spotify');
-        $title = profile_clean_text($row['title'] ?? '', 100);
-        $titleDb = $title !== '' ? $title : null;
-        $url = trim((string)($row['url'] ?? ''));
-        $visible = !empty($row['is_visible']) ? 1 : 0;
-        if ($url === '') continue;
-        if (!profile_is_safe_url($url, false)) throw new RuntimeException('Invalid embed URL.');
-        
-        if ($type === 'spotify') {
-            $embedUrl = profile_get_spotify_embed_url($url);
-            if ($embedUrl) $url = $embedUrl;
-        } elseif ($type === 'youtube') {
-            $embedUrl = profile_get_youtube_embed_url($url);
-            if ($embedUrl) $url = $embedUrl;
-        }
-
-        $insertEmbed->bind_param('isssii', $targetUserId, $type, $titleDb, $url, $i, $visible);
-        if (!$insertEmbed->execute()) throw new RuntimeException('Error saving embed.');
-    }
-    $insertEmbed->close();
-
-    /*
-     * Preferiti: giochi, anime/serie/film, canzoni, libri/manga/LN.
-     *
-     * Una tabella sola per tutte e quattro le sezioni, distinte da `kind`, e
-     * il tetto (quattro, otto con il Premium) si conta per sezione. Arriva
-     * dall'editor con la copertina gia' scelta dalla ricerca esterna: qui si
-     * ricontrolla che sia un indirizzo accettabile, come per ogni altro media
-     * che l'utente puo' incollare.
-     */
-    if (profile_favorites_available($mysqli)) {
-        $stmt = $mysqli->prepare("DELETE FROM utenti_profile_favorites WHERE utente_id = ?");
-        $stmt->bind_param('i', $targetUserId);
-        if (!$stmt->execute()) throw new RuntimeException('Error cleaning favorites.');
-        $stmt->close();
-
-        $favoriteLimit = profile_favorites_limit($isPremium);
-        $favoriteCounts = array_fill_keys(array_values(PROFILE_FAVORITE_KINDS), 0);
-        $allowedKinds = array_values(PROFILE_FAVORITE_KINDS);
-
-        $insertFavorite = $mysqli->prepare(
-            "INSERT INTO utenti_profile_favorites (utente_id, kind, title, subtitle, image_url, url, meta, source, sort_order, is_visible)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
-        );
-        foreach ($favoriteRows as $i => $row) {
-            $kind = profile_allowed_value((string)($row['kind'] ?? ''), $allowedKinds, '');
-            if ($kind === '') continue;
-            if ($favoriteCounts[$kind] >= $favoriteLimit) continue;
-
-            $title = profile_clean_text($row['title'] ?? '', 120);
-            if ($title === '') continue;
-
-            $subtitle = profile_clean_text($row['subtitle'] ?? '', 120);
-            $meta = profile_clean_text($row['meta'] ?? '', 80);
-            $source = profile_clean_text($row['source'] ?? '', 60);
-            $image = trim((string)($row['image_url'] ?? ''));
-            $url = trim((string)($row['url'] ?? ''));
-            if (!profile_is_safe_url($image, false)) throw new RuntimeException('Invalid favorite cover: ' . $title);
-            if (!profile_is_safe_url($url, false)) throw new RuntimeException('Invalid favorite URL: ' . $title);
-
-            $subtitleDb = $subtitle !== '' ? $subtitle : null;
-            $imageDb = $image !== '' ? $image : null;
-            $urlDb = $url !== '' ? $url : null;
-            $metaDb = $meta !== '' ? $meta : null;
-            $sourceDb = $source !== '' ? $source : null;
-            $visible = !empty($row['is_visible']) ? 1 : 0;
-            $sort = $favoriteCounts[$kind];
-
-            $insertFavorite->bind_param('isssssssii', $targetUserId, $kind, $title, $subtitleDb, $imageDb, $urlDb, $metaDb, $sourceDb, $sort, $visible);
-            if (!$insertFavorite->execute()) throw new RuntimeException('Error saving favorite.');
-            $favoriteCounts[$kind]++;
-        }
-        $insertFavorite->close();
-    }
+    // Social, link, progetti, contenuti, blocchi, embed e preferiti (includes/profile_items.php).
+    profile_items_save_all($mysqli, $targetUserId, $_POST, $isPremium);
 
     if ($musicUrlDb || !empty($musicUpload['has_file'])) {
         profile_record_activity($mysqli, $targetUserId, 'music', 'Updated profile song', $musicUrlDb ?: null);
     }
 
-    // Clear existing achievements selections
-    $stmt = $mysqli->prepare("DELETE FROM utenti_profile_badges WHERE utente_id = ?");
-    $stmt->bind_param('i', $targetUserId);
-    $stmt->execute();
-    $stmt->close();
-
-    // Clear visibility and reset order of custom badges for this user
-    $stmt = $mysqli->prepare("UPDATE user_custom_badges SET is_visible = 0, sort_order = 999 WHERE utente_id = ?");
-    $stmt->bind_param('i', $targetUserId);
-    $stmt->execute();
-    $stmt->close();
-
-    $insertAchievement = $mysqli->prepare("
-        INSERT INTO utenti_profile_badges (utente_id, achievement_id, sort_order, is_visible)
-        SELECT ?, ua.achievement_id, ?, 1
-        FROM utenti_achievement ua
-        WHERE ua.utente_id = ? AND ua.achievement_id = ?
-        LIMIT 1
-    ");
-
-    $updateCustom = $mysqli->prepare("
-        UPDATE user_custom_badges
-        SET is_visible = 1, sort_order = ?
-        WHERE utente_id = ? AND badge_id = ?
-    ");
-
-    foreach ($badgeRows as $i => $badgeCompoundId) {
-        $badgeCompoundId = trim((string)$badgeCompoundId);
-        if ($badgeCompoundId === '') continue;
-
-        if (strpos($badgeCompoundId, 'custom_') === 0) {
-            $badgeId = (int)substr($badgeCompoundId, 7);
-            if ($badgeId > 0 && $updateCustom) {
-                $updateCustom->bind_param('iii', $i, $targetUserId, $badgeId);
-                if (!$updateCustom->execute()) throw new RuntimeException('Error saving custom badge.');
-            }
-        } else {
-            // Either starts with "achievement_" or is a plain ID for backward compatibility
-            $badgeId = $badgeCompoundId;
-            if (strpos($badgeCompoundId, 'achievement_') === 0) {
-                $badgeId = substr($badgeCompoundId, 12);
-            }
-            $badgeId = (int)$badgeId;
-            if ($badgeId > 0 && $insertAchievement) {
-                $insertAchievement->bind_param('iiii', $targetUserId, $i, $targetUserId, $badgeId);
-                if (!$insertAchievement->execute()) throw new RuntimeException('Error saving achievement badge.');
-            }
-        }
-    }
-    if ($insertAchievement) $insertAchievement->close();
-    if ($updateCustom) $updateCustom->close();
-
-
-    $characterRows = array_slice(profile_decode_rows('characters_json'), 0, 12);
-
-    $stmt = $mysqli->prepare("DELETE FROM utenti_profile_characters WHERE utente_id = ?");
-    $stmt->bind_param('i', $targetUserId);
-    $stmt->execute();
-    $stmt->close();
-
-    $insertCharacter = $mysqli->prepare("
-    INSERT INTO utenti_profile_characters (utente_id, personaggio_id, sort_order, is_visible)
-    SELECT ?, up.personaggio_id, ?, 1
-    FROM utenti_personaggi up
-    WHERE up.utente_id = ? AND up.personaggio_id = ?
-    LIMIT 1
-");
-    foreach ($characterRows as $i => $charId) {
-        $charId = (int)$charId;
-        if ($charId <= 0) continue;
-        $insertCharacter->bind_param('iiii', $targetUserId, $i, $targetUserId, $charId);
-        if (!$insertCharacter->execute()) throw new RuntimeException('Errore salvataggio personaggio.');
-    }
-    $insertCharacter->close();
+    profile_picks_save($mysqli, $targetUserId, profile_decode_rows('badges_json'), profile_decode_rows('characters_json'));
 
     profile_record_activity($mysqli, $targetUserId, 'profile_update', 'Updated profile');
 

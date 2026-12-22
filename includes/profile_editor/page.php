@@ -15,6 +15,7 @@ require_once __DIR__ . '/../../config/session_init.php';
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../functions.php';
 require_once __DIR__ . '/../profile_helpers.php';
+require_once __DIR__ . '/../profile_sections/sections.php';
 require_once __DIR__ . '/fields.php';
 require_once __DIR__ . '/catalog.php';
 require_once __DIR__ . '/back.php';
@@ -104,9 +105,16 @@ foreach (PROFILE_FAVORITE_KINDS as $favSection => $favKind) {
         'image_url' => (string)($row['image_url'] ?? ''),
         'url' => (string)($row['url'] ?? ''),
         'source' => (string)($row['source'] ?? ''),
+        'rating' => (string)($row['rating'] ?? ''),
+        'state' => (string)($row['state'] ?? ''),
+        'review' => (string)($row['review'] ?? ''),
+        'info' => (string)($row['info'] ?? ''),
+        'image_wide' => (string)($row['image_wide'] ?? ''),
         'is_visible' => (int)($row['is_visible'] ?? 1),
     ], $favoritesByKind[$favKind] ?? []);
 }
+// Voti, recensioni, blocchi composti: dopo migrations/2026_12_27_profilo_sezioni.sql.
+$sectionsReady = profile_sections_ready($mysqli);
 $tags = json_decode($profile['profile_tags_json'] ?? '[]', true);
 $tags = is_array($tags) ? $tags : [];
 $availableBadges = profile_list_all_user_badges($mysqli, $targetUserId);
@@ -123,6 +131,12 @@ foreach (array_keys($catalog['sections']) as $sectionKey) {
     if (!in_array($sectionKey, $sectionsOrder, true)) {
         $sectionsOrder[] = $sectionKey;
     }
+}
+
+// L'aspetto di ogni sezione, come si vede adesso sul profilo.
+$sectionLooks = [];
+foreach (array_keys($catalog['section_looks']) as $sectionKey) {
+    $sectionLooks[$sectionKey] = profile_section_look($sectionKey, $sectionsConfig, (string)($profile['profile_link_style'] ?? ''));
 }
 
 // Statistiche del profilo: catalogo con i valori di adesso e scelta attuale.
@@ -244,12 +258,26 @@ $editorData = [
         'id' => (int)$c['id'],
         'name' => (string)$c['nome'],
         'img' => profile_character_img_url($c),
-        'rarity' => profile_character_rarity_class((string)($c['rarità'] ?? '')),
+        'color' => gacha_rarity_defs()[gacha_rarity_key((string)($c['rarità'] ?? '')) ?: 'comune']['color'],
         'qty' => (int)($c['quantità'] ?? 0),
     ], $inventoryCharacters),
     'displayedCharacters' => $displayedCharacterIds,
     'sectionsOrder' => $sectionsOrder,
     'sectionsConfig' => (object)$sectionsConfig,
+    'sectionsReady' => $sectionsReady,
+    // Preferiti: i nomi degli stati e delle info; blocchi: cosa vuole il Premium.
+    'favoriteStates' => array_combine(['game', 'watch', 'read'], array_map(static fn(string $kind): array => profile_favorite_states($kind, $editorLang), ['game', 'watch', 'read'])),
+    'favoriteInfo' => profile_favorite_info_labels($editorLang),
+    'blocks' => [
+        'pieces' => PROFILE_BLOCK_PIECES,
+        'premiumImage' => PROFILE_BLOCK_PREMIUM_IMAGE,
+        'premiumStyle' => PROFILE_BLOCK_PREMIUM_STYLE,
+        'maxPieces' => PROFILE_BLOCK_MAX_PIECES,
+        'textMax' => PROFILE_BLOCK_TEXT_MAX,
+        'htmlMax' => PROFILE_BLOCK_HTML_MAX,
+        // La foto profilo, che resta aggiornata: serve ai modelli pronti.
+        'avatar' => cripsum_main_url('includes/get_pfp.php?id=' . $targetUserId),
+    ],
     'stats' => [
         'catalog' => $statsCatalog,
         'groups' => profile_stats_groups($editorLang),
@@ -282,20 +310,22 @@ $pflag = static fn(string $col, int $default = 1): bool => (int)($profile[$col] 
     <title><?php echo pe_h($tt('Modifica profilo', 'Edit profile')); ?> · Cripsum™</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <link rel="stylesheet" href="<?php echo pe_h(cripsum_asset('/assets/css/profile-editor.css')); ?>">
-    <link rel="stylesheet" href="/assets/css/profile-markdown-guide.css?v=6.0.0">
+    <link rel="stylesheet" href="<?php echo pe_h(cripsum_asset('/assets/profile-sections/blocks.css')); ?>">
+    <link rel="stylesheet" href="<?php echo pe_h(cripsum_asset('/assets/css/profile-blocks-editor.css')); ?>">
     <link rel="stylesheet" href="<?php echo cripsum_asset('/assets/css/profile-rings.css'); ?>">
     <link rel="stylesheet" href="/assets/css/profile-effects.css?v=1.1.0">
     <link rel="stylesheet" href="<?php echo pe_h(cripsum_asset('/assets/css/profile-name-effects.css')); ?>">
     <link rel="stylesheet" href="/assets/css/photo-cropper.css?v=1.4">
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js" defer></script>
-    <script src="/assets/js/profile-markdown-guide.js?v=6.0.0" defer></script>
     <script src="/assets/js/photo-cropper.js?v=1.3" defer></script>
     <script src="<?php echo pe_h(cripsum_asset('/assets/js/profile-tab-title.js')); ?>" defer></script>
     <script src="/assets/js/profile-effects.js?v=1.2.0" defer></script>
     <script src="<?php echo pe_h(cripsum_asset('/assets/js/profile-name-effects.js')); ?>" defer></script>
     <script src="/assets/js/profile-cursor.js?v=1.0.0" defer></script>
     <script src="<?php echo pe_h(cripsum_asset('/assets/js/profile-editor/components.js')); ?>" defer></script>
-    <script src="/assets/js/profile-editor/items.js?v=7.4.1" defer></script>
+    <script src="<?php echo pe_h(cripsum_asset('/assets/js/profile-editor/markdown-guide.js')); ?>" defer></script>
+    <script src="<?php echo pe_h(cripsum_asset('/assets/js/profile-editor/blocks.js')); ?>" defer></script>
+    <script src="<?php echo pe_h(cripsum_asset('/assets/js/profile-editor/items.js')); ?>" defer></script>
     <script src="<?php echo pe_h(cripsum_asset('/assets/js/profile-editor/editor.js')); ?>" defer></script>
 <?php if ($cosmEditor): /* R9: anche lo stato leggero (badge accanto al nome) usa questi file */ ?>
     <link rel="stylesheet" href="<?php echo pe_h(cripsum_asset('/assets/cosmetics/cosmetics.css')); ?>">
@@ -417,6 +447,9 @@ $pflag = static fn(string $col, int $default = 1): bool => (int)($profile[$col] 
             <?php endforeach; ?>
         </aside>
 
+        <!-- Compositore di un blocco: copre il pannello mentre si lavora (assets/js/profile-editor/blocks.js) -->
+        <div class="pe-blockpanel" id="peBlockEditor" hidden></div>
+
         <!-- Anteprima -->
         <main class="pe-preview" id="pePreview" aria-label="<?php echo pe_h($tt('Anteprima del profilo', 'Profile preview')); ?>">
             <div class="pe-preview-stage">
@@ -455,7 +488,7 @@ $pflag = static fn(string $col, int $default = 1): bool => (int)($profile[$col] 
                 <li><i class="fa-solid fa-check" aria-hidden="true"></i><?php echo pe_h($tt('Temi pronti e preset salvati', 'Ready-made themes and saved presets')); ?></li>
                 <li><i class="fa-solid fa-check" aria-hidden="true"></i><?php echo pe_h($tt('Icone e immagini caricate ovunque', 'Upload icons and images everywhere')); ?></li>
                 <li><i class="fa-solid fa-check" aria-hidden="true"></i><?php echo pe_h($tt('Font, effetti e cursori esclusivi', 'Exclusive fonts, effects and cursors')); ?></li>
-                <li><i class="fa-solid fa-check" aria-hidden="true"></i><?php echo pe_h($tt('Blocchi Markdown e HTML, layout a schermate', 'Markdown and HTML blocks, full-screen layout')); ?></li>
+                <li><i class="fa-solid fa-check" aria-hidden="true"></i><?php echo pe_h($tt('Blocchi con gallerie, colonne, video e HTML; layout a schermate', 'Blocks with galleries, columns, video and HTML; full-screen layout')); ?></li>
                 <li><i class="fa-solid fa-check" aria-hidden="true"></i><?php echo pe_h($tt('File più grandi: foto 10MB, sfondi 50MB', 'Bigger files: 10MB photos, 50MB backgrounds')); ?></li>
                 <li><i class="fa-solid fa-check" aria-hidden="true"></i><?php echo pe_h($tt('25.000 Godos inclusi', '25,000 Godos included')); ?></li>
             </ul>

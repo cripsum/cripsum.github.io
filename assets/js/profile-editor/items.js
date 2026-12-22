@@ -45,8 +45,9 @@
     const select = (name, value, options) =>
         `<select class="pe-select" data-field="${name}">${options.map((opt) => `<option value="${escape(opt.value)}"${String(value) === String(opt.value) ? ' selected' : ''}>${escape(opt.label)}</option>`).join('')}</select>`;
 
-    const color = (name, value, { premium = false } = {}) =>
-        `<div class="pe-color" data-color-field><input type="hidden" data-field="${name}" value="${escape(value || '')}"${disabled(premium)}></div>`;
+    /** `auto`: il colore che si vede finche' non se ne sceglie uno («Automatico»). */
+    const color = (name, value, { premium = false, auto = '' } = {}) =>
+        `<div class="pe-color" data-color-field${auto ? ` data-allow-auto="1" data-auto-label="${escape(t('Automatico', 'Automatic'))}" data-auto-preview="${escape(auto)}"` : ''}><input type="hidden" data-field="${name}" value="${escape(value || '')}"${disabled(premium)}></div>`;
 
     const icon = (name, value, placeholderIcon) =>
         `<div class="pe-icon-field" data-icon-field data-placeholder-icon="${escape(placeholderIcon)}"><input type="hidden" data-field="${name}" value="${escape(value || '')}"></div>`;
@@ -62,6 +63,23 @@
         </label>`;
 
     const row2 = (...fields) => `<div class="pe-row-2">${fields.join('')}</div>`;
+
+    /** Un cursore con il suo valore accanto al nome. */
+    const slider = (label, name, value, { min = 0, max = 100, step = 1, format = '', zero = '', def = min, local = false, showIf = '' } = {}) => `
+        <div class="pe-field pe-field--slider"${showIf ? ` data-show-if="${escape(showIf)}"` : ''}>
+            <div class="pe-field-label"><span class="pe-field-title">${escape(label)}</span><output class="pe-value"></output></div>
+            <input class="pe-range" type="range" ${local ? 'data-local' : 'data-field'}="${name}" min="${min}" max="${max}" step="${step}" value="${escape(value === '' || value === null || value === undefined ? def : value)}" data-default="${def}" data-format="${format}"${zero ? ` data-zero-label="${escape(zero)}"` : ''} aria-label="${escape(label)}">
+        </div>`;
+
+    /** Il punto dell'immagine che resta in vista quando viene ritagliata. */
+    const focus = (value, imageField, showIf = '') => field(t('Inquadratura', 'Framing'), `
+        <div data-focus-field data-focus-src='[data-field="${imageField}"]'><input type="hidden" data-field="image_focus" value="${escape(value || '')}"></div>`, { showIf: `${imageField}!=${showIf ? '&&' + showIf : ''}` });
+
+    const details = (iconClass, label, content) => `
+        <details class="pe-subsettings">
+            <summary><i class="${iconClass}" aria-hidden="true"></i>${escape(label)}</summary>
+            ${content}
+        </details>`;
 
     const cardTag = (item) => `
         <details class="pe-subsettings${data.premium ? '' : ' is-locked'}"${data.premium ? '' : ' data-premium-lock="1"'}>
@@ -164,36 +182,47 @@
 
         links: {
             label: 'link',
-            empty: t('Nessun link. I link sono pulsanti grandi verso i tuoi siti.', 'No links yet. Links are big buttons pointing to your sites.'),
-            defaults: () => ({ title: '', url: '', description: '', icon: 'fa-solid fa-link', button_style: 'card', is_visible: 1 }),
+            empty: t('Nessun link. Aggiungi il primo.', 'No links yet. Add the first one.'),
+            defaults: () => ({ title: '', url: '', description: '', icon: 'fa-solid fa-link', image_url: '', image_focus: '', is_visible: 1 }),
             body: (item) => `
                 ${field(t('Titolo', 'Title'), text('title', item.title, { max: 60, placeholder: t('Es. Il mio portfolio', 'E.g. My portfolio') }))}
                 ${field('URL', text('url', item.url, { type: 'url', placeholder: 'https://…' }))}
                 ${field(t('Descrizione', 'Description'), text('description', item.description, { max: 160, placeholder: t('Facoltativa', 'Optional') }))}
-                ${field(t('Icona', 'Icon'), icon('icon', item.icon, 'fa-solid fa-link'))}
-                ${field(t('Aspetto', 'Look'), seg('button_style', item.button_style || 'card', (catalog.link_button_styles || [])))}
+                ${field(t('Icona', 'Icon'), icon('icon', item.icon, 'fa-solid fa-link'), { help: escape(t('Quella dei siti conosciuti si mette da sola.', 'Known sites get theirs automatically.')) })}
+                ${data.sectionsReady ? field(t('Immagine', 'Image'), media('image_url', item.image_url), { help: escape(t('Si vede con l\'aspetto Copertine.', 'Shown with the Covers look.')) }) + focus(item.image_focus, 'image_url') : ''}
                 ${cardTag(item)}`,
-            summary: (row, item) => ({ icon: item.icon || 'fa-solid fa-link', title: item.title || t('Link senza titolo', 'Untitled link'), subtitle: hostLabel(item.url) || t('URL mancante', 'Missing URL'), warn: !item.url || !item.title }),
+            summary: (row, item) => ({ icon: item.icon && item.icon !== 'fa-solid fa-link' ? item.icon : platformIcon(platformFor(item.url)), title: item.title || t('Link senza titolo', 'Untitled link'), subtitle: hostLabel(item.url) || t('URL mancante', 'Missing URL'), warn: !item.url || !item.title }),
             collect: (item) => (item.title || item.url ? item : null),
         },
 
         embeds: {
             label: 'embed',
             empty: t('Nessun embed. Incolla il link di una playlist Spotify o di un video YouTube.', 'No embeds yet. Paste a Spotify playlist or YouTube video link.'),
-            defaults: () => ({ type: 'spotify', url: '', title: '', is_visible: 1 }),
+            defaults: () => ({ type: 'spotify', url: '', title: '', size: '', is_visible: 1 }),
             body: (item) => `
                 ${field('URL', text('url', item.url, { type: 'url', placeholder: 'https://open.spotify.com/… o https://youtube.com/…' }), { help: escape(t('Va bene anche il link normale: lo convertiamo noi.', 'A normal link is fine: we convert it for you.')) })}
                 ${field(t('Tipo', 'Type'), seg('type', item.type || 'spotify', (catalog.embed_types || []).map((o) => ({ ...o, icon: o.value === 'spotify' ? 'fa-brands fa-spotify' : (o.value === 'youtube' ? 'fa-brands fa-youtube' : 'fa-solid fa-code') }))))}
+                ${data.sectionsReady ? `
+                    <input type="hidden" data-field="size" value="${escape(item.size || '')}">
+                    ${field(t('Grandezza', 'Size'), seg('size_spotify', item.size === 'compact' ? 'compact' : '', [{ value: '', label: t('Normale', 'Normal') }, { value: 'compact', label: t('Compatto', 'Compact') }], { local: true }), { showIf: 'type=spotify' })}
+                    ${field(t('Formato', 'Shape'), seg('size_youtube', item.size === 'short' ? 'short' : '', [{ value: '', label: t('Orizzontale', 'Wide') }, { value: 'short', label: 'Short' }], { local: true }), { showIf: 'type=youtube' })}
+                    ${slider(t('Altezza', 'Height'), 'size_custom', /^\d+$/.test(item.size || '') ? item.size : '', { min: 120, max: 900, step: 5, format: 'px', def: 315, local: true, showIf: 'type=custom' })}` : ''}
                 ${field(t('Titolo', 'Title'), text('title', item.title, { max: 100, placeholder: t('Facoltativo', 'Optional') }))}`,
             summary: (row, item) => ({ icon: item.type === 'spotify' ? 'fa-brands fa-spotify' : (item.type === 'youtube' ? 'fa-brands fa-youtube' : 'fa-solid fa-code'), title: item.title || (item.type === 'spotify' ? 'Spotify' : (item.type === 'youtube' ? 'YouTube' : 'Embed')), subtitle: hostLabel(item.url) || t('URL mancante', 'Missing URL'), warn: !item.url }),
             onInput: (row, target) => {
-                if (target.dataset.field !== 'url') return;
-                const v = target.value;
-                const type = /spotify\.com/i.test(v) ? 'spotify' : (/youtu\.?be/i.test(v) ? 'youtube' : null);
-                if (type) {
-                    const radio = row.querySelector(`[data-field="type"][value="${type}"]`);
-                    if (radio && !radio.checked) radio.checked = true;
+                const pick = (selector) => { const radio = row.querySelector(selector); if (radio) radio.checked = true; };
+                if (target.dataset.field === 'url') {
+                    const v = target.value;
+                    const type = /spotify\.com/i.test(v) ? 'spotify' : (/youtu\.?be/i.test(v) ? 'youtube' : null);
+                    if (type) pick(`[data-field="type"][value="${type}"]`);
+                    if (/youtube\.com\/shorts\//i.test(v)) pick('[data-local="size_youtube"][value="short"]');
                 }
+                // Ogni tipo ha la sua misura: si salva quella del tipo scelto.
+                const size = row.querySelector('[data-field="size"]');
+                if (!size) return;
+                const type = row.querySelector('[data-field="type"]:checked')?.value;
+                const custom = row.querySelector('[data-local="size_custom"]').value;
+                size.value = type === 'custom' ? (custom === '315' ? '' : custom) : (row.querySelector(`[data-local="size_${type}"]:checked`)?.value || '');
             },
             collect: (item) => (item.url ? item : null),
         },
@@ -201,12 +230,17 @@
         projects: {
             label: t('progetto', 'project'),
             empty: t('Nessun progetto. Mostra quello a cui stai lavorando.', 'No projects yet. Show what you are working on.'),
-            defaults: () => ({ title: '', description: '', url: '', image_url: '', icon: '', tech_stack: '', status: 'active', is_visible: 1 }),
+            defaults: () => ({ title: '', description: '', url: '', url2: '', url2_label: '', image_url: '', image_fit: '', image_focus: '', icon: '', tech_stack: '', status: 'active', is_visible: 1 }),
             body: (item) => `
                 ${field(t('Nome', 'Name'), text('title', item.title, { max: 70, placeholder: t('Nome del progetto', 'Project name') }))}
                 ${field(t('Descrizione', 'Description'), area('description', item.description, { max: 260 }))}
                 ${field('URL', text('url', item.url, { type: 'url', placeholder: 'https://…' }))}
-                ${field(t('Immagine', 'Image'), media('image_url', item.image_url), { help: escape(t('Facoltativa. Senza immagine la card mostra un\'icona.', 'Optional. Without an image the card shows an icon.')) })}
+                ${data.sectionsReady ? row2(
+                    field(t('Secondo link', 'Second link'), text('url2', item.url2, { type: 'url', placeholder: 'https://github.com/…' }), { full: false }),
+                    field(t('Nome del secondo link', 'Second link name'), text('url2_label', item.url2_label, { max: 30, placeholder: t('Codice', 'Code') }), { full: false })
+                ) : ''}
+                ${field(t('Immagine', 'Image'), media('image_url', item.image_url), { help: escape(t('Facoltativa. Senza immagine si vede un\'icona.', 'Optional. Without an image an icon is shown.')) })}
+                ${data.sectionsReady ? field(t('Come si vede', 'How it fits'), seg('image_fit', item.image_fit || '', [{ value: '', label: t('Riempie', 'Fills') }, { value: 'contain', label: t('Intera', 'Whole') }]), { showIf: 'image_url!=' }) + focus(item.image_focus, 'image_url', 'image_fit=') : ''}
                 ${data.itemIcons ? field(t('Icona (senza immagine)', 'Icon (without image)'), icon('icon', item.icon, 'fa-solid fa-layer-group'), { showIf: 'image_url=' }) : ''}
                 ${field(t('Tecnologie', 'Tech stack'), text('tech_stack', item.tech_stack, { max: 160, placeholder: 'PHP, JavaScript, MySQL' }))}
                 ${field(t('Stato', 'Status'), seg('status', item.status || 'active', catalog.project_statuses || []))}
@@ -218,98 +252,34 @@
         contents: {
             label: t('contenuto', 'content'),
             empty: t('Nessun contenuto. Metti in mostra edit, video o post.', 'No content yet. Show off edits, videos or posts.'),
-            defaults: () => ({ content_type: 'edit', title: '', description: '', url: '', thumbnail_url: '', icon: '', is_visible: 1 }),
+            defaults: () => ({ content_type: 'edit', title: '', description: '', url: '', thumbnail_url: '', image_focus: '', icon: '', is_visible: 1 }),
             body: (item) => `
                 ${field(t('Tipo', 'Type'), seg('content_type', item.content_type || 'edit', catalog.content_types || []))}
                 ${field(t('Titolo', 'Title'), text('title', item.title, { max: 70 }))}
                 ${field(t('Descrizione', 'Description'), area('description', item.description, { max: 220 }))}
                 ${field('URL', text('url', item.url, { type: 'url', placeholder: 'https://…' }))}
                 ${field(t('Copertina', 'Thumbnail'), media('thumbnail_url', item.thumbnail_url))}
+                ${data.sectionsReady ? focus(item.image_focus, 'thumbnail_url') : ''}
                 ${data.itemIcons ? field(t('Icona (senza copertina)', 'Icon (without thumbnail)'), icon('icon', item.icon, 'fa-solid fa-play'), { showIf: 'thumbnail_url=' }) : ''}
                 ${cardTag(item)}`,
             summary: (row, item) => ({ image: item.thumbnail_url, icon: item.icon || 'fa-solid fa-play', title: item.title || t('Contenuto senza titolo', 'Untitled content'), subtitle: (catalog.content_types || []).find((c) => c.value === item.content_type)?.label || '', warn: !item.title }),
             collect: (item) => (item.title ? item : null),
         },
 
+        /*
+         * Un blocco e' una pila di pezzi: qui ci sono solo il nome e il design in
+         * JSON, il resto si fa nel compositore (assets/js/profile-editor/blocks.js).
+         */
         blocks: {
             label: t('blocco', 'block'),
-            empty: t('Nessun blocco. Un blocco libero può contenere testo, un\'immagine o un video.', 'No blocks yet. A custom block can hold text, an image or a video.'),
-            defaults: () => ({ title: '', block_type: 'text', body: '', media_url: '', media_type: 'text', media_position: 'top', media_fit: 'cover', text_align: 'left', media_align: 'center', no_card_style: 0, is_visible: 1 }),
-            body: (item) => {
-                let format = item.block_type || 'text';
-                let mediaKind = 'none';
-                if (['image', 'gif'].includes(format)) { format = 'text'; mediaKind = 'image'; }
-                else if (format === 'video') { format = 'text'; mediaKind = 'video'; }
-                if (item.media_url) mediaKind = item.media_type === 'video' ? 'video' : 'image';
-                const maxBody = data.premium ? 5000 : 700;
-                return `
-                    ${field(t('Titolo', 'Title'), text('title', item.title, { max: 80, placeholder: t('Es. Chi sono', 'E.g. About me') }))}
-                    ${field(t('Formato del testo', 'Text format'), seg('block_type', format, [
-                        { value: 'text', label: t('Testo', 'Text') },
-                        { value: 'markdown', label: 'Markdown' },
-                        { value: 'html', label: 'HTML' },
-                    ], { premiumValues: ['markdown', 'html'] }))}
-                    <div class="pe-field">
-                        <div class="pe-field-label"><span class="pe-field-title">${escape(t('Testo', 'Text'))}</span>
-                            <button type="button" class="pe-link markdown-guide-trigger" data-open-markdown-guide data-show-if="block_type=markdown"><i class="fa-brands fa-markdown" aria-hidden="true"></i>${escape(t('Guida Markdown', 'Markdown guide'))}</button>
-                        </div>
-                        <textarea class="pe-input pe-textarea block-body-textarea" data-field="body" rows="5" maxlength="${maxBody}" data-counter>${escape(item.body || '')}</textarea>
-                        <span class="pe-counter"></span>
-                    </div>
-                    ${field(t('Media', 'Media'), seg('media_kind', mediaKind, [
-                        { value: 'none', label: t('Nessuno', 'None') },
-                        { value: 'image', label: t('Immagine', 'Image'), icon: 'fa-solid fa-image' },
-                        { value: 'video', label: 'Video', icon: 'fa-solid fa-film' },
-                    ], { local: true }))}
-                    <div data-show-if="media_kind!=none">
-                        <div class="pe-field" data-block-media>
-                            ${media('media_url', item.media_url, { purpose: 'block', accept: 'image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm', kind: mediaKind === 'video' ? 'video' : '' })}
-                            <p class="pe-help">${escape(t('Immagini JPG, PNG, WEBP, GIF o video MP4, WEBM (fino a 50MB).', 'JPG, PNG, WEBP, GIF images or MP4, WEBM videos (up to 50MB).'))}</p>
-                        </div>
-                    </div>
-                    <details class="pe-subsettings${data.premium ? '' : ' is-locked'}"${data.premium ? '' : ' data-premium-lock="1"'}>
-                        <summary><i class="fa-solid fa-table-columns" aria-hidden="true"></i>${escape(t('Impaginazione', 'Layout'))}<span class="pe-chip-premium"><i class="fa-solid fa-crown" aria-hidden="true"></i><span>Premium</span></span></summary>
-                        ${field(t('Posizione del media', 'Media position'), seg('media_position', item.media_position || 'top', [{ value: 'top', label: t('Sopra il testo', 'Above text') }, { value: 'bottom', label: t('Sotto il testo', 'Below text') }]))}
-                        ${field(t('Adattamento', 'Fit'), seg('media_fit', item.media_fit || 'cover', [{ value: 'cover', label: t('Riempi', 'Fill') }, { value: 'contain', label: t('Intero', 'Whole') }, { value: 'original', label: t('Originale', 'Original') }]))}
-                        ${field(t('Allineamento del testo', 'Text alignment'), seg('text_align', item.text_align || 'left', [{ value: 'left', label: '', icon: 'fa-solid fa-align-left' }, { value: 'center', label: '', icon: 'fa-solid fa-align-center' }, { value: 'right', label: '', icon: 'fa-solid fa-align-right' }]))}
-                        ${field(t('Allineamento del media', 'Media alignment'), seg('media_align', item.media_align || 'center', [{ value: 'left', label: '', icon: 'fa-solid fa-align-left' }, { value: 'center', label: '', icon: 'fa-solid fa-align-center' }, { value: 'right', label: '', icon: 'fa-solid fa-align-right' }]))}
-                        ${toggle('no_card_style', truthy(item.no_card_style, false), t('Senza sfondo e bordo', 'No background and border'), { premium: true })}
-                    </details>
-                    ${cardTag(item)}`;
-            },
-            summary: (row, item) => {
-                const kind = row.querySelector('[data-local="media_kind"]:checked')?.value || 'none';
-                return {
-                    image: kind === 'image' ? item.media_url : '',
-                    icon: kind === 'video' ? 'fa-solid fa-film' : (item.block_type === 'markdown' ? 'fa-brands fa-markdown' : (item.block_type === 'html' ? 'fa-solid fa-code' : 'fa-solid fa-align-left')),
-                    title: item.title || (item.body ? item.body.slice(0, 40) : t('Blocco vuoto', 'Empty block')),
-                    subtitle: [kind === 'image' ? t('Immagine', 'Image') : (kind === 'video' ? 'Video' : ''), item.block_type === 'text' ? t('Testo', 'Text') : item.block_type].filter(Boolean).join(' · '),
-                };
-            },
-            onInput: (row, target) => {
-                if (target.dataset.local === 'media_kind') {
-                    const mediaWrap = row.querySelector('[data-block-media] [data-media-url]');
-                    if (mediaWrap) {
-                        mediaWrap.dataset.mediaKind = target.value === 'video' ? 'video' : '';
-                        PE.syncMediaUrl(mediaWrap);
-                    }
-                }
-            },
-            onUploaded: (row, detail) => {
-                // Il tipo segue il file caricato: un video scelto da "Immagine" diventa video.
-                const kind = detail.media_type === 'video' ? 'video' : 'image';
-                const radio = row.querySelector(`[data-local="media_kind"][value="${kind}"]`);
-                if (radio && !radio.checked) {
-                    radio.checked = true;
-                    radio.dispatchEvent(new Event('change', { bubbles: true }));
-                }
-            },
-            collect: (item, row) => {
-                const kind = row.querySelector('[data-local="media_kind"]:checked')?.value || 'none';
-                if (kind === 'none') { item.media_url = ''; item.media_type = 'text'; }
-                else item.media_type = kind;
-                return item.title || item.body || item.media_url ? item : null;
-            },
+            empty: t('Nessun blocco. Parti da un modello o da zero.', 'No blocks yet. Start from a template or from scratch.'),
+            defaults: () => ({ title: '', design: '', is_visible: 1 }),
+            open: (row, options) => PE.blocks.open(row, options),
+            body: (item) => `
+                <input type="hidden" data-field="title" value="${escape(item.title || '')}">
+                <input type="hidden" data-field="design" value="${escape(typeof item.design === 'string' ? item.design : JSON.stringify(item.design || {}))}">`,
+            summary: (row, item) => PE.blocks.summary(item),
+            collect: (item) => (PE.blocks.parse(item.design).pieces.length ? item : null),
         },
     };
 
@@ -324,50 +294,72 @@
             label: t('gioco', 'game'),
             icon: 'fa-solid fa-gamepad',
             empty: t('Nessun gioco. Cerca quelli che hai consumato di più.', 'No games yet. Search the ones you played to death.'),
-            subtitlePlaceholder: t('Piattaforma o studio', 'Platform or studio'),
         },
         fav_watch: {
             label: t('titolo', 'title'),
             icon: 'fa-solid fa-clapperboard',
             empty: t('Niente qui. Cerca un anime, una serie o un film.', 'Nothing here yet. Search an anime, series or film.'),
-            subtitlePlaceholder: t('Anime, serie TV, film…', 'Anime, TV series, film…'),
         },
         fav_music: {
             label: t('canzone', 'song'),
             icon: 'fa-solid fa-headphones',
             empty: t('Nessuna canzone. Cerca quelle che ti rappresentano.', 'No songs yet. Search the ones that describe you.'),
-            subtitlePlaceholder: t('Artista', 'Artist'),
+            subtitle: t('Artista', 'Artist'),
         },
         fav_read: {
             label: t('titolo', 'title'),
             icon: 'fa-solid fa-book-open',
             empty: t('Niente qui. Cerca un libro, un manga o una light novel.', 'Nothing here yet. Search a book, manga or light novel.'),
-            subtitlePlaceholder: t('Autore', 'Author'),
+            subtitle: t('Autore', 'Author'),
         },
+    };
+
+    /*
+     * Voto, stato, info e recensione: tutto facoltativo e vuoto di partenza. Sul
+     * profilo stanno nel pannello che si apre toccando il titolo; con l'aspetto
+     * «Elenco» voto e recensione si leggono anche nella riga.
+     */
+    const favoriteExtra = (key, item) => {
+        if (!data.sectionsReady || key === 'fav_music') return '';
+        const states = data.favoriteStates[{ fav_games: 'game', fav_watch: 'watch', fav_read: 'read' }[key]] || {};
+        return details('fa-solid fa-star', t('Voto e recensione', 'Rating and review'), `
+            ${slider(t('Voto', 'Rating'), 'rating', item.rating || 0, { min: 0, max: 10, step: 0.5, format: 'vote', zero: t('Nessuno', 'None') })}
+            ${field(t('A che punto sei', 'Status'), select('state', item.state || '', [{ value: '', label: t('Non dirlo', 'Leave out') }, ...Object.entries(states).map(([value, label]) => ({ value, label }))]))}
+            <div class="pe-field">
+                <div class="pe-field-label"><span class="pe-field-title">${escape(t('Recensione', 'Review'))}</span></div>
+                <textarea class="pe-input pe-textarea" data-field="review" rows="5" maxlength="2000" data-counter placeholder="${escape(t('Cosa ne pensi?', 'What do you think of it?'))}">${escape(item.review || '')}</textarea>
+                <span class="pe-counter"></span>
+            </div>
+            ${field(t('Informazioni', 'Details'), `<div data-pairs-field><input type="hidden" data-field="info" value="${escape(typeof item.info === 'string' ? item.info : JSON.stringify(item.info || []))}"></div>`)}
+            ${field(t('Immagine larga', 'Wide image'), media('image_wide', item.image_wide, { purpose: 'cover' }), { help: escape(t('Per l\'aspetto In evidenza e in cima al pannello.', 'For the Featured look and the top of the panel.')) })}`);
     };
 
     Object.entries(FAVORITE_SECTIONS).forEach(([key, conf]) => {
         TYPES[key] = {
             label: conf.label,
             empty: conf.empty,
-            defaults: () => ({ title: '', subtitle: '', meta: '', image_url: '', url: '', source: '', is_visible: 1 }),
+            defaults: () => ({ title: '', subtitle: '', meta: '', image_url: '', url: '', source: '', rating: '', state: '', review: '', info: '', image_wide: '', is_visible: 1 }),
             body: (item) => `
                 ${field(t('Titolo', 'Title'), text('title', item.title, { max: 120 }))}
-                ${row2(
-                    field(conf.subtitlePlaceholder, text('subtitle', item.subtitle, { max: 120 }), { full: false }),
-                    field(t('Anno o formato', 'Year or format'), text('meta', item.meta, { max: 80, placeholder: t('Es. 2023', 'E.g. 2023') }), { full: false })
-                )}
+                ${conf.subtitle
+                    ? field(conf.subtitle, text('subtitle', item.subtitle, { max: 120 }))
+                    : `<input type="hidden" data-field="subtitle" value="${escape(item.subtitle || '')}">`}
+                <input type="hidden" data-field="meta" value="${escape(item.meta || '')}">
                 ${field(t('Copertina', 'Cover'), media('image_url', item.image_url, { purpose: 'cover' }), { help: escape(t('Riempita dalla ricerca. Puoi sostituirla con una tua.', 'Filled in by the search. You can replace it with your own.')) })}
-                ${field(t('Link', 'Link'), text('url', item.url, { type: 'url', placeholder: 'https://…' }), { help: escape(t('Dove porta la scheda. Facoltativo.', 'Where the card leads. Optional.')) })}
+                ${field(t('Link', 'Link'), text('url', item.url, { type: 'url', placeholder: 'https://…' }))}
+                ${favoriteExtra(key, item)}
                 <input type="hidden" data-field="source" value="${escape(item.source || '')}">`,
             summary: (row, item) => ({
                 image: item.image_url,
                 icon: conf.icon,
                 title: item.title || t('Senza titolo', 'Untitled'),
-                subtitle: [item.subtitle, item.meta].filter(Boolean).join(' · '),
+                subtitle: [item.subtitle, item.meta, Number(item.rating) ? t('voto', 'rated') + ' ' + PE.formatValue(item.rating, 'vote') : ''].filter(Boolean).join(' · '),
                 warn: !item.title,
             }),
-            collect: (item) => (item.title ? item : null),
+            collect: (item) => {
+                if (Number(item.rating) === 0) item.rating = '';
+                return item.title ? item : null;
+            },
         };
     });
 
@@ -410,7 +402,9 @@
             : PE.iconHtml(info.icon);
         head.innerHTML = `<span class="pe-item-thumb">${thumb}</span><span class="pe-item-text"><strong></strong><small></small></span>${info.warn ? `<i class="fa-solid fa-circle-exclamation pe-item-warn" title="${escape(t('Mancano dei dati: così non viene salvato', 'Missing data: it will not be saved like this'))}" aria-hidden="true"></i>` : ''}`;
         head.querySelector('strong').textContent = info.title;
-        head.querySelector('small').textContent = info.subtitle || '';
+        head.querySelector('small').textContent = row.classList.contains('is-over')
+            ? t('Resta salvato, si vede con Premium', 'Still saved, shown with Premium')
+            : info.subtitle || '';
     };
 
     const makeRow = (typeKey, item = {}, { open = false } = {}) => {
@@ -423,7 +417,7 @@
         row.innerHTML = `
             <div class="pe-item-head">
                 <span class="pe-drag" title="${escape(t('Trascina per spostare', 'Drag to move'))}"><i class="fa-solid fa-grip-vertical" aria-hidden="true"></i></span>
-                <button type="button" class="pe-item-toggle" aria-expanded="${open}"><span class="pe-item-summary"></span></button>
+                <button type="button" class="pe-item-toggle" ${type.open ? 'aria-haspopup="dialog"' : `aria-expanded="${open}"`}><span class="pe-item-summary"></span></button>
                 ${type.hasVisibility === false ? '' : `
                 <label class="pe-eye" title="${escape(t('Mostra o nascondi sul profilo', 'Show or hide on your profile'))}">
                     <input type="checkbox" data-field="is_visible"${visible ? ' checked' : ''}>
@@ -436,23 +430,24 @@
         PE.initComponents(row);
         renderSummary(row);
 
-        row.querySelector('.pe-item-toggle').addEventListener('click', () => toggleRow(row));
+        row.querySelector('.pe-item-toggle').addEventListener('click', () => {
+            // Oltre il tetto non si modifica: quello che si cambia non verrebbe salvato.
+            if (row.classList.contains('is-over')) { canAdd(typeKey); return; }
+            if (type.open) type.open(row); else toggleRow(row);
+        });
         row.querySelector('.pe-item-more').addEventListener('click', (event) => openRowMenu(event.currentTarget, row));
-        row.addEventListener('input', (event) => {
+        ['input', 'change'].forEach((name) => row.addEventListener(name, (event) => {
             type.onInput?.(row, event.target);
             renderSummary(row);
             PE.updateShowIf(row);
-        });
-        row.addEventListener('change', (event) => {
-            type.onInput?.(row, event.target);
-            renderSummary(row);
-            PE.updateShowIf(row);
-        });
+            if (name === 'change') $$('[data-focus-field]', row).forEach(PE.syncFocus);
+        }));
         row.addEventListener('pe:uploaded', (event) => type.onUploaded?.(row, event.detail));
         return row;
     };
 
     const toggleRow = (row, force) => {
+        if (TYPES[row.dataset.type].open) return;
         const open = force ?? !row.classList.contains('is-open');
         row.classList.toggle('is-open', open);
         row.querySelector('.pe-item-body').hidden = !open;
@@ -577,6 +572,13 @@
             el.textContent = max && (always || !data.premium) ? `${count}/${max}` : '';
         });
         $$(`[data-add-item="${typeKey}"]`).forEach((btn) => btn.classList.toggle('is-full', !!max && count >= max));
+        // Rimasti da quando c'era il Premium: salvati, ma sul profilo contano i primi.
+        rowsOf(typeKey).forEach((row, index) => {
+            const over = !data.premium && !!max && index >= max;
+            if (row.classList.contains('is-over') === over) return;
+            row.classList.toggle('is-over', over);
+            renderSummary(row);
+        });
         PE.refreshSectionSummaries?.();
         PE.screens?.refresh();
     };
@@ -604,9 +606,11 @@
             const target = targetList(typeKey, list);
             if (!target || !canAdd(typeKey)) return;
             $$('.pe-item.is-open', target).forEach((row) => toggleRow(row, false));
-            const row = makeRow(typeKey, {}, { open: true });
+            const { open } = TYPES[typeKey];
+            const row = makeRow(typeKey, {}, { open: !open });
             target.appendChild(row);
             refreshList(typeKey);
+            if (open) { open(row, { fresh: true }); return; }
             row.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
             row.querySelector('.pe-item-body input:not([type="hidden"]), .pe-item-body textarea')?.focus({ preventScroll: true });
             PE.changed?.({ structural: true });
@@ -654,7 +658,13 @@
 
         count: countFor,
         refreshList,
+        /** Per il compositore dei blocchi: la riga si aggiorna e si toglie da la'. */
+        refreshRow: renderSummary,
+        rows: rowsOf,
     };
+
+    // Gli stessi campi servono al compositore dei blocchi.
+    PE.fields = { field, text, area, seg, select, color, icon, media, toggle, row2, slider };
 
     // Sezione dell'editor <-> `kind` del database, nei due versi.
     const FAVORITE_KIND_BY_SECTION = { fav_games: 'game', fav_watch: 'watch', fav_music: 'music', fav_read: 'read' };
@@ -684,6 +694,8 @@
                     image_url: item.image || '',
                     url: item.url || '',
                     source: item.source || '',
+                    info: Array.isArray(item.info) && item.info.length ? JSON.stringify(item.info) : '',
+                    image_wide: item.wide || '',
                     is_visible: 1,
                 }, list);
                 if (added) PE.toast(t('Aggiunto.', 'Added.'), { type: 'success' });
@@ -738,6 +750,14 @@
     const originalEyeOn = (key) => !!originalCard(key)?.querySelector('.pe-section-head .pe-eye input[type="checkbox"]')?.checked;
     const newId = () => `s${Date.now().toString(36).slice(-4)}${Math.random().toString(36).slice(2, 6)}`;
 
+    /** L'aspetto scelto in una scheda ('' se la sezione ne ha uno solo). */
+    const lookOf = (card) => card.querySelector('[data-config="look"]:checked')?.value || '';
+    const setLook = (card, look) => {
+        const radios = $$('[data-config="look"]', card);
+        const chosen = radios.find((el) => el.value === look) || radios[0];
+        if (chosen) chosen.checked = true;
+    };
+
     /** L'ordine della fila senza scorrimento, ricordato anche mentre non si vede. */
     let flatOrder = $$('.pe-section', sectionsEl || document.createElement('div')).map((el) => el.dataset.section);
 
@@ -754,14 +774,16 @@
 
         config() {
             const config = {};
-            // Titolo e icona di ogni tipo: quelli delle schede originali. Le
-            // copie hanno i loro, dentro le schermate.
-            $$('.pe-section[data-original] [data-section-config]', areaEl).forEach((wrap) => {
-                const key = wrap.dataset.sectionConfig;
-                const title = wrap.querySelector('[data-config="title"]')?.value.trim() || '';
-                const icon = wrap.querySelector('[data-config="icon"]')?.value.trim() || '';
-                const hidden = wrap.querySelector('[data-config="hidden"]')?.checked ? 1 : 0;
-                if (title || icon || hidden) config[key] = { hidden, title, icon };
+            // Titolo, icona e aspetto di ogni tipo: quelli delle schede
+            // originali. Le copie hanno i loro, dentro le schermate.
+            $$('.pe-section[data-original]', areaEl).forEach((card) => {
+                const title = card.querySelector('[data-config="title"]')?.value.trim() || '';
+                const icon = card.querySelector('[data-config="icon"]')?.value.trim() || '';
+                const hidden = card.querySelector('[data-config="hidden"]')?.checked ? 1 : 0;
+                const look = lookOf(card);
+                const hide = $$('[data-config="show"]', card).filter((el) => !el.checked).map((el) => el.value);
+                const entry = { ...(title || icon || hidden ? { hidden, title, icon } : {}), ...(look ? { look } : {}), ...(hide.length ? { hide } : {}) };
+                if (Object.keys(entry).length) config[card.dataset.section] = entry;
             });
             const screens = PE.screens?.value();
             if (screens && screens.length) config.__screens = screens;
@@ -776,14 +798,16 @@
                     if (el && el.parentElement === sectionsEl) sectionsEl.appendChild(el);
                 });
             }
-            $$('.pe-section[data-original] [data-section-config]', areaEl).forEach((wrap) => {
-                const c = (config || {})[wrap.dataset.sectionConfig] || {};
-                const titleEl = wrap.querySelector('[data-config="title"]');
-                const iconEl = wrap.querySelector('[data-config="icon"]');
-                const hiddenEl = wrap.querySelector('[data-config="hidden"]');
+            $$('.pe-section[data-original]', areaEl).forEach((card) => {
+                const c = (config || {})[card.dataset.section] || {};
+                const titleEl = card.querySelector('[data-config="title"]');
+                const iconEl = card.querySelector('[data-config="icon"]');
+                const hiddenEl = card.querySelector('[data-config="hidden"]');
                 if (titleEl) titleEl.value = c.title || '';
                 if (iconEl) { iconEl.value = c.icon || ''; PE.syncIcon(iconEl.closest('[data-icon-field]')); }
                 if (hiddenEl) hiddenEl.checked = !!c.hidden;
+                setLook(card, c.look || card.dataset.look);
+                $$('[data-config="show"]', card).forEach((el) => { el.checked = !(c.hide || []).includes(el.value); });
             });
             PE.screens?.set((config || {}).__screens);
         },
@@ -852,6 +876,8 @@
         if (title) slot.t = title;
         if (icon) slot.c = icon;
         if (conf?.querySelector('[data-config="hidden"]')?.checked) slot.h = 1;
+        const look = lookOf(card);
+        if (look) slot.l = look;
         const eye = card.querySelector('[data-instance-eye]');
         if (eye && !eye.checked) slot.v = 0;
         return slot;
@@ -945,7 +971,7 @@
             handle: '.pe-drag', animation: 180, ghostClass: 'is-ghost', draggable: '.pe-item',
             onEnd: () => {
                 syncOwners();
-                PE.refreshSectionSummaries?.();
+                refreshList(list.dataset.items);
                 PE.changed?.({ structural: true });
             },
         });
@@ -970,6 +996,10 @@
         $$('[aria-controls]', card).forEach((el) => el.setAttribute('aria-controls', el.getAttribute('aria-controls') + suffix));
         $$('label[for]', card).forEach((el) => el.setAttribute('for', el.getAttribute('for') + suffix));
         card.querySelector('.pe-section-body').hidden = true;
+
+        // L'aspetto e' della copia: i suoi radio non devono spegnere quelli delle altre.
+        $$('[data-config="look"]', card).forEach((el) => { el.name += suffix; });
+        setLook(card, slot.l || lookOf(originalCard(slot.s)));
 
         // L'occhio della copia e' suo: non tocca il campo del form del tipo.
         const eyeLabel = card.querySelector('.pe-section-head .pe-eye');
@@ -1461,6 +1491,7 @@
                     if (slot.c) out.c = slot.c;
                     if (slot.h) out.h = 1;
                     if (slot.v === 0) out.v = 0;
+                    if (slot.l) out.l = slot.l;
                     return out;
                 }))
                 .filter((slots) => slots.length);
@@ -1561,7 +1592,8 @@
             const selected = selectedChars.includes(c.id);
             const card = document.createElement('button');
             card.type = 'button';
-            card.className = `pe-character rarity-${c.rarity}${selected ? ' is-selected' : ''}`;
+            card.className = `pe-character${selected ? ' is-selected' : ''}`;
+            card.style.setProperty('--rc', c.color);
             card.setAttribute('aria-pressed', String(selected));
             card.innerHTML = `${c.img ? `<img src="${escape(c.img)}" alt="" loading="lazy">` : '<i class="fa-solid fa-user-astronaut" aria-hidden="true"></i>'}<span></span>${c.qty > 1 ? `<small>×${c.qty}</small>` : ''}<i class="fa-solid fa-check pe-character-check" aria-hidden="true"></i>`;
             card.querySelector('span').textContent = c.name;
@@ -1582,7 +1614,7 @@
         selectedChars.forEach((id) => {
             const c = charById.get(id);
             const chip = document.createElement('div');
-            chip.className = `pe-order-chip rarity-${c.rarity}`;
+            chip.className = 'pe-order-chip';
             chip.dataset.id = String(id);
             chip.innerHTML = `<span class="pe-drag"><i class="fa-solid fa-grip-vertical" aria-hidden="true"></i></span>${c.img ? `<img src="${escape(c.img)}" alt="">` : '<i class="fa-solid fa-user-astronaut" aria-hidden="true"></i>'}<span></span><button type="button" class="pe-icon-btn pe-icon-btn-sm" aria-label="${escape(t('Togli', 'Remove'))}"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>`;
             chip.querySelector('span:not(.pe-drag)').textContent = c.name;

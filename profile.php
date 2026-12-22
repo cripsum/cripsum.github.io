@@ -4,7 +4,7 @@ require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/includes/functions.php';
 require_once __DIR__ . '/includes/profile_helpers.php';
 require_once __DIR__ . '/includes/cripsum_og.php';
-require_once __DIR__ . '/includes/profile_sections_favorites.php';
+require_once __DIR__ . '/includes/profile_sections/sections.php';
 require_once __DIR__ . '/includes/mission_tracker.php';
 require_once __DIR__ . '/includes/social_functions.php';
 require_once __DIR__ . '/includes/bio_sso.php';
@@ -96,7 +96,7 @@ $isPremium = false;
 $isPrivateBlocked = false;
 $isLoginBlocked = false;
 $isDeactivated = false;
-$socials = $links = $projects = $contents = $blocks = $badges = $activity = [];
+$socials = $links = $projects = $contents = $blocks = $badges = [];
 $isOnline = false;
 $lastSeen = null;
 
@@ -250,28 +250,23 @@ if ($profile) {
                 }
             }
 
-            // Le liste della bozza contengono anche gli elementi con l'occhio
-            // chiuso: il profilo pubblico non li mostra, l'anteprima nemmeno.
-            $draftList = static function (string $key) use ($draft): array {
-                $rows = isset($draft[$key]) ? json_decode((string)$draft[$key], true) : [];
-                return array_values(array_filter(is_array($rows) ? $rows : [], static function ($row): bool {
-                    return is_array($row) && !in_array($row['is_visible'] ?? true, [false, 0, '0', ''], true);
-                }));
+            // Le stesse regole del salvataggio (includes/profile_items.php), senza
+            // fermarsi agli indirizzi scritti a meta'. Gli elementi con l'occhio
+            // chiuso non si vedono, come sul profilo pubblico.
+            $draftList = static function (string $type) use ($draft, $isPremium): array {
+                $rows = json_decode((string)($draft[$type . '_json'] ?? ''), true);
+                $rows = profile_items_clean($type, is_array($rows) ? $rows : [], $isPremium, false);
+                return array_values(array_filter($rows, static fn(array $row): bool => (int)$row['is_visible'] === 1));
             };
-            $socials = $draftList('socials_json');
-            $links = $draftList('links_json');
-            $projects = $draftList('projects_json');
-            $contents = $draftList('contents_json');
-            $blocks = $draftList('blocks_json');
-            // Come api/update_profile.php: solo link sicuri, convertiti nell'indirizzo da incorporare.
-            $draftEmbeds = [];
-            foreach ($draftList('embeds_json') as $embedRow) {
-                $embedType = profile_allowed_value((string)($embedRow['type'] ?? 'spotify'), ['spotify', 'youtube', 'custom'], 'spotify');
-                $embedUrl = trim((string)($embedRow['url'] ?? ''));
-                if ($embedUrl === '' || !profile_is_safe_url($embedUrl, true)) continue;
-                if ($embedType === 'spotify') $embedUrl = profile_get_spotify_embed_url($embedUrl) ?: $embedUrl;
-                if ($embedType === 'youtube') $embedUrl = profile_get_youtube_embed_url($embedUrl) ?: $embedUrl;
-                $draftEmbeds[] = ['type' => $embedType, 'title' => profile_clean_text($embedRow['title'] ?? '', 100), 'url' => $embedUrl];
+            $socials = $draftList('socials');
+            $links = $draftList('links');
+            $projects = $draftList('projects');
+            $contents = $draftList('contents');
+            $draftEmbeds = $draftList('embeds');
+            $blocks = [];
+            foreach ($draftList('blocks') as $row) {
+                $design = profile_block_design_of($row, $isPremium);
+                if ($design !== null) $blocks[] = ['design' => $design] + $row;
             }
             if (isset($draft['profile_tags_json'])) {
                 $profile['profile_tags_json'] = $draft['profile_tags_json'];
@@ -309,7 +304,7 @@ if ($profile) {
                     $charId = (int)$charId;
                     if ($charId <= 0) continue;
                     $res = $mysqli->query("
-                        SELECT p.id, p.nome, COALESCE(p.img_url, '') AS img_url, COALESCE(p.rarità, '') AS rarità, COALESCE(up.quantità, 1) as quantità
+                        SELECT p.id, p.nome, COALESCE(p.img_url, '') AS img_url, COALESCE(p.rarità, '') AS rarità, COALESCE(up.quantità, 1) as quantità, up.data
                         FROM personaggi p
                         LEFT JOIN utenti_personaggi up ON up.personaggio_id = p.id AND up.utente_id = " . $profileId . "
                         WHERE p.id = " . $charId . "
@@ -321,39 +316,19 @@ if ($profile) {
                 }
             }
 
-            // Preferiti della bozza: la lista e' una sola, divisa per tipo
-            // come la restituisce profile_list_favorites().
             $favorites = array_fill_keys(array_values(PROFILE_FAVORITE_KINDS), []);
-            foreach ($draftList('favorites_json') as $favRow) {
-                $favKind = (string)($favRow['kind'] ?? '');
-                if (!isset($favorites[$favKind])) continue;
-                if (count($favorites[$favKind]) >= profile_favorites_limit($isPremium)) continue;
-                $favorites[$favKind][] = [
-                    'title' => profile_clean_text($favRow['title'] ?? '', 120),
-                    'subtitle' => profile_clean_text($favRow['subtitle'] ?? '', 120),
-                    'meta' => profile_clean_text($favRow['meta'] ?? '', 80),
-                    'image_url' => profile_is_safe_url($favRow['image_url'] ?? '', false) ? (string)($favRow['image_url'] ?? '') : '',
-                    'url' => profile_is_safe_url($favRow['url'] ?? '', false) ? (string)($favRow['url'] ?? '') : '',
-                ];
+            foreach ($draftList('favorites') as $row) {
+                $favorites[$row['kind']][] = $row;
             }
-            $favorites = array_map(
-                static fn(array $rows): array => array_values(array_filter($rows, static fn(array $r): bool => $r['title'] !== '')),
-                $favorites
-            );
-
-            $activity = profile_recent_activity($mysqli, $profileId);
         } else {
             $favorites = profile_list_favorites($mysqli, $profileId, true);
             $socials = profile_list_socials($mysqli, $profileId, true);
             $links = profile_list_links($mysqli, $profileId, true);
             $projects = profile_list_projects($mysqli, $profileId, true);
             $contents = profile_list_contents($mysqli, $profileId, true);
-            $blocks = function_exists('profile_list_blocks') ? profile_list_blocks($mysqli, $profileId, true) : [];
+            $blocks = profile_list_blocks($mysqli, $profileId, true);
             $badges = profile_list_visible_badges($mysqli, $profileId);
-            $activity = profile_recent_activity($mysqli, $profileId);
-            $characters = function_exists('profile_list_displayed_characters')
-                ? profile_list_displayed_characters($mysqli, $profileId)
-                : [];
+            $characters = profile_list_displayed_characters($mysqli, $profileId);
         }
 
         if (function_exists('isUserOnline')) {
@@ -426,12 +401,6 @@ if ($isPrivateBlocked || $isLoginBlocked) {
     exit;
 }
 
-function profile_flag(array $profile, string $key, bool $default = true): bool
-{
-    if (!array_key_exists($key, $profile)) return $default;
-    return (int)$profile[$key] === 1;
-}
-
 function profile_render_background(?array $profile, ?string $backgroundUrl, string $backgroundType): void
 {
     $defaultBackgroundVideo = '/vid/nga.mp4';
@@ -458,34 +427,6 @@ function profile_render_background(?array $profile, ?string $backgroundUrl, stri
 <?php
 }
 
-function profile_get_section_title(string $sectionKey, string $defaultTitle): string
-{
-    global $profile;
-    $isPremium = (int)($profile['is_premium'] ?? 0) === 1;
-    if ($isPremium && !empty($profile['profile_sections_config'])) {
-        $config = json_decode($profile['profile_sections_config'], true);
-        if (is_array($config) && isset($config[$sectionKey])) {
-            $secConf = $config[$sectionKey];
-            if (isset($secConf['title']) && trim($secConf['title']) !== '') {
-                return trim($secConf['title']);
-            }
-        }
-    }
-    return $defaultTitle;
-}
-
-/**
- * Il player della musica del profilo.
- *
- * Uno solo: prima lo stesso markup stava scritto tre volte (player vero,
- * player nascosto quando si usa il pulsantino, player finto dell'anteprima) e
- * una modifica andava fatta tre volte — infatti due copie avevano perso gli
- * id, quindi nell'anteprima barra e tempi non si muovevano.
- *
- * La copertina e' sempre nel markup: i quattro stili la usano in modo diverso
- * (etichetta del disco per il Vinile, riquadro di fianco negli altri) e senza
- * copertina resta l'icona.
- */
 function profile_render_audio_player(array $o = []): void
 {
     $title = trim((string)($o['title'] ?? '')) ?: 'Profile Song';
@@ -536,68 +477,12 @@ function profile_render_audio_player(array $o = []): void
 <?php
 }
 
-function profile_render_section_heading(string $icon, string $title, ?string $subtitle = null, ?string $sectionKey = null): void
-{
-    global $profile;
-
-    $isPremium = (int)($profile['is_premium'] ?? 0) === 1;
-    $customTitle = $title;
-    $customIcon = $icon;
-    $isHidden = false;
-    // Senza questa riga il controllo sui blocchi qui sotto leggeva $config
-    // anche quando non era mai stato riempito.
-    $config = [];
-
-    if ($isPremium && $sectionKey !== null && !empty($profile['profile_sections_config'])) {
-        $config = json_decode($profile['profile_sections_config'], true);
-        if (is_array($config) && isset($config[$sectionKey])) {
-            $secConf = $config[$sectionKey];
-            if (!empty($secConf['hidden'])) {
-                $isHidden = true;
-            }
-            if (isset($secConf['title']) && trim($secConf['title']) !== '') {
-                $customTitle = trim($secConf['title']);
-            }
-            if (isset($secConf['icon']) && trim($secConf['icon']) !== '') {
-                $customIcon = trim($secConf['icon']);
-            }
-        }
-    }
-
-    // If it's the blocks section and not customized, we don't render anything by default
-    if ($sectionKey === 'blocks' && (!$isPremium || !isset($config['blocks']))) {
-        return;
-    }
-
-    if ($isHidden) {
-        return;
-    }
-
-    if (trim($customTitle) === '' && trim($customIcon) === '') {
-        return;
-    }
-?>
-    <div class="bio-section-heading profile-clean-heading">
-        <div>
-            <span>
-                <?php if (trim($customIcon) !== ''): ?>
-                    <?php echo profile_render_icon($customIcon, ''); ?>
-                <?php endif; ?>
-                <?php echo profile_h($customTitle); ?>
-            </span>
-            <?php if ($subtitle): ?><p><?php echo profile_h($subtitle); ?></p><?php endif; ?>
-        </div>
-    </div>
-<?php
-}
-
 // Forme, bordi, riquadri e colori arrivano tutti da includes/profile_style.php.
 $style = profile_style_resolve($profile ?: []);
 $styleVars = profile_style_css_vars($style);
 $theme = $style['theme'];
 $accent = $style['accent'];
 $secondaryColor = $style['secondary'];
-$linkStyle = $style['link_style'];
 $avatarShape = $style['avatar_shape'];
 $controlShape = $style['control_shape'];
 $rawLayout = $profile ? (string)($profile['profile_layout'] ?? 'standard') : 'standard';
@@ -716,7 +601,6 @@ $nameStyle = profile_name_style_normalize($profile['profile_name_style'] ?? null
 $showMiniBadges = $showBadges && ($badgesDisplay === 'both' || $badgesDisplay === 'card_only');
 $showBadgesSection = $showBadges && ($badgesDisplay === 'both' || $badgesDisplay === 'tab_only');
 $visibleBadges = $showBadges ? $badges : [];
-$visibleActivity = $showActivity ? $activity : [];
 $visibleCharacters = $showCharacters ? $characters : [];
 
 $discordServerInvite = $profile ? ($profile['discord_server_invite'] ?? '') : '';
@@ -764,6 +648,8 @@ $pt = static fn(string $it, string $en): string => $profileLang === 'it' ? $it :
 // Le statistiche scelte dal proprietario (includes/profile_stats.php).
 $stats = ($showStats && $profile) ? profile_stats_cards($mysqli, $profile, $profileLang) : [];
 $hasStats = $stats !== [];
+$sectionsConfig = $profile ? json_decode((string)($profile['profile_sections_config'] ?? ''), true) : null;
+$visibleActivity = ($showActivity && $profile) ? profile_activity_days($mysqli, $profileId, is_array($sectionsConfig) ? $sectionsConfig : [], $profileLang) : [];
 $hasDiscordSection = $showDiscord && (!empty($discordId) || !empty($widgetData));
 $hasRightContent = $hasStats || $visibleLinks || $visibleProjects || $visibleContents || $visibleBlocks || ($visibleBadges && $showBadgesSection) || $visibleActivity || $visibleCharacters || $embeds || $hasFavorites;
 $hasAnyPublicContent = $visibleSocials || $visibleLinks || $visibleProjects || $visibleContents || $visibleBlocks || $visibleBadges || $hasDiscordSection || $hasMusic || $embeds;
@@ -887,6 +773,10 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
     <title><?php echo profile_h($pageTitle); ?></title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="<?php echo cripsum_asset('/assets/css/profile.css'); ?>">
+    <link rel="stylesheet" href="<?php echo cripsum_asset('/assets/profile-sections/sections.css'); ?>">
+<?php if ($visibleBlocks): ?>
+    <link rel="stylesheet" href="<?php echo cripsum_asset('/assets/profile-sections/blocks.css'); ?>">
+<?php endif; ?>
     <link rel="stylesheet" href="<?php echo cripsum_asset('/assets/css/profile-colors.css'); ?>">
     <link rel="stylesheet" href="<?php echo cripsum_asset('/assets/profile-menu/menu.css'); ?>">
     <link rel="stylesheet" href="<?php echo cripsum_asset('/assets/css/profile-rings.css'); ?>">
@@ -903,6 +793,9 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
     <script src="<?php echo profile_h(cripsum_asset('/assets/js/profile-name-effects.js')); ?>" defer></script>
     <script src="/assets/js/profile-cursor.js?v=1.0.0" defer></script>
     <script src="<?php echo cripsum_asset('/assets/js/profile.js'); ?>" defer></script>
+<?php if ($hasRightContent): ?>
+    <script src="<?php echo cripsum_asset('/assets/profile-sections/sections.js'); ?>" defer></script>
+<?php endif; ?>
     <script src="<?php echo cripsum_asset('/assets/profile-menu/menu.js'); ?>" defer></script>
     <?php if (isset($_GET['preview_mode'])): ?>
         <script src="<?php echo profile_h(cripsum_asset('/assets/js/profile-style.js')); ?>" defer></script>
@@ -929,11 +822,12 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
     <?php
     // Vuoto per i font che non vanno chiesti a Google: quelli del repository e
     // Poppins, che head-import.php carica gia' su tutte le pagine.
-    $fontStylesheet = profile_font_stylesheet_url($profileFont);
-    if ($fontStylesheet !== '') {
+    // Dopo il font del profilo vengono quelli scelti nei blocchi liberi.
+    $fontStylesheets = array_filter(array_map('profile_font_stylesheet_url', array_unique([$profileFont, ...profile_block_fonts($visibleBlocks)])));
+    if ($fontStylesheets) {
         echo '<link rel="preconnect" href="https://fonts.googleapis.com">' . "\n";
         echo '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' . "\n";
-        echo '<link href="' . profile_h($fontStylesheet) . '" rel="stylesheet">' . "\n";
+        foreach ($fontStylesheets as $fontStylesheet) echo '<link href="' . profile_h($fontStylesheet) . '" rel="stylesheet">' . "\n";
     }
     ?>
     <style>
@@ -947,6 +841,8 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
                      esce da profile_font_catalog(), non dall'utente. */ ?>
             --profile-font: <?php echo profile_font_css_family($profileFont); ?> !important;
             font-family: var(--profile-font, "Poppins", sans-serif) !important;
+            <?php /* I grassetti delle sezioni: Poppins arriva con un solo spessore (sections.css). */ ?>
+            --pf-strong: <?php echo $profileFont === 'Poppins' ? "'Bandiere', 'Poppins Sezioni', 'Poppins', sans-serif" : profile_font_css_family($profileFont); ?>;
         }
 
         /* Scroll Snap Layout
@@ -1016,7 +912,6 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
             /* Constrain child cards/sections inside snap wrappers – matches stacked layout width */
             body.snap-active .profile-snap-slide-wrapper>.bio-card,
             body.snap-active .profile-snap-slide-wrapper>section.bio-card,
-            body.snap-active .profile-snap-slide-wrapper>.bio-stats-grid,
             body.snap-active .profile-snap-slide-wrapper>.profile-split-item,
             body.snap-active .profile-snap-slide-wrapper>section,
             body.snap-active .profile-snap-slide-wrapper>div {
@@ -1031,30 +926,6 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
             body.snap-active .profile-snap-slide-wrapper>section {
                 max-height: none !important;
                 overflow-y: visible !important;
-            }
-
-            /* Ensure embeds inside snap cards render at full width */
-            body.snap-active .profile-embeds-grid {
-                width: 100% !important;
-            }
-
-            body.snap-active .profile-embed-wrapper {
-                width: 100% !important;
-            }
-
-            body.snap-active .profile-embed-wrapper iframe {
-                width: 100% !important;
-            }
-
-            body.snap-active .bio-stats-grid {
-                width: min(660px, calc(100% - 32px)) !important;
-                max-width: 660px !important;
-                margin: 0 auto !important;
-                display: grid !important;
-                grid-template-columns: repeat(2, 1fr) !important;
-                gap: 1rem !important;
-                justify-content: center !important;
-                align-content: center !important;
             }
         }
 
@@ -1139,20 +1010,6 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
             }
         }
 
-        /* Card Tags */
-        .profile-card-tag {
-            display: inline-block;
-            font-size: 0.65rem;
-            font-weight: 600;
-            padding: 0.15rem 0.45rem;
-            border-radius: 4px;
-            margin-left: 0.5rem;
-            vertical-align: middle;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            line-height: 1;
-        }
-
         /* Gli stili dei quattro player stanno in assets/css/profile.css,
            sotto "Player della musica": erano 250 righe di !important qui
            dentro, ricalcolate a ogni caricamento di ogni profilo. */
@@ -1171,7 +1028,6 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
     data-profile-url="<?php echo profile_h($profileUrl); ?>"
     data-discord-id="<?php echo profile_h($showDiscord ? $discordId : ''); ?>"
     data-profile-effect="<?php echo profile_h($profileEffect); ?>"
-    data-profile-link-style="<?php echo profile_h($linkStyle); ?>"
     data-control-shape="<?php echo profile_h($controlShape); ?>"
     data-profile-socials-style="<?php echo profile_h($socialsStyle); ?>"
     data-profile-layout="<?php echo profile_h($layoutCss); ?>"
@@ -1522,407 +1378,20 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
             <?php if ($hasRightContent): ?>
                 <section class="bio-content profile-smart-content <?php echo $layoutCss === 'center-split' ? 'profile-smart-content--split' : ''; ?>" aria-label="<?php echo $pt('Contenuti del profilo', 'Profile content'); ?>">
                     <?php
-                    $sectionsHtml = [];
-
-                    // 1. Links
-                    ob_start();
-                    if ($visibleLinks): ?>
-                        <section class="bio-card bio-featured js-reveal js-tilt-card<?php echo $cosmHtml['cardClass']; ?>" <?php echo $tiltAttrs; ?><?php echo $cosmHtml['cardAttrs']; ?> data-section-type="links" data-section-title="<?php echo profile_h(profile_get_section_title('links', 'Link')); ?>"><?php echo $cosmHtml['cardLayer'], "\n"; ?>
-                            <?php profile_render_section_heading('fa-solid fa-link', 'Link', null, 'links'); ?>
-                            <div class="bio-featured-grid profile-link-grid profile-link-count-<?php echo count($visibleLinks); ?>" data-section-items>
-                                <?php foreach ($visibleLinks as $item): ?>
-                                    <?php
-                                    $buttonStyle = profile_allowed_value((string)($item['button_style'] ?? 'card'), ['card', 'compact', 'icon'], 'card');
-                                    $linkTitle = (string)($item['title'] ?? 'Link');
-                                    ?>
-                                    <a class="bio-featured-link profile-link-button button-style-<?php echo profile_h($buttonStyle); ?>" href="<?php echo profile_h($item['url']); ?>" target="_blank" rel="noopener noreferrer" title="<?php echo profile_h($linkTitle); ?>">
-                                        <span class="bio-featured-link__icon"><?php echo profile_render_icon($item['icon'] ?? '', 'fa-solid fa-link'); ?></span>
-                                        <?php if ($buttonStyle === 'icon'): ?>
-                                            <span class="profile-link-icon-label"><?php echo profile_h($linkTitle); ?></span>
-                                        <?php else: ?>
-                                            <span class="bio-featured-link__content">
-                                                <strong>
-                                                    <?php echo profile_h($linkTitle); ?>
-                                                    <?php if ((int)($profile['is_premium'] ?? 0) === 1 && !empty($item['card_tag_text'])): ?>
-                                                        <span class="profile-card-tag" style="<?php echo profile_h(profile_card_tag_style($item)); ?>">
-                                                            <?php echo profile_h($item['card_tag_text']); ?>
-                                                        </span>
-                                                    <?php endif; ?>
-                                                </strong>
-                                                <?php if (!empty($item['description'])): ?><em><?php echo profile_h($item['description']); ?></em><?php else: ?><em><?php echo profile_h(profile_short_url_label($item['url'])); ?></em><?php endif; ?>
-                                            </span>
-                                            <i class="fa-solid fa-chevron-right"></i>
-                                        <?php endif; ?>
-                                    </a>
-                                <?php endforeach; ?>
-                            </div>
-                        </section>
-                    <?php endif;
-                    $sectionsHtml['links'] = ob_get_clean();
-
-                    // 2. Embeds
-                    ob_start();
-                    if ($embeds): ?>
-                        <section class="bio-card profile-embeds-section js-reveal js-tilt-card<?php echo $cosmHtml['cardClass']; ?>" <?php echo $tiltAttrs; ?><?php echo $cosmHtml['cardAttrs']; ?> data-section-type="embeds" data-section-title="<?php echo profile_h(profile_get_section_title('embeds', 'Embed')); ?>"><?php echo $cosmHtml['cardLayer'], "\n"; ?>
-                            <?php profile_render_section_heading('fa-solid fa-share-from-square', 'Embed', null, 'embeds'); ?>
-                            <div class="profile-embeds-grid" data-section-items>
-                                <?php foreach ($embeds as $embed): ?>
-                                    <?php
-                                    $embedUrl = $embed['url'];
-                                    $embedType = $embed['type'];
-                                    $embedTitle = $embed['title'] ?: ($embedType === 'spotify' ? 'Spotify Playlist' : 'YouTube Video');
-                                    ?>
-                                    <div class="profile-embed-wrapper profile-embed-<?php echo profile_h($embedType); ?>">
-                                        <?php if ($embed['title']): ?>
-                                            <div class="profile-embed-header">
-                                                <span><i class="<?php echo $embedType === 'spotify' ? 'fa-brands fa-spotify' : ($embedType === 'youtube' ? 'fa-brands fa-youtube' : 'fa-solid fa-code'); ?>"></i><?php echo profile_h($embedTitle); ?></span>
-                                            </div>
-                                        <?php endif; ?>
-                                        <?php /* Senza il permesso ai contenuti esterni esce il riquadro «Carica» (includes/consent.php). */ ?>
-                                        <?php echo cripsum_consent_iframe([
-                                            'title' => $embedTitle,
-                                            'src' => $embedUrl,
-                                            'width' => '100%',
-                                            'height' => $embedType === 'spotify' ? '352' : '315',
-                                            'frameBorder' => '0',
-                                            'allowfullscreen' => '',
-                                            'allow' => 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture',
-                                            'loading' => 'lazy',
-                                        ], $embedType === 'custom' ? 'custom' : $embedType, $profileLang); ?>
-                                    </div>
-                                <?php endforeach; ?>
-                            </div>
-                        </section>
-                    <?php endif;
-                    $sectionsHtml['embeds'] = ob_get_clean();
-
-                    // 3. Stats
-                    ob_start();
-                    if ($hasStats): ?>
-                        <div class="bio-stats-grid profile-stats-compact js-reveal" data-count="<?php echo count($stats); ?>" data-section-type="stats" data-section-title="<?php echo profile_h(profile_get_section_title('stats', $pt('Statistiche', 'Stats'))); ?>">
-                            <?php foreach ($stats as $stat): ?>
-                                <article class="bio-stat-card<?php echo $cosmHtml['cardClass']; ?>"<?php echo $cosmHtml['cardAttrs']; ?> data-stat="<?php echo profile_h($stat['key']); ?>" data-format="<?php echo profile_h($stat['format']); ?>"><?php echo $cosmHtml['statLayer'], "\n"; ?>
-                                    <span class="bio-stat-card__icon"><?php if (!empty($stat['image'])): ?><img src="<?php echo profile_h($stat['image']); ?>" alt="" loading="lazy"><?php else: ?><i class="<?php echo profile_h($stat['icon']); ?>" aria-hidden="true"></i><?php endif; ?></span>
-                                    <strong class="bio-stat-card__value"><?php echo profile_h($stat['value']); ?><?php if ($stat['unit'] !== ''): ?><small><?php echo profile_h($stat['unit']); ?></small><?php endif; ?></strong>
-                                    <span class="bio-stat-card__label"><?php echo profile_h($stat['label']); ?></span>
-                                </article>
-                            <?php endforeach; ?>
-                        </div>
-                    <?php endif;
-                    $sectionsHtml['stats'] = ob_get_clean();
-
-                    // 4. Projects
-                    ob_start();
-                    if ($visibleProjects): ?>
-                        <section class="bio-card bio-details profile-clean-section js-reveal js-tilt-card<?php echo $cosmHtml['cardClass']; ?>" <?php echo $tiltAttrs; ?><?php echo $cosmHtml['cardAttrs']; ?> data-section-type="projects" data-section-title="<?php echo profile_h(profile_get_section_title('projects', 'Projects')); ?>"><?php echo $cosmHtml['cardLayer'], "\n"; ?>
-                            <?php profile_render_section_heading('fa-solid fa-cubes', 'Projects', null, 'projects'); ?>
-                            <div class="bio-project-grid" data-section-items>
-                                <?php foreach ($visibleProjects as $project): ?>
-                                    <?php
-                                    $projectImageUrl = trim((string)($project['image_url'] ?? ''));
-                                    $hasProjectImage = $projectImageUrl !== '' && profile_is_safe_url($projectImageUrl, false);
-                                    ?>
-                                    <a class="bio-project-card <?php echo $hasProjectImage ? 'has-media' : ''; ?>" href="<?php echo profile_h($project['url'] ?: '#'); ?>" <?php echo $project['url'] ? 'target="_blank" rel="noopener noreferrer"' : ''; ?>>
-                                        <?php if ($hasProjectImage): ?>
-                                            <span class="profile-card-media profile-project-media">
-                                                <img src="<?php echo profile_h($projectImageUrl); ?>" alt="<?php echo profile_h($project['title']); ?>" loading="lazy" onerror="this.parentElement.classList.add('is-broken'); this.remove();">
-                                                <span class="profile-card-media__fallback"><i class="fa-solid fa-image"></i></span>
-                                            </span>
-                                        <?php else: ?>
-                                            <span class="bio-project-card__icon"><?php echo profile_render_icon($project['icon'] ?? '', 'fa-solid fa-layer-group'); ?></span>
-                                        <?php endif; ?>
-                                        <strong>
-                                            <?php echo profile_h($project['title']); ?>
-                                            <?php if ((int)($profile['is_premium'] ?? 0) === 1 && !empty($project['card_tag_text'])): ?>
-                                                <span class="profile-card-tag" style="<?php echo profile_h(profile_card_tag_style($project)); ?>">
-                                                    <?php echo profile_h($project['card_tag_text']); ?>
-                                                </span>
-                                            <?php endif; ?>
-                                        </strong>
-                                        <?php if (!empty($project['description'])): ?><p><?php echo profile_h($project['description']); ?></p><?php endif; ?>
-                                        <small><?php echo profile_h($project['tech_stack'] ?: profile_status_label($project['status'])); ?></small>
-                                    </a>
-                                <?php endforeach; ?>
-                            </div>
-                        </section>
-                    <?php endif;
-                    $sectionsHtml['projects'] = ob_get_clean();
-
-                    // 5. Blocks
-                    ob_start();
-                    if ($visibleBlocks): ?>
-                        <section class="bio-card bio-details profile-clean-section js-reveal js-tilt-card<?php echo $cosmHtml['cardClass']; ?>" <?php echo $tiltAttrs; ?><?php echo $cosmHtml['cardAttrs']; ?> data-section-type="blocks" data-section-title="<?php echo profile_h(profile_get_section_title('blocks', '')); ?>"><?php echo $cosmHtml['cardLayer'], "\n"; ?>
-                            <?php profile_render_section_heading('', '', null, 'blocks'); ?>
-                            <div class="profile-block-grid" data-section-items>
-                                <?php foreach ($visibleBlocks as $block): ?>
-                                    <?php
-                                    $allowedTypes = ['text', 'image', 'gif', 'video', 'markdown', 'html'];
-                                    $blockType = profile_allowed_value((string)($block['block_type'] ?? 'text'), $allowedTypes, 'text');
-                                    $mediaUrl = trim((string)($block['media_url'] ?? ''));
-                                    $mediaType = trim((string)($block['media_type'] ?? 'image'));
-                                    $noCardStyleClass = (!empty($block['no_card_style']) && (int)($profile['is_premium'] ?? 0) === 1) ? 'no-card-style' : '';
-                                    $blockMediaPos = ($block['media_position'] ?? 'top');
-                                    $blockTextAlign = ($block['text_align'] ?? 'left');
-                                    $blockMediaAlign = ($block['media_align'] ?? 'center');
-                                    $blockMediaFit = ($block['media_fit'] ?? 'cover');
-                                    $blockMediaFitClass = 'block-media-fit-' . profile_h($blockMediaFit);
-                                    $blockMediaAlignClass = 'block-media-align-' . profile_h($blockMediaAlign);
-                                    $blockTextAlignStyle = $blockTextAlign !== 'left' ? ' style="text-align: ' . profile_h($blockTextAlign) . ';"' : '';
-                                    ?>
-                                    <article class="profile-block-card profile-block-<?php echo profile_h($blockType); ?> <?php echo $noCardStyleClass; ?> <?php echo $blockMediaFitClass; ?> <?php echo $blockMediaAlignClass; ?>">
-                                        <?php
-                                        // Build media HTML
-                                        $mediaHtml = '';
-                                        if ($mediaUrl) {
-                                            if ($mediaType === 'video' || $blockType === 'video') {
-                                                $mediaHtml = '<video src="' . profile_h($mediaUrl) . '" controls playsinline preload="metadata"></video>';
-                                            } else {
-                                                $mediaHtml = '<img src="' . profile_h($mediaUrl) . '" alt="" loading="lazy">';
-                                            }
-                                        }
-                                        // Build copy HTML
-                                        $copyHtml = '';
-                                        if (!empty($block['title']) || !empty($block['body']) || (!empty($block['card_tag_text']) && (int)($profile['is_premium'] ?? 0) === 1)) {
-                                            ob_start();
-                                        ?>
-                                            <div class="profile-block-copy" <?php echo $blockTextAlignStyle; ?>>
-                                                <?php if (!empty($block['title'])): ?>
-                                                    <strong>
-                                                        <?php echo profile_h($block['title']); ?>
-                                                        <?php if ((int)($profile['is_premium'] ?? 0) === 1 && !empty($block['card_tag_text'])): ?>
-                                                            <span class="profile-card-tag" style="<?php echo profile_h(profile_card_tag_style($block)); ?>">
-                                                                <?php echo profile_h($block['card_tag_text']); ?>
-                                                            </span>
-                                                        <?php endif; ?>
-                                                    </strong>
-                                                <?php elseif ((int)($profile['is_premium'] ?? 0) === 1 && !empty($block['card_tag_text'])): ?>
-                                                    <div style="margin-bottom: 0.4rem;">
-                                                        <span class="profile-card-tag" style="margin-left: 0; <?php echo profile_h(profile_card_tag_style($block)); ?>">
-                                                            <?php echo profile_h($block['card_tag_text']); ?>
-                                                        </span>
-                                                    </div>
-                                                <?php endif; ?>
-                                                <?php if (!empty($block['body'])): ?>
-                                                    <div class="profile-block-custom-content">
-                                                        <?php if ($blockType === 'html' && (int)($profile['is_premium'] ?? 0) === 1): ?>
-                                                            <?php echo $block['body']; ?>
-                                                        <?php elseif ($blockType === 'markdown' && (int)($profile['is_premium'] ?? 0) === 1): ?>
-                                                            <?php echo profile_markdown_to_html($block['body']); ?>
-                                                        <?php else: ?>
-                                                            <p><?php echo nl2br(profile_h($block['body'])); ?></p>
-                                                        <?php endif; ?>
-                                                    </div>
-                                                <?php endif; ?>
-                                            </div>
-                                        <?php
-                                            $copyHtml = ob_get_clean();
-                                        }
-                                        // Render based on media_position
-                                        if ($blockMediaPos === 'bottom') {
-                                            echo $copyHtml;
-                                            echo $mediaHtml;
-                                        } else {
-                                            echo $mediaHtml;
-                                            echo $copyHtml;
-                                        }
-                                        ?>
-                                    </article>
-                                <?php endforeach; ?>
-                            </div>
-                        </section>
-                    <?php endif;
-                    $sectionsHtml['blocks'] = ob_get_clean();
-
-                    // 6. Contents
-                    ob_start();
-                    if ($visibleContents): ?>
-                        <section class="bio-card bio-details profile-clean-section js-reveal js-tilt-card<?php echo $cosmHtml['cardClass']; ?>" <?php echo $tiltAttrs; ?><?php echo $cosmHtml['cardAttrs']; ?> data-section-type="contents" data-section-title="<?php echo profile_h(profile_get_section_title('contents', 'Content')); ?>"><?php echo $cosmHtml['cardLayer'], "\n"; ?>
-                            <?php profile_render_section_heading('fa-solid fa-circle-play', 'Content', null, 'contents'); ?>
-                            <div class="bio-preview-grid" data-section-items>
-                                <?php foreach ($visibleContents as $content): ?>
-                                    <?php
-                                    $contentThumbUrl = trim((string)($content['thumbnail_url'] ?? ''));
-                                    $hasContentThumb = $contentThumbUrl !== '' && profile_is_safe_url($contentThumbUrl, false);
-                                    ?>
-                                    <a class="bio-preview-card <?php echo $hasContentThumb ? 'has-media' : ''; ?>" href="<?php echo profile_h($content['url'] ?: '#'); ?>" <?php echo $content['url'] ? 'target="_blank" rel="noopener noreferrer"' : ''; ?>>
-                                        <?php if ($hasContentThumb): ?>
-                                            <span class="profile-card-media profile-content-media">
-                                                <img src="<?php echo profile_h($contentThumbUrl); ?>" alt="<?php echo profile_h($content['title']); ?>" loading="lazy" onerror="this.parentElement.classList.add('is-broken'); this.remove();">
-                                                <span class="profile-card-media__fallback"><i class="fa-solid fa-play"></i></span>
-                                            </span>
-                                        <?php else: ?>
-                                            <span class="bio-preview-card__icon"><?php echo profile_render_icon($content['icon'] ?? '', 'fa-solid fa-play'); ?></span>
-                                        <?php endif; ?>
-                                        <span class="bio-preview-card__label"><?php echo profile_h($content['content_type']); ?></span>
-                                        <strong>
-                                            <?php echo profile_h($content['title']); ?>
-                                            <?php if ((int)($profile['is_premium'] ?? 0) === 1 && !empty($content['card_tag_text'])): ?>
-                                                <span class="profile-card-tag" style="<?php echo profile_h(profile_card_tag_style($content)); ?>">
-                                                    <?php echo profile_h($content['card_tag_text']); ?>
-                                                </span>
-                                            <?php endif; ?>
-                                        </strong>
-                                        <?php if (!empty($content['description'])): ?><p><?php echo profile_h($content['description']); ?></p><?php endif; ?>
-                                    </a>
-                                <?php endforeach; ?>
-                            </div>
-                        </section>
-                    <?php endif;
-                    $sectionsHtml['contents'] = ob_get_clean();
-
-                    // 7. Characters
-                    ob_start();
-                    if ($visibleCharacters): ?>
-                        <section class="bio-card profile-characters-section profile-clean-section js-reveal js-tilt-card<?php echo $cosmHtml['cardClass']; ?>" <?php echo $tiltAttrs; ?><?php echo $cosmHtml['cardAttrs']; ?> data-section-type="characters" data-section-title="<?php echo profile_h(profile_get_section_title('characters', 'Characters')); ?>"><?php echo $cosmHtml['cardLayer'], "\n"; ?>
-                            <?php profile_render_section_heading('fa-solid fa-user-astronaut', 'Characters', null, 'characters'); ?>
-                            <div class="profile-character-grid">
-                                <?php foreach ($visibleCharacters as $char): ?>
-                                    <?php
-                                    $charImg     = profile_character_img_url($char);
-                                    $rarityClass = profile_character_rarity_class((string)($char['rarità'] ?? ''));
-                                    $charQty     = (int)($char['quantità'] ?? 0);
-                                    $rarityLabel = $char['rarità'] !== '' ? ucfirst((string)$char['rarità']) : null;
-                                    ?>
-                                    <article class="profile-character-card rarity-<?php echo profile_h($rarityClass); ?>">
-                                        <div class="profile-character-img-wrap">
-                                            <?php if ($charImg): ?>
-                                                <img
-                                                    src="<?php echo profile_h($charImg); ?>"
-                                                    alt="<?php echo profile_h($char['nome']); ?>"
-                                                    loading="lazy">
-                                            <?php else: ?>
-                                                <span class="profile-character-img-fallback">
-                                                    <i class="fa-solid fa-user-astronaut"></i>
-                                                </span>
-                                            <?php endif; ?>
-                                        </div>
-                                        <div class="profile-character-info">
-                                            <strong><?php echo profile_h($char['nome']); ?></strong>
-                                            <div class="profile-character-meta">
-                                                <?php if ($rarityLabel): ?>
-                                                    <span class="profile-character-rarity"><?php echo profile_h($rarityLabel); ?></span>
-                                                <?php endif; ?>
-                                                <?php if ($charQty > 1): ?>
-                                                    <span class="profile-character-qty">×<?php echo $charQty; ?></span>
-                                                <?php endif; ?>
-                                            </div>
-                                        </div>
-                                    </article>
-                                <?php endforeach; ?>
-                            </div>
-                        </section>
-                    <?php endif;
-                    $sectionsHtml['characters'] = ob_get_clean();
-
-                    // 8. Badges
-                    ob_start();
-                    if ($visibleBadges && $showBadgesSection): ?>
-                        <section class="bio-card bio-details profile-clean-section js-reveal js-tilt-card<?php echo $cosmHtml['cardClass']; ?>" <?php echo $tiltAttrs; ?><?php echo $cosmHtml['cardAttrs']; ?> data-section-type="badges" data-section-title="<?php echo profile_h(profile_get_section_title('badges', 'Badge')); ?>"><?php echo $cosmHtml['cardLayer'], "\n"; ?>
-                            <?php profile_render_section_heading('fa-solid fa-trophy', 'Badge', null, 'badges'); ?>
-                            <div class="profile-badge-grid">
-                                <?php foreach ($visibleBadges as $badge): ?>
-                                    <?php
-                                    $badgeName = ($lang === 'it' && !empty($badge['nome'])) ? $badge['nome'] : (!empty($badge['nome_en']) ? $badge['nome_en'] : $badge['nome']);
-                                    $badgeDesc = ($lang === 'it' && !empty($badge['descrizione'])) ? $badge['descrizione'] : (!empty($badge['descrizione_en']) ? $badge['descrizione_en'] : $badge['descrizione']);
-
-                                    $badgeImage = !empty($badge['img_url']) ? (preg_match('/^https?:\/\//i', $badge['img_url']) ? $badge['img_url'] : '/img/' . ltrim((string)$badge['img_url'], '/')) : null;
-
-                                    $styleAttr = '';
-                                    $cardClasses = [];
-
-                                    if ($badge['badge_source'] === 'custom') {
-                                        $cardClasses[] = 'custom-badge-card';
-                                        if (!empty($badge['badge_type'])) {
-                                            $cardClasses[] = 'badge-type-' . $badge['badge_type'];
-                                        }
-                                        if (!empty($badge['animation']) && $badge['animation'] !== 'none') {
-                                            $cardClasses[] = 'badge-anim-' . $badge['animation'];
-                                        }
-                                        if (!empty($badge['glow']) && (int)$badge['glow'] === 1) {
-                                            $cardClasses[] = 'badge-glow';
-                                        }
-
-                                        if (!empty($badge['color'])) {
-                                            $rgb = function_exists('profile_hex_to_rgb') ? profile_hex_to_rgb($badge['color']) : null;
-                                            if ($rgb) {
-                                                $rgbStr = "{$rgb[0]}, {$rgb[1]}, {$rgb[2]}";
-                                                $styleAttr = 'style="--badge-color: ' . profile_h($badge['color']) . '; --badge-color-rgb: ' . $rgbStr . '; --badge-color-alpha: rgba(' . $rgbStr . ', 0.12); --badge-color-bg-alpha: rgba(' . $rgbStr . ', 0.08); --badge-color-border-alpha: rgba(' . $rgbStr . ', 0.25); --badge-color-shadow: rgba(' . $rgbStr . ', 0.2); --badge-color-glow-alpha: rgba(' . $rgbStr . ', 0.15); --badge-color-glow-alpha-hover: rgba(' . $rgbStr . ', 0.3);"';
-                                            } else {
-                                                $styleAttr = 'style="--badge-color: ' . profile_h($badge['color']) . ';"';
-                                            }
-                                        }
-
-                                        $badgeTypeLabels = [
-                                            'staff' => ($lang === 'it') ? 'Staff' : 'Staff',
-                                            'verified' => ($lang === 'it') ? 'Verificato' : 'Verified',
-                                            'developer' => ($lang === 'it') ? 'Sviluppatore' : 'Developer',
-                                            'artist' => ($lang === 'it') ? 'Artista' : 'Artist',
-                                            'rare' => ($lang === 'it') ? 'Raro' : 'Rare',
-                                            'custom' => ($lang === 'it') ? 'Speciale' : 'Special',
-                                            'duelli' => ($lang === 'it') ? 'Stagione dei duelli' : 'Duel season',
-                                        ];
-                                        $subtitle = $badgeTypeLabels[$badge['badge_type'] ?? 'custom'] ?? (($lang === 'it') ? 'Speciale' : 'Special');
-                                    } else {
-                                        $rarity = function_exists('profile_badge_rarity') ? profile_badge_rarity((int)($badge['punti'] ?? 0)) : ['label' => 'Badge', 'class' => 'common'];
-                                        $cardClasses[] = 'rarity-' . $rarity['class'];
-                                        $subtitle = $rarity['label'] . ((int)($badge['punti'] ?? 0) > 0 ? ' · ' . (int)$badge['punti'] . ' punti' : '');
-                                    }
-
-                                    $classStr = implode(' ', $cardClasses);
-                                    ?>
-                                    <article class="profile-badge-card <?php echo profile_h($classStr); ?>" <?php echo $styleAttr; ?> tabindex="0">
-                                        <div class="profile-badge-art">
-                                            <?php if ($badgeImage): ?>
-                                                <img src="<?php echo profile_h($badgeImage); ?>" alt="" loading="lazy">
-                                            <?php elseif ($badge['badge_source'] === 'custom' && !empty($badge['icon'])): ?>
-                                                <i class="<?php echo profile_h($badge['icon']); ?>"></i>
-                                            <?php else: ?>
-                                                <i class="fa-solid fa-medal"></i>
-                                            <?php endif; ?>
-                                        </div>
-                                        <div class="profile-badge-info">
-                                            <strong><?php echo profile_h($badgeName); ?></strong>
-                                            <?php if (!empty($badgeDesc)): ?>
-                                                <p><?php echo profile_h($badgeDesc); ?></p>
-                                            <?php endif; ?>
-                                            <small><?php echo profile_h($subtitle); ?></small>
-                                        </div>
-                                    </article>
-                                <?php endforeach; ?>
-                            </div>
-                        </section>
-                    <?php endif;
-                    $sectionsHtml['badges'] = ob_get_clean();
-
-                    // 9. Activity
-                    ob_start();
-                    if ($visibleActivity): ?>
-                        <section class="bio-card bio-about js-reveal js-tilt-card<?php echo $cosmHtml['cardClass']; ?>" <?php echo $tiltAttrs; ?><?php echo $cosmHtml['cardAttrs']; ?> data-section-type="activity" data-section-title="<?php echo profile_h(profile_get_section_title('activity', 'Activity')); ?>"><?php echo $cosmHtml['cardLayer'], "\n"; ?>
-                            <?php profile_render_section_heading('fa-solid fa-clock', 'Activity', null, 'activity'); ?>
-                            <div class="profile-activity-strip">
-                                <?php foreach (array_slice($visibleActivity, 0, 5) as $item): ?>
-                                    <a class="profile-activity-pill" href="<?php echo !empty($item['url']) ? profile_h($item['url']) : '#'; ?>" <?php echo !empty($item['url']) ? 'target="_blank" rel="noopener noreferrer"' : 'aria-disabled="true"'; ?>>
-                                        <i class="<?php echo profile_h(function_exists('profile_activity_icon') ? profile_activity_icon($item['activity_type'] ?? '') : 'fa-solid fa-clock'); ?>"></i>
-                                        <span><?php echo profile_h($item['label']); ?></span>
-                                        <small><?php echo profile_h(profile_time_ago($item['created_at'] ?? null)); ?></small>
-                                    </a>
-                                <?php endforeach; ?>
-                            </div>
-                        </section>
-                    <?php endif;
-                    $sectionsHtml['activity'] = ob_get_clean();
-
-                    // 10-13. Preferiti (giochi, anime/serie/film, canzoni, libri).
+                    $sectionsCtx = profile_sections_context($profile, $profileLang, $tiltAttrs, $cosmHtml, $style, $profileFont);
+                    $sectionsHtml = [
+                        'links' => profile_section_links($visibleLinks, $sectionsCtx),
+                        'embeds' => profile_section_embeds($embeds, $sectionsCtx),
+                        'stats' => profile_section_stats($stats, $sectionsCtx),
+                        'projects' => profile_section_projects($visibleProjects, $sectionsCtx),
+                        'blocks' => profile_section_blocks($visibleBlocks, $sectionsCtx),
+                        'contents' => profile_section_contents($visibleContents, $sectionsCtx),
+                        'characters' => profile_section_characters($visibleCharacters, $sectionsCtx),
+                        'badges' => profile_section_badges($showBadgesSection ? $visibleBadges : [], $sectionsCtx),
+                        'activity' => profile_section_activity($visibleActivity, $sectionsCtx),
+                    ];
                     foreach (PROFILE_FAVORITE_KINDS as $favSection => $favKind) {
-                        $sectionsHtml[$favSection] = profile_render_favorites_section(
-                            $favKind,
-                            $visibleFavorites[$favKind] ?? [],
-                            $tiltAttrs,
-                            $lang,
-                            $cosmHtml['cardClass'],
-                            $cosmHtml['cardAttrs'],
-                            $cosmHtml['cardLayer']
-                        );
+                        $sectionsHtml[$favSection] = profile_section_favorites($favKind, $visibleFavorites[$favKind], $sectionsCtx);
                     }
 
                     $sectionsOrderRaw = $profile['profile_sections_order'] ?? 'links,embeds,stats,projects,blocks,contents,fav_games,fav_watch,fav_music,fav_read,characters,badges,activity';
@@ -2296,6 +1765,7 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
                     if (s.profile_font && FONTS[s.profile_font]) {
                         loadFont(s.profile_font);
                         body.style.setProperty('--profile-font', FONTS[s.profile_font].family, 'important');
+                        body.style.setProperty('--pf-strong', s.profile_font === 'Poppins' ? "'Bandiere', 'Poppins Sezioni', 'Poppins', sans-serif" : FONTS[s.profile_font].family);
                     }
 
                     const effect = s.profile_effect || 'none';

@@ -33,6 +33,7 @@ const PMS_RATE_WINDOW = 60;     // ...al minuto, per utente
 
 $kind = strtolower(trim((string)($_GET['kind'] ?? '')));
 $query = profile_clean_text($_GET['q'] ?? '', 80);
+$lang = ($_GET['lang'] ?? '') === 'en' ? 'en' : 'it';
 
 if (!in_array($kind, PMS_KINDS, true)) {
     profile_json_response(['ok' => false, 'message' => 'Tipo di ricerca non valido.'], 422);
@@ -73,7 +74,8 @@ if (pms_rate_limited($cacheRoot, $userId)) {
     profile_json_response(['ok' => false, 'message' => 'Troppe ricerche di fila. Riprova fra poco.'], 429);
 }
 
-$cachePath = $cacheRoot . '/' . $kind . '/' . sha1(mb_strtolower($query, 'UTF-8')) . '.json';
+// Il numero cambia quando cambia la forma dei risultati: quelli vecchi non si rileggono.
+$cachePath = $cacheRoot . '/' . $kind . '/' . sha1('2|' . $lang . '|' . mb_strtolower($query, 'UTF-8')) . '.json';
 
 if (is_file($cachePath) && filemtime($cachePath) >= time() - PMS_CACHE_TTL) {
     $decoded = json_decode((string)@file_get_contents($cachePath), true);
@@ -82,7 +84,7 @@ if (is_file($cachePath) && filemtime($cachePath) >= time() - PMS_CACHE_TTL) {
     }
 }
 
-$results = pms_search($kind, $query);
+$results = pms_search($kind, $query, $lang);
 
 // Una ricerca a cui e' mancata una fonte non va tenuta per un giorno: la
 // prossima volta magari risponde e i risultati sono completi.

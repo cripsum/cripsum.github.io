@@ -11,7 +11,6 @@
 
     const THEMES = ['dark', 'light'];
     const AVATAR_SHAPES = ['circle', 'squircle', 'square', 'hexagon', 'octagon', 'badge'];
-    const LINK_STYLES = ['glass', 'solid', 'outline', 'neon'];
     /** Gemello di PROFILE_SITE_LOOK['dark']['accent_color']. */
     const SITE_ACCENT = '#282828';
     const NAME_EFFECTS = ['none', 'gradient', 'rainbow', 'glow', 'sparkles', 'fire', 'water', 'glitch', 'neon', 'bounce'];
@@ -122,12 +121,10 @@
             border_color_auto: borderColorAuto,
             border_opacity: borderOpacity,
             border_glow: borderStyle === 'glow' || borderStyle === '1',
-            link_style: LINK_STYLES.includes(p.profile_link_style) ? p.profile_link_style : 'glass',
             socials_style: p.profile_socials_style === 'icons' ? 'icons' : 'cards',
             social_size: int(p.profile_social_size, 32, 72, 42),
             social_spacing: int(p.profile_icon_spacing, 0, 24, 8),
             badge_size: int(p.profile_badge_size, 16, 60, 24),
-            button_height: int(p.profile_button_size, 32, 80, 48),
             bg_color: hex(p.profile_bg_color),
             bg_opacity: int(p.profile_bg_opacity, 0, 100, BG_OPACITY[isLight ? 'light' : 'dark']),
             bg_blur: int(p.profile_bg_blur, 0, 40, 0),
@@ -201,7 +198,6 @@
             '--social-icon-size': s.social_size + 'px',
             '--social-icon-spacing': s.social_spacing + 'px',
             '--badge-size': s.badge_size + 'px',
-            '--button-height': s.button_height + 'px',
             '--c-bg-media': String(Math.round((1 - s.bg_opacity / 100) * 1000) / 1000),
             '--c-on-accent': onFill(s.accent, s.accent),
             '--c-button-fill': s.button_color || onFill(s.accent, s.secondary),
@@ -213,6 +209,7 @@
         // Le variabili opzionali vanno anche tolte quando tornano "automatiche":
         // null qui significa removeProperty in apply().
         vars['--c-accent-text'] = s.theme === 'dark' && s.accent === SITE_ACCENT ? 'var(--c-text, var(--t-text))' : null;
+        vars['--c-on-accent-text'] = vars['--c-accent-text'] ? 'var(--p-card-solid)' : null;
         vars['--profile-card-color'] = s.card_color_auto ? null : s.card_color;
         vars['--profile-border-color'] = s.border_color_auto ? null : s.border_color;
         const mix = (color, pct) => (color ? `color-mix(in srgb, ${color} ${pct}%, transparent)` : null);
@@ -279,7 +276,6 @@
         body.dataset.theme = s.theme;
         body.dataset.controlShape = s.control_shape;
         body.dataset.avatarShape = s.avatar_shape;
-        body.dataset.profileLinkStyle = s.link_style;
         body.dataset.profileSocialsStyle = s.socials_style;
         return s;
     }

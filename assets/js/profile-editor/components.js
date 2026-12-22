@@ -50,6 +50,8 @@
             case 'deg': return `${Math.round(n)}°`;
             case 'x': return `${Number(n.toFixed(2))}×`;
             case 'ratio': return `${Math.round(n * 100)}%`;
+            case 'auto': return n < 0 ? 'Auto' : `${Math.round(n)}px`;
+            case 'vote': return isIt ? String(n).replace('.', ',') : String(n);
             default: return String(value);
         }
     };
@@ -663,7 +665,7 @@
     };
 
     /** La famiglia CSS di un font, riserva compresa. */
-    PE.fontFamily = (family) => `'${String(family).replace(/'/g, '')}', ${fontIndex.get(family)?.stack || 'sans-serif'}`;
+    PE.fontFamily = (family) => (family ? `'${String(family).replace(/'/g, '')}', ${fontIndex.get(family)?.stack || 'sans-serif'}` : 'inherit');
 
     PE.syncSelect = (select) => {
         const wrap = select.closest('.pe-selectmenu');
@@ -950,13 +952,15 @@
         return tracked;
     };
 
-    PE.pickFile = (accept) => new Promise((resolve) => {
+    PE.pickFiles = (accept, multiple = true) => new Promise((resolve) => {
         const input = document.createElement('input');
         input.type = 'file';
         input.accept = accept;
-        input.addEventListener('change', () => resolve(input.files?.[0] || null), { once: true });
+        input.multiple = multiple;
+        input.addEventListener('change', () => resolve(Array.from(input.files || [])), { once: true });
         input.click();
     });
+    PE.pickFile = async (accept) => (await PE.pickFiles(accept, false))[0] || null;
 
     // ── Icone ───────────────────────────────────────────────────────────────
     PE.ICONS = [
@@ -1085,6 +1089,14 @@
         return box;
     };
 
+    /** Il selettore delle icone senza un campo dietro: serve alla barra del testo. */
+    PE.openIconPicker = (anchor, onPick) => {
+        const wrap = document.createElement('div');
+        wrap.innerHTML = '<input type="hidden">';
+        wrap.firstChild.addEventListener('change', (event) => onPick(event.target.value));
+        PE.openPopover(anchor, buildIconPicker(wrap), { className: 'pe-popover-icons is-plain' });
+    };
+
     PE.initIcons = (root = document) => {
         PE.$$('[data-icon-field]', root).forEach((wrap) => {
             if (wrap.dataset.ready) return;
@@ -1178,6 +1190,127 @@
         });
     };
 
+    // ── Inquadratura: il punto dell'immagine che resta sempre in vista ──────
+    /*
+     * `data-focus-field` con dentro il campo nascosto ("30,70", vuoto = centro).
+     * `data-focus-src` e' il campo con l'indirizzo dell'immagine, cercato nello
+     * stesso elemento (.pe-item, o .be-obj nel compositore dei blocchi).
+     */
+    const focusPoint = (value) => {
+        const m = /^(\d{1,3}),(\d{1,3})$/.exec(String(value || '').trim());
+        return m ? [Math.min(100, Number(m[1])), Math.min(100, Number(m[2]))] : [50, 50];
+    };
+
+    PE.syncFocus = (wrap) => {
+        const box = wrap.querySelector('.pe-focus');
+        const src = wrap.closest('.be-obj, .pe-item')?.querySelector(wrap.dataset.focusSrc)?.value.trim() || '';
+        if (!box) return;
+        const img = box.querySelector('img');
+        if (img.getAttribute('src') !== src) img.setAttribute('src', src);
+        const [x, y] = focusPoint(wrap.querySelector('input').value);
+        box.querySelector('.pe-focus-dot').style.cssText = `left:${x}%;top:${y}%`;
+        wrap.classList.toggle('is-off', !src);
+    };
+
+    PE.initFocus = (root = document) => {
+        PE.$$('[data-focus-field]', root).forEach((wrap) => {
+            if (wrap.dataset.ready) return;
+            wrap.dataset.ready = '1';
+            const input = wrap.querySelector('input');
+            const box = document.createElement('button');
+            box.type = 'button';
+            box.className = 'pe-focus';
+            box.setAttribute('aria-label', PE.t('Scegli il punto da tenere in vista: trascina o usa le frecce', 'Pick the point to keep in view: drag or use the arrow keys'));
+            box.innerHTML = '<img alt="" draggable="false"><span class="pe-focus-dot" aria-hidden="true"></span>';
+            wrap.appendChild(box);
+
+            const img = box.querySelector('img');
+            img.addEventListener('error', () => wrap.classList.add('is-off'));
+            const set = (x, y, done = true) => {
+                const point = [x, y].map((n) => Math.max(0, Math.min(100, Math.round(n))));
+                input.value = point.join() === '50,50' ? '' : point.join();
+                PE.syncFocus(wrap);
+                if (done) PE.emit(input);
+            };
+            const follow = (event, done) => {
+                const rect = img.getBoundingClientRect();
+                if (rect.width && rect.height) set(((event.clientX - rect.left) / rect.width) * 100, ((event.clientY - rect.top) / rect.height) * 100, done);
+            };
+            box.addEventListener('pointerdown', (event) => {
+                event.preventDefault();
+                box.focus({ preventScroll: true });
+                box.setPointerCapture(event.pointerId);
+                follow(event, false);
+                const move = (e) => follow(e, false);
+                const end = (e) => {
+                    box.removeEventListener('pointermove', move);
+                    ['pointerup', 'pointercancel'].forEach((name) => box.removeEventListener(name, end));
+                    if (e.type === 'pointerup') follow(e, true); else PE.emit(input);
+                };
+                box.addEventListener('pointermove', move);
+                ['pointerup', 'pointercancel'].forEach((name) => box.addEventListener(name, end));
+            });
+            box.addEventListener('keydown', (event) => {
+                const step = { ArrowLeft: [-5, 0], ArrowRight: [5, 0], ArrowUp: [0, -5], ArrowDown: [0, 5] }[event.key];
+                if (!step) return;
+                event.preventDefault();
+                const [x, y] = focusPoint(input.value);
+                set(x + step[0], y + step[1]);
+            });
+            PE.syncFocus(wrap);
+        });
+    };
+
+    // ── Coppie nome / valore (le info di un preferito) ──────────────────────
+    /*
+     * Il campo nascosto tiene [["year","2025"],...]. I nomi che la ricerca riempie
+     * sono codici, cosi' il profilo li mostra nella lingua di chi guarda: qui si
+     * leggono tradotti, e un nome scritto a mano resta com'e'.
+     */
+    const PAIRS_MAX = 8;
+    const pairNames = data.favoriteInfo || {};
+
+    PE.initPairs = (root = document) => {
+        PE.$$('[data-pairs-field]', root).forEach((wrap) => {
+            if (wrap.dataset.ready) return;
+            wrap.dataset.ready = '1';
+            const input = wrap.querySelector('input');
+            const list = document.createElement('div');
+            list.className = 'pe-pairs';
+            const add = document.createElement('button');
+            add.type = 'button';
+            add.className = 'pe-add';
+            add.innerHTML = `<i class="fa-solid fa-plus" aria-hidden="true"></i><span>${PE.escape(PE.t('Aggiungi una riga', 'Add a row'))}</span>`;
+            wrap.append(list, add);
+
+            const save = () => {
+                const rows = PE.$$('.pe-pair', list).map((row) => PE.$$('input', row).map((el) => el.value.trim())).filter(([name, value]) => name && value);
+                const codes = Object.fromEntries(Object.entries(pairNames).map(([code, name]) => [name.toLowerCase(), code]));
+                input.value = rows.length ? JSON.stringify(rows.map(([name, value]) => [codes[name.toLowerCase()] || name, value])) : '';
+                add.hidden = list.children.length >= PAIRS_MAX;
+            };
+            const row = (name = '', value = '') => {
+                const el = document.createElement('div');
+                el.className = 'pe-pair';
+                el.innerHTML = `<input type="text" class="pe-input" maxlength="30" autocomplete="off" placeholder="${PE.escape(PE.t('Anno', 'Year'))}" aria-label="${PE.escape(PE.t('Nome', 'Name'))}">
+                    <input type="text" class="pe-input" maxlength="90" autocomplete="off" placeholder="2025" aria-label="${PE.escape(PE.t('Valore', 'Value'))}">
+                    <button type="button" class="pe-icon-btn pe-icon-btn-sm" aria-label="${PE.escape(PE.t('Togli la riga', 'Remove the row'))}"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>`;
+                [name, value].forEach((text, i) => { el.children[i].value = text; });
+                el.querySelector('button').addEventListener('click', () => { el.remove(); save(); PE.emit(input); });
+                list.appendChild(el);
+                return el;
+            };
+            // Prima del resto dell'editor: quando l'evento sale, il campo e' gia' aggiornato.
+            wrap.addEventListener('input', (event) => { if (event.target !== input) save(); });
+            add.addEventListener('click', () => { row().querySelector('input').focus(); save(); });
+
+            let rows = [];
+            try { rows = JSON.parse(input.value || '[]'); } catch (_) { /* vuoto */ }
+            (Array.isArray(rows) ? rows : []).slice(0, PAIRS_MAX).forEach((pair) => row(pairNames[pair[0]] || pair[0], pair[1]));
+            add.hidden = list.children.length >= PAIRS_MAX;
+        });
+    };
+
     // ── Condizioni di visibilita' (data-show-if) ────────────────────────────
     const fieldValue = (form, name, scope) => {
         if (scope) {
@@ -1212,7 +1345,7 @@
     PE.updateShowIf = (root = document) => {
         const form = document.getElementById('profileEditForm');
         PE.$$('[data-show-if]', root).forEach((el) => {
-            const scope = el.closest('.pe-item');
+            const scope = el.closest('.be-obj, .pe-item');
             const visible = el.dataset.showIf.split('&&').every((expr) => evaluate(expr.trim(), form, scope));
             el.hidden = !visible;
         });
@@ -1226,6 +1359,8 @@
         PE.initSelects(root);
         PE.initIcons(root);
         PE.initMediaUrls(root);
+        PE.initFocus(root);
+        PE.initPairs(root);
         PE.updateShowIf(root);
     };
 
@@ -1236,6 +1371,7 @@
         PE.$$('select.pe-select', root).forEach(PE.syncSelect);
         PE.$$('[data-icon-field]', root).forEach(PE.syncIcon);
         PE.$$('[data-media-url]', root).forEach(PE.syncMediaUrl);
+        PE.$$('[data-focus-field]', root).forEach(PE.syncFocus);
         PE.$$('[data-counter]', root).forEach((input) => input.peSyncCounter?.());
         PE.updateShowIf(root);
     };

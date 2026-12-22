@@ -44,7 +44,7 @@ body.public-profile-body[data-theme="light"] {
 /* ── Testi ───────────────────────────────────────────────────
    Solo dentro il profilo: le finestre sopra la pagina hanno i colori loro. */
 
-body.public-profile-body :is(.bio-page, .profile-floating-audio-btn-container, .profile-snap-dots, .pm) {
+body.public-profile-body :is(.bio-page, .profile-floating-audio-btn-container, .profile-snap-dots, .pm, .pf-panel) {
     --text: var(--c-text, var(--t-text));
     --muted: var(--c-text-2, var(--t-text-2));
     --muted-2: var(--c-text-3, var(--t-text-3));
@@ -55,15 +55,11 @@ body.public-profile-body :is(.bio-page, .profile-floating-audio-btn-container, .
     color: var(--text);
 }
 
-body.public-profile-body .bio-page :is(.bio-social, .bio-featured-link, .bio-project-card, .bio-preview-card, .profile-block-card, .profile-favorite-card, .profile-activity-pill) {
+body.public-profile-body .bio-page :is(.bio-social) {
     color: var(--text);
 }
 
-body.public-profile-body .bio-preview-card__label {
-    color: var(--c-text-2, var(--c-icon-mix, var(--muted)));
-}
-
-body.public-profile-body :is(.profile-embed-header, .ds-error, .profile-block-custom-content blockquote) {
+body.public-profile-body :is( .ds-error, .profile-block-custom-content blockquote) {
     color: var(--muted);
 }
 
@@ -74,7 +70,7 @@ body.public-profile-body .profile-block-custom-content code:not(pre code) {
 
 /* ── Icone ───────────────────────────────────────────────── */
 
-body.public-profile-body :is(.bio-social__icon, .bio-section-heading, .bio-stat-card__icon, .bio-project-card__icon, .bio-preview-card__icon, .profile-embed-header, .profile-owner-nudge, .ds-error, .profile-card-media__fallback) i,
+body.public-profile-body :is(.bio-social__icon, .profile-owner-nudge, .ds-error) i,
 body.public-profile-body .profile-small-meta > span:not(.bio-pill) > i {
     color: var(--p-icon) !important;
 }
@@ -101,21 +97,15 @@ body.public-profile-body .profile-floating-audio-slider {
    Senza una scelta ognuna tiene il tono che ha nel tema. */
 
 body.public-profile-body .bio-pill:not(.bio-pill--bare),
-body.public-profile-body .bio-pill:not(.bio-pill--bare) :is(i, span:not(.bio-dot)),
-body.public-profile-body .profile-activity-pill :is(i, span) {
+body.public-profile-body .bio-pill:not(.bio-pill--bare) :is(i, span:not(.bio-dot)) {
     color: var(--c-pill, var(--t-text)) !important;
-}
-
-body.public-profile-body .profile-activity-pill > i {
-    color: var(--c-pill, var(--c-icon-mix, var(--t-text))) !important;
 }
 
 body.public-profile-body .profile-small-meta .bio-pill--status > i {
     color: var(--c-pill, var(--c-icon-mix, var(--t-text-2))) !important;
 }
 
-body.public-profile-body .profile-small-meta .bio-pill--status,
-body.public-profile-body .profile-favorite-meta {
+body.public-profile-body .profile-small-meta .bio-pill--status {
     color: var(--c-pill, var(--t-text-2)) !important;
 }
 
@@ -123,25 +113,8 @@ body.public-profile-body .profile-small-meta .bio-pill--live {
     color: var(--c-pill, var(--t-online)) !important;
 }
 
-body.public-profile-body .profile-activity-pill small {
-    color: var(--c-pill, var(--t-text-3)) !important;
-}
-
 body.public-profile-body .profile-tag-pill {
     --tag-fg: var(--c-pill, var(--t-text));
-}
-
-body.public-profile-body .profile-favorite-tag {
-    color: var(--c-pill, var(--c-icon-mix, var(--t-text)));
-}
-
-body.public-profile-body .profile-card-tag {
-    color: var(--c-pill, var(--t-text));
-}
-
-/* I colori scelti per la singola etichetta stanno nel suo style e vincono. */
-body.public-profile-body .profile-card-tag {
-    background-color: color-mix(in srgb, var(--c-pill, var(--t-text)) 12%, transparent);
 }
 
 /* ── Pulsanti ────────────────────────────────────────────────
@@ -154,32 +127,6 @@ body.public-profile-body .bio-page :is(.bio-button, .bio-button i, .bio-button s
 
 body.public-profile-body .bio-page :is(.bio-button--primary, .bio-button--primary i, .bio-button--primary span) {
     color: var(--c-button-fill) !important;
-}
-
-body.public-profile-body .profile-link-button {
-    --p-button: var(--c-button, var(--t-text));
-    --p-button-2: var(--c-button-2, var(--t-text-2));
-    --p-button-icon: var(--c-button, var(--c-icon-mix, var(--t-text)));
-}
-
-body.public-profile-body:is([data-profile-link-style="solid"], [data-profile-link-style="gradient"]) .profile-link-button {
-    --p-button: var(--c-button-fill);
-    --p-button-2: color-mix(in srgb, var(--c-button-fill) 84%, transparent);
-    --p-button-icon: var(--c-button-fill);
-}
-
-body.public-profile-body .profile-link-button,
-body.public-profile-body .profile-link-button strong,
-body.public-profile-body .profile-link-button > i {
-    color: var(--p-button) !important;
-}
-
-body.public-profile-body .profile-link-button .bio-featured-link__icon i {
-    color: var(--p-button-icon) !important;
-}
-
-body.public-profile-body .profile-link-button em {
-    color: var(--p-button-2) !important;
 }
 
 body.public-profile-body .click-to-enter-btn {

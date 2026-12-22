@@ -32,7 +32,7 @@
     const LIVE_FIELDS = new Set([
         'accent_color', 'profile_secondary_color', 'profile_text_color', 'profile_theme', 'profile_card_color', 'profile_card_opacity', 'profile_card_blur',
         'profile_border_radius', 'profile_ui_shape', 'profile_avatar_shape', 'profile_border_width', 'profile_border_color', 'profile_border_opacity', 'profile_border_style',
-        'profile_link_style', 'profile_button_size', 'profile_social_size', 'profile_icon_spacing', 'profile_badge_size', 'profile_font',
+        'profile_social_size', 'profile_icon_spacing', 'profile_badge_size', 'profile_font',
         'profile_icon_color', 'profile_pill_color', 'profile_button_color', 'profile_bg_color', 'profile_bg_opacity',
         'profile_bg_overlay_opacity', 'profile_bg_blur', 'profile_bg_orbs_opacity',
         'display_name', 'username', 'bio',
@@ -115,6 +115,7 @@
 
     /** Riporta il form a un'istantanea (annulla, ripeti). */
     const restore = (snap) => {
+        PE.blocks.remember();
         const entries = JSON.parse(snap);
         const values = new Map();
         entries.forEach(([key, value]) => {
@@ -156,6 +157,7 @@
         PE.syncAll();
         syncDerived();
         PE.refreshSectionSummaries();
+        PE.blocks.rebind();
         PE.cosm?.sync?.(); // R9: l'area «Cosmetici» ridisegna dai suoi campi nascosti
     };
 
@@ -262,11 +264,12 @@
     redoBtn?.addEventListener('click', () => goHistory(1));
 
     /** Da chiamare dopo ogni modifica. `structural`: l'anteprima va ricaricata. */
-    PE.changed = ({ structural = false, live = true } = {}) => {
+    /** `typing`: sta scrivendo un testo che si vede solo ricaricando, si aspetta la pausa. */
+    PE.changed = ({ structural = false, live = true, typing = false } = {}) => {
         if (!ready) return;
         changeCount++;
         if (live) sendLive();
-        if (structural) reloadPending = true;
+        if (structural || typing) reloadPending = true;
         scheduleDraft(structural ? 350 : 700);
         scheduleHistory();
         renderStatus();
@@ -279,18 +282,16 @@
         const el = event.target;
         if (!(el instanceof HTMLElement) || el.type === 'file' || el.closest('.pe-popover')) return;
         if (el.id === 'peCharacterSearch' || el.id === 'pePaletteInput') return;
-        const insideItems = el.closest('.pe-item, .pe-badges, #peCharacters, [data-section-config], [data-instance-config], [data-instance-eye]');
+        const insideItems = el.closest('.pe-item, .pe-badges, #peCharacters, [data-config], [data-instance-eye]');
         const name = el.name || '';
         if (!name && !insideItems && !el.dataset.field && !el.dataset.local) return;
 
         syncDerived(el);
         PE.updateShowIf();
-        const structural = insideItems ? event.type === 'change' || !el.matches('input[type="text"], input[type="url"], textarea') : (name && !LIVE_FIELDS.has(name));
-        // Il testo dentro le liste ricarica l'anteprima solo a fine battitura.
-        if (insideItems && event.type === 'input' && el.matches('input[type="text"], input[type="url"], textarea')) {
-            reloadPending = true;
-        }
-        PE.changed({ structural: !!structural });
+        const writing = event.type === 'input' && el.matches('input[type="text"], input[type="url"], input[type="range"], textarea');
+        const structural = insideItems ? !writing : (name && !LIVE_FIELDS.has(name));
+        // Testi e cursori dentro le liste ricaricano l'anteprima solo a fine movimento.
+        PE.changed({ structural: !!structural, typing: !!insideItems && writing });
     };
     form.addEventListener('input', onFieldEvent);
     form.addEventListener('change', onFieldEvent);
@@ -319,6 +320,9 @@
         }
         return luminance(under) > 0.4 ? '#111827' : '#ffffff';
     };
+
+    PE.contrast = contrast;
+    PE.readable = readable;
 
     /** Un riquadro com'e' sopra il colore di sfondo, coi valori del form o quelli che stanno per arrivare. */
     const cardColor = (next = {}) => {
@@ -350,15 +354,13 @@
         const bgOpacity = Number(byName('profile_bg_opacity')?.value ?? 80) / 100;
         const card = cardColor();
         const unsure = cardOpacity < 0.4 && bgOpacity < 0.6;
-        const filled = radioValue('profile_link_style') === 'solid';
-        const fill = blend(accent, value('profile_secondary_color') || accent, 0.5);
         const ownColors = ['gradient', 'rainbow', 'fire', 'water']; // PROFILE_NAME_EFFECTS_OWN_COLORS
         const rules = {
             profile_name_color: { color: ownColors.includes(radioValue('profile_name_effect')) ? null : value('profile_name_color'), under: card, min: 2, text: t('Il nome si legge poco sui riquadri.', 'Your name is hard to read on the boxes.') },
             profile_text_color: { color: value('profile_text_color') || base, under: card, min: 4.5, text: t('I testi si leggono poco sui riquadri.', 'Text is hard to read on the boxes.') },
             profile_icon_color: { color: value('profile_icon_color'), under: card, min: 3, text: t('Le icone si vedono poco sui riquadri.', 'Icons are hard to see on the boxes.') },
             profile_pill_color: { color: value('profile_pill_color'), under: blend(accent, card, 0.12), min: 4.5, text: t('Le pillole si leggono poco.', 'Pills are hard to read.') },
-            profile_button_color: { color: value('profile_button_color'), under: filled ? fill : card, min: filled ? 3 : 4.5, text: t('I pulsanti si leggono poco.', 'Buttons are hard to read.') },
+            profile_button_color: { color: value('profile_button_color'), under: card, min: 4.5, text: t('I pulsanti si leggono poco.', 'Buttons are hard to read.') },
         };
         notes.forEach((note) => {
             const rule = rules[note.dataset.contrastFor];
@@ -726,6 +728,7 @@
             panel.classList.toggle('is-active', active);
         });
         document.body.classList.remove('pe-show-preview');
+        PE.blocks.close();
         const panel = document.getElementById('pePanel');
         if (panel && !focus) panel.scrollTop = 0;
         try { sessionStorage.setItem(storageKey('view'), view); } catch (_) { /* niente */ }
@@ -907,7 +910,7 @@
             profile_name_color: nameColor({ profile_theme: 'dark', profile_card_opacity: 68, ...data.siteLook.dark }),
             profile_theme: 'dark', ...data.siteLook.dark, profile_layout_choice: 'clean',
             profile_border_radius: 30, profile_ui_shape: 'pill', profile_avatar_shape: 'circle', profile_card_opacity: 68, profile_card_blur: 20,
-            profile_border_width: 1, profile_border_color: '', profile_border_opacity: 100, profile_border_style: '0', profile_link_style: 'glass', profile_button_size: 48,
+            profile_border_width: 1, profile_border_color: '', profile_border_opacity: 100, profile_border_style: '0',
             profile_socials_style: 'icons', profile_social_size: 42, profile_icon_spacing: 8, profile_font: 'Poppins',
             profile_icon_color: '', profile_pill_color: '', profile_button_color: '', profile_bg_opacity: 80,
             profile_bg_overlay_opacity: 1, profile_bg_blur: 0, profile_bg_orbs_opacity: 0,
