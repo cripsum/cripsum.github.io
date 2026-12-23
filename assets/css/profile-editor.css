@@ -1455,6 +1455,35 @@
 .art-card--wide b { width: 15px; align-self: end; }
 .art-card--wide b:last-child { width: 10px; align-self: start; }
 
+/* Attivita' e server di Discord: righe con immagine, testo e cosa a destra. */
+.art-dw {
+    display: grid;
+    grid-template-columns: 7px 1fr;
+    align-content: center;
+    align-items: center;
+    gap: 3px 4px;
+    width: 52px;
+    height: 38px;
+    padding: 4px 6px;
+    overflow: hidden;
+    border: 1px solid var(--pe-line-strong);
+    border-radius: 7px;
+}
+
+.art-dw i { width: 7px; height: 7px; border-radius: 2px; background: currentColor; }
+.art-dw b { width: 80%; height: 3px; border-radius: 2px; background: currentColor; opacity: 0.45; }
+.art-dw:not(.art-dw--hero, .art-dw--cover) i:first-child { border-radius: 50%; }
+.art-dw--turn s { grid-column: 2; height: 2px; border-radius: 2px; background: linear-gradient(90deg, currentColor 30%, #0000 30% 36%, rgb(255 255 255 / 0.22) 36% 66%, #0000 66% 72%, rgb(255 255 255 / 0.22) 72%); }
+.art-dw--hero { grid-template-columns: 16px 1fr; }
+.art-dw--hero i { grid-row: 1 / 3; width: 16px; height: 16px; border-radius: 3px; }
+.art-dw--hero b { align-self: end; }
+.art-dw--hero b + b { width: 55%; align-self: start; }
+.art-dw--hero s { grid-column: 1 / -1; width: 60%; height: 3px; border-radius: 2px; background: currentColor; opacity: 0.25; }
+.art-dw:is(.art-dw--mini, .art-dw--cover) { grid-template-columns: 7px 1fr auto; }
+.art-dw u { width: 9px; height: 5px; border-radius: 3px; background: currentColor; }
+.art-dw--cover { align-content: end; }
+.art-dw--cover s { grid-column: 1 / -1; height: 16px; margin: -4px -6px 1px; background: currentColor; opacity: 0.25; }
+
 .art-layout--clean {
     flex-direction: column;
     align-items: center;
@@ -5036,6 +5065,11 @@
 
     .pe-tiles {
         --pe-cols: 3 !important;
+    }
+
+    /* Quattro aspetti: tre in riga lascerebbero il quarto da solo. */
+    .pe-tiles:has(.art-dw) {
+        --pe-cols: 2 !important;
     }
 
     .pe-toasts {

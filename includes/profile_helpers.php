@@ -1196,6 +1196,10 @@ function profile_fetch_discord_server_data(?string $inviteCode): ?array
                 'icon_hash' => $data['guild']['icon'] ?? null,
                 'online_members' => $data['approximate_presence_count'] ?? 0,
                 'total_members' => $data['approximate_member_count'] ?? 0,
+                'banner_hash' => $data['guild']['banner'] ?? null,
+                'about' => $data['guild']['description'] ?? null,
+                'verified' => in_array('VERIFIED', (array)($data['guild']['features'] ?? []), true),
+                'partner' => in_array('PARTNERED', (array)($data['guild']['features'] ?? []), true),
                 'fetched_at' => time()
             ];
         }

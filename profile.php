@@ -1107,7 +1107,7 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
                         'badges' => $badgesInName ? '' : $miniBadgesHtml,
                         'tags' => profile_card_tags_html(json_decode($profile['profile_tags_json'] ?? '[]', true)),
                         'socials' => profile_card_socials_html($visibleSocials, (string)$socialsStyle, (int)($profile['is_premium'] ?? 0) === 1),
-                        'server' => $showDiscord && !empty($widgetData) ? profile_card_server_html($widgetData, $profileLang) : '',
+                        'server' => $showDiscord && !empty($widgetData) ? profile_card_server_html($widgetData, $profileLang, $card['sv']) : '',
                     ];
                     ob_start();
                     if ($hasMusic && $showAudioPlayer) {
@@ -1134,17 +1134,17 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
                     ob_start();
                     ?>
                     <?php if ($showDiscord && $discordId && profile_card_shows($card, 'discord')): ?>
-                        <div class="profile-discord-left" data-part="discord" aria-label="<?php echo $pt('Attività su Discord', 'Discord activity'); ?>">
-                            <div class="discord-box" id="discordBox">
-                                <?php
-                                // Dentro una funzione: il file usa nomi comuni ($customStatus, $user,
-                                // $data...) e senza sovrascriveva quelli del profilo. Lo stato in
-                                // fondo alla card diventava «Array».
-                                (static function (string $discordProfileId, string $discordLang): void {
-                                    require __DIR__ . '/includes/discord_status.php';
-                                })((string)$discordId, $profileLang);
-                                ?>
-                            </div>
+                        <?php
+                        // Dentro una funzione: il file usa nomi comuni ($data...) e senza
+                        // sovrascriveva quelli del profilo.
+                        $discordHtml = (static function (string $discordProfileId, string $discordLang, string $discordLook): string {
+                            ob_start();
+                            require __DIR__ . '/includes/discord_status.php';
+                            return trim((string)ob_get_clean());
+                        })((string)$discordId, $profileLang, $card['dc']);
+                        ?>
+                        <div class="profile-discord-left" data-part="discord" aria-label="<?php echo $pt('Attività su Discord', 'Discord activity'); ?>"<?php echo $discordHtml === '' ? ' hidden' : ''; ?>>
+                            <div class="discord-box" id="discordBox" data-look="<?php echo profile_h($card['dc']); ?>"><?php echo $discordHtml; ?></div>
                         </div>
                     <?php endif; ?>
                     <?php $cardParts['discord'] = trim(ob_get_clean()); ob_start(); ?>

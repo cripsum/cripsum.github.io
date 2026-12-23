@@ -18,6 +18,8 @@
  *   bio       still | type | lines
  *   socials   theme | brand
  *   badges    strip | ring | bare
+ *   dc        l'attivita' di Discord: turn | list | hero | mini
+ *   sv        il server di Discord: row | cover
  *   order     i pezzi della card dall'alto in basso, separati da virgole
  *   off       i pezzi spenti: quello che c'e' scritto resta salvato
  *
@@ -30,6 +32,9 @@ const PROFILE_CARD_COVER_HEIGHTS = ['low', 'mid', 'high'];
 const PROFILE_CARD_BIO = ['still', 'type', 'lines'];
 const PROFILE_CARD_SOCIALS = ['theme', 'brand'];
 const PROFILE_CARD_BADGES = ['strip', 'ring', 'bare'];
+/** Come si vedono l'attivita' (includes/discord_widget.php) e il server di Discord. */
+const PROFILE_CARD_DISCORD = ['turn', 'list', 'hero', 'mini'];
+const PROFILE_CARD_SERVER = ['row', 'cover'];
 /** I pezzi che si spostano, nel loro ordine di base, e quelli col posto fisso. */
 const PROFILE_CARD_PARTS = ['bio', 'facts', 'badges', 'tags', 'socials', 'player', 'discord', 'server', 'meta'];
 const PROFILE_CARD_FIXED = ['cover', 'views', 'thought', 'pronouns'];
@@ -40,7 +45,7 @@ const PROFILE_CARD_PLACE_MAX = 40;
 const PROFILE_CARD_DEFAULTS = [
     'cover' => '', 'cover_h' => 'mid', 'cover_pos' => '', 'format' => 'center', 'thought' => '',
     'pronouns' => '', 'place' => '', 'tz' => '', 'birth' => '',
-    'bio' => 'still', 'socials' => 'theme', 'badges' => 'strip',
+    'bio' => 'still', 'socials' => 'theme', 'badges' => 'strip', 'dc' => 'turn', 'sv' => 'row',
     'order' => '', 'off' => '',
 ];
 
@@ -146,6 +151,8 @@ function profile_card_clean($raw, bool $isPremium): array
         'bio' => $pick('bio', PROFILE_CARD_BIO),
         'socials' => $pick('socials', PROFILE_CARD_SOCIALS),
         'badges' => $pick('badges', PROFILE_CARD_BADGES),
+        'dc' => $pick('dc', PROFILE_CARD_DISCORD),
+        'sv' => $pick('sv', PROFILE_CARD_SERVER),
         'order' => $order,
         // Player e riga in fondo hanno gia' un interruttore loro (il secondo e' Premium).
         'off' => implode(',', array_diff(array_intersect(array_merge(PROFILE_CARD_FIXED, PROFILE_CARD_PARTS), $list('off')), ['player', 'meta'])),
@@ -343,26 +350,55 @@ function profile_card_socials_html(array $socials, string $style, bool $isPremiu
     return $html . '</div>';
 }
 
-/** Il server Discord: nome, quante persone, il pulsante per entrare. */
-function profile_card_server_html(array $server, string $lang): string
+/** Quante persone: 1.203, 611k, 4,5 mln. */
+function profile_card_count(int $n, bool $en): string
+{
+    if ($n >= 1000000) {
+        $text = rtrim(rtrim(number_format($n / 1000000, 1, $en ? '.' : ',', ''), '0'), '.,');
+        return $text . ($en ? 'M' : ' mln');
+    }
+    return $n >= 100000 ? intdiv($n, 1000) . 'k' : number_format($n, 0, '', $en ? ',' : '.');
+}
+
+/**
+ * Il server Discord: nome, quante persone, il pulsante per entrare. Con `cover`
+ * sopra c'e' l'immagine del server; se non ne ha una resta la riga.
+ */
+function profile_card_server_html(array $server, string $lang, string $look = 'row'): string
 {
     $en = $lang === 'en';
-    $name = (string)($server['server_name'] ?? '');
+    $name = trim((string)($server['server_name'] ?? ''));
     $code = (string)($server['code'] ?? '');
     if ($name === '' || $code === '') {
         return '';
     }
-    $hash = (string)($server['icon_hash'] ?? '');
     $guild = (string)($server['guild_id'] ?? '');
-    $icon = $hash !== '' && $guild !== ''
-        ? '<img class="ds-avatar ds-avatar--server" src="' . profile_h('https://cdn.discordapp.com/icons/' . rawurlencode($guild) . '/' . rawurlencode($hash) . (str_starts_with($hash, 'a_') ? '.gif' : '.png') . '?size=128') . '" alt="" loading="lazy">'
-        : '<span class="ds-avatar ds-avatar--server"><i class="fa-brands fa-discord" aria-hidden="true"></i></span>';
-    $number = static fn($n): string => number_format((int)$n, 0, '', $en ? ',' : '.');
-    return '<div class="profile-discord-left" data-part="server" aria-label="' . ($en ? 'Discord server' : 'Server Discord') . '"><div class="ds-card"><div class="ds-profile">'
-        . $icon
-        . '<div class="ds-main"><div class="ds-name">' . profile_h($name) . '</div><div class="ds-status-text"><i class="bio-dot" aria-hidden="true"></i><span>'
-        . $number($server['online_members'] ?? 0) . ' online · ' . $number($server['total_members'] ?? 0) . ($en ? ' members' : ' membri') . '</span></div></div>'
-        . '<a class="ds-join" href="https://discord.gg/' . rawurlencode($code) . '" target="_blank" rel="noopener noreferrer">' . ($en ? 'Join' : 'Entra') . '</a>'
+    $image = static fn(string $folder, $hash, string $type, int $size): string => $guild !== '' && (string)$hash !== ''
+        ? profile_h("https://cdn.discordapp.com/{$folder}/" . rawurlencode($guild) . '/' . rawurlencode((string)$hash) . ".{$type}?size={$size}") : '';
+
+    $hash = (string)($server['icon_hash'] ?? '');
+    $icon = $image('icons', $hash, str_starts_with($hash, 'a_') ? 'gif' : 'png', 128);
+    if ($icon !== '') {
+        $icon = '<img class="dw-guild" src="' . $icon . '" alt="" loading="lazy">';
+    } else {
+        // Senza immagine le iniziali, come fa Discord.
+        $words = array_slice(preg_split('/\s+/u', $name, -1, PREG_SPLIT_NO_EMPTY) ?: [], 0, 2);
+        $icon = '<span class="dw-guild" aria-hidden="true">' . profile_h(implode('', array_map(static fn(string $w): string => mb_substr($w, 0, 1), $words))) . '</span>';
+    }
+
+    $banner = $look === 'cover' ? $image('banners', $server['banner_hash'] ?? '', 'webp', 1024) : '';
+    $about = $banner !== '' ? trim((string)($server['about'] ?? '')) : '';
+    $mark = !empty($server['verified']) ? ['', $en ? 'Verified' : 'Verificato'] : (!empty($server['partner']) ? [' is-partner', 'Partner'] : null);
+    $mark = $mark ? '<svg class="dw-tick' . $mark[0] . '" viewBox="0 0 16 16" role="img" aria-label="' . $mark[1] . '"><path fill-rule="evenodd" d="M8 0l1.9 1.6 2.5-.2.6 2.4 2.1 1.3L14.2 8l.9 2.9-2.1 1.3-.6 2.4-2.5-.2L8 16l-1.9-1.6-2.5.2-.6-2.4L.9 10.9 1.8 8 .9 5.1 3 3.8l.6-2.4 2.5.2L8 0Zm3.6 5.7-1.1-1.1L7 8.1 5.5 6.6 4.4 7.7 7 10.3l4.6-4.6Z"/></svg>' : '';
+
+    return '<div class="profile-discord-left" data-part="server" data-look="' . ($banner !== '' ? 'cover' : 'row') . '" aria-label="' . ($en ? 'Discord server' : 'Server Discord') . '"><div class="dw">'
+        . ($banner !== '' ? '<div class="dw-banner"><img src="' . $banner . '" alt="" loading="lazy"></div>' : '')
+        . '<div class="dw-row">' . $icon
+        . '<div class="dw-text"><b>' . profile_h($name) . $mark . '</b><small class="dw-counts"><span>'
+        . profile_card_count((int)($server['online_members'] ?? 0), $en) . ' online</span><span>'
+        . profile_card_count((int)($server['total_members'] ?? 0), $en) . ($en ? ' members' : ' membri') . '</span></small></div>'
+        . '<a class="dw-join" href="https://discord.gg/' . rawurlencode($code) . '" target="_blank" rel="noopener noreferrer">' . ($en ? 'Join' : 'Entra') . '</a>'
+        . ($about !== '' ? '<p class="dw-about">' . profile_h($about) . '</p>' : '')
         . '</div></div></div>';
 }
 

@@ -52,11 +52,8 @@
         // Un conto alla rovescia cambia a ogni secondo: le cifre le scrive sections.js.
         root.querySelectorAll('[data-pf-count] .pb-count__row > * > :first-child').forEach((el) => { el.textContent = ''; });
         // Lo stesso per il tempo delle attivita' di Discord (profile.js).
-        root.querySelectorAll('.js-activity-timestamp').forEach((el) => {
-            const time = el.querySelector('.ds-activity-time');
-            if (time) time.textContent = '';
-            el.querySelector('.ds-activity-bar > span')?.removeAttribute('style');
-        });
+        root.querySelectorAll('[data-dw-time]').forEach((el) => { el.textContent = ''; });
+        root.querySelectorAll('.dw-bar > span').forEach((el) => el.removeAttribute('style'));
     };
 
     let base = document.body.cloneNode(true);

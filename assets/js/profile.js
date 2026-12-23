@@ -15,7 +15,6 @@
 
     const toast = document.getElementById('bioToast') || document.getElementById('profileToast');
     let toastTimer = null;
-    let activityInterval = null;
 
     const getResolvedVolume = (profileUrl, defaultVol) => {
         const volumeKey = 'cripsum.profile.audioVolume.' + profileUrl;
@@ -317,60 +316,142 @@
         });
     };
 
-    const initActivityCarousel = () => {
-        const activities = document.querySelectorAll('.js-activity-item');
-        clearInterval(activityInterval);
-        if (!activities.length) return;
-        let current = 0;
-        activities.forEach((item, index) => item.classList.toggle('is-active', index === 0));
-        if (activities.length <= 1) return;
-        activityInterval = setInterval(() => {
-            activities[current].classList.remove('is-active');
-            current = (current + 1) % activities.length;
-            activities[current].classList.add('is-active');
-        }, 4300);
+    // ── L'attivita' di Discord (includes/discord_widget.php) ────────────────
+    /** Porta davanti l'attivita' n: quelle che scorrono e quella in primo piano. */
+    const showActivity = (widget, n) => {
+        widget.querySelectorAll('[data-dw-item]').forEach((item, i) => {
+            item.classList.toggle('is-out', i !== n && item.classList.contains('is-on'));
+            item.classList.toggle('is-on', i === n);
+        });
+        const turn = widget.classList.contains('dw--turn');
+        widget.querySelectorAll('[data-dw-go]').forEach((button, i) => {
+            if (!turn) { button.hidden = i === n; return; }
+            button.classList.remove('is-on', 'is-done');
+            void button.offsetWidth; // il trattino riparte da capo anche se era gia' lui
+            if (i <= n) button.classList.add(i === n ? 'is-on' : 'is-done');
+        });
     };
 
-    // Le stesse scritte di discordActivityTime() in includes/discord_status.php.
-    const clock = (seconds) => {
-        const s = Math.max(0, Math.floor(seconds));
-        const two = (n) => String(n).padStart(2, '0');
-        return s >= 3600
-            ? `${Math.floor(s / 3600)}:${two(Math.floor((s % 3600) / 60))}:${two(s % 60)}`
-            : `${Math.floor(s / 60)}:${two(s % 60)}`;
+    // Un'immagine che non arriva lascia il posto al simbolo dell'attivita' o alle iniziali del server.
+    const dropBrokenImage = (img) => {
+        const art = img.closest('.dw-art');
+        if (art && !img.classList.contains('dw-mini')) {
+            art.innerHTML = `<i class="fa-solid fa-${art.dataset.icon}" aria-hidden="true"></i>`;
+        } else if (art) {
+            img.remove();
+        } else if (img.closest('.dw-banner')) {
+            img.closest('[data-part]')?.setAttribute('data-look', 'row');
+            img.closest('.dw').querySelector('.dw-about')?.remove();
+            img.closest('.dw-banner').remove();
+        } else if (img.classList.contains('dw-guild')) {
+            const initials = document.createElement('span');
+            initials.className = 'dw-guild';
+            initials.setAttribute('aria-hidden', 'true');
+            initials.textContent = img.closest('.dw-row').querySelector('b').textContent.trim().split(/\s+/).slice(0, 2).map((w) => [...w][0]).join('');
+            img.replaceWith(initials);
+        } else {
+            img.style.visibility = 'hidden';
+        }
+    };
+
+    const initDiscordWidget = () => {
+        document.addEventListener('click', (event) => {
+            const button = event.target.closest?.('[data-dw-go]');
+            if (button) showActivity(button.closest('.dw'), Number(button.dataset.dwGo));
+        });
+        // Il trattino pieno passa alla prossima: cosi' col mouse sopra si ferma tutto insieme.
+        document.addEventListener('animationend', (event) => {
+            if (event.animationName !== 'dwTurn') return;
+            const widget = event.target.closest('.dw');
+            const count = widget.querySelectorAll('[data-dw-go]').length;
+            showActivity(widget, (Number(event.target.closest('[data-dw-go]').dataset.dwGo) + 1) % count);
+        });
+        document.addEventListener('error', (event) => {
+            if (event.target.tagName === 'IMG' && event.target.closest('.dw')) dropBrokenImage(event.target);
+        }, true);
+        // Quelle gia' rotte prima che arrivasse questo file non lo dicono piu'.
+        document.querySelectorAll('.dw img').forEach((img) => {
+            if (img.complete && !img.naturalWidth && img.currentSrc) dropBrokenImage(img);
+        });
+    };
+
+    // Le stesse scritte di discord_time() in includes/discord_widget.php.
+    const discordTime = (mode, start, end, en, now = Math.floor(Date.now() / 1000)) => {
+        if (mode === 'at') {
+            const s = Math.min(Math.max(0, now - start), end - start);
+            const two = (n) => String(n).padStart(2, '0');
+            return s >= 3600
+                ? `${Math.floor(s / 3600)}:${two(Math.floor((s % 3600) / 60))}:${two(s % 60)}`
+                : `${Math.floor(s / 60)}:${two(s % 60)}`;
+        }
+        const left = !start && end > 0;
+        if (!start && end <= now) return '';
+        const minutes = Math.floor(Math.max(0, left ? end - now : now - start) / 60);
+        if (minutes < 1) {
+            if (left) return en ? 'ending now' : 'sta per finire';
+            if (mode === 'short') return en ? 'now' : 'ora';
+            return en ? 'just now' : 'da poco';
+        }
+        const hours = Math.floor(minutes / 60);
+        let text = `${minutes} min`;
+        if (hours >= 48) {
+            const days = Math.floor(hours / 24);
+            text = mode === 'short' ? `${days} ${en ? 'd' : 'g'}` : `${days} ${en ? 'days' : 'giorni'}`;
+        } else if (hours) text = `${hours} h${mode === 'since' && minutes % 60 ? ` ${minutes % 60} min` : ''}`;
+        if (left) return en ? `${text} left` : `ancora ${text}`;
+        return mode === 'short' ? text : `${en ? 'for' : 'da'} ${text}`;
     };
 
     const updateActivityTimestamps = () => {
         const en = document.documentElement.lang === 'en';
-        const now = Math.floor(Date.now() / 1000);
-        document.querySelectorAll('.js-activity-timestamp').forEach((element) => {
-            const start = Math.floor(Number(element.dataset.start || 0) / 1000);
-            const end = Math.floor(Number(element.dataset.end || 0) / 1000);
-            const label = element.querySelector('.ds-activity-time');
-            if (!label) return;
-            let text = '';
-            if (start && end > start) {
-                const at = Math.min(Math.max(0, now - start), end - start);
-                text = `${clock(at)} / ${clock(end - start)}`;
-                element.querySelector('.ds-activity-bar > span')?.style.setProperty('--p', (at / (end - start)).toFixed(4));
-            } else if (start) text = (en ? 'for ' : 'da ') + clock(now - start);
-            else if (end) text = en ? `${clock(end - now)} left` : `ancora ${clock(end - now)}`;
-            if (label.textContent !== text) label.textContent = text;
+        const now = Date.now() / 1000;
+        document.querySelectorAll('.dw [data-start]').forEach((item) => {
+            const start = Number(item.dataset.start);
+            const end = Number(item.dataset.end);
+            item.querySelectorAll('[data-dw-time]').forEach((label) => {
+                const text = discordTime(label.dataset.dwTime, start, end, en);
+                if (label.textContent !== text) label.textContent = text;
+            });
+            if (start && end > start) item.querySelector('.dw-bar > span')?.style.setProperty('--p', Math.min(1, Math.max(0, (now - start) / (end - start))).toFixed(4));
         });
     };
 
+    let discordMisses = 0;
     const refreshDiscordStatus = async () => {
         const box = document.getElementById('discordBox');
         const discordId = body.dataset.discordId;
         if (!box || !discordId) return;
         try {
-            const response = await fetch(`/includes/discord_status.php?discordId=${encodeURIComponent(discordId)}&lang=${document.documentElement.lang === 'en' ? 'en' : 'it'}`, {
+            const params = new URLSearchParams({ discordId, lang: document.documentElement.lang === 'en' ? 'en' : 'it', look: box.dataset.look || '' });
+            const response = await fetch(`/includes/discord_status.php?${params}`, {
                 headers: { 'X-Requested-With': 'fetch' },
                 cache: 'no-store'
             });
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
-            box.innerHTML = await response.text();
-            initActivityCarousel();
+            const holder = document.createElement('template');
+            holder.innerHTML = await response.text();
+            const next = holder.content.querySelector('.dw');
+            const now = box.querySelector('.dw');
+            // Una risposta vuota puo' essere un attimo di silenzio del bot: si toglie alla terza.
+            if (!next) {
+                if (now && ++discordMisses < 3) return;
+                box.replaceChildren();
+            } else {
+                discordMisses = 0;
+                if (now?.dataset.sign === next.dataset.sign) {
+                    // Non e' cambiato niente: si aggiornano solo gli orari e quello che scorre continua.
+                    const items = now.querySelectorAll('[data-start]');
+                    next.querySelectorAll('[data-start]').forEach((item, i) => Object.assign(items[i].dataset, { start: item.dataset.start, end: item.dataset.end }));
+                } else {
+                    // Si resta su quella che si stava guardando, se c'e' ancora.
+                    const seen = now?.querySelector('[data-dw-item].is-on')?.dataset.dwItem;
+                    const at = Array.from(next.querySelectorAll('[data-dw-item]')).findIndex((item) => item.dataset.dwItem === seen);
+                    if (at > 0) showActivity(next, at);
+                    box.replaceChildren(next);
+                }
+            }
+            const part = box.closest('[data-part="discord"]');
+            if (part) part.hidden = !box.firstElementChild;
             updateActivityTimestamps();
             updateStickyBehavior();
         } catch (error) {
@@ -1056,10 +1137,7 @@
                 if (audio?.dataset.defaultVolume) audio.volume = getResolvedVolume(body.dataset.profileUrl || 'global', Number(audio.dataset.defaultVolume));
             }
             if (player || floating) initFloatingAudioBtn();
-            if (near('.discord-box')) {
-                initActivityCarousel();
-                updateActivityTimestamps();
-            }
+            if (near('.discord-box')) updateActivityTimestamps();
             if (near('.bio-background')) {
                 initLights();
                 // Il vetro bagnato legge lo sfondo.
@@ -1082,7 +1160,7 @@
         initProfileEffects();
         initCursorEffects();
         initCustomCursorImage();
-        initActivityCarousel();
+        initDiscordWidget();
         updateActivityTimestamps();
         initLights();
         initWakeRedraw();

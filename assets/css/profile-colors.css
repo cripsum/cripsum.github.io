@@ -59,7 +59,7 @@ body.public-profile-body .bio-page :is(.bio-social) {
     color: var(--text);
 }
 
-body.public-profile-body :is( .ds-error, .profile-block-custom-content blockquote) {
+body.public-profile-body .profile-block-custom-content blockquote {
     color: var(--muted);
 }
 
@@ -70,13 +70,13 @@ body.public-profile-body .profile-block-custom-content code:not(pre code) {
 
 /* ── Icone ───────────────────────────────────────────────── */
 
-body.public-profile-body :is(.bio-social__icon, .profile-owner-nudge, .ds-error) i,
+body.public-profile-body :is(.bio-social__icon, .profile-owner-nudge) i,
 body.public-profile-body .profile-small-meta > span:not(.bio-pill) > i {
     color: var(--p-icon) !important;
 }
 
-body.public-profile-body :is(.bio-social-icon, .ds-open, .bio-small-button, .profile-floating-audio-btn),
-body.public-profile-body :is(.ds-open, .bio-small-button, .bio-pill--bare) i {
+body.public-profile-body :is(.bio-social-icon, .bio-small-button, .profile-floating-audio-btn),
+body.public-profile-body :is(.bio-small-button, .bio-pill--bare) i {
     color: var(--p-icon-control) !important;
 }
 

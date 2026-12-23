@@ -61,6 +61,12 @@ $tabAnimation = (string)($profile['profile_tab_animation'] ?? 'static');
     'label' => $tt('Mostra Discord sul profilo', 'Show Discord on your profile'),
     'description' => $tt('La tua attività in tempo reale e il widget del server.', 'Your live activity and the server widget.'),
 ]); ?>
+<?php if ($cardReady) pe_choice('card_dc', $card['dc'], [
+    ['value' => 'turn', 'label' => $tt('Una alla volta', 'One at a time'), 'art' => '<span class="art-dw art-dw--turn"><i></i><b></b><s></s><i></i><b></b></span>'],
+    ['value' => 'list', 'label' => $tt('Elenco', 'List'), 'art' => '<span class="art-dw art-dw--list"><i></i><b></b><i></i><b></b><i></i><b></b></span>'],
+    ['value' => 'hero', 'label' => $tt('In primo piano', 'Spotlight'), 'art' => '<span class="art-dw art-dw--hero"><i></i><b></b><b></b><s></s></span>'],
+    ['value' => 'mini', 'label' => $tt('Compatta', 'Compact'), 'art' => '<span class="art-dw art-dw--mini"><i></i><b></b><i></i></span>'],
+], ['label' => $tt('Attività', 'Activity'), 'variant' => 'tiles', 'columns' => 4, 'keywords' => 'aspetto attivita gioco spotify scorre elenco compatta', 'show_if' => 'profile_show_discord&&discord_id']); ?>
 
 <?php pe_text('discord_id', $pv('discord_id'), [
     'label' => $tt('ID utente Discord', 'Discord user ID'),
@@ -82,6 +88,21 @@ $tabAnimation = (string)($profile['profile_tab_animation'] ?? 'static');
     'placeholder' => 'https://discord.gg/…',
     'help' => pe_h($tt('Mostra il widget del tuo server sul profilo.', 'Shows your server widget on your profile.')),
 ]); ?>
+<?php if ($cardReady) pe_choice('card_sv', $card['sv'], [
+    ['value' => 'row', 'label' => $tt('Riga', 'Row'), 'art' => '<span class="art-dw art-dw--mini"><i></i><b></b><u></u></span>'],
+    ['value' => 'cover', 'label' => $tt('Con copertina', 'With cover'), 'art' => '<span class="art-dw art-dw--cover"><s></s><i></i><b></b><u></u></span>'],
+], ['label' => 'Server', 'variant' => 'tiles', 'columns' => 2, 'keywords' => 'aspetto server copertina banner', 'show_if' => 'profile_show_discord&&discord_server_invite']); ?>
+<?php
+// La copertina e' il banner del server: se non ce l'ha si vede la riga, e qui si dice perche'.
+$guildSeen = json_decode((string)($profile['discord_server_cache'] ?? ''), true);
+$guildInvite = $pv('discord_server_invite');
+?>
+<?php if ($cardReady && is_array($guildSeen) && array_key_exists('banner_hash', $guildSeen) && !$guildSeen['banner_hash'] && !preg_match('/&&|\|/', $guildInvite)): ?>
+<p class="pe-note" data-show-if="<?php echo pe_h('profile_show_discord&&card_sv=cover&&discord_server_invite=' . $guildInvite); ?>">
+    <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+    <span><?php echo pe_h($tt('Il tuo server non ha un banner, quindi si vede la riga.', 'Your server has no banner, so the row is shown.')); ?></span>
+</p>
+<?php endif; ?>
 <?php pe_group_end(); ?>
 
 <?php pe_group('grp-tab', $tt('Scheda del browser', 'Browser tab'), $tt('Il titolo che compare nella scheda quando qualcuno apre il tuo profilo.', 'The title shown in the tab when someone opens your profile.'), ['keywords' => 'titolo tab scheda animazione']); ?>
