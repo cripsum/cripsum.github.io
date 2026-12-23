@@ -1,0 +1,582 @@
+/*
+ * Il player della musica nella card (includes/profile_player.php).
+ * Quattro stili sullo stesso markup, scelti da body[data-music-theme]:
+ *   default    Classico    copertina, titolo, comandi; la barra sotto
+ *   retro      Compatto    il play sta nella copertina, titolo e barra di fianco
+ *   cyberpunk  Centrato    copertina grande e cinque comandi in fila
+ *   synthwave  Vinile      il disco gira, il braccio segue il brano
+ * Le misure dipendono dalla larghezza del player, non dello schermo.
+ */
+
+@property --mp-p { syntax: '<number>'; inherits: true; initial-value: 0; }
+
+.mp {
+    --mp-ink: var(--t-ink, 255, 255, 255);
+    --mp-fill: var(--c-accent-text, var(--accent));
+    --mp-on-fill: var(--c-on-accent-text, var(--c-on-accent, #fff));
+    --mp-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    container: mp / inline-size;
+    margin-top: 1.15rem;
+    text-align: start;
+}
+
+.mp-box {
+    position: relative;
+    display: grid;
+    align-items: center;
+    padding: 0.85rem;
+    border: var(--p-item-border-width, 1px) solid var(--p-item-border-color, rgba(var(--mp-ink), 0.12));
+    border-radius: var(--p-radius-item, 16px);
+    background: rgba(var(--mp-ink), 0.05);
+    transition: --mp-p 260ms linear;
+}
+
+.mp.is-seeking .mp-box { transition: none; }
+
+.mp-back, .mp-disc, .mp-sheen, .mp-arm { display: none; }
+
+/* ── Testi ───────────────────────────────────────────────────────────────── */
+.mp-text {
+    grid-area: text;
+    display: block;
+    min-width: 0;
+}
+
+.mp-title, .mp-artist {
+    display: block;
+    overflow: hidden;
+    line-height: 1.35;
+    white-space: nowrap;
+}
+
+.mp-title { font-size: 0.96rem; font-weight: 700; }
+.mp-artist { color: var(--muted); font-size: 0.82rem; font-weight: 500; }
+.mp-artist[hidden] { display: none; }
+
+.mp-run { display: inline-block; }
+
+/* Un titolo che non ci sta sfuma sul bordo e, mentre suona, scorre avanti e indietro. */
+.mp .is-long {
+    margin-inline-start: -0.6rem;
+    padding-inline-start: 0.6rem;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 0.6rem calc(100% - 1.4rem), transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 0.6rem calc(100% - 1.4rem), transparent);
+}
+
+.is-long > .mp-run { animation: mpRun var(--mp-time, 8s) ease-in-out infinite alternate paused; }
+.mp.is-playing .is-long > .mp-run { animation-play-state: running; }
+
+@keyframes mpRun {
+    0%, 14% { transform: none; }
+    86%, 100% { transform: translateX(var(--mp-shift, 0)); }
+}
+
+/* ── Comandi ─────────────────────────────────────────────────────────────── */
+.mp :is(.mp-play, .mp-btn) {
+    display: inline-grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: var(--p-radius-control, 999px);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.mp-play {
+    grid-area: play;
+    z-index: 1;
+    width: 2.75rem;
+    height: 2.75rem;
+    background: var(--mp-fill);
+    color: var(--mp-on-fill);
+    font-size: 1rem;
+    transition: transform 260ms var(--mp-ease), background 160ms ease;
+}
+
+.mp-play:hover { background: color-mix(in srgb, var(--mp-fill) 88%, rgb(var(--mp-ink))); transform: scale(1.05); }
+.mp-play:active { transform: scale(0.94); transition-duration: 90ms; }
+
+/* Il triangolo sembra spostato a sinistra: il suo peso e' tutto da quella parte. */
+.mp-play .fa-play { translate: 0.08em 0; }
+
+.mp-btn {
+    position: relative;
+    width: 2.25rem;
+    height: 2.25rem;
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.95rem;
+    transition: color 160ms ease, background 160ms ease, transform 200ms var(--mp-ease);
+}
+
+.mp-btn:active { transform: scale(0.92); }
+.mp :is(.mp-play, .mp-btn, .mp-range):focus-visible { outline: 2px solid var(--mp-fill); outline-offset: 2px; }
+
+@media (hover: hover) {
+    .mp-btn:hover { background: rgba(var(--mp-ink), 0.09); color: var(--profile-text-color, var(--text)); }
+}
+
+.mp :is(.mp-loop, .mp-back10, .mp-next10) { display: none; }
+
+.mp-back10 > span, .mp-next10 > span { position: absolute; font-size: 0.5rem; font-weight: 700; line-height: 1; translate: 0 0.03rem; }
+.mp-back10 i, .mp-next10 i { font-size: 1.3rem; }
+
+.mp-loop::after {
+    content: "";
+    position: absolute;
+    bottom: 0.2rem;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0;
+    transition: opacity 160ms ease;
+}
+
+.mp-loop.is-on { color: var(--mp-fill); }
+.mp-loop.is-on::after { opacity: 1; }
+
+/* ── Barre: il pieno arriva esattamente al centro del pallino ────────────── */
+.mp-range {
+    --at: var(--mp-p, 0);
+    --thumb: 0.8rem;
+    --line: 0.32rem;
+    --stop: calc(var(--thumb) / 2 + var(--at) * (100% - var(--thumb)));
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    height: 1.5rem;
+    margin: 0;
+    appearance: none;
+    -webkit-appearance: none;
+    border-radius: 99px;
+    background: transparent;
+    cursor: pointer;
+    touch-action: pan-y;
+}
+
+#profileVolumeSlider { --at: var(--mp-v, 0.18); }
+.mp-range:disabled { cursor: default; }
+
+.mp-range::-webkit-slider-runnable-track {
+    height: var(--line);
+    border-radius: 99px;
+    background: linear-gradient(90deg,
+        var(--mp-fill) var(--stop),
+        rgba(var(--mp-ink), 0.3) var(--stop) max(var(--stop), var(--mp-buffered, 0%)),
+        rgba(var(--mp-ink), 0.15) max(var(--stop), var(--mp-buffered, 0%)));
+}
+
+.mp-range::-moz-range-track {
+    height: var(--line);
+    border-radius: 99px;
+    background: linear-gradient(90deg,
+        var(--mp-fill) var(--stop),
+        rgba(var(--mp-ink), 0.3) var(--stop) max(var(--stop), var(--mp-buffered, 0%)),
+        rgba(var(--mp-ink), 0.15) max(var(--stop), var(--mp-buffered, 0%)));
+}
+
+.mp-range::-webkit-slider-thumb {
+    width: var(--thumb);
+    height: var(--thumb);
+    margin-top: calc((var(--line) - var(--thumb)) / 2);
+    appearance: none;
+    -webkit-appearance: none;
+    border: 0;
+    border-radius: 50%;
+    background: var(--mp-fill);
+    transition: transform 200ms var(--mp-ease);
+}
+
+.mp-range::-moz-range-thumb {
+    width: var(--thumb);
+    height: var(--thumb);
+    border: 0;
+    border-radius: 50%;
+    background: var(--mp-fill);
+    transition: transform 200ms var(--mp-ease);
+}
+
+/* Col mouse il pallino compare quando serve; sui telefoni si vede sempre. */
+@media (hover: hover) {
+    .mp-seek .mp-range:is(:disabled, :not(:hover, :focus-visible, :active)) { --stop: calc(var(--at) * 100%); }
+    .mp-seek .mp-range::-webkit-slider-thumb { transform: scale(0); }
+    .mp-seek .mp-range::-moz-range-thumb { transform: scale(0); }
+    .mp-seek .mp-range:enabled:is(:hover, :focus-visible, :active)::-webkit-slider-thumb { transform: none; }
+    .mp-seek .mp-range:enabled:is(:hover, :focus-visible, :active)::-moz-range-thumb { transform: none; }
+}
+
+.mp-seek {
+    grid-area: seek;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-width: 0;
+}
+
+.mp-time {
+    flex: none;
+    min-width: 1.9rem;
+    color: var(--muted);
+    font-size: 0.74rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.mp-time--total { text-align: end; }
+
+/* ── Volume: l'icona apre il cursore ─────────────────────────────────────── */
+.mp-volume {
+    grid-area: vol;
+    position: relative;
+    display: inline-grid;
+    z-index: 3;
+}
+
+.mp-volume__pop {
+    position: absolute;
+    right: 0;
+    bottom: 100%;
+    display: flex;
+    width: 8.5rem;
+    padding: 0.35rem 0.8rem;
+    border: 1px solid rgba(var(--mp-ink), 0.14);
+    border-radius: min(var(--p-radius-control, 999px), 1.1rem);
+    background: color-mix(in srgb, var(--p-card-solid, #11131a) 90%, rgb(var(--mp-ink)));
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.28);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(4px) scale(0.96);
+    transform-origin: calc(100% - 1.1rem) 100%;
+    transition: opacity 140ms ease, transform 240ms var(--mp-ease), visibility 0s 240ms;
+}
+
+/* Il ponte fra icona e cursore: il mouse ci passa senza farlo chiudere. */
+.mp-volume__pop::after { content: ""; position: absolute; inset: 100% 0 -0.4rem; }
+
+.mp-volume.is-open .mp-volume__pop, .mp-volume:has(:focus-visible) .mp-volume__pop {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition-delay: 0s;
+}
+
+@media (hover: hover) {
+    .mp-volume:hover .mp-volume__pop { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+}
+
+/* Gli iPhone non lasciano cambiare il volume a una pagina: resta l'icona per il muto. */
+.mp.no-volume .mp-volume__pop { display: none; }
+
+/* ── Copertina e barre dell'equalizzatore ────────────────────────────────── */
+.mp-art {
+    grid-area: art;
+    position: relative;
+    display: block;
+    cursor: pointer;
+}
+
+.mp-cover {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border-radius: calc(var(--p-radius-item, 16px) * 0.62);
+    background: rgba(var(--mp-ink), 0.08);
+}
+
+.mp-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+.mp-eq { display: flex; align-items: flex-end; gap: 3px; height: 1.15rem; }
+
+.mp-eq i {
+    width: 3px;
+    height: 100%;
+    border-radius: 2px;
+    background: var(--mp-fill);
+    transform: scaleY(var(--rest, 0.3));
+    transform-origin: 50% 100%;
+    animation: mpEq 900ms ease-in-out infinite alternate paused;
+}
+
+.mp-eq i:nth-child(n + 5) { display: none; }
+.mp-eq i:nth-child(3n + 1) { --rest: 0.42; animation-duration: 620ms; }
+.mp-eq i:nth-child(3n + 2) { --rest: 0.78; animation-duration: 840ms; animation-delay: -320ms; }
+.mp-eq i:nth-child(4n) { --rest: 0.56; animation-duration: 700ms; animation-delay: -510ms; }
+.mp-eq i:nth-child(5n) { --rest: 0.95; animation-duration: 1040ms; animation-delay: -180ms; }
+.mp-eq i:nth-child(7n) { --rest: 0.3; animation-duration: 560ms; animation-delay: -90ms; }
+.mp:not(.is-playing) .mp-eq i { animation: none; transition: transform 320ms var(--mp-ease); }
+.mp.is-playing .mp-eq i { animation-play-state: running; }
+.mp.has-cover .mp-eq { visibility: hidden; }
+
+@keyframes mpEq {
+    from { transform: scaleY(0.22); }
+    to { transform: scaleY(1); }
+}
+
+/* ══ Classico ══════════════════════════════════════════════════════════════ */
+body:is([data-music-theme="default"], :not([data-music-theme])) .mp-box {
+    grid-template: "art text vol play" auto "seek seek seek seek" auto / auto minmax(0, 1fr) auto auto;
+    column-gap: 0.75rem;
+    row-gap: 0.45rem;
+    padding-bottom: 0.55rem;
+}
+
+body:is([data-music-theme="default"], :not([data-music-theme])) .mp-art { width: 3.35rem; height: 3.35rem; }
+body:is([data-music-theme="default"], :not([data-music-theme])) .mp-volume { margin-inline-end: -0.45rem; }
+
+/* ══ Compatto ══════════════════════════════════════════════════════════════ */
+body[data-music-theme="retro"] .mp-box {
+    grid-template: "play text vol" auto "play seek vol" auto / auto minmax(0, 1fr) auto;
+    column-gap: 0.75rem;
+    padding: 0.55rem 0.5rem 0.55rem 0.55rem;
+}
+
+body[data-music-theme="retro"] .mp-art { grid-area: play; width: 3rem; height: 3rem; }
+body[data-music-theme="retro"] .mp-cover { border-radius: calc(var(--p-radius-item, 16px) * 0.7); }
+body[data-music-theme="retro"] .mp-eq { display: none; }
+
+body[data-music-theme="retro"] .mp-play {
+    width: 3rem;
+    height: 3rem;
+    border-radius: calc(var(--p-radius-item, 16px) * 0.7);
+}
+
+/* Sulla copertina il play e' un velo scuro: si legge su qualunque immagine. */
+body[data-music-theme="retro"] .mp.has-cover .mp-play { background: rgb(0 0 0 / 0.42); color: #fff; transform: none; }
+body[data-music-theme="retro"] .mp.has-cover .mp-play:hover { background: rgb(0 0 0 / 0.58); }
+
+body[data-music-theme="retro"] .mp-text { display: flex; align-items: baseline; gap: 0.45rem; }
+body[data-music-theme="retro"] .mp-title { flex: 0 1 auto; min-width: 0; font-size: 0.9rem; }
+body[data-music-theme="retro"] .mp-artist:not([hidden]) { flex: 0 4 auto; min-width: 2.5rem; font-size: 0.8rem; }
+
+body[data-music-theme="retro"] .mp-range { --line: 0.24rem; --thumb: 0.68rem; height: 1.2rem; }
+body[data-music-theme="retro"] .mp-time { order: 1; font-size: 0.7rem; min-width: 1.7rem; text-align: end; }
+body[data-music-theme="retro"] .mp.is-idle #profileAudioCurrent,
+body[data-music-theme="retro"] .mp:not(.is-idle) .mp-time--total { display: none; }
+
+/* ══ Centrato ══════════════════════════════════════════════════════════════ */
+body[data-music-theme="cyberpunk"] .mp-box {
+    grid-template: "art art art art art" auto "text text text text text" auto "seek seek seek seek seek" auto "loop b10 play n10 vol" auto / 1fr auto auto auto 1fr;
+    column-gap: 0.55rem;
+    padding: 1.15rem 1.1rem 0.95rem;
+}
+
+/* La copertina, sfocata, colora il fondo del player. */
+body[data-music-theme="cyberpunk"] .mp.has-cover .mp-back {
+    position: absolute;
+    inset: 0;
+    display: block;
+    overflow: hidden;
+    border-radius: inherit;
+}
+
+body[data-music-theme="cyberpunk"] .mp.has-cover .mp-back::before {
+    content: "";
+    position: absolute;
+    inset: -2rem;
+    background: var(--mp-image) center / cover;
+    filter: blur(26px) saturate(1.25);
+    opacity: 0.4;
+}
+
+body[data-theme="light"][data-music-theme="cyberpunk"] .mp.has-cover .mp-back::before { opacity: 0.2; }
+body[data-music-theme="cyberpunk"] .mp-box > :not(.mp-back) { position: relative; }
+
+body[data-music-theme="cyberpunk"] .mp-art {
+    justify-self: center;
+    width: min(100%, 11rem);
+    aspect-ratio: 1;
+    margin-bottom: 0.95rem;
+    transform: scale(0.93);
+    transition: transform 620ms var(--mp-ease);
+}
+
+body[data-music-theme="cyberpunk"] .mp.is-playing .mp-art { transform: none; }
+body[data-music-theme="cyberpunk"] .mp-cover { border-radius: var(--p-radius-item, 16px); box-shadow: 0 10px 26px rgb(0 0 0 / 0.32); }
+
+/* Senza copertina, al suo posto c'e' l'equalizzatore. */
+body[data-music-theme="cyberpunk"] .mp:not(.has-cover) .mp-art { width: auto; aspect-ratio: auto; margin: 0.25rem 0 0.95rem; transform: none; }
+body[data-music-theme="cyberpunk"] .mp:not(.has-cover) .mp-cover { overflow: visible; border-radius: 0; background: none; box-shadow: none; }
+body[data-music-theme="cyberpunk"] .mp-eq { gap: 5px; height: 3.4rem; }
+body[data-music-theme="cyberpunk"] .mp-eq i { display: block; width: 4px; }
+
+body[data-music-theme="cyberpunk"] .mp-text { text-align: center; }
+body[data-music-theme="cyberpunk"] .mp-title { font-size: 1.08rem; }
+body[data-music-theme="cyberpunk"] .mp-artist { font-size: 0.88rem; }
+body[data-music-theme="cyberpunk"] .is-long { text-align: start; }
+
+body[data-music-theme="cyberpunk"] .mp-seek {
+    display: grid;
+    grid-template: "bar bar" auto "now end" auto / 1fr 1fr;
+    gap: 0;
+    margin-top: 0.55rem;
+}
+
+body[data-music-theme="cyberpunk"] .mp-range { grid-area: bar; }
+body[data-music-theme="cyberpunk"] #profileVolumeSlider { grid-area: auto; }
+body[data-music-theme="cyberpunk"] .mp-seek .mp-time { grid-area: now; margin-top: -0.1rem; }
+body[data-music-theme="cyberpunk"] .mp-seek .mp-time--total { grid-area: end; }
+
+body[data-music-theme="cyberpunk"] :is(.mp-loop, .mp-back10, .mp-next10) { display: inline-grid; }
+body[data-music-theme="cyberpunk"] .mp-loop { grid-area: loop; justify-self: start; }
+body[data-music-theme="cyberpunk"] .mp-back10 { grid-area: b10; }
+body[data-music-theme="cyberpunk"] .mp-next10 { grid-area: n10; }
+body[data-music-theme="cyberpunk"] .mp-volume { justify-self: end; }
+body[data-music-theme="cyberpunk"] .mp-play { width: 3.5rem; height: 3.5rem; font-size: 1.25rem; }
+body[data-music-theme="cyberpunk"] .mp-btn { color: color-mix(in srgb, var(--profile-text-color, var(--text)) 78%, transparent); }
+body[data-music-theme="cyberpunk"] .mp-loop.is-on { color: var(--mp-fill); }
+
+/* ══ Vinile ════════════════════════════════════════════════════════════════ */
+body[data-music-theme="synthwave"] .mp-box {
+    grid-template: "art text text text" 1fr "art play vol ." 1fr "seek seek seek seek" auto / auto auto auto minmax(0, 1fr);
+    column-gap: 0.35rem;
+    row-gap: 0.7rem;
+    padding: 0.95rem 1rem 0.6rem;
+}
+
+body[data-music-theme="synthwave"] .mp-art { width: 7.6rem; height: 7.6rem; margin-inline-end: 1.05rem; }
+body[data-music-theme="synthwave"] .mp-text { align-self: end; }
+body[data-music-theme="synthwave"] .mp-title { font-size: 1.02rem; }
+body[data-music-theme="synthwave"] :is(.mp-play, .mp-volume) { align-self: start; }
+body[data-music-theme="synthwave"] .mp-volume { margin-top: 0.25rem; }
+body[data-music-theme="synthwave"] .mp-eq { display: none; }
+
+/* Di fianco all'icona c'e' posto: il volume si apre li', senza coprire niente. */
+body[data-music-theme="synthwave"] .mp-volume__pop {
+    top: 50%;
+    right: auto;
+    bottom: auto;
+    left: 100%;
+    width: 5.2rem;
+    padding: 0 0.35rem;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    translate: 0 -50%;
+    transform: translateX(-6px);
+}
+
+body[data-music-theme="synthwave"] .mp-volume__pop::after { inset: 0 100% 0 -0.4rem; }
+
+body[data-music-theme="synthwave"] :is(.mp-disc, .mp-sheen) {
+    position: absolute;
+    inset: 0;
+    display: block;
+    border-radius: 50%;
+}
+
+/* I solchi sono cerchi: restano fermi, a girare e' l'etichetta. */
+body[data-music-theme="synthwave"] .mp-disc {
+    background:
+        repeating-radial-gradient(circle, rgb(255 255 255 / 0.07) 0 0.5px, transparent 1px 2.6px),
+        #0b0b0e;
+    box-shadow: 0 6px 18px rgb(0 0 0 / 0.36), inset 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+
+/* La luce sul vinile non gira col disco. */
+body[data-music-theme="synthwave"] .mp-sheen {
+    background: conic-gradient(from 28deg, transparent 0 6%, rgb(255 255 255 / 0.17) 12%, transparent 19% 55%, rgb(255 255 255 / 0.12) 62%, transparent 69%);
+    -webkit-mask: radial-gradient(circle, transparent 24%, #000 24.5%);
+    mask: radial-gradient(circle, transparent 24%, #000 24.5%);
+}
+
+body[data-music-theme="synthwave"] .mp-cover {
+    position: absolute;
+    inset: 26%;
+    width: auto;
+    height: auto;
+    border-radius: 50%;
+    background: conic-gradient(var(--mp-fill) 0 50%, color-mix(in srgb, var(--mp-fill) 72%, #000) 0);
+    animation: mpSpin 2.4s linear infinite paused;
+}
+
+body[data-music-theme="synthwave"] .mp-art::after {
+    content: "";
+    position: absolute;
+    inset: 48%;
+    border-radius: 50%;
+    background: #0b0b0e;
+    box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.55);
+}
+
+@keyframes mpSpin { to { transform: rotate(1turn); } }
+
+/* Il braccio poggia fuori dal disco finche' il brano non parte, poi va dal
+   bordo all'etichetta col tempo che passa. */
+body[data-music-theme="synthwave"] .mp-arm {
+    position: absolute;
+    top: 6%;
+    right: 3%;
+    z-index: 1;
+    display: block;
+    width: 0;
+    height: 50%;
+    transform-origin: 50% 0;
+    transform: rotate(-11deg);
+    transition: transform 700ms var(--mp-ease);
+}
+
+body[data-music-theme="synthwave"] .mp:not(.is-idle) .mp-arm { transform: none; }
+
+body[data-music-theme="synthwave"] .mp-arm > span {
+    position: absolute;
+    inset: 0 auto 0 -1.5px;
+    width: 3px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, #d9dce2, #9298a3);
+    transform-origin: 50% 0;
+    transform: rotate(calc(-1deg + 23deg * var(--mp-p)));
+    box-shadow: 1px 2px 4px rgb(0 0 0 / 0.4);
+}
+
+body[data-music-theme="synthwave"] .mp-arm > span::before {
+    content: "";
+    position: absolute;
+    top: -0.42rem;
+    left: 50%;
+    width: 0.95rem;
+    height: 0.95rem;
+    border-radius: 50%;
+    background: radial-gradient(circle, #8d939e 0 28%, #d9dce2 30% 62%, #a3a9b4 64%);
+    translate: -50% 0;
+}
+
+body[data-music-theme="synthwave"] .mp-arm > span::after {
+    content: "";
+    position: absolute;
+    bottom: -0.2rem;
+    left: 50%;
+    width: 0.5rem;
+    height: 0.85rem;
+    border-radius: 2px;
+    background: #d9dce2;
+    translate: -50% 0;
+    rotate: 14deg;
+}
+
+/* ── Player stretto: il disco va sopra ───────────────────────────────────── */
+@container mp (max-width: 17.5rem) {
+    body[data-music-theme="synthwave"] .mp-box { grid-template: "art art" auto "text text" auto "play vol" auto "seek seek" auto / 1fr 1fr; text-align: center; }
+    body[data-music-theme="synthwave"] .mp-art { justify-self: center; margin: 0; }
+    body[data-music-theme="synthwave"] .mp-play { justify-self: end; }
+    body[data-music-theme="synthwave"] .mp-volume { justify-self: start; }
+    body[data-music-theme="cyberpunk"] .mp-box { column-gap: 0.1rem; padding-inline: 0.75rem; }
+    body:is([data-music-theme="default"], :not([data-music-theme])) .mp-art { width: 2.75rem; height: 2.75rem; }
+}
+
+/* ── Player largo ────────────────────────────────────────────────────────── */
+@container mp (min-width: 30rem) {
+    body[data-music-theme="cyberpunk"] :is(.mp-seek, .mp-text) { justify-self: center; width: min(100%, 27rem); }
+    body[data-music-theme="cyberpunk"] .mp-loop { justify-self: end; }
+    body[data-music-theme="cyberpunk"] .mp-volume { justify-self: start; }
+    body[data-music-theme="cyberpunk"] .mp-volume__pop { right: auto; left: 50%; translate: -50% 0; transform-origin: 50% 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .is-long > .mp-run, .mp.is-playing .mp-eq i, body[data-music-theme="synthwave"] .mp-cover { animation: none !important; }
+    .mp-box, .mp-arm, .mp-art, .mp-play, .mp-volume__pop { transition: none !important; }
+}

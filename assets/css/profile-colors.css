@@ -76,7 +76,7 @@ body.public-profile-body .profile-small-meta > span:not(.bio-pill) > i {
 }
 
 body.public-profile-body :is(.bio-social-icon, .ds-open, .bio-small-button, .profile-floating-audio-btn),
-body.public-profile-body :is(.ds-open, .bio-small-button, .bio-audio__header strong, .bio-audio__disc, .bio-pill--bare) i {
+body.public-profile-body :is(.ds-open, .bio-small-button, .bio-pill--bare) i {
     color: var(--p-icon-control) !important;
 }
 

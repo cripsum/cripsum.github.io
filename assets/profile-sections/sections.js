@@ -233,13 +233,17 @@
             });
         });
     };
-    if (document.querySelector('[data-pf-count]')) {
+    let ticking = 0;
+    const countdowns = () => {
+        if (!document.querySelector('[data-pf-count]')) return;
         tick();
-        setInterval(() => { if (!document.hidden) tick(); }, 1000);
-    }
+        ticking ||= setInterval(() => { if (!document.hidden) tick(); }, 1000);
+    };
 
     // L'HTML del proprietario sta in una cornice senza script: l'altezza si misura da qui.
-    document.querySelectorAll('iframe[data-pf-html]').forEach((frame) => {
+    const done = new WeakSet();
+    const fresh = (selector) => Array.from(document.querySelectorAll(selector)).filter((el) => !done.has(el) && done.add(el));
+    const htmlFrames = () => fresh('iframe[data-pf-html]').forEach((frame) => {
         const fit = () => {
             const page = frame.contentDocument;
             if (!page?.body) return;
@@ -256,14 +260,11 @@
     });
 
     // I video in ciclo girano solo finche' si vedono.
-    const loops = document.querySelectorAll('video[data-pf-loop]');
-    if (loops.length && 'IntersectionObserver' in window) {
-        const seen = new IntersectionObserver((entries) => entries.forEach(({ target, isIntersecting }) => {
-            if (isIntersecting) target.play().catch(() => {});
-            else target.pause();
-        }));
-        loops.forEach((video) => { video.muted = true; seen.observe(video); });
-    }
+    const seen = 'IntersectionObserver' in window ? new IntersectionObserver((entries) => entries.forEach(({ target, isIntersecting }) => {
+        if (isIntersecting) target.play().catch(() => {});
+        else target.pause();
+    })) : null;
+    const loops = () => { if (seen) fresh('video[data-pf-loop]').forEach((video) => { video.muted = true; seen.observe(video); }); };
 
     // ── Clic ────────────────────────────────────────────────────────────────
     document.addEventListener('click', (event) => {
@@ -317,12 +318,23 @@
         if (spoiler && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); spoiler.classList.toggle('is-shown'); }
     });
 
-    if (document.body.dataset.layoutSnap === '1') {
-        document.querySelectorAll('[data-pf-embed]').forEach((box) => {
+    const shields = () => {
+        if (document.body.dataset.layoutSnap !== '1') return;
+        fresh('[data-pf-embed]').forEach((box) => {
             const shield = make('button', 'pf-embed__shield');
             shield.type = 'button';
             shield.setAttribute('aria-label', t('Usa il lettore', 'Use the player'));
             box.append(shield);
         });
-    }
+    };
+
+    const refresh = () => {
+        countdowns();
+        htmlFrames();
+        loops();
+        shields();
+    };
+    refresh();
+    // Per l'anteprima dell'editor, che aggiunge sezioni a pagina aperta.
+    window.CripsumSections = { refresh };
 })();

@@ -40,6 +40,7 @@
         'profile_name_glitch_color1', 'profile_name_glitch_color2', 'profile_name_sparkle_color',
         'avatar_ring_style', 'avatar_ring_color', 'profile_avatar_border', 'profile_effect',
         'profile_views_label', 'profile_views_pill',
+        'card_format', 'card_cover_h', 'card_socials', 'card_badges', 'card_bio', 'card_thought', 'card_pronouns',
         'profile_cursor_effect', 'profile_cursor_custom_url', 'profile_cursor_hotspot', 'profile_cursor_custom_hover_url', 'profile_cursor_hover_hotspot', 'profile_cursor_size',
         'tilt_preset', 'tilt_enabled', 'tilt_max', 'tilt_glare', 'tilt_zoom', 'tilt_speed',
         'profile_music_theme', 'profile_show_audio_btn', 'profile_audio_btn_position', 'profile_audio_default_volume', 'profile_show_audio_player',
@@ -274,6 +275,7 @@
         scheduleHistory();
         renderStatus();
         updateChecklist();
+        PE.cardParts?.sync();
     };
 
     let ready = false;
@@ -374,6 +376,7 @@
     };
 
     const syncDerived = (changed = null) => {
+        PE.cardParts?.sync();
         // Cambiando tema cambiano i colori di chi «segue il tema».
         if (changed?.name === 'profile_theme') {
             // Chi ha ancora i colori del sito passa a quelli dell'altro tema;
@@ -515,38 +518,70 @@
     let previewLoading = false;
     let reloadAgain = false;
     let previewTimer = 0;
-    const reloadPreview = () => {
+    // La pagina dell'anteprima si aggiorna da sola senza ricaricarsi
+    // (assets/js/profile-live.js); se non ci riesce si ricarica e arriva `load`.
+    const reloadPreview = ({ saved = false } = {}) => {
         if (previewLoading) { reloadAgain = true; return; }
         previewLoading = true;
         clearTimeout(previewTimer);
         previewTimer = setTimeout(() => { previewLoading = false; }, 8000);
         frame?.classList.add('is-loading');
-        post({ type: 'cripsum:reload' });
+        post({ type: 'cripsum:refresh', saved });
     };
 
     const media = { avatar: null, background: null, music: null };
 
-    iframe?.addEventListener('load', () => {
+    const previewReady = () => {
         previewLoading = false;
         clearTimeout(previewTimer);
-        if (reloadAgain) { reloadAgain = false; reloadPreview(); return; }
+        if (reloadAgain) { reloadAgain = false; reloadPreview(); return false; }
         frame?.classList.remove('is-loading');
         sendLive();
+        return true;
+    };
+
+    window.addEventListener('message', (event) => {
+        if (event.origin === window.location.origin && event.source === iframe?.contentWindow && event.data?.type === 'cripsum:refreshed') previewReady();
+    });
+
+    iframe?.addEventListener('load', () => {
+        if (!previewReady()) return;
         if (media.avatar) post({ type: 'cripsum:media', kind: 'avatar', url: media.avatar });
         if (media.background) post({ type: 'cripsum:media', kind: 'background', url: media.background.url, fileType: media.background.type });
         if (media.music) post({ type: 'cripsum:media', kind: 'music', url: media.music });
     });
 
     PE.focusPreviewSection = (section) => post({ type: 'cripsum:focus', section });
+    // Dispositivo e larghezza del pannello: workspace.js
 
-    // Dispositivo
-    $$('[data-device]').forEach((btn) => btn.addEventListener('click', () => {
-        $$('[data-device]').forEach((b) => b.classList.toggle('is-active', b === btn));
-        frame?.classList.toggle('is-mobile', btn.dataset.device === 'mobile');
-        frame?.classList.toggle('is-desktop', btn.dataset.device !== 'mobile');
-        store.set('device', btn.dataset.device);
-    }));
-    if (store.get('device') === 'mobile') document.querySelector('[data-device="mobile"]')?.click();
+    // La schermata d'ingresso si rivede quando si accende e con «Guardala».
+    const showEnter = () => post({ type: 'cripsum:enter', text: byName('profile_enter_text')?.value.trim() || 'Click to Enter' });
+    document.getElementById('peEnterShow')?.addEventListener('click', showEnter);
+    form.addEventListener('change', (event) => {
+        if (event.target.name === 'profile_click_to_enter' && event.target.checked) showEnter();
+    });
+
+    // La matita sull'anteprima (assets/js/profile-pick.js) porta al comando.
+    window.addEventListener('message', (event) => {
+        if (event.origin !== window.location.origin || event.source !== iframe?.contentWindow || event.data?.type !== 'cripsum:edit') return;
+        const { section, field, nth = 0, item = -1, items = 0 } = event.data;
+        PE.workspace?.leaveFull();
+        if (field) {
+            // Senza Shop i badge della card si scelgono nella loro sezione.
+            const place = field === '#grp-cosm-badges' && !document.querySelector(field) ? '#sec-badges' : field;
+            const known = /^(#(?:grp|sec)-[a-z-]+|\[name="[a-z_]+"\])$/.test(place) ? document.querySelector(place.startsWith('#') ? place : `${place}:not([type="hidden"])`) : null;
+            if (known) { PE.blocks.close(); reveal(known.closest('.pe-field, .pe-toggle') || known); }
+            return;
+        }
+        if (!/^[a-z_]+$/.test(section || '')) return;
+        const card = PE.sections.cardAt(section, Number(nth) || 0);
+        if (!card) return;
+        const rows = PE.items.shownIn(card);
+        const row = rows.length === Number(items) ? rows[Number(item)] : null;
+        if (row && PE.blocks.isOpen() && section === 'blocks') { PE.blocks.close(); }
+        else if (PE.blocks.isOpen()) PE.blocks.close();
+        reveal(row || card);
+    });
 
     // Anteprima a tutto schermo sui telefoni
     $$('[data-toggle-preview]').forEach((btn) => btn.addEventListener('click', () => {
@@ -769,7 +804,9 @@
 
     document.addEventListener('click', (event) => {
         const go = event.target.closest('[data-goto]');
-        if (go) reveal(document.getElementById(go.dataset.goto));
+        const place = go && document.getElementById(go.dataset.goto);
+        // Di un campo si mette in vista tutto il riquadro, col suo titolo.
+        if (place) reveal(place.matches('input, textarea, select') ? place.closest('.pe-field') || place : place);
     });
 
     // ── Ricerca delle impostazioni ──────────────────────────────────────────
@@ -1227,7 +1264,7 @@
                 if (link) link.textContent = `cripsum.com${json.profile_url}`;
             }
             renderStatus();
-            reloadPreview();
+            reloadPreview({ saved: true });
             document.dispatchEvent(new CustomEvent('pe:saved', { detail: json })); // R9: il look salvato all'area «Cosmetici»
             PE.toast(t('Profilo salvato.', 'Profile saved.'), {
                 type: 'success',
@@ -1293,6 +1330,7 @@
             entries.forEach((entry) => (entry.isIntersecting ? mountFx(entry.target) : unmountFx(entry.target)));
         }, { rootMargin: '80px' });
         fxArts.forEach((art) => fxObserver.observe(art));
+        PE.watchFx = (art) => fxObserver.observe(art);
     }
 
     // ── Cursore personalizzato ──────────────────────────────────────────────

@@ -96,6 +96,7 @@ $isPremium = false;
 $isPrivateBlocked = false;
 $isLoginBlocked = false;
 $isDeactivated = false;
+$viewTicket = '';
 $socials = $links = $projects = $contents = $blocks = $badges = [];
 $isOnline = false;
 $lastSeen = null;
@@ -134,10 +135,17 @@ if ($profile) {
     } elseif (($profile['profile_visibility'] ?? 'public') === 'logged_in' && !$isLoggedIn) {
         $isLoginBlocked = true;
     } else {
-        // A preview reload is not a visit: the editor refreshes this page on
-        // every change, which would otherwise inflate the counter.
-        if (!isset($_GET['preview_mode'])) {
-            profile_increment_views($mysqli, $profileId);
+        // La visita la conta il browser quando la pagina e' stata guardata
+        // davvero (assets/js/profile-views.js): qui si prepara il biglietto.
+        // L'anteprima dell'editor e il proprio profilo non sono visite.
+        if (!isset($_GET['preview_mode']) && !$isOwnProfile) {
+            require_once __DIR__ . '/includes/profile_views.php';
+            if (profile_views_ready($mysqli)) {
+                $viewTicket = profile_views_token($mysqli, $profileId);
+            } elseif (!profile_views_is_bot((string)($_SERVER['HTTP_USER_AGENT'] ?? ''))) {
+                // Prima della migrazione si conta come una volta, una per sessione.
+                profile_increment_views($mysqli, $profileId);
+            }
         }
 
         // ── MISSION TRACKING ─────────────────────────────────────────────
@@ -197,6 +205,12 @@ if ($profile) {
             );
             if ($draftNameStyle !== null) {
                 $profile['profile_name_style'] = json_encode($draftNameStyle);
+            }
+
+            // Come sopra: la card e' una colonna, nel form sono campi separati.
+            $draftCard = profile_card_from_input($draft, $isPremium);
+            if ($draftCard !== null) {
+                $profile['profile_card_json'] = $draftCard;
             }
 
             // Il layout arriva dall'editor come una scelta unica fra cinque.
@@ -281,7 +295,7 @@ if ($profile) {
                         $badgeId = (int)substr($compoundId, 7);
                         $res = $mysqli->query("SELECT 'custom' AS badge_source, cb.id, cb.name AS nome, cb.name_en AS nome_en, cb.descrizione, cb.descrizione_en, cb.image_url AS img_url, 0 AS punti, $i AS sort_order, cb.color, cb.glow, cb.animation, cb.badge_type, cb.icon FROM custom_badges cb WHERE cb.id = " . $badgeId);
                         if ($row = $res->fetch_assoc()) {
-                            $badges[] = $row;
+                            $badges[] = badge_art_rows([$row])[0];
                         }
                     } else {
                         $badgeId = $compoundId;
@@ -427,56 +441,6 @@ function profile_render_background(?array $profile, ?string $backgroundUrl, stri
 <?php
 }
 
-function profile_render_audio_player(array $o = []): void
-{
-    $title = trim((string)($o['title'] ?? '')) ?: 'Profile Song';
-    $artist = trim((string)($o['artist'] ?? ''));
-    $cover = trim((string)($o['cover'] ?? ''));
-    $src = trim((string)($o['src'] ?? ''));
-    $volume = (float)($o['volume'] ?? 0.18);
-    $say = static fn(string $it, string $en): string => cripsum_preferred_lang() === 'en' ? $en : $it;
-    $withAudio = !empty($o['with_audio']);
-    $hidden = !empty($o['hidden']);
-?>
-    <div class="bio-audio profile-audio-player<?php echo $cover !== '' ? ' has-cover' : ''; ?>" data-audio-player<?php echo $hidden ? ' style="display: none;"' : ''; ?>>
-        <?php if ($withAudio): ?>
-            <audio id="profileAudio" preload="metadata" data-default-volume="<?php echo $volume; ?>" src="<?php echo profile_h($src); ?>"></audio>
-        <?php endif; ?>
-        <div class="bio-audio__header">
-            <span class="bio-audio__art" data-audio-art>
-                <span class="bio-audio__disc">
-                    <?php if ($cover !== ''): ?>
-                        <img class="bio-audio__cover" src="<?php echo profile_h($cover); ?>" alt="" loading="lazy">
-                    <?php else: ?>
-                        <i class="fa-solid fa-compact-disc" aria-hidden="true"></i>
-                    <?php endif; ?>
-                </span>
-                <span class="bio-audio__tonearm" aria-hidden="true"></span>
-            </span>
-            <div>
-                <small>Audio</small>
-                <strong><i class="fa-solid fa-music"></i><?php echo profile_h($title); ?></strong>
-                <span class="profile-artist-span" style="<?php echo $artist !== '' ? '' : 'display: none;'; ?>"><?php echo profile_h($artist); ?></span>
-            </div>
-            <span class="bio-audio__eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-            <button class="bio-small-button js-profile-audio-toggle" type="button" aria-label="<?php echo $say('Riproduci o metti in pausa', 'Play or pause'); ?>"><i id="profileAudioIcon" class="fa-solid fa-play"></i></button>
-        </div>
-        <div class="bio-audio__progress">
-            <span id="profileAudioCurrent">0:00</span>
-            <span class="bio-audio__track">
-                <span class="bio-audio__buffered" aria-hidden="true"></span>
-                <input id="profileAudioProgress" type="range" min="0" max="100" step="0.1" value="0" aria-label="<?php echo $say('Avanzamento del brano', 'Song progress'); ?>">
-            </span>
-            <span id="profileAudioTotal">0:00</span>
-        </div>
-        <div class="bio-audio__bottom">
-            <button class="bio-small-button js-profile-volume-toggle" type="button" aria-label="<?php echo $say('Attiva o disattiva l\'audio', 'Turn sound on or off'); ?>"><i id="profileVolumeIcon" class="fa-solid fa-volume-low"></i></button>
-            <input id="profileVolumeSlider" type="range" min="0" max="1" step="0.01" value="<?php echo $volume; ?>" aria-label="Volume">
-        </div>
-    </div>
-<?php
-}
-
 // Forme, bordi, riquadri e colori arrivano tutti da includes/profile_style.php.
 $style = profile_style_resolve($profile ?: []);
 $styleVars = profile_style_css_vars($style);
@@ -511,6 +475,7 @@ $displayName = $profile ? profile_display_name($profile) : 'Profilo';
 $profileUrl = $profile ? cripsum_profile_url($profile) : 'https://cripsum.com/profile.php';
 $discordId = $profile ? trim((string)($profile['discord_id'] ?? '')) : '';
 $customStatus = $profile ? trim((string)($profile['profile_status'] ?? '')) : '';
+$card = profile_card_public(profile_card_clean($profile['profile_card_json'] ?? null, $profile && (int)($profile['is_premium'] ?? 0) === 1));
 $musicExternalUrl = $profile ? trim((string)($profile['profile_music_url'] ?? '')) : '';
 $musicMime = $profile ? trim((string)($profile['profile_music_mime'] ?? '')) : '';
 $hasUploadedMusic = $profile && $musicMime !== '' && empty($profile['remove_profile_music_upload']);
@@ -773,6 +738,10 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
     <title><?php echo profile_h($pageTitle); ?></title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="<?php echo cripsum_asset('/assets/css/profile.css'); ?>">
+    <link rel="stylesheet" href="<?php echo cripsum_asset('/assets/css/profile-layouts.css'); ?>">
+    <link rel="stylesheet" href="<?php echo cripsum_asset('/assets/css/profile-parts.css'); ?>">
+    <link rel="stylesheet" href="<?php echo cripsum_asset('/assets/css/profile-card.css'); ?>">
+    <link rel="stylesheet" href="<?php echo cripsum_asset('/assets/css/profile-player.css'); ?>">
     <link rel="stylesheet" href="<?php echo cripsum_asset('/assets/profile-sections/sections.css'); ?>">
 <?php if ($visibleBlocks): ?>
     <link rel="stylesheet" href="<?php echo cripsum_asset('/assets/profile-sections/blocks.css'); ?>">
@@ -791,6 +760,8 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
     <script src="<?php echo profile_h(cripsum_asset('/assets/js/profile-tab-title.js')); ?>" defer></script>
     <script src="/assets/js/profile-effects.js?v=1.2.0" defer></script>
     <script src="<?php echo profile_h(cripsum_asset('/assets/js/profile-name-effects.js')); ?>" defer></script>
+    <script src="<?php echo profile_h(cripsum_asset('/assets/js/profile-card.js')); ?>" defer></script>
+    <script src="<?php echo profile_h(cripsum_asset('/assets/js/profile-player.js')); ?>" defer></script>
     <script src="/assets/js/profile-cursor.js?v=1.0.0" defer></script>
     <script src="<?php echo cripsum_asset('/assets/js/profile.js'); ?>" defer></script>
 <?php if ($hasRightContent): ?>
@@ -799,15 +770,6 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
     <script src="<?php echo cripsum_asset('/assets/profile-menu/menu.js'); ?>" defer></script>
     <?php if (isset($_GET['preview_mode'])): ?>
         <script src="<?php echo profile_h(cripsum_asset('/assets/js/profile-style.js')); ?>" defer></script>
-        <style>
-            .profile-smart-page {
-                padding-top: 1.5rem !important;
-            }
-
-            body {
-                overflow-y: auto !important;
-            }
-        </style>
     <?php endif; ?>
 <?php if ($cosm): /* dopo gli script del nome e degli effetti: profile-cosm.js li tiene lontani dai posti dei cosmetici */ ?>
     <script src="<?php echo profile_h(cosm_asset_url('cosmetics.js')); ?>" defer></script>
@@ -1098,199 +1060,117 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
         ?>
         <main class="bio-page profile-smart-page <?php echo (!$hasRightContent) ? 'profile-smart-page--single' : ''; ?> layout-<?php echo profile_h($layoutCss); ?>" id="bioPage">
             <div class="profile-smart-hero-wrapper">
-                <section class="bio-hero bio-card profile-smart-hero js-tilt-card js-reveal<?php echo $cosmHtml['heroClass']; ?>" aria-label="<?php echo $pt('Profilo', 'Profile'); ?>" <?php echo $tiltAttrs; ?><?php echo $cosmHtml['heroAttrs']; ?>>
-<?php echo $cosmHtml['heroLayer']; ?>                    <div class="profile-hero-actions-top">
-                        <?php // Le visite stanno sempre qui, anche con il box statistiche attivo: lo stato va nella riga in fondo alla card. ?>
+                <section class="bio-hero bio-card profile-smart-hero js-tilt-card js-reveal<?php echo $cosmHtml['heroClass'], $card['cover'] !== '' ? ' has-cover' : ''; ?>" aria-label="<?php echo $pt('Profilo', 'Profile'); ?>" data-card-format="<?php echo $card['format']; ?>" data-card-socials="<?php echo $card['socials']; ?>" data-card-badges="<?php echo $card['badges']; ?>" data-cover-height="<?php echo $card['cover_h']; ?>" data-card-order="<?php echo implode(',', profile_card_order($card, (string)$badgesPosition)); ?>" <?php echo $tiltAttrs; ?><?php echo $cosmHtml['heroAttrs']; ?>>
+<?php echo $cosmHtml['heroLayer']; ?>
+                    <?php if ($card['cover'] !== ''): ?>
+                        <div class="profile-cover"><img src="<?php echo profile_h($card['cover']); ?>" alt="" decoding="async"></div>
+                    <?php endif; ?>
+                    <?php if (profile_card_shows($card, 'views')): ?>
+                    <div class="profile-hero-actions-top">
                         <span class="bio-pill bio-pill--views<?php echo $viewsPill ? '' : ' bio-pill--bare'; ?>" data-views-pill>
                             <i class="fa-solid fa-eye"></i><span class="profile-views-count"><?php echo profile_compact_number($profile['profile_views'] ?? 0); ?></span><span class="profile-views-label"<?php echo $viewsLabel ? '' : ' hidden'; ?>><?php echo $pt('visite', 'views'); ?></span>
                         </span>
                     </div>
+                    <?php endif; ?>
 
                     <div class="bio-avatar-wrap profile-smart-avatar<?php echo (!$isOwnProfile) ? ' user-card-trigger' : ''; ?><?php echo $cosmHtml['wrapClass']; ?>" data-ring="<?php echo profile_h($avatarRingStyle); ?>"
                         <?php echo (!$isOwnProfile) ? 'data-user-id="' . (int)$profile['id'] . '" data-username="' . profile_h($profile['username']) . '" style="cursor: pointer; --profile-ring: ' . profile_h($avatarRingColor) . ';"' : 'style="--profile-ring: ' . profile_h($avatarRingColor) . ';"'; ?>>
                         <div class="bio-avatar-ring" aria-hidden="true"><?php /* con la cornice dello Shop l'anello non si disegna, nemmeno i suoi strati */ echo $cosmHtml['frame'] === '' ? profile_ring_inner_html() : ''; ?></div>
                         <img class="bio-avatar" src="<?php echo profile_h(profile_avatar_url($profile, 256)); ?>" alt="Avatar di <?php echo profile_h($profile['username']); ?>" loading="eager" data-richpresence-pfp<?php echo (int)($profile['discord_use_avatar'] ?? 0) === 1 && !empty($profile['discord_id']) ? ' data-live-discord-avatar data-discord-id="' . profile_h($profile['discord_id']) . '" data-avatar-size="256"' : ''; ?>><?php echo $cosmHtml['frame'], "\n"; ?>
+                        <?php echo profile_card_thought_html($card), "\n"; ?>
                     </div>
 
                     <?php
-                    $renderMiniBadgesHtml = '';
-                    if ($miniPool && $showMiniBadges) {
-                        ob_start();
+                    $badgesInName = $badgesPosition === 'right_of_name';
+                    $miniBadgesHtml = $showMiniBadges && profile_card_shows($card, 'badges')
+                        ? profile_card_badges_html(($isPremium || $miniAll) ? $miniPool : array_slice($miniPool, 0, 4), $profileLang, $badgesInName)
+                        : '';
                     ?>
-                        <div class="profile-mini-badges badges-pos-<?php echo profile_h($badgesPosition); ?>" role="group" aria-label="Badge">
-                            <?php
-                            $badgesToDisplay = ($isPremium || $miniAll) ? $miniPool : array_slice($miniPool, 0, 4);
-                            foreach ($badgesToDisplay as $badge):
-                            ?>
-                                <?php
-                                $badgeName = ($lang === 'it' && !empty($badge['nome'])) ? $badge['nome'] : (!empty($badge['nome_en']) ? $badge['nome_en'] : $badge['nome']);
-                                $badgeImage = !empty($badge['img_url']) ? (preg_match('/^https?:\/\//i', $badge['img_url']) ? $badge['img_url'] : '/img/' . ltrim((string)$badge['img_url'], '/')) : null;
-
-                                $styleAttr = '';
-                                $extraClasses = '';
-                                if ($badge['badge_source'] === 'custom') {
-                                    $extraClasses .= ' custom-badge-mini';
-                                    if (!empty($badge['color'])) {
-                                        $rgb = function_exists('profile_hex_to_rgb') ? profile_hex_to_rgb($badge['color']) : null;
-                                        if ($rgb) {
-                                            $rgbStr = "{$rgb[0]}, {$rgb[1]}, {$rgb[2]}";
-                                            $styleAttr = 'style="--badge-color: ' . profile_h($badge['color']) . '; --badge-color-rgb: ' . $rgbStr . '; --badge-color-glow-alpha: rgba(' . $rgbStr . ', 0.15);"';
-                                        } else {
-                                            $styleAttr = 'style="--badge-color: ' . profile_h($badge['color']) . ';"';
-                                        }
-                                    }
-                                }
-                                ?>
-                                <span class="profile-mini-badge<?php echo $extraClasses; ?>" <?php echo $styleAttr; ?> title="<?php echo profile_h($badgeName); ?>">
-                                    <?php if ($badgeImage): ?>
-                                        <img src="<?php echo profile_h($badgeImage); ?>" alt="" loading="lazy">
-                                    <?php elseif ($badge['badge_source'] === 'custom' && !empty($badge['icon'])): ?>
-                                        <i class="<?php echo profile_h($badge['icon']); ?>"></i>
-                                    <?php else: ?>
-                                        <i class="fa-solid fa-medal"></i>
-                                    <?php endif; ?>
-                                </span>
-                            <?php endforeach; ?>
-                        </div>
-                    <?php
-                        $renderMiniBadgesHtml = ob_get_clean();
-                    }
-                    ?>
-
                     <div class="bio-name-block profile-smart-name">
                         <div class="profile-name-row">
-                            <h1 class="profile-display-name cn-name"
-                                <?php echo profile_name_style_attributes($nameStyle); ?>
+                            <h1 class="profile-display-name cn-name<?php echo mb_strlen($displayName, 'UTF-8') > 11 ? ' is-long' : ''; ?>"
+                                <?php // Un nome lungo si rimpicciolisce quanto basta per stare su una riga (profile-card.css). ?>
+                                <?php echo profile_name_style_attributes($nameStyle, ['--name-len' => mb_strlen($displayName, 'UTF-8')]); ?>
                                 data-text="<?php echo profile_h($displayName); ?>">
                                 <?php echo !empty($cosm['n']) ? cosm_html_name($displayName, $cosm['n']) : profile_format_name($displayName, $nameStyle); ?>
                             </h1><?php echo $cosmHtml['nameBadges'], "\n"; ?>
-                            <?php if ($badgesPosition === 'right_of_name') echo $renderMiniBadgesHtml; ?>
+                            <?php if ($badgesInName) echo $miniBadgesHtml, "\n"; ?>
                         </div>
-                        <p class="bio-username">@<?php echo profile_h($profile['username']); ?></p><?php echo $cosmHtml['title'], "\n"; ?>
-                        <?php if ($badgesPosition === 'below_username') echo $renderMiniBadgesHtml; ?>
-                        <?php if (!empty($profile['bio'])): ?>
-                            <p class="bio-tagline"><?php echo nl2br(profile_h($profile['bio'])); ?></p>
-                        <?php endif; ?>
-
-                        <?php
-                        $profileTags = json_decode($profile['profile_tags_json'] ?? '[]', true) ?: [];
-                        if (!empty($profileTags)):
-                        ?>
-                            <div class="profile-tags-container">
-                                <?php foreach ($profileTags as $tag):
-                                    $tagText = (string)($tag['text'] ?? '');
-                                    if (trim($tagText) === '') continue;
-                                    $tagIcon = (string)($tag['icon'] ?? '');
-                                    $tagView = profile_tag_view($tag);
-                                ?>
-                                    <span class="<?php echo profile_h($tagView['class']); ?>"<?php echo $tagView['style'] !== '' ? ' style="' . profile_h($tagView['style']) . '"' : ''; ?>>
-                                        <?php if ($tagIcon !== ''): ?>
-                                            <?php echo profile_render_icon($tagIcon, '', 'profile-tag-pill__icon'); ?>
-                                        <?php endif; ?>
-                                        <span><?php echo profile_h($tagText); ?></span>
-                                    </span>
-                                <?php endforeach; ?>
-                            </div>
-                        <?php endif; ?>
+                        <p class="bio-username">@<?php echo profile_h($profile['username']); ?><?php if ($card['pronouns'] !== ''): ?><span class="profile-pronouns"><?php echo profile_h($card['pronouns']); ?></span><?php endif; ?></p><?php echo $cosmHtml['title'], "\n"; ?>
                     </div>
 
-                    <?php if ($badgesPosition === 'below_bio' || empty($badgesPosition)) echo $renderMiniBadgesHtml; ?>
-
-                    <?php if ($visibleSocials): ?>
-                        <?php if ($socialsStyle === 'icons'): ?>
-                            <div class="bio-social-icons-row" aria-label="Social">
-                                <?php foreach ($visibleSocials as $social): ?>
-                                    <?php
-                                    $socialIcon = ((int)($profile['is_premium'] ?? 0) === 1 && !empty($social['icon'])) ? $social['icon'] : profile_social_icon_class($social['platform']);
-                                    ?>
-                                    <a class="bio-social-icon bio-social-icon--<?php echo profile_h($social['platform']); ?>" href="<?php echo profile_h($social['url']); ?>" target="_blank" rel="noopener noreferrer" title="<?php echo profile_h($social['label'] ?: ucfirst($social['platform'])); ?>">
-                                        <?php echo profile_render_icon($socialIcon, 'fa-solid fa-link'); ?>
-                                    </a>
-                                <?php endforeach; ?>
-                            </div>
-                        <?php else: ?>
-                            <div class="bio-social-grid profile-social-compact" aria-label="Social">
-                                <?php foreach ($visibleSocials as $social): ?>
-                                    <?php
-                                    $socialIcon = ((int)($profile['is_premium'] ?? 0) === 1 && !empty($social['icon'])) ? $social['icon'] : profile_social_icon_class($social['platform']);
-                                    ?>
-                                    <a class="bio-social" href="<?php echo profile_h($social['url']); ?>" target="_blank" rel="noopener noreferrer">
-                                        <span class="bio-social__icon"><?php echo profile_render_icon($socialIcon, 'fa-solid fa-link'); ?></span>
-                                        <span>
-                                            <strong><?php echo profile_h($social['label'] ?: ucfirst($social['platform'])); ?></strong>
-                                            <small><?php echo profile_h($social['display_username'] ?: profile_short_url_label($social['url'])); ?></small>
-                                        </span>
-                                        <i class="fa-solid fa-arrow-up-right-from-square bio-social__arrow"></i>
-                                    </a>
-                                <?php endforeach; ?>
-                            </div>
-                        <?php endif; ?>
-                    <?php endif; ?> <?php if ($showDiscord && $discordId): ?>
-                        <div class="profile-discord-left js-reveal" aria-label="<?php echo $pt('Attività su Discord', 'Discord activity'); ?>">
-                            <div class="profile-discord-left__title">
-                                <span><i class="fa-brands fa-discord"></i>Discord</span>
-                            </div>
+                    <?php
+                    // I pezzi della card, ognuno col suo HTML; l'ordine e quali si
+                    // vedono li sceglie chi ha il profilo (includes/profile_card.php).
+                    $isPreview = isset($_GET['preview_mode']);
+                    $cardParts = [
+                        'bio' => profile_card_bio_part((string)($profile['bio'] ?? ''), $card),
+                        'facts' => profile_card_facts_html($card, $profileLang),
+                        'badges' => $badgesInName ? '' : $miniBadgesHtml,
+                        'tags' => profile_card_tags_html(json_decode($profile['profile_tags_json'] ?? '[]', true)),
+                        'socials' => profile_card_socials_html($visibleSocials, (string)$socialsStyle, (int)($profile['is_premium'] ?? 0) === 1),
+                        'server' => $showDiscord && !empty($widgetData) ? profile_card_server_html($widgetData, $profileLang) : '',
+                    ];
+                    ob_start();
+                    if ($hasMusic && $showAudioPlayer) {
+                        profile_render_audio_player([
+                            'title' => $musicTitle,
+                            'artist' => $musicArtist,
+                            'cover' => $musicCover,
+                            'src' => $musicUrl,
+                            'volume' => $audioDefaultVolume,
+                            'with_audio' => true,
+                        ]);
+                    } elseif ($isPreview) {
+                        // Nell'anteprima il player c'e' anche da nascosto: accendendo
+                        // l'interruttore compare subito.
+                        profile_render_audio_player([
+                            'title' => $hasMusic ? $musicTitle : '',
+                            'artist' => $hasMusic ? $musicArtist : '',
+                            'cover' => $musicCover,
+                            'volume' => $audioDefaultVolume,
+                            'hidden' => true,
+                        ]);
+                    }
+                    $cardParts['player'] = ob_get_clean();
+                    ob_start();
+                    ?>
+                    <?php if ($showDiscord && $discordId && profile_card_shows($card, 'discord')): ?>
+                        <div class="profile-discord-left" data-part="discord" aria-label="<?php echo $pt('Attività su Discord', 'Discord activity'); ?>">
                             <div class="discord-box" id="discordBox">
                                 <?php
                                 // Dentro una funzione: il file usa nomi comuni ($customStatus, $user,
                                 // $data...) e senza sovrascriveva quelli del profilo. Lo stato in
                                 // fondo alla card diventava «Array».
-                                (static function (string $discordProfileId): void {
+                                (static function (string $discordProfileId, string $discordLang): void {
                                     require __DIR__ . '/includes/discord_status.php';
-                                })((string)$discordId);
+                                })((string)$discordId, $profileLang);
                                 ?>
                             </div>
                         </div>
                     <?php endif; ?>
-
-                    <?php if ($showDiscord && !empty($widgetData)): ?>
-                        <?php
-                        $discordServerName = $widgetData['server_name'] ?? '';
-                        $discordServerIcon = $widgetData['icon_hash'] ?? null;
-                        $discordGuildId = $widgetData['guild_id'] ?? '';
-                        $discordOnline = (int)($widgetData['online_members'] ?? 0);
-                        $discordTotal = (int)($widgetData['total_members'] ?? 0);
-                        $discordCode = $widgetData['code'] ?? '';
-
-                        $discordJoinUrl = "https://discord.gg/" . rawurlencode($discordCode);
-
-                        $discordIconUrl = null;
-                        if ($discordServerIcon && $discordGuildId) {
-                            $format = strpos($discordServerIcon, 'a_') === 0 ? 'gif' : 'png';
-                            $discordIconUrl = "https://cdn.discordapp.com/icons/" . rawurlencode($discordGuildId) . "/" . rawurlencode($discordServerIcon) . "." . $format . "?size=128";
-                        }
-                        ?>
-                        <div class="profile-discord-left js-reveal" aria-label="<?php echo $pt('Server Discord', 'Discord server'); ?>" style="margin-top: 1.25rem;">
-                            <div class="profile-discord-left__title">
-                                <span><i class="fa-brands fa-discord"></i><?php echo (isset($lang) && $lang === 'en') ? 'Discord Server' : 'Server Discord'; ?></span>
-                            </div>
-                            <div class="ds-card profile-discord-server-section" style="padding: 1.25rem;">
-                                <div class="profile-discord-server-card">
-                                    <div class="profile-discord-server-left">
-                                        <?php if ($discordIconUrl): ?>
-                                            <img class="profile-discord-server-icon" src="<?php echo htmlspecialchars($discordIconUrl, ENT_QUOTES, 'UTF-8'); ?>" alt="<?php echo htmlspecialchars($discordServerName, ENT_QUOTES, 'UTF-8'); ?>" loading="lazy">
-                                        <?php else: ?>
-                                            <div class="profile-discord-server-icon-fallback">
-                                                <i class="fa-brands fa-discord"></i>
-                                            </div>
-                                        <?php endif; ?>
-
-                                        <div class="profile-discord-server-info">
-                                            <strong class="profile-discord-server-name"><?php echo htmlspecialchars($discordServerName, ENT_QUOTES, 'UTF-8'); ?></strong>
-                                            <div class="profile-discord-server-stats">
-                                                <span class="discord-stat-online"><span class="discord-stat-dot online"></span><?php echo number_format($discordOnline); ?> Online</span>
-                                                <span class="discord-stat-total"><span class="discord-stat-dot total"></span><?php echo number_format($discordTotal); ?> <?php echo (isset($lang) && $lang === 'en') ? 'Members' : 'Membri'; ?></span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <a href="<?php echo htmlspecialchars($discordJoinUrl, ENT_QUOTES, 'UTF-8'); ?>" target="_blank" rel="noopener noreferrer" class="bio-button bio-button--primary discord-join-button">
-                                        <i class="fa-brands fa-discord"></i>
-                                        <span><?php echo (isset($lang) && $lang === 'en') ? 'Join' : 'Entra'; ?></span>
-                                    </a>
-                                </div>
-                            </div>
+                    <?php $cardParts['discord'] = trim(ob_get_clean()); ob_start(); ?>
+                    <?php if (!$hideMeta): ?>
+                        <div class="profile-small-meta" data-part="meta">
+                            <?php if ($isOnline): ?>
+                                <span class="bio-pill bio-pill--live bio-pill--status"><span class="bio-dot"></span>online</span>
+                            <?php elseif ($customStatus): ?>
+                                <span class="bio-pill bio-pill--status"><?php echo profile_h($customStatus); ?></span>
+                            <?php else: ?>
+                                <span class="bio-pill bio-pill--offline bio-pill--status"><span class="bio-dot"></span>offline</span>
+                            <?php endif; ?>
+                            <span title="<?php echo $pt('Iscrizione: ', 'Joined: ') . date('d/m/Y', strtotime($profile['data_creazione'])); ?>"><i class="fa-solid fa-calendar"></i><?php echo profile_h(profile_card_month($profile['data_creazione'], $profileLang)); ?></span>
+                            <?php if (!$isOnline && $lastSeen): ?><span title="<?php echo $pt('Ultimo accesso', 'Last seen'); ?>"><i class="fa-solid fa-clock"></i><?php echo profile_h(profile_card_ago($lastSeen, $profileLang)); ?></span><?php endif; ?>
                         </div>
                     <?php endif; ?>
+                    <?php
+                    $cardParts['meta'] = trim(ob_get_clean());
+                    foreach (profile_card_order($card, (string)$badgesPosition) as $cardPart) {
+                        if ($cardParts[$cardPart] !== '' && profile_card_shows($card, $cardPart)) {
+                            echo $cardParts[$cardPart], "\n";
+                        }
+                    }
+                    ?>
                     <?php if (!$hasAnyPublicContent && $isOwnProfile && !isset($_GET['preview_mode'])): ?>
                         <div class="profile-owner-nudge">
                             <i class="fa-solid fa-plus"></i>
@@ -1299,20 +1179,8 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
                         </div>
                     <?php endif; ?>
 
-                    <?php
-                    $isPreview = isset($_GET['preview_mode']);
-                    $hasClickToEnter = $profile && profile_flag($profile, 'profile_click_to_enter', false);
-                    ?>
-                    <?php if ($hasMusic && $showAudioPlayer): ?>
-                        <?php profile_render_audio_player([
-                            'title' => $musicTitle,
-                            'artist' => $musicArtist,
-                            'cover' => $musicCover,
-                            'src' => $musicUrl,
-                            'volume' => $audioDefaultVolume,
-                            'with_audio' => true,
-                        ]); ?>
-                    <?php elseif ($hasMusic && !$showAudioPlayer): ?>
+                    <?php $hasClickToEnter = $profile && profile_flag($profile, 'profile_click_to_enter', false); ?>
+                    <?php if ($hasMusic && !$showAudioPlayer): ?>
                         <audio
                             id="profileAudio"
                             class="profile-hidden-audio"
@@ -1322,25 +1190,9 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
                             data-autoplay="1"
                             data-default-volume="<?php echo $audioDefaultVolume; ?>"
                             src="<?php echo profile_h($musicUrl); ?>"></audio>
-                        <?php if ($isPreview): ?>
-                            <?php // Nell'anteprima il player resta nel markup anche da nascosto:
-                                  // accendendo l'interruttore compare subito, senza ricaricare. ?>
-                            <?php profile_render_audio_player([
-                                'title' => $musicTitle,
-                                'artist' => $musicArtist,
-                                'cover' => $musicCover,
-                                'volume' => $audioDefaultVolume,
-                                'hidden' => true,
-                            ]); ?>
-                        <?php endif; ?>
-                    <?php elseif ($isPreview): ?>
+                    <?php elseif (!$hasMusic && $isPreview): ?>
                         <audio id="profileAudio" preload="metadata"></audio>
-                        <?php profile_render_audio_player([
-                            'cover' => $musicCover,
-                            'volume' => $audioDefaultVolume,
-                            'hidden' => true,
-                        ]); ?>
-                        <?php endif; ?>
+                    <?php endif; ?>
 
                         <script>
                             (() => {
@@ -1357,21 +1209,6 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
                             })();
                         </script>
 
-                        <?php // La riga in fondo (stato compreso) sparisce tutta con "nascondi le informazioni in fondo". ?>
-                        <?php if (!$hideMeta): ?>
-                            <div class="profile-small-meta">
-                                <?php if ($isOnline): ?>
-                                    <span class="bio-pill bio-pill--live bio-pill--status"><span class="bio-dot"></span>online</span>
-                                <?php elseif ($customStatus): ?>
-                                    <span class="bio-pill bio-pill--status"><i class="fa-solid fa-signal"></i><?php echo profile_h($customStatus); ?></span>
-                                <?php else: ?>
-                                    <span class="bio-pill bio-pill--offline bio-pill--status"><span class="bio-dot"></span>offline</span>
-                                <?php endif; ?>
-                                <span><i class="fa-solid fa-calendar"></i><?php echo date('d/m/Y', strtotime($profile['data_creazione'])); ?></span>
-                                <?php if (!$isOnline && $lastSeen): ?><span><i class="fa-solid fa-clock"></i><?php echo profile_h(profile_time_ago($lastSeen)); ?></span><?php endif; ?>
-                                <?php if ($showDiscord && $discordId): ?><span><i class="fa-brands fa-discord"></i>Discord</span><?php endif; ?>
-                            </div>
-                        <?php endif; ?>
                 </section>
             </div>
 
@@ -1404,7 +1241,7 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
                         $secKey = trim($secKey);
                         if (isset($sectionsHtml[$secKey])) {
                             if (trim($sectionsHtml[$secKey]) !== '') {
-                                $orderedSectionsHtml[] = $sectionsHtml[$secKey];
+                                $orderedSectionsHtml[$secKey] = $sectionsHtml[$secKey];
                             }
                             unset($sectionsHtml[$secKey]);
                         }
@@ -1412,27 +1249,19 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
 
                     foreach ($allowedSectionsList as $secKey) {
                         if (isset($sectionsHtml[$secKey]) && trim($sectionsHtml[$secKey]) !== '') {
-                            $orderedSectionsHtml[] = $sectionsHtml[$secKey];
+                            $orderedSectionsHtml[$secKey] = $sectionsHtml[$secKey];
                         }
                     }
 
                     if ($layoutCss === 'center-split') {
-                        echo '<div class="profile-split-column profile-split-column--left">';
-                        foreach ($orderedSectionsHtml as $sectionIndex => $sectionHtml) {
-                            if ($sectionIndex % 2 !== 0) {
-                                continue;
+                        foreach (profile_sections_split($orderedSectionsHtml, $sectionsCtx['config']) as $splitSide => $splitSections) {
+                            // Vuota resta vuota davvero: il CSS la riconosce con :empty.
+                            echo '<div class="profile-split-column profile-split-column--' . $splitSide . '">';
+                            foreach ($splitSections as $sectionIndex => $sectionHtml) {
+                                echo '<div class="profile-split-item" style="--profile-split-order: ' . (int)$sectionIndex . ';">' . $sectionHtml . '</div>';
                             }
-                            echo '<div class="profile-split-item" style="--profile-split-order: ' . (int)$sectionIndex . ';">' . $sectionHtml . '</div>';
+                            echo '</div>';
                         }
-                        echo '</div>';
-                        echo '<div class="profile-split-column profile-split-column--right">';
-                        foreach ($orderedSectionsHtml as $sectionIndex => $sectionHtml) {
-                            if ($sectionIndex % 2 === 0) {
-                                continue;
-                            }
-                            echo '<div class="profile-split-item" style="--profile-split-order: ' . (int)$sectionIndex . ';">' . $sectionHtml . '</div>';
-                        }
-                        echo '</div>';
                     } else {
                         foreach ($orderedSectionsHtml as $sectionHtml) {
                             echo $sectionHtml;
@@ -1466,6 +1295,10 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
         </div>
     <?php endif; ?>
     <?php include __DIR__ . '/includes/profile_menu/menu.php'; ?>
+    <?php if (isset($_GET['preview_mode'])): /* Senza defer: prende una copia della pagina prima che gli altri script la tocchino. */ ?>
+        <script src="<?php echo profile_h(cripsum_asset('/assets/js/profile-live.js')); ?>"></script>
+        <script src="<?php echo profile_h(cripsum_asset('/assets/js/profile-pick.js')); ?>" defer></script>
+    <?php endif; ?>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
     <?php if (isset($_GET['preview_mode'])): ?>
         <script>
@@ -1604,28 +1437,20 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
                         : (String(s.display_name || '').trim() || String(s.username || '').trim() || nameEl.dataset.text || '');
                     // Lettere e particelle degli effetti: assets/js/profile-name-effects.js
                     window.CripsumNameEffects?.apply(nameEl, style.effect, { text });
+                    const length = Array.from(text).length;
+                    nameEl.style.setProperty('--name-len', length);
+                    nameEl.classList.toggle('is-long', length > 11);
                 };
 
+                // assets/js/profile-card.js: gli stessi pezzi che disegna il PHP.
                 const applyTexts = (s) => {
-                    const username = $('.bio-username');
-                    if (username && s.username !== undefined) username.textContent = '@' + (String(s.username).trim() || 'username');
-                    if (s.bio !== undefined) {
-                        let bio = $('.bio-tagline');
-                        const value = String(s.bio);
-                        if (!bio && value.trim() !== '') {
-                            bio = document.createElement('p');
-                            bio.className = 'bio-tagline';
-                            $('.bio-username')?.after(bio);
-                        }
-                        if (bio) {
-                            bio.textContent = '';
-                            value.split('\n').forEach((line, i) => {
-                                if (i > 0) bio.appendChild(document.createElement('br'));
-                                bio.appendChild(document.createTextNode(line));
-                            });
-                            bio.hidden = value.trim() === '';
-                        }
-                    }
+                    const card = window.CripsumProfileCard;
+                    if (!card) return;
+                    const off = String(s.card_off || '').split(',');
+                    const text = (value, part) => (value === undefined ? undefined : off.includes(part) ? '' : String(value).trim());
+                    if (s.username !== undefined) card.setUsername(String(s.username).trim() || 'username', text(s.card_pronouns, 'pronouns'));
+                    if (s.bio !== undefined) card.setBio(off.includes('bio') ? '' : s.bio, s.card_bio || 'still');
+                    card.setThought(text(s.card_thought, 'thought'));
                 };
 
                 const applyViews = (s) => {
@@ -1634,6 +1459,17 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
                     pill.classList.toggle('bio-pill--bare', !on(s, 'profile_views_pill'));
                     const label = pill.querySelector('.profile-views-label');
                     if (label) label.hidden = !on(s, 'profile_views_label');
+                };
+
+                // Formato, altezza della copertina e colori dei social: tre attributi.
+                const applyCard = (s) => {
+                    const hero = $('.bio-hero');
+                    if (!hero || s.card_format === undefined) return;
+                    hero.dataset.cardFormat = s.card_format;
+                    hero.dataset.coverHeight = s.card_cover_h || 'mid';
+                    hero.dataset.cardSocials = s.card_socials || 'theme';
+                    hero.dataset.cardBadges = s.card_badges || 'strip';
+                    window.CripsumProfileCard?.arrange(s.card_order, s.card_off);
                 };
 
                 const applyRing = (s) => {
@@ -1705,42 +1541,11 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
                     const hasMusic = !!(audio && (audio.getAttribute('src') || audio.currentSrc));
                     if (player) player.style.display = hasMusic && showPlayer ? '' : 'none';
 
-                    const title = $('.profile-audio-player strong');
-                    if (title) title.innerHTML = '<i class="fa-solid fa-music"></i>' + String(s.profile_music_title || 'Profile Song').replace(/[<>&]/g, '');
-                    const artist = $('.profile-artist-span');
-                    if (artist) {
-                        artist.textContent = s.profile_music_artist || '';
-                        artist.style.display = s.profile_music_artist ? '' : 'none';
-                    }
-
-                    // Copertina: si vede subito, senza ricaricare l'anteprima.
-                    const disc = $('.bio-audio__disc');
-                    if (player && disc) {
-                        const cover = premium ? String(s.profile_music_cover || '').trim() : '';
-                        player.classList.toggle('has-cover', cover !== '');
-                        const img = disc.querySelector('.bio-audio__cover');
-                        if (cover === '') {
-                            if (img) img.remove();
-                            if (!disc.querySelector('i')) {
-                                const icon = document.createElement('i');
-                                icon.className = 'fa-solid fa-compact-disc';
-                                icon.setAttribute('aria-hidden', 'true');
-                                disc.appendChild(icon);
-                            }
-                        } else {
-                            disc.querySelector('i')?.remove();
-                            if (img) {
-                                if (img.getAttribute('src') !== cover) img.src = cover;
-                            } else {
-                                const next = document.createElement('img');
-                                next.className = 'bio-audio__cover';
-                                next.alt = '';
-                                next.loading = 'lazy';
-                                next.src = cover;
-                                disc.appendChild(next);
-                            }
-                        }
-                    }
+                    window.CripsumPlayer?.paint({
+                        title: String(s.profile_music_title || '').trim(),
+                        artist: String(s.profile_music_artist || '').trim(),
+                        cover: premium ? String(s.profile_music_cover || '').trim() : '',
+                    });
 
                     const floating = $('[data-floating-audio]');
                     if (floating) {
@@ -1780,6 +1585,7 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
                     applyName(s);
                     applyTexts(s);
                     applyViews(s);
+                    applyCard(s);
                     applyRing(s);
                     applyCursor(s, premium);
                     applyTilt(s);
@@ -1818,6 +1624,13 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
                     }
                 };
 
+                const reloadPage = () => {
+                    try {
+                        sessionStorage.setItem('cripsum.preview.scroll', String(previewScrollTop()));
+                    } catch (_) {}
+                    window.location.reload();
+                };
+
                 const focusSection = (section) => {
                     const el = $(`[data-section-type="${CSS.escape(String(section || ''))}"]`);
                     if (!el || el.offsetParent === null) return;
@@ -1825,6 +1638,24 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
                     el.classList.remove('profile-preview-flash');
                     void el.offsetWidth;
                     el.classList.add('profile-preview-flash');
+                };
+
+                // La schermata d'ingresso com'e' per chi arriva, senza ricaricare la pagina.
+                const showEnter = (text) => {
+                    document.getElementById('clickToEnterOverlay')?.remove();
+                    const overlay = document.createElement('div');
+                    overlay.id = 'clickToEnterOverlay';
+                    overlay.className = 'click-to-enter-overlay';
+                    overlay.innerHTML = '<div class="click-to-enter-content"><button type="button" class="click-to-enter-btn"></button></div>';
+                    overlay.querySelector('button').textContent = String(text || '').slice(0, 80);
+                    const active = (on) => [document.documentElement, document.body].forEach((el) => el.classList.toggle('click-to-enter-active', on));
+                    overlay.addEventListener('click', () => {
+                        active(false);
+                        overlay.classList.add('is-hidden');
+                        setTimeout(() => overlay.remove(), 700);
+                    }, { once: true });
+                    document.body.append(overlay);
+                    active(true);
                 };
 
                 window.addEventListener('message', (event) => {
@@ -1837,17 +1668,27 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
                         applySettings(message.settings, !!message.premium && body.dataset.previewPremium === '1');
                     } else if (message.type === 'cripsum:media') {
                         applyMedia(message);
+                    } else if (message.type === 'cripsum:enter') {
+                        showEnter(message.text);
                     } else if (message.type === 'cripsum:focus') {
                         focusSection(message.section);
+                    } else if (message.type === 'cripsum:refresh') {
+                        // Cambiano solo i pezzi diversi: musica, video ed effetti non ripartono.
+                        const live = window.CripsumProfileLive;
+                        (live ? live.refresh({ saved: !!message.saved }) : Promise.resolve(false)).then((ok) => {
+                            if (ok === null) return; // superato da una richiesta piu' nuova
+                            if (ok) event.source.postMessage({ type: 'cripsum:refreshed' }, event.origin);
+                            else reloadPage();
+                        });
                     } else if (message.type === 'cripsum:reload') {
-                        try {
-                            sessionStorage.setItem('cripsum.preview.scroll', String(previewScrollTop()));
-                        } catch (_) {}
-                        window.location.reload();
+                        reloadPage();
                     }
                 });
             })();
         </script>
+    <?php endif; ?>
+    <?php if ($viewTicket !== ''): ?>
+        <script src="<?php echo profile_h(cripsum_asset('/assets/js/profile-views.js')); ?>" data-profile="<?php echo (int)$profile['id']; ?>" data-ticket="<?php echo profile_h($viewTicket); ?>" defer></script>
     <?php endif; ?>
     <script src="/assets/chat/kit.js?v=<?php echo @filemtime(__DIR__ . '/assets/chat/kit.js') ?: 1; ?>" defer></script>
     <script src="/assets/social/user-card.js?v=<?php echo @filemtime(__DIR__ . '/assets/social/user-card.js') ?: 1; ?>" defer></script>

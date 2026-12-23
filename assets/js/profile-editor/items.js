@@ -628,6 +628,11 @@
             return row;
         },
 
+        /** Le righe di una scheda che si vedono sul profilo, nell'ordine in cui ci stanno. */
+        shownIn(card) {
+            return $$('.pe-items > .pe-item', card).filter((row) => row.querySelector('[data-field="is_visible"]')?.checked !== false && collectRow(row));
+        },
+
         /** Tutti gli elementi validi di un tipo, nell'ordine della pagina. */
         collect(typeKey) {
             return rowsOf(typeKey).map(collectRow).filter(Boolean);
@@ -762,6 +767,14 @@
     let flatOrder = $$('.pe-section', sectionsEl || document.createElement('div')).map((el) => el.dataset.section);
 
     PE.sections = {
+        /** La scheda di una sezione dell'anteprima: con le schermate una puo' esserci piu' volte. */
+        cardAt(key, nth = 0) {
+            if (currentMode !== 'board') return originalCard(key);
+            const shown = boardCards().filter((card) => card.dataset.section === key
+                && card.querySelector('.pe-section-head .pe-eye input[type="checkbox"]')?.checked !== false);
+            return shown[nth] || shown[0] || originalCard(key);
+        },
+
         order() {
             // Solo quando le schede stanno davvero nella fila: uscendo dalle
             // schermate la fila e' ancora vuota, e l'ordine andava perso.
@@ -782,7 +795,9 @@
                 const hidden = card.querySelector('[data-config="hidden"]')?.checked ? 1 : 0;
                 const look = lookOf(card);
                 const hide = $$('[data-config="show"]', card).filter((el) => !el.checked).map((el) => el.value);
-                const entry = { ...(title || icon || hidden ? { hidden, title, icon } : {}), ...(look ? { look } : {}), ...(hide.length ? { hide } : {}) };
+                const side = card.querySelector('[data-config="side"]:checked')?.value || '';
+                const hero = card.dataset.section === 'stats' ? PE.stats?.hero() : '';
+                const entry = { ...(title || icon || hidden ? { hidden, title, icon } : {}), ...(look ? { look } : {}), ...(hero ? { hero } : {}), ...(side ? { side } : {}), ...(hide.length ? { hide } : {}) };
                 if (Object.keys(entry).length) config[card.dataset.section] = entry;
             });
             const screens = PE.screens?.value();
@@ -807,6 +822,8 @@
                 if (iconEl) { iconEl.value = c.icon || ''; PE.syncIcon(iconEl.closest('[data-icon-field]')); }
                 if (hiddenEl) hiddenEl.checked = !!c.hidden;
                 setLook(card, c.look || card.dataset.look);
+                if (card.dataset.section === 'stats') PE.stats?.setHero(c.hero || '');
+                $$('[data-config="side"]', card).forEach((el) => { el.checked = el.value === (c.side || ''); });
                 $$('[data-config="show"]', card).forEach((el) => { el.checked = !(c.hide || []).includes(el.value); });
             });
             PE.screens?.set((config || {}).__screens);
@@ -998,7 +1015,7 @@
         card.querySelector('.pe-section-body').hidden = true;
 
         // L'aspetto e' della copia: i suoi radio non devono spegnere quelli delle altre.
-        $$('[data-config="look"]', card).forEach((el) => { el.name += suffix; });
+        $$('[data-config="look"], [data-config="side"]', card).forEach((el) => { el.name += suffix; });
         setLook(card, slot.l || lookOf(originalCard(slot.s)));
 
         // L'occhio della copia e' suo: non tocca il campo del form del tipo.
@@ -1160,8 +1177,11 @@
         }
 
         gatherRows();
+        // Statistiche, personaggi, badge e attivita' stanno nelle schermate con
+        // la loro scheda vera: prima di togliere le schermate va messa da parte.
         boardCards().forEach((card) => {
-            if (!card.dataset.original) { $$('.pe-items', card).forEach(destroySortable); card.remove(); }
+            if (card.dataset.original) holderEl?.appendChild(card);
+            else { $$('.pe-items', card).forEach(destroySortable); card.remove(); }
         });
         screensEls().forEach(removeScreen);
         destroySortable(screensListEl);
@@ -1708,6 +1728,8 @@
     let selectedStats = statsDefault.slice();
     // Una scelta mai salvata resta "le quattro di sempre" finche' non la tocchi.
     let statsTouched = !!statsData.explicit;
+    // La statistica in grande (aspetto «Una in grande»): senza una scelta, la prima.
+    let heroStat = String(data.sectionsConfig?.stats?.hero || '');
 
     const statValueHtml = (s) => (s.value !== null && s.value !== undefined
         ? `<small class="pe-stat-value">${escape(s.value)}</small>`
@@ -1736,14 +1758,22 @@
         selectedStats.forEach((key) => {
             const s = statByKey.get(key);
             const chip = document.createElement('div');
+            const isHero = key === (selectedStats.includes(heroStat) ? heroStat : selectedStats[0]);
             chip.className = 'pe-stat-chip';
             chip.dataset.key = key;
             chip.innerHTML = `<span class="pe-drag" title="${escape(t('Trascina per spostare', 'Drag to move'))}"><i class="fa-solid fa-grip-vertical" aria-hidden="true"></i></span>
                 <span class="pe-stat-icon">${s.image ? `<img src="${escape(s.image)}" alt="">` : `<i class="${escape(s.icon)}" aria-hidden="true"></i>`}</span>
                 <span class="pe-stat-text"><span class="pe-stat-label"></span>${statValueHtml(s)}</span>
-                <button type="button" class="pe-icon-btn pe-icon-btn-sm" aria-label="${escape(t('Togli', 'Remove'))}"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>`;
+                <button type="button" class="pe-icon-btn pe-icon-btn-sm pe-stat-hero" data-stat-hero aria-pressed="${isHero}" title="${escape(t('Mostra questa in grande', 'Show this one big'))}" aria-label="${escape(t('Mostra in grande', 'Show big'))}"><i class="fa-${isHero ? 'solid' : 'regular'} fa-star" aria-hidden="true"></i></button>
+                <button type="button" class="pe-icon-btn pe-icon-btn-sm" data-stat-remove aria-label="${escape(t('Togli', 'Remove'))}"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>`;
             chip.querySelector('.pe-stat-label').textContent = s.label;
-            chip.querySelector('button').addEventListener('click', () => {
+            chip.querySelector('[data-stat-hero]').addEventListener('click', () => {
+                heroStat = key;
+                renderStats();
+                statsChosen.querySelector(`[data-key="${key}"] [data-stat-hero]`)?.focus();
+                PE.changed?.({ structural: true });
+            });
+            chip.querySelector('[data-stat-remove]').addEventListener('click', () => {
                 selectedStats = selectedStats.filter((x) => x !== key);
                 statsChanged();
             });
@@ -1793,6 +1823,8 @@
 
     PE.stats = {
         selected: () => selectedStats.slice(),
+        hero: () => (selectedStats.includes(heroStat) ? heroStat : ''),
+        setHero: (key) => { heroStat = key; renderStats(); },
         /** Valore del campo: vuoto finche' la scelta di sempre non viene toccata. */
         value: () => (statsTouched ? JSON.stringify(selectedStats) : ''),
         set: (value) => {

@@ -16,6 +16,7 @@ require_once __DIR__ . '/../shop_common.php';
 require_once __DIR__ . '/../gacha_catalog.php';
 require_once __DIR__ . '/../../theme.php';
 require_once __DIR__ . '/../../cosmetics/schema.php';
+require_once __DIR__ . '/../../badge_art.php';
 
 // Lo Shop Godos (includes/cosmetics/pages/shop.php) prende il posto di
 // questa pagina: per tutti quando e' aperto, per lo staff anche prima.
@@ -38,7 +39,7 @@ $godosOrder = $godosHasPosition ? 'gsi.posizione ASC, gsi.price_godos ASC' : 'gs
 
 $godosItems = [];
 $resItems = $mysqli->query("
-    SELECT gsi.*, cb.color, cb.glow, cb.animation, cb.badge_type, cb.name AS badge_name, cb.name_en AS badge_name_en
+    SELECT gsi.*, cb.color, cb.glow, cb.animation, cb.badge_type, cb.name AS badge_name, cb.name_en AS badge_name_en, cb.image_url AS badge_image, cb.icon AS badge_icon
     FROM godos_shop_items gsi
     LEFT JOIN custom_badges cb ON cb.id = CAST(gsi.item_value AS UNSIGNED) AND gsi.item_type = 'badge'
     WHERE gsi.active = 1{$godosArchiveFilter}
@@ -46,6 +47,9 @@ $resItems = $mysqli->query("
 ");
 if ($resItems) {
     foreach ($resItems->fetch_all(MYSQLI_ASSOC) as $item) {
+        if ($item['item_type'] === 'badge' && trim((string)$item['image_url']) === '') {
+            $item['image_url'] = badge_art_image((int)$item['item_value'], $item['badge_image'], $item['badge_icon'], $item['badge_type']);
+        }
         // Un oggetto a tempo scaduto sparisce da solo; uno non ancora
         // iniziato si vede, ma non si compra.
         $item['window'] = gacha_item_window($item);

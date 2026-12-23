@@ -84,14 +84,16 @@ function profile_section_songs(array $items, array $ctx): string
     foreach ($items as $item) {
         $url = trim((string)($item['url'] ?? ''));
         $image = trim((string)($item['image_url'] ?? ''));
-        $brand = profile_site_brand($url);
+        // Il simbolo dice dove porta il link. Quello di Apple no: la ricerca da' quasi solo link suoi.
+        $icon = $url !== '' ? profile_site_brand($url)[2] ?? 'fa-solid fa-arrow-up-right-from-square' : '';
+        if ($icon === 'fa-brands fa-apple') $icon = '';
         $title = '<span class="pf-n">' . profile_h($item['title']) . '</span>';
         $artist = trim((string)($item['subtitle'] ?? ''));
         $html .= '<li class="pf-song">'
             . '<span class="pf-song__art">' . profile_section_image($image, 'fa-solid fa-music') . '<span class="pf-song__disc" aria-hidden="true">' . ($image !== '' ? '<img src="' . profile_h($image) . '" alt="" loading="lazy">' : '') . '</span></span>'
             . '<span class="pf-song__tx">' . ($url !== '' ? '<a href="' . profile_h($url) . '" target="_blank" rel="noopener noreferrer">' . $title . '</a>' : $title)
             . ($artist !== '' ? '<span class="pf-s">' . profile_h($artist) . '</span>' : '') . '</span>'
-            . ($url !== '' ? '<i class="pf-go ' . profile_h($brand[2] ?? 'fa-solid fa-arrow-up-right-from-square') . '" aria-hidden="true"></i>' : '')
+            . ($icon !== '' ? '<i class="pf-go ' . profile_h($icon) . '" aria-hidden="true"></i>' : '')
             . '</li>';
     }
     return profile_section_card('fav_music', $html . '</ul>', $ctx);

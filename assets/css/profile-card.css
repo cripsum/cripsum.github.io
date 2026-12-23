@@ -1,0 +1,371 @@
+/*
+ * La card principale del profilo: copertina, formato, pensiero, info rapide,
+ * bio animata e colori dei social. Le opzioni arrivano da
+ * includes/profile_card.php; senza, qui non cambia niente rispetto a sempre.
+ */
+
+/* ── Copertina ───────────────────────────────────────────────────────────── */
+.bio-hero {
+    --card-pad: 1.15rem;
+}
+
+/* Sta dietro al resto, da bordo a bordo: chi si sposta e' la foto. */
+.bio-hero > .profile-cover {
+    position: absolute;
+    inset: 0 0 auto;
+    height: var(--cover-h);
+    overflow: hidden;
+    border-radius: max(0px, calc(var(--p-radius-surface, 24px) - var(--p-border-width, 1px))) max(0px, calc(var(--p-radius-surface, 24px) - var(--p-border-width, 1px))) 0 0;
+}
+
+.bio-hero.has-cover { --cover-h: 9rem; --cover-over: 3.6rem; }
+.bio-hero.has-cover[data-cover-height="low"] { --cover-h: 6.5rem; }
+.bio-hero.has-cover[data-cover-height="high"] { --cover-h: 13rem; }
+
+.profile-cover img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* Le visite stanno sopra l'immagine: il fondo della pillola non puo' essere
+   trasparente, qualunque foto ci sia sotto. */
+.bio-hero.has-cover > .profile-hero-actions-top {
+    position: absolute;
+    top: 0.8rem;
+    right: 0.8rem;
+    left: 0.8rem;
+    z-index: 5;
+    margin: 0;
+}
+
+.bio-hero.has-cover > .profile-hero-actions-top .bio-pill {
+    border-color: transparent !important;
+    background: rgb(10 12 18 / 0.62) !important;
+    color: #fff !important;
+    text-shadow: none;
+    box-shadow: none !important;
+    backdrop-filter: blur(10px);
+}
+
+.bio-hero.has-cover > .profile-hero-actions-top .bio-pill i { color: #fff !important; }
+
+.bio-hero.has-cover > .profile-smart-avatar { margin-top: calc(var(--cover-h) - var(--card-pad) - var(--cover-over)) !important; }
+
+.bio-hero.has-cover:is([data-card-format="left"], [data-card-format="wide"]) { --cover-over: 2.9rem; }
+
+/* ── Formato ─────────────────────────────────────────────────────────────── */
+.bio-hero:is([data-card-format="left"], [data-card-format="wide"]) {
+    text-align: start;
+}
+
+.bio-hero:is([data-card-format="left"], [data-card-format="wide"]) :is(.bio-name-block, .profile-smart-name) {
+    align-items: flex-start;
+    text-align: start;
+}
+
+.bio-hero:is([data-card-format="left"], [data-card-format="wide"]) .profile-name-row {
+    justify-content: flex-start;
+    text-align: start;
+}
+
+.bio-hero:is([data-card-format="left"], [data-card-format="wide"]) .profile-name-row h1 {
+    text-align: start !important;
+}
+
+.bio-hero[data-card-format="left"] > .profile-smart-avatar {
+    margin-inline: 0.45rem auto !important;
+}
+
+/* Foto e nome affiancati, il resto sotto a tutta larghezza. */
+.bio-hero[data-card-format="wide"] {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 1.1rem;
+}
+
+.bio-hero[data-card-format="wide"] > :not(.profile-cover) { grid-column: 1 / -1; }
+
+.bio-hero[data-card-format="wide"] > .profile-smart-avatar {
+    grid-column: 1;
+    align-self: start;
+    margin: 0.35rem 0 0.9rem 0.4rem !important;
+}
+
+.bio-hero[data-card-format="wide"].has-cover > .profile-smart-avatar { margin-top: calc(var(--cover-h) - var(--card-pad) - var(--cover-over)) !important; }
+
+.bio-hero[data-card-format="wide"] > .bio-name-block {
+    grid-column: 2;
+    width: 100%;
+    align-self: center;
+}
+
+.bio-hero[data-card-format="wide"].has-cover > .bio-name-block { align-self: start; padding-top: calc(var(--cover-h) - var(--card-pad) + 0.7rem); }
+
+/* Le visite a destra: a sinistra, sopra la foto, c'e' il pensiero. */
+.bio-hero[data-card-format="wide"] > .profile-hero-actions-top {
+    align-items: flex-start;
+    justify-content: flex-end;
+}
+
+.bio-hero[data-card-format="wide"].has-cover > .profile-hero-actions-top { grid-column: auto; }
+
+.bio-hero[data-card-format="wide"]:not(.has-cover) > .profile-hero-actions-top {
+    min-height: 1.9rem;
+    margin-bottom: 0.3rem;
+}
+
+.bio-hero[data-card-format="wide"]:not(.has-cover):has(.profile-thought) > .profile-hero-actions-top { min-height: 3.3rem; }
+
+.bio-hero[data-card-format="wide"]:not(.has-cover):has(.profile-thought) > .bio-name-block { align-self: start; padding-top: 0.7rem; }
+
+/* ── Nome lungo: si rimpicciolisce per stare su una riga ─────────────────── */
+.bio-hero {
+    --name-box: 20.5rem;
+    --name-max: 3.15rem;
+}
+
+.bio-hero[data-card-format="wide"] { --name-box: 13.4rem; }
+
+.layout-clean .bio-hero { --name-box: 26rem; --name-max: 1.85rem; }
+.layout-clean .bio-hero[data-card-format="wide"] { --name-box: 19rem; }
+
+@media (max-width: 720px) {
+    .bio-hero,
+    .layout-clean .bio-hero { --card-pad: 0.95rem; --name-box: calc(100vw - 4.4rem); }
+
+    body:not(:has(.layout-clean)) .bio-hero { --name-max: 2.15rem; }
+
+    .bio-hero[data-card-format="wide"],
+    .layout-clean .bio-hero[data-card-format="wide"] { --name-box: calc(100vw - 11.6rem); }
+
+    .bio-hero.has-cover { --cover-over: 3rem; }
+}
+
+body.public-profile-body .bio-hero .profile-name-row h1.profile-display-name.is-long {
+    font-size: clamp(1.25rem, calc(var(--name-box) / (var(--name-len, 12) * 0.56)), var(--name-max)) !important;
+    line-height: 1.22;
+}
+
+/* ── Pronomi, accanto allo username ──────────────────────────────────────── */
+.profile-pronouns { font-weight: 500; }
+
+.profile-pronouns::before {
+    content: "·";
+    margin-inline: 0.4em;
+}
+
+/* ── Info rapide ─────────────────────────────────────────────────────────── */
+.profile-facts {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.35rem 1rem;
+    color: var(--muted);
+    font-size: 0.84rem;
+    font-weight: 500;
+    line-height: 1.4;
+}
+
+.profile-fact {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.42rem;
+    max-width: 100%;
+}
+
+.profile-fact > span { overflow-wrap: anywhere; }
+
+.profile-fact i {
+    flex: none;
+    width: 1em;
+    color: var(--c-accent-text, var(--accent));
+    font-size: 0.92em;
+    text-align: center;
+}
+
+.profile-fact time { font-variant-numeric: tabular-nums; }
+
+.profile-fact.is-today {
+    color: var(--profile-text-color, var(--text));
+    font-weight: 600;
+}
+
+/* ── Il pensiero accanto alla foto ───────────────────────────────────────── */
+.profile-thought {
+    position: absolute;
+    bottom: calc(100% - 2.1rem);
+    left: calc(100% - 1.5rem);
+    z-index: 6;
+    display: grid;
+    width: max-content;
+    max-width: 9.2rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 1.05rem;
+    background: var(--profile-text-color, var(--text));
+    color: var(--p-card-solid, #11131a);
+    font-size: 0.78rem;
+    font-weight: 600;
+    line-height: 1.32;
+    text-align: start;
+    transform-origin: 0 100%;
+    animation: profileThought 480ms cubic-bezier(0.22, 1, 0.36, 1) 350ms backwards;
+}
+
+.profile-thought span {
+    display: -webkit-box;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+}
+
+.profile-thought::before,
+.profile-thought::after {
+    content: "";
+    position: absolute;
+    border-radius: 50%;
+    background: inherit;
+}
+
+.profile-thought::before { bottom: -0.2rem; left: 0.35rem; width: 0.8rem; height: 0.8rem; }
+.profile-thought::after { bottom: -0.65rem; left: -0.05rem; width: 0.38rem; height: 0.38rem; }
+
+@keyframes profileThought {
+    from { opacity: 0; transform: translateY(8px) scale(0.86); }
+}
+
+/* A sinistra o affiancato c'e' tutto lo spazio a destra. */
+.bio-hero[data-card-format="left"] .profile-thought {
+    bottom: calc(100% - 3.4rem);
+    left: calc(100% - 0.4rem);
+    max-width: 13rem;
+}
+
+.bio-hero[data-card-format="wide"] .profile-thought {
+    bottom: calc(100% - 0.35rem);
+    left: calc(100% - 2.4rem);
+    max-width: 10.2rem;
+}
+
+.bio-hero[data-card-format="wide"] .profile-thought span { -webkit-line-clamp: 3; }
+
+@media (max-width: 380px) {
+    .profile-thought { max-width: 7.6rem; font-size: 0.74rem; }
+}
+
+/* ── Bio ─────────────────────────────────────────────────────────────────── */
+.bio-tagline a {
+    color: var(--c-accent-text, var(--accent));
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+    text-underline-offset: 0.18em;
+}
+
+.bio-tagline a:hover { text-decoration-color: currentColor; }
+
+/* Le righe stanno una sull'altra: la card tiene da subito l'altezza della piu'
+   lunga e sotto non si muove niente. */
+.bio-tagline[data-bio-anim] {
+    display: grid;
+    width: 100%;
+}
+
+.bio-line {
+    grid-area: 1 / 1;
+    visibility: hidden;
+    opacity: 0;
+}
+
+.bio-line.is-on { visibility: visible; opacity: 1; }
+
+.bio-tagline[data-bio-anim="lines"] .bio-line {
+    transform: translateY(0.5rem);
+    transition: opacity 420ms ease, transform 520ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s 420ms;
+}
+
+.bio-tagline[data-bio-anim="lines"] .bio-line.is-on {
+    transform: none;
+    transition-delay: 160ms, 160ms, 0s;
+}
+
+.bio-tagline[data-bio-anim="lines"] .bio-line.is-out { transform: translateY(-0.5rem); }
+
+/* Macchina da scrivere: quello che manca occupa gia' il suo posto, cosi' le
+   parole non saltano a capo mentre compaiono. */
+.bio-ghost { opacity: 0; }
+
+.bio-caret {
+    position: relative;
+    display: inline-block;
+    width: 0;
+}
+
+.bio-caret::after {
+    content: "";
+    position: absolute;
+    bottom: -0.16em;
+    left: 1px;
+    width: 2px;
+    height: 1.1em;
+    border-radius: 1px;
+    background: var(--c-accent-text, var(--accent));
+    animation: profileCaret 1.06s steps(1) infinite;
+}
+
+.bio-caret.is-busy::after { animation: none; }
+
+@keyframes profileCaret { 50% { opacity: 0; } }
+
+.profile-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* ── Social coi loro colori ──────────────────────────────────────────────── */
+:is(.bio-social-icon, .bio-social) { --brand: var(--profile-text-color, #fff); --brand-ink: #fff; }
+:is(.bio-social-icon--instagram, .bio-social--instagram) { --brand: #e4405f; }
+:is(.bio-social-icon--youtube, .bio-social--youtube) { --brand: #ff0033; }
+:is(.bio-social-icon--twitch, .bio-social--twitch) { --brand: #9146ff; }
+:is(.bio-social-icon--discord, .bio-social--discord) { --brand: #5865f2; }
+:is(.bio-social-icon--telegram, .bio-social--telegram) { --brand: #26a5e4; }
+:is(.bio-social-icon--spotify, .bio-social--spotify) { --brand: #1db954; }
+:is(.bio-social-icon--soundcloud, .bio-social--soundcloud) { --brand: #ff5500; }
+:is(.bio-social-icon--reddit, .bio-social--reddit) { --brand: #ff4500; }
+:is(.bio-social-icon--pinterest, .bio-social--pinterest) { --brand: #e60023; }
+:is(.bio-social-icon--snapchat, .bio-social--snapchat) { --brand: #fffc00; --brand-ink: #111; }
+:is(.bio-social-icon--facebook, .bio-social--facebook) { --brand: #1877f2; }
+:is(.bio-social-icon--linkedin, .bio-social--linkedin) { --brand: #0a66c2; }
+:is(.bio-social-icon--paypal, .bio-social--paypal) { --brand: #0070e0; }
+:is(.bio-social-icon--patreon, .bio-social--patreon) { --brand: #ff424d; }
+:is(.bio-social-icon--kick, .bio-social--kick) { --brand: #53fc18; --brand-ink: #111; }
+:is(.bio-social-icon--bluesky, .bio-social--bluesky) { --brand: #1185fe; }
+:is(.bio-social-icon--behance, .bio-social--behance) { --brand: #1769ff; }
+:is(.bio-social-icon--dribbble, .bio-social--dribbble) { --brand: #ea4c89; }
+/* I marchi in bianco e nero prendono il colore dei testi. */
+:is(.bio-social-icon, .bio-social):is(.bio-social-icon--tiktok, .bio-social-icon--github, .bio-social-icon--x, .bio-social-icon--twitter, .bio-social-icon--threads, .bio-social-icon--steam, .bio-social-icon--website, .bio-social-icon--email, .bio-social-icon--other, .bio-social--tiktok, .bio-social--github, .bio-social--x, .bio-social--twitter, .bio-social--threads, .bio-social--steam, .bio-social--website, .bio-social--email, .bio-social--other) { --brand-ink: var(--p-card-solid, #111); }
+
+body.public-profile-body [data-card-socials="brand"] :is(.bio-social-icon, .bio-social__icon) {
+    border-color: transparent !important;
+    background: var(--brand) !important;
+    color: var(--brand-ink) !important;
+    box-shadow: none !important;
+}
+
+body.public-profile-body [data-card-socials="brand"] :is(.bio-social-icon, .bio-social__icon) i { color: var(--brand-ink) !important; }
+
+body.public-profile-body [data-card-socials="brand"] .bio-social-icon:hover {
+    background: color-mix(in srgb, var(--brand) 86%, var(--brand-ink)) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .profile-thought { animation: none; }
+    .bio-tagline[data-bio-anim] .bio-line { transform: none !important; transition: none !important; }
+    .bio-caret::after { animation: none; }
+}

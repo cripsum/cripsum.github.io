@@ -2,32 +2,27 @@
 
 /** Statistiche, embed e blocchi liberi. */
 
-/** Il primo rank dei duelli scelto va in grande a sinistra; gli altri numeri accanto. */
+/**
+ * Le statistiche scelte, ognuna con la sua icona. Quella con la stellina
+ * nell'editor (`hero`, altrimenti la prima) porta `is-hero`: si vede in grande
+ * solo con l'aspetto «Una in grande», gli altri aspetti sono tutti nel CSS.
+ */
 function profile_section_stats(array $stats, array $ctx): string
 {
     if (!$stats) return '';
-    $hero = null;
-    foreach ($stats as $i => $stat) {
-        if (in_array($stat['key'], ['duel_rank', 'duel_rank_best'], true) && !empty($stat['image'])) {
-            $hero = $stat;
-            unset($stats[$i]);
-            break;
-        }
-    }
+    $chosen = (string)($ctx['config']['stats']['hero'] ?? '');
+    $hero = in_array($chosen, array_column($stats, 'key'), true) ? $chosen : $stats[array_key_first($stats)]['key'];
+    $count = count($stats);
 
-    $html = '';
-    if ($hero) {
-        $html .= '<div class="pf-stats__rank"><img src="' . profile_h($hero['image']) . '" alt="" loading="lazy"><span><span class="pf-n">' . profile_h($hero['value']) . '</span>'
-            . '<span class="pf-s">' . profile_h($hero['label']) . '</span>' . ($hero['note'] !== '' ? '<span class="pf-s">' . profile_h($hero['note']) . '</span>' : '') . '</span></div>';
+    $html = '<ul class="pf-stats" data-count="' . $count . '" style="--rest: ' . max(1, $count - 1) . '; --half: ' . max(1, (int)ceil(($count - 1) / 2)) . '">';
+    foreach ($stats as $stat) {
+        $class = 'pf-stat' . ($stat['key'] === $hero ? ' is-hero' : '') . ($stat['format'] === 'text' ? ' is-text' : '') . (!empty($stat['image']) ? ' has-image' : '');
+        $html .= '<li class="' . $class . '" data-stat="' . profile_h($stat['key']) . '"><span class="pf-stat__i" aria-hidden="true">'
+            . (!empty($stat['image']) ? '<img src="' . profile_h($stat['image']) . '" alt="" loading="lazy">' : '<i class="' . profile_h($stat['icon']) . '"></i>') . '</span>'
+            . '<span class="pf-stat__v">' . profile_h($stat['value']) . ($stat['unit'] !== '' ? '<small>' . profile_h($stat['unit']) . '</small>' : '') . '</span>'
+            . '<span class="pf-stat__l">' . profile_h($stat['label'] . ($stat['note'] !== '' ? ', ' . $stat['note'] : '')) . '</span></li>';
     }
-    if ($stats) {
-        $html .= '<dl class="pf-stats__list" data-count="' . count($stats) . '">';
-        foreach ($stats as $stat) {
-            $html .= '<div data-stat="' . profile_h($stat['key']) . '"' . ($stat['format'] === 'text' ? ' class="is-text"' : '') . '><dt>' . profile_h($stat['label'] . ($stat['note'] !== '' ? ', ' . $stat['note'] : '')) . '</dt><dd>' . profile_h($stat['value']) . ($stat['unit'] !== '' ? '<small>' . profile_h($stat['unit']) . '</small>' : '') . '</dd></div>';
-        }
-        $html .= '</dl>';
-    }
-    return profile_section_card('stats', '<div class="pf-stats' . ($hero ? ' has-rank' : '') . '">' . $html . '</div>', $ctx);
+    return profile_section_card('stats', $html . '</ul>', $ctx);
 }
 
 /** Il lettore e basta: il titolo, se c'e', e' una riga sopra. */

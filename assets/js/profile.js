@@ -44,24 +44,18 @@
     // si portava dietro il resto di quel gestore.
     window.getResolvedVolume = getResolvedVolume;
 
+    /**
+     * Dove si ferma la card mentre le sezioni scorrono (profile-layouts.css).
+     * Piu' alta dello schermo: si ferma con il fondo in vista, cosi' si legge
+     * tutta e accanto alle sezioni non resta il vuoto.
+     */
     const updateStickyBehavior = () => {
         const hero = document.querySelector('.public-profile-body .profile-smart-hero');
-        const wrapper = document.querySelector('.public-profile-body .profile-smart-hero-wrapper');
-        if (!hero || !wrapper) return;
-
-        if (window.innerWidth > 1080) {
-            const viewportHeight = window.innerHeight;
-            const heroHeight = hero.offsetHeight;
-            const offset = 72; // offset top + safety margin
-
-            if (heroHeight > (viewportHeight - offset)) {
-                wrapper.classList.add('hero-no-sticky');
-            } else {
-                wrapper.classList.remove('hero-no-sticky');
-            }
-        } else {
-            wrapper.classList.remove('hero-no-sticky');
-        }
+        const page = document.getElementById('bioPage');
+        if (!hero || !page) return;
+        const margin = parseFloat(getComputedStyle(page).paddingTop) || 16;
+        const top = Math.min(margin, window.innerHeight - hero.offsetHeight - margin);
+        hero.parentElement.style.setProperty('--hero-top', `${Math.round(top)}px`);
     };
 
     const updateProfileViewportFit = () => {
@@ -209,13 +203,16 @@
         });
     };
 
+    const tilted = new WeakSet();
     const initTilt = () => {
-        const cards = document.querySelectorAll('.js-tilt-card');
+        // Si richiama quando l'anteprima dell'editor aggiunge una card.
+        const cards = Array.from(document.querySelectorAll('.js-tilt-card')).filter((card) => !tilted.has(card));
         const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
         const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         if (!cards.length || !canHover || calm) return;
 
         cards.forEach((card) => {
+            tilted.add(card);
             const getSpeed = () => parseInt(card.dataset.tiltSpeed ?? 400, 10);
             const getGlare = () => parseFloat(card.dataset.tiltGlare ?? 0);
 
@@ -265,9 +262,26 @@
                 }
             });
 
+            const rest = () => {
+                const speed = getSpeed();
+                cancelAnimationFrame(frame);
+                card.style.transition = `transform ${speed}ms cubic-bezier(.03,.98,.52,.99), box-shadow ${speed}ms cubic-bezier(.03,.98,.52,.99)`;
+                card.style.transform = 'perspective(1200px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)';
+                if (glareInner) {
+                    glareInner.style.transition = `opacity ${speed}ms cubic-bezier(.03,.98,.52,.99), transform ${speed}ms cubic-bezier(.03,.98,.52,.99)`;
+                    glareInner.style.opacity = '0';
+                    glareInner.style.transform = 'translate(-50%, -50%) translate(0%, 0%)';
+                }
+            };
+
             const handleMove = (event) => {
                 const enabled = card.dataset.tiltEnabled !== '0';
                 if (!enabled) return;
+                // Sopra un lettore la card sta ferma: i suoi pulsanti non scappano.
+                if (event.target.closest?.('[data-pf-embed]')) {
+                    rest();
+                    return;
+                }
 
                 const maxTilt = parseFloat(card.dataset.tiltMax ?? 15);
                 const zoom = parseFloat(card.dataset.tiltZoom ?? 1.05);
@@ -298,15 +312,7 @@
                     card.style.transform = 'none';
                     return;
                 }
-                const speed = getSpeed();
-                cancelAnimationFrame(frame);
-                card.style.transition = `transform ${speed}ms cubic-bezier(.03,.98,.52,.99), box-shadow ${speed}ms cubic-bezier(.03,.98,.52,.99)`;
-                card.style.transform = 'perspective(1200px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)';
-                if (glareInner) {
-                    glareInner.style.transition = `opacity ${speed}ms cubic-bezier(.03,.98,.52,.99), transform ${speed}ms cubic-bezier(.03,.98,.52,.99)`;
-                    glareInner.style.opacity = '0';
-                    glareInner.style.transform = 'translate(-50%, -50%) translate(0%, 0%)';
-                }
+                rest();
             });
         });
     };
@@ -325,31 +331,31 @@
         }, 4300);
     };
 
+    // Le stesse scritte di discordActivityTime() in includes/discord_status.php.
+    const clock = (seconds) => {
+        const s = Math.max(0, Math.floor(seconds));
+        const two = (n) => String(n).padStart(2, '0');
+        return s >= 3600
+            ? `${Math.floor(s / 3600)}:${two(Math.floor((s % 3600) / 60))}:${two(s % 60)}`
+            : `${Math.floor(s / 60)}:${two(s % 60)}`;
+    };
+
     const updateActivityTimestamps = () => {
-        const elements = document.querySelectorAll('.js-activity-timestamp');
+        const en = document.documentElement.lang === 'en';
         const now = Math.floor(Date.now() / 1000);
-        elements.forEach((element) => {
-            const startRaw = element.dataset.start;
-            const endRaw = element.dataset.end;
-            const start = startRaw ? Math.floor(Number(startRaw) / 1000) : null;
-            const end = endRaw ? Math.floor(Number(endRaw) / 1000) : null;
-            if (start) {
-                const elapsed = Math.max(0, now - start);
-                const hours = Math.floor(elapsed / 3600);
-                const minutes = Math.floor((elapsed % 3600) / 60);
-                const seconds = elapsed % 60;
-                element.textContent = hours > 0
-                    ? `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')} elapsed`
-                    : `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')} elapsed`;
-            } else if (end) {
-                const remaining = Math.max(0, end - now);
-                const hours = Math.floor(remaining / 3600);
-                const minutes = Math.floor((remaining % 3600) / 60);
-                const seconds = remaining % 60;
-                element.textContent = hours > 0
-                    ? `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')} left`
-                    : `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')} left`;
-            }
+        document.querySelectorAll('.js-activity-timestamp').forEach((element) => {
+            const start = Math.floor(Number(element.dataset.start || 0) / 1000);
+            const end = Math.floor(Number(element.dataset.end || 0) / 1000);
+            const label = element.querySelector('.ds-activity-time');
+            if (!label) return;
+            let text = '';
+            if (start && end > start) {
+                const at = Math.min(Math.max(0, now - start), end - start);
+                text = `${clock(at)} / ${clock(end - start)}`;
+                element.querySelector('.ds-activity-bar > span')?.style.setProperty('--p', (at / (end - start)).toFixed(4));
+            } else if (start) text = (en ? 'for ' : 'da ') + clock(now - start);
+            else if (end) text = en ? `${clock(end - now)} left` : `ancora ${clock(end - now)}`;
+            if (label.textContent !== text) label.textContent = text;
         });
     };
 
@@ -358,7 +364,7 @@
         const discordId = body.dataset.discordId;
         if (!box || !discordId) return;
         try {
-            const response = await fetch(`/includes/discord_status.php?discordId=${encodeURIComponent(discordId)}`, {
+            const response = await fetch(`/includes/discord_status.php?discordId=${encodeURIComponent(discordId)}&lang=${document.documentElement.lang === 'en' ? 'en' : 'it'}`, {
                 headers: { 'X-Requested-With': 'fetch' },
                 cache: 'no-store'
             });
@@ -373,14 +379,10 @@
     };
 
 
-    const formatTime = (seconds) => {
-        if (!Number.isFinite(seconds)) return '0:00';
-        const minutes = Math.floor(seconds / 60);
-        const remaining = Math.floor(seconds % 60).toString().padStart(2, '0');
-        return `${minutes}:${remaining}`;
-    };
-
+    let floatingListeners = null;
     const initFloatingAudioBtn = () => {
+        floatingListeners?.abort();
+        const { signal } = floatingListeners = new AbortController();
         const container = document.querySelector('[data-floating-audio]');
         const audio = document.getElementById('profileAudio');
         const video = document.getElementById('profileBgVideo');
@@ -438,8 +440,8 @@
         updateUI();
 
         // Sync on audio events (in case volume changes elsewhere or muted by browser)
-        if (audio) audio.addEventListener('volumechange', updateUI);
-        if (video) video.addEventListener('volumechange', updateUI);
+        if (audio) audio.addEventListener('volumechange', updateUI, { signal });
+        if (video) video.addEventListener('volumechange', updateUI, { signal });
 
         // Click to mute/unmute or play if paused
         const toggleMute = async () => {
@@ -478,7 +480,7 @@
                 return;
             }
             toggleMute();
-        });
+        }, { signal });
 
         // Mobile Long Press Handling
         btn.addEventListener('touchstart', (e) => {
@@ -487,26 +489,26 @@
                 longPressTriggered = true;
                 container.classList.add('show-slider');
             }, 600); // 600ms hold
-        }, { passive: true });
+        }, { passive: true, signal });
 
         btn.addEventListener('touchend', () => {
             if (pressTimeout) {
                 clearTimeout(pressTimeout);
             }
-        });
+        }, { signal });
 
         btn.addEventListener('touchmove', () => {
             if (pressTimeout) {
                 clearTimeout(pressTimeout);
             }
-        }, { passive: true });
+        }, { passive: true, signal });
 
         // Hide slider when clicking outside container
         document.addEventListener('click', (e) => {
             if (!container.contains(e.target)) {
                 container.classList.remove('show-slider');
             }
-        });
+        }, { signal });
 
         // Volume slider input
         slider.addEventListener('input', () => {
@@ -518,176 +520,7 @@
             const volumeKey = 'cripsum.profile.audioVolume.' + (body.dataset.profileUrl || 'global');
             localStorage.setItem(volumeKey, String(val));
             updateUI();
-        });
-    };
-
-    const initProfileAudio = () => {
-        const audio = document.getElementById('profileAudio');
-        const video = document.getElementById('profileBgVideo');
-        const elements = [audio, video].filter(Boolean);
-        if (elements.length === 0) return;
-
-        const playButton = document.querySelector('.js-profile-audio-toggle');
-        const playIcon = document.getElementById('profileAudioIcon');
-        const volumeButton = document.querySelector('.js-profile-volume-toggle');
-        const volumeIcon = document.getElementById('profileVolumeIcon');
-        const volumeSlider = document.getElementById('profileVolumeSlider');
-        const progressSlider = document.getElementById('profileAudioProgress');
-        const currentTime = document.getElementById('profileAudioCurrent');
-        const totalTime = document.getElementById('profileAudioTotal');
-
-        if (!playButton || !progressSlider || !volumeSlider) return;
-
-        let dragging = false;
-        const defaultVol = Number((audio || video).dataset.defaultVolume || 0.18);
-        const profileUrl = body.dataset.profileUrl || 'global';
-        const resolvedVolume = getResolvedVolume(profileUrl, defaultVol);
-        
-        elements.forEach(el => {
-            el.volume = resolvedVolume;
-        });
-        volumeSlider.value = String(resolvedVolume);
-
-        const syncIcons = () => {
-            const activeAudio = window.getActiveAudioElement();
-            if (!activeAudio) return;
-            const isPaused = activeAudio.paused;
-            const container = document.querySelector('.profile-audio-player');
-            if (container) {
-                container.classList.toggle('audio-playing', !isPaused);
-            }
-            if (playIcon) playIcon.className = isPaused ? 'fa-solid fa-play' : 'fa-solid fa-pause';
-            if (volumeIcon) {
-                volumeIcon.className = activeAudio.muted || activeAudio.volume === 0
-                    ? 'fa-solid fa-volume-xmark'
-                    : activeAudio.volume < 0.5 ? 'fa-solid fa-volume-low' : 'fa-solid fa-volume-high';
-            }
-        };
-
-        // Il pieno della barra e la parte gia' scaricata sono due variabili
-        // CSS: prima la barra restava tutta grigia e l'unico segno del punto
-        // raggiunto era il pallino del cursore.
-        const paintProgress = (percent) => {
-            progressSlider.style.setProperty('--audio-progress', `${Math.max(0, Math.min(100, percent))}%`);
-        };
-
-        const paintBuffered = () => {
-            const activeAudio = window.getActiveAudioElement();
-            const track = progressSlider.closest('.bio-audio__track');
-            if (!activeAudio || !track) return;
-            const { buffered, duration } = activeAudio;
-            if (!buffered || buffered.length === 0 || !Number.isFinite(duration) || duration <= 0) return;
-            const end = buffered.end(buffered.length - 1);
-            track.style.setProperty('--audio-buffered', `${Math.min(100, (end / duration) * 100)}%`);
-        };
-
-        const syncProgress = () => {
-            const activeAudio = window.getActiveAudioElement();
-            if (!activeAudio) return;
-            if (!dragging && Number.isFinite(activeAudio.duration) && activeAudio.duration > 0) {
-                const percent = (activeAudio.currentTime / activeAudio.duration) * 100;
-                progressSlider.value = String(percent);
-                paintProgress(percent);
-                if (currentTime) currentTime.textContent = formatTime(activeAudio.currentTime);
-            }
-            paintBuffered();
-        };
-
-        elements.forEach(el => {
-            el.addEventListener('loadedmetadata', () => {
-                if (el === window.getActiveAudioElement() && totalTime) {
-                    totalTime.textContent = formatTime(el.duration);
-                }
-            });
-            el.addEventListener('timeupdate', () => {
-                if (el === window.getActiveAudioElement()) {
-                    syncProgress();
-                }
-            });
-            el.addEventListener('progress', () => {
-                if (el === window.getActiveAudioElement()) {
-                    paintBuffered();
-                }
-            });
-            el.addEventListener('play', () => {
-                if (el === window.getActiveAudioElement()) {
-                    syncIcons();
-                }
-            });
-            el.addEventListener('pause', () => {
-                if (el === window.getActiveAudioElement()) {
-                    syncIcons();
-                }
-            });
-        });
-
-        playButton.addEventListener('click', async () => {
-            const activeAudio = window.getActiveAudioElement();
-            if (!activeAudio) return;
-            if (activeAudio.paused) {
-                try {
-                    const otherAudio = activeAudio === video ? audio : video;
-                    if (otherAudio && typeof otherAudio.pause === 'function') {
-                        otherAudio.pause();
-                    }
-                    if (activeAudio === video) {
-                        activeAudio.muted = false;
-                    }
-                    await activeAudio.play();
-                    showToast(document.documentElement.lang === 'en' ? 'Music is playing.' : 'Musica avviata.');
-                } catch (error) {
-                    showToast(document.documentElement.lang === 'en' ? 'The browser blocked the audio. Press again.' : 'Il browser ha bloccato l’audio. Premi di nuovo.');
-                }
-            } else {
-                activeAudio.pause();
-            }
-        });
-
-        volumeButton?.addEventListener('click', () => {
-            const activeAudio = window.getActiveAudioElement();
-            if (!activeAudio) return;
-            activeAudio.muted = !activeAudio.muted;
-            syncIcons();
-        });
-
-        volumeSlider.addEventListener('input', () => {
-            const activeAudio = window.getActiveAudioElement();
-            if (!activeAudio) return;
-            const value = Number(volumeSlider.value);
-            activeAudio.volume = value;
-            activeAudio.muted = value === 0;
-            const volumeKey = 'cripsum.profile.audioVolume.' + (body.dataset.profileUrl || 'global');
-            localStorage.setItem(volumeKey, String(value));
-            syncIcons();
-        });
-
-        progressSlider.addEventListener('pointerdown', () => { dragging = true; });
-        const seek = () => {
-            const activeAudio = window.getActiveAudioElement();
-            if (!activeAudio) return;
-            if (Number.isFinite(activeAudio.duration) && activeAudio.duration > 0) {
-                activeAudio.currentTime = (Number(progressSlider.value) / 100) * activeAudio.duration;
-            }
-            dragging = false;
-            syncProgress();
-        };
-        progressSlider.addEventListener('pointerup', seek);
-        progressSlider.addEventListener('change', seek);
-        progressSlider.addEventListener('input', () => {
-            paintProgress(Number(progressSlider.value));
-            const activeAudio = window.getActiveAudioElement();
-            if (!activeAudio) return;
-            if (!Number.isFinite(activeAudio.duration) || activeAudio.duration <= 0) return;
-            if (currentTime) currentTime.textContent = formatTime((Number(progressSlider.value) / 100) * activeAudio.duration);
-        });
-
-        // Initialize duration if metadata is already loaded
-        const currentActive = window.getActiveAudioElement();
-        if (currentActive && Number.isFinite(currentActive.duration) && totalTime) {
-            totalTime.textContent = formatTime(currentActive.duration);
-        }
-
-        syncIcons();
+        }, { signal });
     };
 
     const handleRainResize = () => {
@@ -1206,6 +1039,37 @@
      */
     applyScreenComposition();
 
+    /*
+     * L'anteprima dell'editor cambia la pagina senza ricaricarla
+     * (assets/js/profile-live.js): qui si riparte solo da quello che e' nuovo.
+     */
+    window.CripsumProfile = {
+        compose: applyScreenComposition,
+        refresh({ player = false, floating = false, touched = [] } = {}) {
+            const near = (selector) => touched.some((el) => el.matches?.(selector) || el.querySelector?.(selector) || el.closest?.(selector));
+            document.querySelectorAll('.js-reveal:not(.is-visible)').forEach((item) => item.classList.add('is-visible'));
+            initTilt();
+            if (near('[data-live-discord-avatar]')) initLiveDiscordAvatars();
+            if (player) {
+                window.CripsumPlayer?.init();
+                const audio = document.getElementById('profileAudio');
+                if (audio?.dataset.defaultVolume) audio.volume = getResolvedVolume(body.dataset.profileUrl || 'global', Number(audio.dataset.defaultVolume));
+            }
+            if (player || floating) initFloatingAudioBtn();
+            if (near('.discord-box')) {
+                initActivityCarousel();
+                updateActivityTimestamps();
+            }
+            if (near('.bio-background')) {
+                initLights();
+                // Il vetro bagnato legge lo sfondo.
+                if (body.dataset.profileEffect === 'glass_rain') window.initProfileEffects();
+            }
+            updateStickyBehavior();
+            updateProfileViewportFit();
+        },
+    };
+
     document.addEventListener('DOMContentLoaded', () => {
         setAccent(body.dataset.accent || '#0f5bff');
         // Il tema lo decide il proprietario: via la scelta che i visitatori avevano salvato.
@@ -1213,7 +1077,7 @@
         initReveal();
         initLiveDiscordAvatars();
         initTilt();
-        initProfileAudio();
+        window.CripsumPlayer?.init();
         initFloatingAudioBtn();
         initProfileEffects();
         initCursorEffects();
@@ -1233,6 +1097,8 @@
             const profilePage = document.getElementById('bioPage');
             if (profilePage) {
                 new ResizeObserver(updateProfileViewportFit).observe(profilePage);
+                const hero = profilePage.querySelector('.profile-smart-hero');
+                if (hero) new ResizeObserver(updateStickyBehavior).observe(hero);
             }
         }
         setInterval(updateActivityTimestamps, 1000);
@@ -1249,8 +1115,6 @@
                             audio.muted = false;
                         }
                         await audio.play();
-                        const playIcon = document.getElementById('profileAudioIcon');
-                        if (playIcon) playIcon.className = 'fa-solid fa-pause';
                     } catch (e) {
                         console.warn('Autoplay via click to enter skipped:', e.message);
                     }
@@ -1749,6 +1613,7 @@
             if (index < 0 || index >= slides.length) return false;
 
             activeIndex = index;
+            window._snapIndex = index;
             const b = bounds(slides[activeIndex]);
             const target = fromBelow ? b.max : b.start;
             if (instant) {
@@ -1816,6 +1681,7 @@
 
         // Set initial state
         goToSlide(0, { instant: true });
+        window._snapGo = (index) => goToSlide(Math.min(index, slides.length - 1), { instant: true });
 
         // 1. Rotella e trackpad
         const wheelDelta = (e) => {

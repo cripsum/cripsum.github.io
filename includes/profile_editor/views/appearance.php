@@ -152,6 +152,10 @@ $avatarOptions = array_map(static fn($o) => $o + ['art' => '<span class="art-ava
     ['value' => 'cards', 'label' => $tt('Card con nome', 'Cards with name'), 'icon' => 'fa-solid fa-table-cells-large'],
     ['value' => 'icons', 'label' => $tt('Solo icone', 'Icons only'), 'icon' => 'fa-solid fa-circle-dot'],
 ], ['label' => $tt('Social', 'Socials')]); ?>
+<?php if ($cardReady) pe_choice('card_socials', $card['socials'], [
+    ['value' => 'theme', 'label' => $tt('Del profilo', 'From your profile'), 'icon' => 'fa-solid fa-droplet'],
+    ['value' => 'brand', 'label' => $tt('Dei social', 'From each site'), 'icon' => 'fa-brands fa-youtube'],
+], ['label' => $tt('Colori', 'Colors'), 'keywords' => 'colori marchi social brand']); ?>
 <?php pe_slider('profile_social_size', $style['social_size'], ['label' => $tt('Dimensione icone social', 'Social icon size'), 'min' => 32, 'max' => 72, 'format' => 'px', 'default' => 42, 'show_if' => 'profile_socials_style=icons']); ?>
 <?php pe_slider('profile_icon_spacing', $style['social_spacing'], ['label' => $tt('Spazio fra le icone', 'Space between icons'), 'min' => 0, 'max' => 24, 'format' => 'px', 'default' => 8, 'show_if' => 'profile_socials_style=icons']); ?>
 <?php pe_group_end(); ?>

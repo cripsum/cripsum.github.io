@@ -1,0 +1,115 @@
+/* ============================================================
+   Come si dispongono card e sezioni sugli schermi larghi
+   ============================================================
+   standard      card a sinistra, sezioni a destra
+   right-tabs    sezioni a sinistra, card a destra
+   center-split  card in mezzo, sezioni ai due lati (profile_sections_split()
+                 in includes/profile_sections/layout.php le divide per altezza)
+
+   Sotto i 900px e' sempre una colonna. «Una colonna» (stacked) sta in
+   profile.css, «A schermate» in profile.php: qui non si toccano.
+
+   La card segue lo scorrimento. --hero-top lo mette profile.js: e' il margine
+   della pagina, oppure un valore negativo quando la card e' piu' alta dello
+   schermo, cosi' si ferma con il fondo in vista invece che con la cima. */
+
+.profile-smart-page:is(.layout-standard, .layout-right-tabs, .layout-center-split) {
+    --pl-gap: 1rem;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    align-items: start !important;
+    justify-content: center !important;
+    gap: var(--pl-gap) !important;
+    width: min(760px, calc(100% - 28px)) !important;
+}
+
+.profile-smart-page:is(.layout-standard, .layout-right-tabs, .layout-center-split) :is(.profile-smart-hero-wrapper, .profile-smart-content) {
+    width: 100% !important;
+    min-width: 0 !important;
+}
+
+/* Le due colonne del centrato spariscono: restano le sezioni nel loro ordine. */
+.layout-center-split .profile-smart-content--split {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 0.85rem !important;
+}
+
+.layout-center-split .profile-split-column { display: contents !important; }
+
+.layout-center-split .profile-split-item {
+    order: var(--profile-split-order, 0) !important;
+    width: 100% !important;
+    min-width: 0 !important;
+}
+
+@media (max-width: 720px) {
+    .profile-smart-page:is(.layout-standard, .layout-right-tabs, .layout-center-split) {
+        width: min(100% - 22px, 620px) !important;
+    }
+}
+
+@media (min-width: 900px) {
+    body:not(.snap-active) .profile-smart-page:is(.layout-standard, .layout-right-tabs, .layout-center-split):not(.profile-smart-page--single) {
+        --pl-card: clamp(300px, 27vw, 384px);
+        width: min(1288px, calc(100% - 40px)) !important;
+        grid-template-columns: var(--pl-card) minmax(0, 884px) !important;
+    }
+
+    body:not(.snap-active) .profile-smart-page.layout-right-tabs:not(.profile-smart-page--single) {
+        grid-template-columns: minmax(0, 884px) var(--pl-card) !important;
+    }
+
+    body:not(.snap-active) .profile-smart-page:is(.layout-standard, .layout-right-tabs, .layout-center-split):not(.profile-smart-page--single) .profile-smart-hero-wrapper {
+        position: sticky !important;
+        top: var(--hero-top, 1rem) !important;
+        grid-row: 1 !important;
+    }
+
+    body:not(.snap-active) .profile-smart-page:is(.layout-standard, .layout-right-tabs, .layout-center-split):not(.profile-smart-page--single) .profile-smart-content {
+        grid-row: 1 !important;
+    }
+
+    body:not(.snap-active) .layout-right-tabs:not(.profile-smart-page--single) .profile-smart-hero-wrapper { grid-column: 2 !important; }
+    body:not(.snap-active) .layout-right-tabs:not(.profile-smart-page--single) .profile-smart-content { grid-column: 1 !important; }
+}
+
+@media (min-width: 1700px) {
+    body:not(.snap-active) .profile-smart-page:is(.layout-standard, .layout-right-tabs):not(.profile-smart-page--single) {
+        --pl-card: 410px;
+        --pl-gap: 1.15rem;
+        width: min(1360px, calc(100% - 40px)) !important;
+    }
+}
+
+/* Centrato: tre colonne solo quando ci stanno davvero. Con le sezioni da una
+   parte sola restano due colonne, card e sezioni, centrate. */
+@media (min-width: 1240px) {
+    body:not(.snap-active) .profile-smart-page.layout-center-split:not(.profile-smart-page--single, :has(.profile-split-column:empty)) {
+        --pl-card: clamp(320px, 25vw, 390px);
+        width: min(1560px, calc(100% - 40px)) !important;
+        grid-template-columns: minmax(0, 1fr) var(--pl-card) minmax(0, 1fr) !important;
+    }
+
+    body:not(.snap-active) .layout-center-split:not(.profile-smart-page--single, :has(.profile-split-column:empty)) .profile-smart-hero-wrapper { grid-column: 2 !important; }
+    body:not(.snap-active) .layout-center-split:not(.profile-smart-page--single, :has(.profile-split-column:empty)) .profile-smart-content--split { display: contents !important; }
+
+    body:not(.snap-active) .layout-center-split:not(.profile-smart-page--single, :has(.profile-split-column:empty)) .profile-split-column {
+        display: grid !important;
+        grid-row: 1 !important;
+        align-content: start !important;
+        gap: 0.85rem !important;
+        min-width: 0 !important;
+    }
+
+    body:not(.snap-active) .layout-center-split:not(.profile-smart-page--single) .profile-split-column--left { grid-column: 1 !important; }
+    body:not(.snap-active) .layout-center-split:not(.profile-smart-page--single) .profile-split-column--right { grid-column: 3 !important; }
+
+    /* Tutte a sinistra, per scelta: la card passa a destra. */
+    body:not(.snap-active) .layout-center-split:not(.profile-smart-page--single):has(.profile-split-column--right:empty) {
+        grid-template-columns: minmax(0, 884px) var(--pl-card) !important;
+    }
+    body:not(.snap-active) .layout-center-split:not(.profile-smart-page--single):has(.profile-split-column--right:empty) .profile-smart-hero-wrapper { grid-column: 2 !important; }
+    body:not(.snap-active) .layout-center-split:not(.profile-smart-page--single):has(.profile-split-column--right:empty) .profile-smart-content { grid-column: 1 !important; }
+}

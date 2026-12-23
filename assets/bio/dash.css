@@ -1,0 +1,404 @@
+/* «La tua pagina» su bio.cripsum.com (bio/index.php, includes/bio_stats.php):
+   la testata, le statistiche, la colonna di destra. I pezzi in comune con
+   l'ingresso ed Esplora stanno in bio.css. Un colore solo per i dati, il bianco
+   del testo: il periodo di prima e' grigio, verde e rosso dicono solo se si
+   sale o si scende e hanno sempre la freccia. */
+
+/* ── Testata ────────────────────────────────────────────────── */
+
+.bh-me { display: flex; align-items: center; gap: 22px; padding: 28px 0 32px; }
+
+.bh-me__pfp {
+    flex: none;
+    width: 76px;
+    height: 76px;
+    border-radius: 50%;
+    object-fit: cover;
+    box-shadow: 0 0 0 3px var(--nx-bg), 0 0 0 5px var(--acc, var(--nx-line));
+}
+
+.bh-me h1 { font-size: 2.25rem; line-height: 1.1; font-weight: 600; letter-spacing: -0.03em; }
+.bh-me__link { display: flex; align-items: center; margin-top: 6px !important; color: var(--nx-text-3); font-size: 1.0625rem; }
+.bh-me__link b { min-width: 0; color: var(--nx-text); font-weight: 600; }
+.bh-me__link .bh-gem { margin-left: 8px; font-size: 1rem; }
+
+.bh-me__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
+
+.bh-welcome { margin-bottom: 24px !important; }
+
+.bh-dash {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: 40px;
+    align-items: start;
+}
+
+.bh-dash__main { display: grid; gap: 40px; align-content: start; min-width: 0; }
+
+.bh-dash h2 { margin-bottom: 16px !important; font-size: 1.25rem; font-weight: 600; letter-spacing: -0.01em; }
+.bh-dash h3 { font-size: 0.9375rem; font-weight: 600; }
+
+/* ── Da completare: una riga sola ───────────────────────────── */
+
+.bd-todo { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px; padding: 16px 20px; }
+.bd-todo h2 { margin: 0 !important; font-size: 0.9375rem; }
+.bd-todo__bar { display: flex; gap: 4px; }
+.bd-todo__bar i { width: 22px; height: 6px; border-radius: var(--nx-pill); background: var(--nx-surface-3); }
+.bd-todo__bar i.is-on { background: var(--nx-ok); }
+.bd-todo ul { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+
+/* ── Statistiche ────────────────────────────────────────────── */
+
+.bd-stats__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-bottom: 16px; }
+.bh-dash .bd-stats__head h2 { margin: 0 !important; font-size: 1.625rem; letter-spacing: -0.02em; }
+
+.bd-range { display: grid; gap: 12px; }
+.bd-range[hidden] { display: none; }
+.bd-off { padding: 0; }
+
+/* I numeri in alto. */
+.bd-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.bd-kpis.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.bd-kpi { min-width: 0; padding: 18px 20px; border-radius: 20px; background: var(--nx-surface); }
+.bd-kpi dt { color: var(--nx-text-2); font-size: 0.8125rem; font-weight: 500; }
+.bd-kpi dd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin-top: 6px; }
+.bd-kpi b { font-size: 2rem; line-height: 1.1; font-weight: 600; letter-spacing: -0.03em; }
+
+.bd-delta { display: inline-flex; align-items: center; gap: 4px; color: var(--nx-text-2); font-size: 0.8125rem; font-weight: 600; }
+.bd-delta i { font-size: 0.7em; }
+.bd-delta.is-up { color: var(--nx-ok); }
+.bd-delta.is-down { color: #ff6961; }
+
+/* Il grafico. */
+.bd-main { margin: 0; padding: 22px 24px 18px; }
+.bd-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin-bottom: 22px; }
+.bd-head h3 { margin-right: auto; }
+
+.bd-key { display: inline-flex; align-items: center; gap: 8px; color: var(--nx-text-2); font-size: 0.8125rem; }
+.bd-key i { width: 16px; height: 2px; border-radius: 2px; background: var(--nx-text); }
+.bd-key--before i { background: var(--nx-text-3); }
+
+.bd-chart {
+    --h: 236px;
+    position: relative;
+    padding: 0 0 26px 40px;
+    border-radius: 12px;
+    outline: none;
+}
+.bd-chart:focus-visible { outline: 2px solid var(--nx-text); outline-offset: 8px; }
+
+.bd-chart__scale {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    width: 100%;
+    height: var(--h);
+    pointer-events: none;
+}
+/* Ogni valore porta con se' la sua riga. */
+.bd-chart__scale span {
+    display: flex;
+    align-items: center;
+    height: 0;
+    color: var(--nx-text-3);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+}
+.bd-chart__scale span::after { content: ""; position: absolute; right: 0; left: 40px; height: 1px; background: var(--nx-line); }
+
+.bd-chart__plot { position: relative; height: var(--h); touch-action: pan-y; }
+.bd-chart__plot svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; }
+
+.bd-area { fill: var(--nx-text); fill-opacity: 0.08; }
+.bd-line { fill: none; stroke: var(--nx-text); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.bd-line--before { stroke: var(--nx-text-3); stroke-width: 1.5; }
+
+.bd-chart__peak,
+.bd-chart__dot {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    margin: -6px 0 0 -6px;
+    border: 2px solid var(--nx-surface);
+    border-radius: 50%;
+    background: var(--nx-text);
+    pointer-events: none;
+}
+/* Il giorno migliore porta il suo numero; vicino al bordo si scrive verso l'interno. */
+.bd-chart__peak b { position: absolute; bottom: 14px; left: 50%; font-size: 0.8125rem; line-height: 1; font-weight: 600; transform: translateX(-50%); }
+.bd-chart__cross { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--nx-text-3); pointer-events: none; }
+.bd-chart.is-live .bd-chart__peak { opacity: 0; }
+
+.bd-chart__none { position: absolute; inset: 0; display: grid; place-items: center; color: var(--nx-text-2); }
+
+.bd-chart__days { position: relative; height: 0; margin-top: 10px; }
+.bd-chart__days span { position: absolute; color: var(--nx-text-3); font-size: 0.75rem; white-space: nowrap; transform: translateX(-50%); }
+.bd-chart__days span:first-child { transform: translateX(-100%); }
+.bd-chart__days span:last-child:not(:first-child) { transform: translateX(-50%); }
+
+.bd-tip {
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    left: 0;
+    display: grid;
+    padding: 10px 14px;
+    border-radius: 14px;
+    background: var(--nx-surface-3);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    white-space: nowrap;
+    pointer-events: none;
+}
+.bd-tip[hidden] { display: none; }
+.bd-tip strong { font-size: 1.125rem; line-height: 1.2; font-weight: 600; }
+.bd-tip span { color: var(--nx-text-2); font-size: 0.8125rem; }
+.bd-tip small { margin-top: 6px; color: var(--nx-text-2); font-size: 0.75rem; }
+.bd-tip small:empty { display: none; }
+
+.bd-table { margin-top: 14px; }
+.bd-table summary { width: fit-content; color: var(--nx-text-2); cursor: pointer; font-size: 0.8125rem; }
+.bd-table summary:hover { color: var(--nx-text); }
+.bd-table > div { max-height: 300px; margin-top: 10px; overflow: auto; }
+
+/* Gli elenchi. */
+.bd-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.bd-grid > div { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.bd-grid > div > :last-child { flex: 1; }
+.bd-range > section, .bd-grid section { min-width: 0; padding: 20px 22px 22px; }
+.bd-range section h3 { margin-bottom: 14px !important; }
+
+.bd-list { display: grid; gap: 14px; }
+.bd-list li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 6px 12px; align-items: center; }
+
+.bd-list__ico {
+    display: grid;
+    grid-row: span 2;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 10px;
+    background: var(--nx-surface-2);
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+.bd-list__name { display: flex; align-items: baseline; gap: 8px; min-width: 0; font-size: 0.875rem; }
+.bd-list__name > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bd-list__name small { flex: 0 10 auto; min-width: 0; overflow: hidden; color: var(--nx-text-3); font-size: 0.75rem; text-overflow: ellipsis; white-space: nowrap; }
+
+.bd-list__n { font-size: 0.875rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.bd-list__n small { display: inline-block; min-width: 2.6rem; color: var(--nx-text-3); font-size: 0.75rem; font-weight: 500; text-align: right; }
+
+.bd-list__bar { grid-column: 2 / -1; height: 4px; overflow: hidden; border-radius: var(--nx-pill); background: var(--nx-surface-3); }
+.bd-list__bar span { display: block; width: var(--w); height: 100%; border-radius: inherit; background: var(--nx-text); }
+
+.bd-empty { padding: 18px 0; color: var(--nx-text-3); font-size: 0.875rem; }
+
+/* I giorni della settimana. */
+/* Riempie il riquadro: la colonna accanto di solito e' piu' lunga. */
+.bd-range section:has(> .bd-week) { display: flex; flex-direction: column; }
+.bd-week { display: grid; flex: 1; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; min-height: 176px; }
+.bd-week li { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; justify-items: center; gap: 8px; border-radius: 10px; outline: none; }
+.bd-week__bar { display: flex; align-items: flex-end; justify-content: center; width: 100%; border-bottom: 1px solid var(--nx-line); }
+.bd-week__bar span { width: 100%; max-width: 24px; height: max(2px, var(--h)); border-radius: 4px 4px 0 0; background: var(--nx-text-3); transition: background-color .2s var(--nx-ease); }
+.bd-week__n { color: var(--nx-text); font-size: 0.75rem; font-weight: 600; opacity: 0; transition: opacity .2s var(--nx-ease); }
+.bd-week__d { color: var(--nx-text-2); font-size: 0.75rem; }
+.bd-week li:is(:hover, :focus-visible, .is-best) .bd-week__bar span { background: var(--nx-text); }
+.bd-week li:is(:hover, :focus-visible, .is-best) .bd-week__n { opacity: 1; }
+
+/* I link con la provenienza dentro. */
+.bd-share ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.bd-range > .bd-share ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.bd-share button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--nx-surface-2);
+    color: var(--nx-text);
+    font: inherit;
+    font-size: 0.875rem;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color .2s var(--nx-ease);
+}
+.bd-share button:hover { background: var(--nx-surface-3); }
+.bd-share button:focus-visible { outline: 2px solid var(--nx-text); outline-offset: 2px; }
+.bd-share button i:first-child { width: 18px; text-align: center; }
+.bd-share button span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bd-share button i:last-child { color: var(--nx-text-3); font-size: 0.8125rem; }
+.bd-share .bh-small { padding: 14px 0 0; }
+
+/* Appena si vedono (dash.js): la linea si scopre da sinistra, le barre crescono. */
+@media (prefers-reduced-motion: no-preference) {
+    .bd-range.is-in .bd-chart__plot svg { animation: bdDraw 1.1s var(--nx-ease) both; }
+    .bd-range.is-in .bd-chart__peak { animation: bdPop .4s .9s var(--nx-ease) both; }
+    .bd-range.is-in .bd-list__bar span { transform-origin: 0 50%; animation: bdGrowX .8s var(--nx-ease) both; }
+    .bd-range.is-in .bd-week__bar span { transform-origin: 50% 100%; animation: bdGrowY .7s var(--nx-ease) both; }
+}
+
+@keyframes bdDraw { from { clip-path: inset(-10px 100% -10px 0); } to { clip-path: inset(-10px -10px -10px 0); } }
+@keyframes bdPop { from { opacity: 0; transform: scale(.2); } }
+@keyframes bdGrowX { from { transform: scaleX(0); } }
+@keyframes bdGrowY { from { transform: scaleY(0); } }
+
+/* ── Le sei aree dell'editor ────────────────────────────────── */
+
+.bh-areas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+
+.bh-area > a {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: 2px 14px;
+    height: 100%;
+    padding: 18px;
+    border-radius: 20px;
+    background: var(--nx-surface);
+    transition: background-color .24s var(--nx-ease);
+}
+
+.bh-area > a:hover { background: var(--nx-surface-2); }
+
+.bh-area__ico {
+    display: grid;
+    grid-row: span 2;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: var(--nx-surface-2);
+}
+
+.bh-area strong { font-weight: 600; }
+.bh-area__desc { color: var(--nx-text-2); font-size: 0.8125rem; line-height: 1.45; }
+
+/* ── La colonna di destra ───────────────────────────────────── */
+
+/* Accompagna lo scorrimento: piu' alta dello schermo si ferma sul suo fondo, se ci sta tutta in cima. */
+.bh-side { position: sticky; bottom: 24px; display: grid; gap: 14px; align-content: start; align-self: end; min-width: 0; }
+@media (min-height: 1160px) { .bh-side { top: 110px; bottom: auto; align-self: start; } }
+.bh-side .bh-phone { width: 236px; margin: 0 auto 10px; border-radius: 40px; }
+.bh-side .bh-phone__screen { border-radius: 32px; }
+.bh-side .bh-phone__screen iframe { transform: scale(var(--s, 0.559)); }
+
+.bd-vis h2 { margin-bottom: 12px !important; font-size: 1rem; }
+.bd-vis .bh-panel { padding: 16px; }
+.bd-vis .nx-tabs { width: 100%; }
+html[data-theme="next"] .bd-vis .nx-tab { flex: 1; padding: 0 4px; font-size: 0.8125rem; white-space: nowrap; }
+
+.bh-vis__now { margin-top: 12px !important; color: var(--nx-text-2); font-size: 0.8125rem; }
+.bh-line { height: 1px; margin: 16px 0; background: var(--nx-line); }
+
+.bh-switch-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.bh-switch-row strong { display: block; font-size: 0.9375rem; font-weight: 500; }
+.bh-switch-row span { color: var(--nx-text-3); font-size: 0.8125rem; line-height: 1.4; }
+
+.bh-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.bh-stat { min-width: 0; padding: 14px 16px; border-radius: 20px; background: var(--nx-surface); }
+.bh-stat dt { color: var(--nx-text-2); font-size: 0.8125rem; font-weight: 500; }
+.bh-stat dd { margin-top: 2px; font-size: 1.375rem; font-weight: 600; letter-spacing: -0.02em; }
+.bh-stat dd small { margin-left: 4px; color: var(--nx-text-3); font-size: 0.8125rem; font-weight: 500; letter-spacing: 0; }
+
+.bh-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 16px;
+    border-radius: 20px;
+    background: var(--nx-surface);
+    transition: background-color .24s var(--nx-ease);
+}
+
+a.bh-row:hover { background: var(--nx-surface-2); }
+
+.bh-row__ico {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: var(--nx-surface-2);
+}
+
+.bh-row__ico img { width: 18px; height: 18px; }
+.bh-row__text { flex: 1; min-width: 0; }
+.bh-row__text strong { display: block; font-weight: 500; }
+.bh-row__text span { color: var(--nx-text-3); font-size: 0.8125rem; }
+.bh-row__go { color: var(--nx-text-3); font-size: 0.8rem; }
+
+/* «Vuoi anche bio.cripsum.com/nome?» */
+.bh-claim-card { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-bottom: 24px; }
+.bh-claim-card > div { flex: 1; min-width: 220px; }
+.bh-claim-card strong { display: block; font-weight: 600; }
+.bh-claim-card span { color: var(--nx-text-2); font-size: 0.875rem; }
+
+/* Il QR della pagina. */
+.bh-qr { width: min(360px, calc(100% - 32px)); padding: 24px; border: 0; border-radius: var(--nx-radius); background: var(--nx-surface); color: var(--nx-text); text-align: center; }
+.bh-qr::backdrop { background: rgba(0, 0, 0, 0.6); }
+.bh-qr h2 { margin: 0 0 16px; font-size: 1.125rem; font-weight: 600; }
+.bh-qr img { width: 100%; max-width: 280px; margin: 0 auto 16px; border-radius: 16px; background: #fff; }
+.bh-qr p { margin: 0 0 16px; color: var(--nx-text-2); font-size: 0.875rem; word-break: break-all; }
+
+/* ── Schermi piu' stretti ───────────────────────────────────── */
+
+@media (max-width: 1180px) {
+    .bd-kpis:not(.is-two) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .bh-areas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .bd-todo ul { margin-left: 0; }
+}
+
+@media (max-width: 960px) {
+    .bh-me { flex-wrap: wrap; gap: 16px; padding: 20px 0 28px; }
+    .bh-me > div:not(.bh-me__actions) { flex: 1; min-width: 0; }
+    .bh-me__pfp { width: 60px; height: 60px; }
+    .bh-me h1 { font-size: 1.75rem; }
+    .bh-me__link { font-size: 0.9375rem; overflow-wrap: anywhere; }
+    .bh-me__actions { width: 100%; margin-left: 0; }
+
+    .bh-dash { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+    .bh-dash__main { gap: 32px; }
+    .bh-side { position: static; }
+    .bh-side .bh-phone { display: none; }
+    .bh-claim-card .nx-btn { width: 100%; }
+}
+
+@media (max-width: 620px) {
+    .bh-me__actions .nx-btn { flex: 1; padding: 0 0.6rem; white-space: nowrap; }
+    .bh-me__actions .nx-btn--primary { order: -1; flex: 1 0 100%; }
+
+    .bh-dash .bd-stats__head h2 { font-size: 1.375rem; }
+    .bd-stats__head .nx-tabs { width: 100%; }
+    html[data-theme="next"] .bd-stats__head .nx-tab { flex: 1; padding: 0 4px; }
+
+    .bd-kpis { gap: 10px; }
+    .bd-kpi { padding: 14px 16px; }
+    .bd-kpi b { font-size: 1.625rem; }
+
+    .bd-main { padding: 18px 16px 14px; }
+    .bd-chart { --h: 180px; padding-left: 32px; }
+    .bd-chart__scale span::after { left: 32px; }
+    /* Meno date: una si' e una no, contando da oggi. */
+    .bd-range:not(#bd-range-7) .bd-chart__days span:nth-child(even) { display: none; }
+
+    .bd-grid { grid-template-columns: minmax(0, 1fr); }
+    .bd-range > section, .bd-grid section { padding: 18px 16px; }
+    .bd-range > .bd-share ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+    .bh-areas { gap: 10px; }
+    .bh-area > a { grid-template-columns: 32px minmax(0, 1fr); align-items: center; gap: 2px 10px; padding: 12px; }
+    .bh-area__ico { grid-row: auto; width: 32px; height: 32px; }
+    .bh-area__desc { display: none; }
+}
+
+@media (max-width: 371px) {
+    .bh-area > a { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .bh-me__actions .nx-btn { padding: 0 0.6rem; }
+}

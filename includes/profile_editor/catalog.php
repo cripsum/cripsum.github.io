@@ -113,6 +113,7 @@ function profile_editor_catalog(callable $tt): array
         // sta in assets/js/profile-editor/items.js.
         'section_looks' => [
             'links' => [$opt('rows', $tt('Righe', 'Rows')), $opt('tiles', $tt('Tessere', 'Tiles')), $opt('mono', $tt('Tinta unita', 'One colour')), $opt('covers', $tt('Copertine', 'Covers'))],
+            'stats' => [$opt('tiles', $tt('Tutte uguali', 'All the same')), $opt('big', $tt('Una in grande', 'One big')), $opt('plain', $tt('Solo numeri', 'Numbers only'))],
             'projects' => [$opt('cards', $tt('Schede', 'Cards')), $opt('list', $tt('Elenco', 'List'))],
             'contents' => [$opt('grid', $tt('Orizzontali', 'Wide')), $opt('tall', $tt('Verticali', 'Tall'))],
             'fav_games' => $favLooks,

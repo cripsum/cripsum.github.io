@@ -3,11 +3,9 @@
  * R9, dentro l'area «Cosmetici» (incluso da views/effects.php dopo
  * l'effetto della pagina): i posti che esistono solo nello Shop Godos
  * (titolo, card, chat, ingresso) e i badge accanto al nome. Le griglie le
- * disegna assets/cosmetics/editor-cosm.js; dove e dimensione dei badge sono
- * le colonne di prima (profile_badges_position, profile_badge_size), che ora
- * valgono per i badge accanto al nome.
+ * disegna assets/cosmetics/editor-cosm.js; dove, aspetto e dimensione dei
+ * badge sono in card-badges.php.
  */
-$cosmBadgesPosition = (string)($profile['profile_badges_position'] ?? 'below_bio');
 ?>
 <?php if (!empty($cosmShop)): ?>
 <?php pe_group('grp-cosm-title', $tt('Titolo', 'Title'), $tt('Sotto il nome, sul profilo e nella scheda utente.', 'Under your name, on your profile and on your user card.'), ['keywords' => 'titolo title shop']); ?>
@@ -54,12 +52,7 @@ $cosmBadgesPosition = (string)($profile['profile_badges_position'] ?? 'below_bio
     'Up to 8, in the order you like: drag them. They show on your profile; with the globe pick up to 3 that also show across the site (chat, leaderboards, user card).'
 ), ['keywords' => 'badge nome accanto globo chat classifica posizione']); ?>
 <div class="pe-cosm-badges" id="peCosmBadges"></div>
-<?php pe_choice('profile_badges_position', $cosmBadgesPosition, [
-    ['value' => 'right_of_name', 'label' => $tt('Accanto al nome', 'Next to name')],
-    ['value' => 'below_username', 'label' => $tt('Sotto lo username', 'Under username')],
-    ['value' => 'below_bio', 'label' => $tt('Sotto la bio', 'Under bio')],
-], ['label' => $tt('Dove, sul profilo', 'Where, on your profile'), 'keywords' => 'badge posizione']); ?>
-<?php pe_slider('profile_badge_size', $style['badge_size'], ['label' => $tt('Dimensione', 'Size'), 'min' => 16, 'max' => 60, 'format' => 'px', 'default' => 24]); ?>
+<?php include __DIR__ . '/card-badges.php'; ?>
 <p class="pe-note"><i class="fa-solid fa-layer-group" aria-hidden="true"></i><?php echo pe_h($tt(
     'La sezione Badge, con i badge come card, ha la sua scelta in Sezioni.',
     'The Badges section, with badges as cards, has its own choice in Sections.'

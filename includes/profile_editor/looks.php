@@ -32,6 +32,11 @@ function pe_look_art(string $section, string $look): string
             'mono' => $r(4, 4, 27, 17, 'l') . $r(33, 4, 27, 17, 'l') . $r(4, 23, 27, 17, 'l') . $r(33, 23, 27, 17, 'l') . $c(25, 12, 3, 'a') . $c(54, 12, 3, 'a') . $c(25, 31, 3, 'a') . $c(54, 31, 3, 'a'),
             'covers' => $r(4, 4, 56, 19, 'a') . $r(4, 25, 27, 15) . $r(33, 25, 27, 15),
         ],
+        'stats' => [
+            'tiles' => implode('', array_map(static fn(int $i): string => $r(4 + ($i % 2) * 29, 7 + intdiv($i, 2) * 17, 11, 11, $i ? '' : 'a', 3) . $r(18 + ($i % 2) * 29, 9 + intdiv($i, 2) * 17, 12, 3, 's', 1) . $r(18 + ($i % 2) * 29, 14 + intdiv($i, 2) * 17, 9, 2, 's', 1), [0, 1, 2, 3])),
+            'big' => $r(4, 6, 20, 20, 'a', 4) . $r(4, 30, 20, 3.4, 's', 1) . $r(4, 35.5, 13, 2, 's', 1) . implode('', array_map(static fn(int $i): string => $r(31, 6 + $i * 11.5, 8, 8, '', 2) . $r(42, 7.5 + $i * 11.5, 17, 2.6, 's', 1) . $r(42, 11.6 + $i * 11.5, 11, 1.8, 's', 1), [0, 1, 2])),
+            'plain' => implode('', array_map(static fn(int $i): string => $r(5 + ($i % 3) * 19, 9 + intdiv($i, 3) * 15, 12, 5, $i ? 's' : 'a', 1.5) . $r(5 + ($i % 3) * 19, 16 + intdiv($i, 3) * 15, 14, 2, 's', 1), range(0, 5))),
+        ],
         'projects' => [
             'cards' => $r(4, 4, 56, 17, 'a') . $r(4, 25, 27, 10) . $r(33, 25, 27, 10) . $r(4, 37, 17, 2, 's', 1) . $r(33, 37, 17, 2, 's', 1),
             'list' => $rows(15, 10),
@@ -55,6 +60,20 @@ function pe_look_art(string $section, string $look): string
         ],
     ];
     return '<svg class="pe-look-art" viewBox="0 0 64 44" aria-hidden="true">' . ($art[$section][$look] ?? '') . '</svg>';
+}
+
+/** Il lato di una sezione nel layout centrato; lo legge PE.sections.config() (data-config="side"). */
+function pe_side_choice(string $section, string $current): void
+{
+    $sides = ['' => ['fa-solid fa-scale-balanced', pe_t('Automatico', 'Automatic')], 'left' => ['fa-solid fa-arrow-left', pe_t('Sinistra', 'Left')], 'right' => ['fa-solid fa-arrow-right', pe_t('Destra', 'Right')]];
+    $label = pe_t('Colonna', 'Column');
+    echo '<div class="pe-field" data-show-if="profile_layout_choice=compact"><div class="pe-field-label"><span class="pe-field-title">' . pe_h($label) . '</span></div>'
+        . '<div class="pe-seg" role="radiogroup" aria-label="' . pe_h($label) . '">';
+    foreach ($sides as $value => [$icon, $name]) {
+        echo '<label class="pe-choice"><input type="radio" name="pe-local-side-' . pe_h($section) . '" data-config="side" value="' . $value . '"' . ($value === $current ? ' checked' : '') . '>'
+            . '<span class="pe-choice-body"><i class="' . $icon . '" aria-hidden="true"></i><span class="pe-choice-label">' . pe_h($name) . '</span></span></label>';
+    }
+    echo '</div></div>';
 }
 
 /** La scelta dell'aspetto; il valore lo legge PE.sections.config() (data-config="look"). */

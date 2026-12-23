@@ -84,6 +84,8 @@ const PROFILE_PRESET_COLUMNS = [
     'profile_cursor_size', 'profile_cursor_hotspot', 'profile_cursor_hover_hotspot',
     // Migration dei colori, con la stessa regola.
     'profile_icon_color', 'profile_pill_color', 'profile_button_color', 'profile_bg_color', 'profile_bg_opacity',
+    // Migration della card, con la stessa regola.
+    'profile_card_json',
     // Nome e foto presi da Discord (solo con l'account collegato).
     'discord_use_avatar', 'discord_use_display_name',
 ];

@@ -672,7 +672,7 @@ function profile_style_columns_from_input(array $input, array $current = []): ar
 }
 
 /** Attributi e variabili per il titolo con il nome. */
-function profile_name_style_attributes(array $nameStyle): string
+function profile_name_style_attributes(array $nameStyle, array $extra = []): string
 {
     $vars = [
         '--name-color' => $nameStyle['color'],
@@ -687,6 +687,7 @@ function profile_name_style_attributes(array $nameStyle): string
             $vars[$var] = $nameStyle[$key];
         }
     }
+    $vars += $extra;
 
     return 'data-name-effect="' . htmlspecialchars($nameStyle['effect'], ENT_QUOTES, 'UTF-8') . '"'
         . ' style="' . htmlspecialchars(profile_style_inline($vars), ENT_QUOTES, 'UTF-8') . '"';

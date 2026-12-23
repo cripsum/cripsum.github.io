@@ -28,6 +28,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/catalog.php';
 require_once __DIR__ . '/purchase.php';
+require_once __DIR__ . '/../badge_art.php';
 
 const COSM_PRESETS_MAX = 10;
 const COSM_NAME_BADGES_MAX = 8;
@@ -120,9 +121,9 @@ function cosm_badge_refs_clean(array $refs, bool $strict = true, int $max = COSM
 }
 
 /** L'indirizzo di un'immagine di badge come la usa il profilo (sotto /img/ o assoluto). */
-function cosm_badge_image(?string $url): ?string
+function cosm_badge_image(?string $url, int $customId = 0, ?string $icon = null, ?string $type = null): ?string
 {
-    $url = trim((string)$url);
+    $url = badge_art_image($customId, $url, $icon, $type);
     if ($url === '') {
         return null;
     }
@@ -142,14 +143,14 @@ function cosm_badges_owned(mysqli $mysqli, int $userId): array
     $out = [];
     if (auth_table_exists($mysqli, 'user_custom_badges') && auth_table_exists($mysqli, 'custom_badges')) {
         $icon = auth_column_exists($mysqli, 'custom_badges', 'icon') ? 'cb.icon' : 'NULL';
-        foreach (cosm_rows($mysqli, "SELECT cb.id, cb.name, cb.name_en, cb.image_url, cb.color, $icon AS icon
+        foreach (cosm_rows($mysqli, "SELECT cb.id, cb.name, cb.name_en, cb.image_url, cb.color, cb.badge_type, $icon AS icon
             FROM user_custom_badges ub JOIN custom_badges cb ON cb.id = ub.badge_id
             WHERE ub.utente_id = ? ORDER BY ub.badge_id ASC", 'i', [$userId]) as $row) {
             $ref = 'c:' . (int)$row['id'];
             $out[$ref] = [
                 'ref' => $ref, 'kind' => 'custom', 'id' => (int)$row['id'],
                 'name_it' => (string)$row['name'], 'name_en' => trim((string)$row['name_en']) !== '' ? (string)$row['name_en'] : (string)$row['name'],
-                'img' => cosm_badge_image($row['image_url']), 'color' => $row['color'] ?: null, 'icon' => $row['icon'] ?: null,
+                'img' => cosm_badge_image($row['image_url'], (int)$row['id'], $row['icon'], $row['badge_type']), 'color' => $row['color'] ?: null, 'icon' => $row['icon'] ?: null,
             ];
         }
     }

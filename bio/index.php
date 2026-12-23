@@ -45,106 +45,14 @@ $jsConfig = [
 ];
 
 if (!$owner) {
-    // ── Ingresso ─────────────────────────────────────────────────────
-    // Le ultime 4 della vetrina dello staff, completate dalle piu' viste; nel
-    // telefono la pagina scelta dallo staff (bio_showcase()).
-    $vetrina = bio_showcase($mysqli);
-    $showcase = array_slice($vetrina['picks'], 0, 4);
-    $showcaseTitle = $t($showcase ? 'showcase' : 'from_community');
-    $hero = null;
-    foreach ($vetrina['picks'] as $row) {
-        if ((int)$row['id'] === $vetrina['hero_id']) {
-            $hero = $row;
-            break;
-        }
-    }
-    if (count($showcase) < 4) {
-        [$popular] = bio_explore_cards($mysqli, 'viste', '', 0, 1, 8);
-        $shown = array_map(static fn(array $row): int => (int)$row['id'], $showcase);
-        foreach ($popular as $row) {
-            if (count($showcase) < 4 && !in_array((int)$row['id'], $shown, true)) {
-                $showcase[] = $row;
-            }
-        }
-    }
-    $hero ??= $showcase[0] ?? null;
-    $heroName = $hero ? cripsum_bio_profile_name($hero) : 'cripsum';
-
-    // Senza JavaScript il nome si controlla qui (bio/prendi.php rimanda con ?nome=).
-    $typed = trim((string)($_GET['nome'] ?? ''));
-    $typedState = $typed !== '' ? bio_name_state($mysqli, $typed) : null;
-
-    bio_page_open($t('meta_title'), $t('meta_desc'), $lang, 'bh-page-ingresso');
-    ?>
-    <section class="bh-hero">
-        <div class="bh-hero__text">
-            <p class="bh-kicker"><i class="fa-solid fa-link" aria-hidden="true"></i> <?= bio_h($bioHost) ?></p>
-            <h1><?= bio_h($t('hero_1')) ?><br><span><?= bio_h($t('hero_2')) ?></span></h1>
-            <p class="bh-lead"><?= bio_h($t('hero_lead')) ?></p>
-
-            <form class="bh-claim" action="/prendi" method="get" data-bh-claim>
-                <label class="bh-claim__field">
-                    <span><?= bio_h($bioHost) ?>/</span>
-                    <input type="text" name="nome" value="<?= bio_h($typed) ?>" placeholder="<?= bio_h($t('claim_ph')) ?>" aria-label="<?= bio_h($t('claim_label')) ?>"
-                        maxlength="20" spellcheck="false" autocomplete="off" autocapitalize="off" required data-bh-claim-input>
-                </label>
-                <button type="submit" class="nx-btn nx-btn--primary" data-bh-claim-submit><?= bio_h($t('claim_btn')) ?></button>
-            </form>
-            <p class="bh-claim__state" data-bh-claim-state aria-live="polite"<?= $typedState ? '' : ' hidden' ?>>
-                <?php if ($typedState): ?>
-                    <?php $ok = $typedState['state'] === 'free'; ?>
-                    <i class="bh-dot<?= $ok ? '' : ' bh-dot--no' ?>" aria-hidden="true"></i>
-                    <span>
-                        <?php if ($typedState['state'] === 'invalid'): ?>
-                            <?= bio_h($t('name_invalid')) ?>
-                        <?php else: ?>
-                            <?= sprintf(bio_h($t('name_' . $typedState['state'])), '<b>' . bio_h($typed) . '</b>') ?>
-                            <?php if ($typedState['state'] === 'taken'): ?>
-                                <a href="<?= bio_h($typedState['url']) ?>"><?= bio_h($t('name_taken_link')) ?></a>
-                            <?php endif; ?>
-                        <?php endif; ?>
-                    </span>
-                <?php endif; ?>
-            </p>
-
-            <p class="bh-hero__alt"><?= bio_h($t('have_account')) ?> <a href="/accedi?return=%2F"><?= bio_h($t('sign_in')) ?></a></p>
-        </div>
-
-        <figure class="bh-hero__phone">
-            <div class="bh-phone"><div class="bh-phone__screen" data-bh-screen>
-                <iframe src="/<?= bio_h(rawurlencode($heroName)) ?>?preview_mode=1" title="<?= bio_h($bioHost . '/' . $heroName) ?>" tabindex="-1" aria-hidden="true" allow="autoplay 'none'" loading="lazy"></iframe>
-            </div></div>
-            <figcaption class="bh-phone__cap"><a href="/<?= bio_h(rawurlencode($heroName)) ?>"><?= bio_h($bioHost . '/' . $heroName) ?></a></figcaption>
-        </figure>
-    </section>
-
-    <?php if ($showcase): ?>
-        <section class="bh-sec">
-            <header class="bh-sec__head">
-                <h2><?= bio_h($showcaseTitle) ?></h2>
-                <a class="bh-more" href="/esplora"><?= bio_h($t('explore_all')) ?><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
-            </header>
-            <ul class="bh-cards">
-                <?php foreach ($showcase as $row) { bio_render_card($row, false, $lang); } ?>
-            </ul>
-        </section>
-    <?php endif; ?>
-
-    <section class="bh-sec">
-        <header class="bh-sec__head"><h2><?= bio_h($t('features')) ?></h2></header>
-        <ul class="bh-feats">
-            <?php foreach ([['bg', 'fa-solid fa-palette'], ['music', 'fa-solid fa-music'], ['fx', 'fa-solid fa-wand-magic-sparkles'], ['links', 'fa-solid fa-link'], ['discord', 'fa-brands fa-discord'], ['badges', 'fa-solid fa-trophy']] as [$key, $icon]): ?>
-                <li class="bh-feat">
-                    <span class="bh-feat__ico"><i class="<?= $icon ?>" aria-hidden="true"></i></span>
-                    <div><h3><?= bio_h($t('f_' . $key)) ?></h3><p><?= bio_h($t('f_' . $key . '_t')) ?></p></div>
-                </li>
-            <?php endforeach; ?>
-        </ul>
-    </section>
-    <?php
-    bio_page_close($lang, $jsConfig);
+    require_once __DIR__ . '/../includes/bio_home.php';
+    bio_page_open($t('meta_title'), $t('meta_desc'), $lang, 'bh-page-ingresso', 'home.css');
+    bio_render_home($mysqli, $lang);
+    bio_page_close($lang, $jsConfig, 'home.js');
     exit;
 }
+
+require_once __DIR__ . '/../includes/bio_stats.php';
 
 // ── La tua pagina ────────────────────────────────────────────────────
 $name = cripsum_bio_profile_name($owner);
@@ -157,7 +65,8 @@ $todoDone = count(array_filter($todo, static fn(array $item): bool => $item[1]))
 $isNew = !empty($owner['data_creazione']) && strtotime((string)$owner['data_creazione']) > time() - 86400;
 [$editNumber, $editWord] = bio_days_ago($owner['profile_updated_at'] ?? null, $lang);
 $requests = bio_pending_friend_requests($mysqli, $userId);
-$dailyViews = bio_owner_daily_views($mysqli, $userId);
+$stats = bio_stats_load($mysqli, $userId);
+$todoLeft = array_filter($todo, static fn(array $item): bool => !$item[1]);
 // La vetrina dell'ingresso, solo per lo staff: le pagine nel loro ordine,
 // quella nel telefono, l'aggiunta per nome (api/bio/vetrina.php).
 $staffShowcase = $exploreReady && profile_is_staff() ? bio_showcase($mysqli) : null;
@@ -173,13 +82,13 @@ if ($claim !== '' && (trim((string)($owner['custom_alias'] ?? '')) !== '' || bio
     $claim = '';
 }
 
-bio_page_open($t('your_page') . ' — ' . $bioHost, $t('meta_desc'), $lang, 'bh-page-pannello');
+bio_page_open($t('your_page') . ' — ' . $bioHost, $t('meta_desc'), $lang, 'bh-page-pannello', 'dash.css');
 ?>
 <header class="bh-me"<?= $accent ? ' style="--acc:' . bio_h($accent) . '"' : '' ?>>
     <img class="bh-me__pfp" src="<?= bio_h(profile_avatar_url($owner, 128)) ?>" alt="">
     <div>
         <h1><?= bio_h($t('your_page')) ?></h1>
-        <p class="bh-me__link"><?= bio_h($bioHost) ?>/<b><?= bio_h($name) ?></b></p>
+        <p class="bh-me__link"><?= bio_h($bioHost) ?>/<b><?= bio_h($name) ?></b><?= bio_premium_gem($owner) ?></p>
     </div>
     <div class="bh-me__actions">
         <button type="button" class="nx-btn nx-btn--outline nx-btn--sm" data-bh-copy="<?= bio_h($pageUrl) ?>"><i class="fa-regular fa-copy" aria-hidden="true"></i><?= bio_h($t('copy_link')) ?></button>
@@ -205,54 +114,24 @@ bio_page_open($t('your_page') . ' — ' . $bioHost, $t('meta_desc'), $lang, 'bh-
 
 <div class="bh-dash">
     <div class="bh-dash__main">
-        <?php if ($todoDone < count($todo)): ?>
-            <section>
-                <div class="bh-panel">
-                    <div class="bh-todo-head"><h2 style="margin:0 !important"><?= bio_h($t('todo')) ?></h2><small><?= bio_h(sprintf($t('todo_of'), $todoDone, count($todo))) ?></small></div>
-                    <div class="bh-todo-bar"><span style="width:<?= (int)round($todoDone / count($todo) * 100) ?>%"></span></div>
-                    <ul class="bh-todo">
-                        <?php foreach ($todo as [$key, $done, $area]): ?>
-                            <li class="<?= $done ? 'is-done' : '' ?>">
-                                <i class="<?= $done ? 'fa-solid fa-circle-check' : 'fa-regular fa-circle' ?>" aria-hidden="true"></i>
-                                <span><?= bio_h($t($key)) ?></span>
-                                <?php if (!$done): ?>
-                                    <a class="nx-btn nx-btn--soft nx-btn--sm" href="<?= bio_h($editorUrl($area)) ?>"><?= bio_h($t('todo_go')) ?></a>
-                                <?php endif; ?>
-                            </li>
-                        <?php endforeach; ?>
-                    </ul>
-                </div>
+        <?php if ($todoLeft): ?>
+            <section class="bh-panel bd-todo">
+                <h2><?= bio_h($t('todo')) ?></h2>
+                <span class="bd-todo__bar" role="img" aria-label="<?= bio_h(sprintf($t('todo_of'), $todoDone, count($todo))) ?>"><?php foreach ($todo as $i => $item): ?><i<?= $i < $todoDone ? ' class="is-on"' : '' ?>></i><?php endforeach; ?></span>
+                <ul>
+                    <?php foreach ($todoLeft as [$key, , $area]): ?>
+                        <li><a class="nx-btn nx-btn--soft nx-btn--sm" href="<?= bio_h($editorUrl($area)) ?>"><i class="fa-solid fa-plus" aria-hidden="true"></i><?= bio_h($t($key)) ?></a></li>
+                    <?php endforeach; ?>
+                </ul>
             </section>
         <?php endif; ?>
 
-        <section>
-            <h2><?= bio_h($t('who_sees')) ?></h2>
-            <div class="bh-panel" data-bh-vis-panel>
-                <div class="bh-vis">
-                    <div class="nx-tabs" role="radiogroup" aria-label="<?= bio_h($t('who_sees')) ?>">
-                        <?php foreach (['public', 'logged_in', 'friends', 'private'] as $option): ?>
-                            <button type="button" class="nx-tab<?= $option === $visibility ? ' is-active' : '' ?>" role="radio" aria-checked="<?= $option === $visibility ? 'true' : 'false' ?>" data-bh-vis="<?= $option ?>"><?= bio_h($t('vis_' . $option)) ?></button>
-                        <?php endforeach; ?>
-                    </div>
-                </div>
-                <p class="bh-vis__now" data-bh-vis-now><?= bio_h($t('vis_now_' . $visibility)) ?></p>
-                <?php if ($exploreReady): ?>
-                    <div class="bh-line"></div>
-                    <div class="bh-switch-row">
-                        <div>
-                            <strong id="bh-explore-label"><?= bio_h($t('explore_switch')) ?></strong>
-                            <span data-bh-explore-note data-on="<?= bio_h($t('explore_switch_t')) ?>" data-off="<?= bio_h($t('explore_switch_off')) ?>"><?= bio_h($t($visibility === 'public' ? 'explore_switch_t' : 'explore_switch_off')) ?></span>
-                        </div>
-                        <label class="nx-switch"><input type="checkbox" aria-labelledby="bh-explore-label" data-bh-discoverable<?= (int)$owner['profile_discoverable'] === 1 ? ' checked' : '' ?>><i></i></label>
-                    </div>
-                <?php endif; ?>
-            </div>
-        </section>
+        <?php bio_render_stats($stats, $pageUrl, $lang); ?>
 
         <section>
             <h2><?= bio_h($t('areas')) ?></h2>
             <ul class="bh-areas">
-                <?php foreach ([['profile', 'fa-user'], ['appearance', 'fa-palette'], ['effects', 'fa-wand-magic-sparkles'], ['music', 'fa-music'], ['sections', 'fa-layer-group'], ['settings', 'fa-gear']] as [$area, $icon]): ?>
+                <?php foreach ([['profile', 'fa-user'], ['appearance', 'fa-palette'], ['cosmetics', 'fa-wand-magic-sparkles'], ['music', 'fa-music'], ['sections', 'fa-layer-group'], ['settings', 'fa-gear']] as [$area, $icon]): ?>
                     <li class="bh-area"><a href="<?= bio_h($editorUrl($area)) ?>">
                         <span class="bh-area__ico"><i class="fa-solid <?= $icon ?>" aria-hidden="true"></i></span>
                         <strong><?= bio_h($t('a_' . $area)) ?></strong>
@@ -261,13 +140,6 @@ bio_page_open($t('your_page') . ' — ' . $bioHost, $t('meta_desc'), $lang, 'bh-
                 <?php endforeach; ?>
             </ul>
         </section>
-
-        <?php if ($dailyViews['state'] !== 'none'): ?>
-            <section>
-                <h2><?= bio_h($t('v_title')) ?></h2>
-                <div class="bh-panel bh-views"><?php bio_render_views_chart($dailyViews, $lang); ?></div>
-            </section>
-        <?php endif; ?>
 
         <?php if ($staffShowcase !== null): ?>
             <section>
@@ -330,8 +202,31 @@ bio_page_open($t('your_page') . ' — ' . $bioHost, $t('meta_desc'), $lang, 'bh-
         <div class="bh-phone"><div class="bh-phone__screen" data-bh-screen>
             <iframe src="/<?= bio_h(rawurlencode($name)) ?>?preview_mode=1" title="<?= bio_h($t('preview')) ?>" tabindex="-1" aria-hidden="true" allow="autoplay 'none'" loading="lazy"></iframe>
         </div></div>
+        <section class="bd-vis">
+            <h2><?= bio_h($t('who_sees')) ?></h2>
+            <div class="bh-panel" data-bh-vis-panel>
+                <div class="bh-vis">
+                    <div class="nx-tabs" role="radiogroup" aria-label="<?= bio_h($t('who_sees')) ?>">
+                        <?php foreach (['public', 'logged_in', 'friends', 'private'] as $option): ?>
+                            <button type="button" class="nx-tab<?= $option === $visibility ? ' is-active' : '' ?>" role="radio" aria-checked="<?= $option === $visibility ? 'true' : 'false' ?>" data-bh-vis="<?= $option ?>"><?= bio_h($t('vis_' . $option)) ?></button>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+                <p class="bh-vis__now" data-bh-vis-now><?= bio_h($t('vis_now_' . $visibility)) ?></p>
+                <?php if ($exploreReady): ?>
+                    <div class="bh-line"></div>
+                    <div class="bh-switch-row">
+                        <div>
+                            <strong id="bh-explore-label"><?= bio_h($t('explore_switch')) ?></strong>
+                            <span data-bh-explore-note data-on="<?= bio_h($t('explore_switch_t')) ?>" data-off="<?= bio_h($t('explore_switch_off')) ?>"><?= bio_h($t($visibility === 'public' ? 'explore_switch_t' : 'explore_switch_off')) ?></span>
+                        </div>
+                        <label class="nx-switch"><input type="checkbox" aria-labelledby="bh-explore-label" data-bh-discoverable<?= (int)$owner['profile_discoverable'] === 1 ? ' checked' : '' ?>><i></i></label>
+                    </div>
+                <?php endif; ?>
+            </div>
+        </section>
         <dl class="bh-stats">
-            <div class="bh-stat"><dt><?= bio_h($t('views')) ?></dt><dd><?= number_format((int)($owner['profile_views'] ?? 0), 0, ',', '.') ?></dd></div>
+            <div class="bh-stat"><dt><?= bio_h($t('views_all')) ?></dt><dd><?= bio_num((int)($owner['profile_views'] ?? 0), $lang) ?></dd></div>
             <div class="bh-stat"><dt><?= bio_h($t('last_edit')) ?></dt><dd><?= bio_h($editNumber) ?><?php if ($editWord !== ''): ?> <small><?= bio_h($editWord) ?></small><?php endif; ?></dd></div>
         </dl>
         <?php if ($requests > 0): ?>
@@ -364,4 +259,4 @@ bio_page_open($t('your_page') . ' — ' . $bioHost, $t('meta_desc'), $lang, 'bh-
     <button type="button" class="nx-btn nx-btn--outline" data-bh-qr-close><?= bio_h($t('close')) ?></button>
 </dialog>
 <?php
-bio_page_close($lang, $jsConfig);
+bio_page_close($lang, $jsConfig, 'dash.js');

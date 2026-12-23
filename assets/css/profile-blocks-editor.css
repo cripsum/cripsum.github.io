@@ -31,6 +31,7 @@
 /* ── Compositore ─────────────────────────────────────────── */
 
 .pe-blockpanel {
+    container: pe-panel / inline-size;
     --pf-r: 9px;
     --pf-fill: var(--pe-accent);
     --accent: var(--pe-accent);
@@ -67,7 +68,8 @@
 
 .pe-body .be-head > [data-name] { height: 40px; font-size: 0.95rem; font-weight: 650; }
 .be-tabs { grid-column: 1 / -1; }
-.be-body { display: grid; gap: 0.7rem; padding: 1rem 1rem 3rem; }
+/* minmax(0, 1fr): con le colonne automatiche un campo lungo allargava tutto e il pannello lo tagliava. */
+.be-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.7rem; padding: 1rem 1rem 3rem; }
 .be-title { margin: 0; color: var(--pe-text); font-size: 0.92rem; font-weight: 650; }
 .be-crown { color: var(--pe-premium); font-size: 0.68rem; }
 
@@ -75,8 +77,8 @@
 .be-pieces:empty { display: none; }
 .be-piece .pe-item-head { gap: 0.1rem; }
 .pe-blockpanel button.pe-drag { padding: 0; border: 0; background: none; }
-.be-style { display: grid; gap: 1.05rem; }
-.be-group { display: grid; gap: 0.9rem; }
+.be-style { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.05rem; }
+.be-group { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; }
 .be-group[hidden] { display: none; }
 
 /* Le voci disegnate: colonne loro, uguali anche sul telefono. */
@@ -141,10 +143,10 @@
 /* Colonne e righe dentro un pezzo */
 .be-col { display: grid; gap: 0.5rem; padding-top: 0.9rem; border-top: 1px solid var(--pe-line); }
 .be-col h5 { margin: 0; color: var(--pe-muted); font-size: 0.8rem; font-weight: 650; }
-[data-column], [data-sub] { display: grid; gap: 0.5rem; min-width: 0; }
+[data-column], [data-sub] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; min-width: 0; }
 .be-subs { display: grid; gap: 0.45rem; }
 .be-subs:empty { display: none; }
-.be-sub { display: grid; gap: 0.45rem; min-width: 0; }
+.be-sub { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.45rem; min-width: 0; }
 [data-sub="buttons"] .be-sub + .be-sub { padding-top: 0.7rem; border-top: 1px solid var(--pe-line); }
 [data-sub="buttons"] .be-sub > :not(:first-child) { width: auto; margin-left: 22px; }
 .be-sub.is-ghost { opacity: 0.4; }

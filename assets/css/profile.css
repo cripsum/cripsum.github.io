@@ -197,63 +197,12 @@ html {
     transition: transform var(--transition), border-color var(--transition), background var(--transition);
 }
 
-.bio-pill {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.45rem;
-    min-height: 2rem;
-    padding: 0.38rem 0.72rem;
-    border: 1px solid rgba(var(--accent-rgb), 0.28);
-    border-radius: var(--ui-shape-button, 999px);
-    color: var(--text);
-    background: rgba(var(--t-ink, 255, 255, 255), 0.06);
-    font-size: 0.76rem;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    text-transform: uppercase;
-}
-
-.bio-pill--live {
-    color: rgb(158, 255, 202);
-    background: rgba(34, 197, 94, 0.08);
-    border-color: rgba(34, 197, 94, 0.22);
-}
-
 /* Contatore delle visite: la parola "visite" e la pillola attorno si tolgono
    una per una dall'editor. Senza pillola restano icona e numero, con
    un'ombra leggera perche' si leggano anche sugli sfondi chiari. Spazi e
    bordo ci sono ancora, trasparenti: l'occhio sta dove sta con la pillola. */
-.bio-pill--views > * {
-    line-height: 1;
-}
 
 /* 12px anche sul telefono: a 10.9 l'occhio cade un pixel sotto il numero. */
-body.public-profile-body .bio-pill--views {
-    font-size: 0.75rem;
-}
-
-.bio-pill--views .profile-views-label[hidden] {
-    display: none;
-}
-
-.bio-pill--views.bio-pill--bare {
-    border-color: transparent;
-    background: none;
-    text-shadow: 0 1px 3px rgba(var(--t-halo, 0, 0, 0), 0.45);
-}
-
-.bio-pill--views.bio-pill--bare i {
-    opacity: 0.85;
-}
-
-.bio-dot {
-    width: 0.52rem;
-    height: 0.52rem;
-    border-radius: 999px;
-    background: #22c55e;
-    box-shadow: 0 0 0 6px rgba(34, 197, 94, 0.12);
-}
 
 .bio-avatar-wrap {
     position: relative;
@@ -283,8 +232,7 @@ body.public-profile-body .bio-pill--views {
     text-align: center;
 }
 
-.bio-username,
-.bio-tagline {
+.bio-username {
     color: var(--muted);
 }
 
@@ -299,19 +247,6 @@ body.public-profile-body .bio-pill--views {
     margin: 0.45rem 0 0;
     font-size: 0.95rem;
     font-weight: 700;
-}
-
-.bio-tagline {
-    max-width: 30rem;
-    margin: 0 auto 0.7rem;
-    color: var(--text);
-    font-size: 1rem;
-    font-weight: 700;
-    line-height: 1.5;
-}
-
-.bio-social__icon {
-    color: var(--c-accent-text, var(--accent));
 }
 
 .bio-button,
@@ -361,78 +296,8 @@ body.public-profile-body .bio-pill--views {
 }
 
 .bio-button:active,
-.bio-small-button:active,
-.bio-social:active {
+.bio-small-button:active {
     transform: translateY(0) scale(0.98);
-}
-
-.bio-social-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.75rem;
-    margin: 1rem 0;
-}
-
-.bio-social {
-    text-decoration: none;
-    color: var(--text);
-    border: 1px solid var(--border);
-    background: rgba(var(--t-ink, 255, 255, 255), 0.055);
-    transition: transform var(--transition), border-color var(--transition), background var(--transition), box-shadow var(--transition);
-}
-
-.bio-social {
-    position: relative;
-    display: grid;
-    grid-template-columns: auto 1fr auto;
-    align-items: center;
-    gap: 0.7rem;
-    min-height: 4.3rem;
-    padding: 0.85rem;
-    border-radius: var(--radius-sm);
-    text-align: left;
-    overflow: hidden;
-}
-
-.bio-social:hover {
-    transform: translateY(-3px);
-    border-color: rgba(var(--accent-rgb), 0.45);
-    background: rgba(var(--accent-rgb), 0.1);
-    box-shadow: 0 16px 42px rgba(0, 0, 0, calc(0.18 * var(--t-shade, 1)));
-}
-
-.bio-social__icon {
-    display: grid;
-    place-items: center;
-    width: 2.6rem;
-    height: 2.6rem;
-    border-radius: 14px;
-    background: rgba(var(--accent-rgb), 0.14);
-    flex: none;
-}
-
-.bio-social strong,
-.bio-social small {
-    display: block;
-}
-
-.bio-social small {
-    margin-top: 0.12rem;
-    color: var(--muted);
-    font-size: 0.78rem;
-}
-
-.bio-social__arrow {
-    color: var(--muted-2);
-    font-size: 0.82rem;
-}
-
-.bio-audio {
-    margin-top: 0.95rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    background: rgba(var(--t-ink, 255, 255, 255), 0.045);
-    padding: 0.95rem;
 }
 
 .bio-details summary span {
@@ -445,533 +310,8 @@ body.public-profile-body .bio-pill--views {
     letter-spacing: -0.02em;
 }
 
-.bio-audio__header,
-.bio-audio__bottom,
-.bio-audio__progress {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-}
-
-.bio-audio__header {
-    justify-content: space-between;
-    margin-bottom: 0.8rem;
-}
-
-.bio-audio small {
-    display: block;
-    margin-bottom: 0.2rem;
-    color: var(--muted-2);
-    font-size: 0.72rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-}
-
-.bio-audio strong {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    font-size: 0.92rem;
-}
-
-.bio-audio__progress {
-    margin-bottom: 0.75rem;
-}
-
-.bio-audio__progress span {
-    min-width: 2.6rem;
-    color: var(--muted);
-    font-size: 0.78rem;
-    font-weight: 600;
-    text-align: center;
-}
-
-.bio-audio__bottom {
-    justify-content: flex-start;
-}
-
-.bio-audio input[type="range"] {
-    width: 100%;
-    height: 6px;
-    border-radius: 999px;
-    appearance: none;
-    -webkit-appearance: none;
-    background: rgba(var(--t-ink, 255, 255, 255), 0.14);
-    outline: none;
-    cursor: pointer;
-}
-
-.bio-audio input[type="range"]::-webkit-slider-thumb {
-    width: 17px;
-    height: 17px;
-    border: 0;
-    border-radius: 999px;
-    appearance: none;
-    -webkit-appearance: none;
-    background: var(--c-accent-text, var(--accent));
-    box-shadow: 0 0 0 6px rgba(var(--accent-rgb), 0.16);
-}
-
-.bio-audio input[type="range"]::-moz-range-thumb {
-    width: 17px;
-    height: 17px;
-    border: 0;
-    border-radius: 999px;
-    background: var(--c-accent-text, var(--accent));
-    box-shadow: 0 0 0 6px rgba(var(--accent-rgb), 0.16);
-}
-
 #volumeSlider {
     max-width: 110px;
-}
-
-/* ══ Player della musica ═══════════════════════════════════════════════════
-   Quattro stili sullo stesso markup (profile_render_audio_player in
-   profile.php): Classico, Compatto, Centrato e Vinile. Stavano scritti nel
-   <style> di profile.php, ricalcolati a ogni caricamento di ogni profilo.
-
-   La copertina e' sempre nel markup: gli stili decidono se mostrarla di
-   fianco, grande al centro o come etichetta del disco. */
-
-.bio-audio__header>div {
-    flex: 1;
-    min-width: 0;
-}
-
-/* Un titolo lungo restringeva il pulsante play fino a schiacciarlo. */
-.bio-audio strong,
-.bio-audio .profile-artist-span {
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.bio-audio strong i {
-    flex: none;
-}
-
-.bio-audio .profile-artist-span {
-    display: block;
-    margin-top: 0.1rem;
-    color: var(--muted);
-    font-size: 0.78rem;
-    font-weight: 600;
-}
-
-/* ── Copertina ──────────────────────────────────────────────────────────── */
-.bio-audio__art {
-    position: relative;
-    display: none;
-    flex: none;
-    width: 3.1rem;
-    height: 3.1rem;
-}
-
-.profile-audio-player.has-cover .bio-audio__art {
-    display: block;
-}
-
-.bio-audio__disc {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-    border-radius: var(--radius-sm, 12px);
-    color: var(--muted-2);
-    background: rgba(var(--accent-rgb), 0.14);
-    font-size: 1.05rem;
-}
-
-.bio-audio__cover {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-
-.bio-audio__tonearm {
-    display: none;
-}
-
-/* ── Barra di avanzamento ───────────────────────────────────────────────── */
-.bio-audio__track {
-    position: relative;
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    align-items: center;
-}
-
-/* La parte gia' scaricata, dietro al cursore. */
-.bio-audio__buffered {
-    position: absolute;
-    top: 50%;
-    left: 0;
-    width: var(--audio-buffered, 0%);
-    height: 6px;
-    border-radius: 999px;
-    background: rgba(var(--t-ink, 255, 255, 255), 0.12);
-    transform: translateY(-50%);
-    transition: width 0.3s linear;
-    pointer-events: none;
-}
-
-/* Il pieno segue il brano: prima la barra restava tutta grigia e l'unico
-   segno del punto raggiunto era il pallino. */
-.bio-audio input[type="range"]#profileAudioProgress {
-    position: relative;
-    background: linear-gradient(to right,
-            var(--c-accent-text, var(--accent)) 0%,
-            var(--c-accent-text, var(--accent)) var(--audio-progress, 0%),
-            transparent var(--audio-progress, 0%));
-}
-
-.bio-audio input[type="range"] {
-    transition: background 0.1s linear;
-}
-
-/* ── Barre dell'equalizzatore (solo stile Centrato) ─────────────────────── */
-.bio-audio__eq {
-    display: none;
-    align-items: flex-end;
-    gap: 3px;
-    height: 18px;
-}
-
-.bio-audio__eq i {
-    display: block;
-    width: 3px;
-    height: 30%;
-    border-radius: 2px;
-    background: var(--c-accent-text, var(--accent));
-    opacity: 0.55;
-}
-
-.profile-audio-player.audio-playing .bio-audio__eq i {
-    animation: bio-audio-eq 0.9s ease-in-out infinite;
-}
-
-.bio-audio__eq i:nth-child(2) {
-    animation-delay: 0.15s;
-}
-
-.bio-audio__eq i:nth-child(3) {
-    animation-delay: 0.3s;
-}
-
-.bio-audio__eq i:nth-child(4) {
-    animation-delay: 0.45s;
-}
-
-@keyframes bio-audio-eq {
-
-    0%,
-    100% {
-        height: 25%;
-        opacity: 0.5;
-    }
-
-    50% {
-        height: 100%;
-        opacity: 1;
-    }
-}
-
-/* ══ 1. Compatto (retro) ═══════════════════════════════════════════════════
-   Una riga sola: copertina, titolo, play. La barra sotto, sottile. */
-body[data-music-theme="retro"] .bio-audio {
-    padding: 0.65rem 0.8rem;
-}
-
-body[data-music-theme="retro"] .bio-audio__header {
-    margin-bottom: 0.5rem;
-    gap: 0.6rem;
-}
-
-body[data-music-theme="retro"] .bio-audio__art {
-    width: 2.4rem;
-    height: 2.4rem;
-}
-
-body[data-music-theme="retro"] .bio-audio small {
-    display: none;
-}
-
-body[data-music-theme="retro"] .bio-audio strong {
-    font-size: 0.86rem;
-}
-
-body[data-music-theme="retro"] .bio-audio .profile-artist-span {
-    font-size: 0.74rem;
-}
-
-body[data-music-theme="retro"] .bio-audio__progress {
-    margin-bottom: 0;
-    gap: 0.5rem;
-}
-
-body[data-music-theme="retro"] .bio-audio__progress span {
-    min-width: 2.2rem;
-    font-size: 0.7rem;
-}
-
-body[data-music-theme="retro"] .bio-audio input[type="range"],
-body[data-music-theme="retro"] .bio-audio__buffered {
-    height: 4px;
-}
-
-/* Il volume si apre solo quando serve: in compatto rubava tutta una riga. */
-body[data-music-theme="retro"] .bio-audio__bottom {
-    max-height: 0;
-    margin-top: 0;
-    overflow: hidden;
-    opacity: 0;
-    transition: max-height 0.2s ease, opacity 0.2s ease, margin-top 0.2s ease;
-}
-
-body[data-music-theme="retro"] .bio-audio:hover .bio-audio__bottom,
-body[data-music-theme="retro"] .bio-audio:focus-within .bio-audio__bottom {
-    max-height: 3rem;
-    margin-top: 0.6rem;
-    opacity: 1;
-}
-
-/* ══ 2. Centrato (cyberpunk) ═══════════════════════════════════════════════
-   Copertina grande in mezzo, testo sotto, barre dell'equalizzatore. */
-body[data-music-theme="cyberpunk"] .bio-audio {
-    padding: 1.1rem 1rem 0.95rem;
-    text-align: center;
-}
-
-body[data-music-theme="cyberpunk"] .bio-audio__header {
-    flex-direction: column;
-    gap: 0.55rem;
-    margin-bottom: 0.9rem;
-}
-
-body[data-music-theme="cyberpunk"] .bio-audio__art {
-    width: 7.5rem;
-    height: 7.5rem;
-}
-
-body[data-music-theme="cyberpunk"] .bio-audio__disc {
-    border-radius: var(--radius-md, 16px);
-    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
-}
-
-body[data-music-theme="cyberpunk"] .bio-audio__header>div {
-    width: 100%;
-}
-
-body[data-music-theme="cyberpunk"] .bio-audio strong {
-    justify-content: center;
-    font-size: 1rem;
-}
-
-body[data-music-theme="cyberpunk"] .bio-audio__eq {
-    display: flex;
-    justify-content: center;
-}
-
-body[data-music-theme="cyberpunk"] .bio-audio__header>button.js-profile-audio-toggle {
-    width: 3rem;
-    height: 3rem;
-    border-radius: 999px;
-    color: var(--text);
-    background: rgba(var(--accent-rgb), 0.18);
-    font-size: 1rem;
-}
-
-body[data-music-theme="cyberpunk"] .bio-audio__header>button.js-profile-audio-toggle:hover {
-    background: rgba(var(--accent-rgb), 0.3);
-}
-
-body[data-music-theme="cyberpunk"] .bio-audio__bottom {
-    justify-content: center;
-}
-
-body[data-music-theme="cyberpunk"] .bio-audio__bottom input[type="range"] {
-    max-width: 140px;
-}
-
-/* ══ 3. Vinile (synthwave) ═════════════════════════════════════════════════
-   Il disco gira davvero mentre suona e si ferma in pausa, con la copertina
-   incollata al centro come etichetta e il braccio che si abbassa. */
-body[data-music-theme="synthwave"] .bio-audio {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    grid-template-rows: auto auto;
-    align-items: center;
-    gap: 0.2rem 1.1rem;
-    padding: 1.1rem;
-}
-
-body[data-music-theme="synthwave"] .bio-audio__art {
-    display: block;
-    grid-column: 1;
-    grid-row: 1 / span 3;
-    width: 6.4rem;
-    height: 6.4rem;
-}
-
-body[data-music-theme="synthwave"] .bio-audio__disc {
-    border-radius: 50%;
-    background:
-        radial-gradient(circle at 50% 50%, transparent 0 13%, rgba(255, 255, 255, 0.16) 13.5% 14%, transparent 14.5%),
-        repeating-radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.05) 0 2px, transparent 2px 5px),
-        radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.14), transparent 55%),
-        #0a0a10;
-    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.07);
-}
-
-/* La copertina fa da etichetta: sta al centro e gira con il disco. */
-body[data-music-theme="synthwave"] .bio-audio__cover {
-    width: 42%;
-    height: 42%;
-    border-radius: 50%;
-    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18), 0 0 0 5px rgba(0, 0, 0, 0.55);
-}
-
-body[data-music-theme="synthwave"] .bio-audio__disc>i {
-    color: rgba(255, 255, 255, 0.35);
-    font-size: 1.4rem;
-}
-
-/* Il buco al centro c'e' anche senza copertina. */
-body[data-music-theme="synthwave"] .bio-audio__art::after {
-    content: "";
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 8%;
-    height: 8%;
-    border-radius: 50%;
-    background: var(--p-card-solid, #05070d);
-    transform: translate(-50%, -50%);
-    pointer-events: none;
-}
-
-body[data-music-theme="synthwave"] .bio-audio__disc {
-    animation: spin-vinyl 4s linear infinite;
-    animation-play-state: paused;
-}
-
-body[data-music-theme="synthwave"] .bio-audio.audio-playing .bio-audio__disc {
-    animation-play-state: running;
-}
-
-/* Il braccio: alzato da fermo, appoggiato sul disco mentre suona. */
-body[data-music-theme="synthwave"] .bio-audio__tonearm {
-    display: block;
-    position: absolute;
-    top: 4%;
-    right: -4%;
-    width: 2px;
-    height: 52%;
-    border-radius: 2px;
-    background: linear-gradient(to bottom, rgba(var(--t-ink, 255, 255, 255), 0.5), rgba(var(--t-ink, 255, 255, 255), 0.25));
-    transform-origin: top center;
-    transform: rotate(28deg);
-    transition: transform 0.45s var(--ease, cubic-bezier(0.22, 1, 0.36, 1));
-}
-
-body[data-music-theme="synthwave"] .bio-audio__tonearm::after {
-    content: "";
-    position: absolute;
-    right: -2px;
-    bottom: -4px;
-    width: 6px;
-    height: 6px;
-    border-radius: 2px;
-    background: rgba(var(--t-ink, 255, 255, 255), 0.6);
-}
-
-body[data-music-theme="synthwave"] .bio-audio.audio-playing .bio-audio__tonearm {
-    transform: rotate(8deg);
-}
-
-@keyframes spin-vinyl {
-    from {
-        transform: rotate(0deg);
-    }
-
-    to {
-        transform: rotate(360deg);
-    }
-}
-
-body[data-music-theme="synthwave"] .bio-audio__header {
-    grid-column: 2;
-    grid-row: 1;
-    margin-bottom: 0.35rem;
-}
-
-body[data-music-theme="synthwave"] .bio-audio__progress {
-    grid-column: 2;
-    grid-row: 2;
-    margin-bottom: 0.4rem;
-}
-
-body[data-music-theme="synthwave"] .bio-audio__bottom {
-    grid-column: 2;
-    grid-row: 3;
-}
-
-/* Il disco che gira e le barre che ballano sono movimento continuo: chi ha
-   chiesto meno animazioni vede il player fermo, non una pagina che pulsa. */
-@media (prefers-reduced-motion: reduce) {
-
-    body[data-music-theme="synthwave"] .bio-audio__disc,
-    .profile-audio-player.audio-playing .bio-audio__eq i {
-        animation: none !important;
-    }
-
-    body[data-music-theme="synthwave"] .bio-audio__tonearm {
-        transition: none;
-    }
-}
-
-/* Sui telefoni il Vinile torna in colonna: 6.4rem di disco piu' il testo non
-   ci stavano affiancati. */
-@media (max-width: 560px) {
-    body[data-music-theme="synthwave"] .bio-audio {
-        grid-template-columns: minmax(0, 1fr);
-        justify-items: center;
-        gap: 0.8rem;
-    }
-
-    body[data-music-theme="synthwave"] .bio-audio__art {
-        grid-column: 1;
-        grid-row: 1;
-    }
-
-    body[data-music-theme="synthwave"] .bio-audio__header,
-    body[data-music-theme="synthwave"] .bio-audio__progress,
-    body[data-music-theme="synthwave"] .bio-audio__bottom {
-        grid-column: 1;
-        width: 100%;
-    }
-
-    body[data-music-theme="synthwave"] .bio-audio__header {
-        grid-row: 2;
-    }
-
-    body[data-music-theme="synthwave"] .bio-audio__progress {
-        grid-row: 3;
-    }
-
-    body[data-music-theme="synthwave"] .bio-audio__bottom {
-        grid-row: 4;
-        justify-content: center;
-    }
-
-    body[data-music-theme="cyberpunk"] .bio-audio__art {
-        width: 6rem;
-        height: 6rem;
-    }
 }
 
 .bio-content {
@@ -1056,166 +396,6 @@ body[data-music-theme="synthwave"] .bio-audio__bottom {
 }
 
 /* Discord status v2 */
-.ds-card {
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md, 18px);
-    background: rgba(88, 101, 242, 0.08);
-    overflow: hidden;
-}
-
-.ds-profile {
-    display: grid;
-    grid-template-columns: auto 1fr auto;
-    align-items: center;
-    gap: 0.85rem;
-    padding: 0.9rem;
-}
-
-.ds-avatar-wrap {
-    position: relative;
-    flex: none;
-}
-
-.ds-avatar {
-    display: block;
-    width: 54px;
-    height: 54px;
-    border-radius: 18px;
-    object-fit: cover;
-    background: rgba(var(--t-ink, 255, 255, 255), 0.06);
-}
-
-.ds-status-dot {
-    position: absolute;
-    right: -4px;
-    bottom: -4px;
-    width: 17px;
-    height: 17px;
-    border: 3px solid var(--p-card-solid, #080c18);
-    border-radius: 999px;
-    background: #80848e;
-}
-
-.ds-status-online {
-    background: #23a55a;
-}
-.ds-status-idle {
-    background: #f0b232;
-}
-.ds-status-dnd {
-    background: #f23f43;
-}
-.ds-status-offline {
-    background: #80848e;
-}
-
-.ds-main {
-    min-width: 0;
-    text-align: left;
-}
-
-.ds-name {
-    display: flex;
-    align-items: center;
-    gap: 0.45rem;
-    margin-bottom: 0.25rem;
-    font-weight: 700;
-}
-
-.ds-status-text,
-.ds-activity-details,
-.ds-activity-state,
-.ds-activity-time {
-    color: var(--muted);
-    font-size: 0.82rem;
-    line-height: 1.35;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.ds-open {
-    display: grid;
-    place-items: center;
-    width: 2.4rem;
-    height: 2.4rem;
-    border: 1px solid var(--border);
-    border-radius: var(--ui-shape-button, 999px);
-    color: var(--text);
-    text-decoration: none;
-    background: rgba(var(--t-ink, 255, 255, 255), 0.06);
-    transition: transform var(--transition), border-color var(--transition), background var(--transition);
-}
-
-.ds-open:hover {
-    transform: translateY(-2px);
-    border-color: rgba(88, 101, 242, 0.55);
-    background: rgba(88, 101, 242, 0.16);
-}
-
-.ds-activities {
-    border-top: 1px solid var(--border);
-    padding: 0.8rem 0.9rem 0.9rem;
-}
-
-.ds-activity {
-    display: none;
-    align-items: center;
-    gap: 0.8rem;
-    min-height: 4.7rem;
-    animation: activityIn 260ms ease;
-}
-
-.ds-activity.is-active {
-    display: flex;
-}
-
-.ds-activity-icon,
-.ds-activity-icon-fallback {
-    width: 52px;
-    height: 52px;
-    border-radius: 16px;
-    flex: none;
-}
-
-.ds-activity-icon {
-    object-fit: cover;
-    background: rgba(var(--t-ink, 255, 255, 255), 0.06);
-}
-
-.ds-activity-icon-fallback {
-    display: grid;
-    place-items: center;
-    color: #fff;
-    background: linear-gradient(135deg, #5865f2, #8b5cf6);
-}
-
-.ds-activity-content {
-    min-width: 0;
-    text-align: left;
-}
-
-.ds-activity-name {
-    margin-bottom: 0.2rem;
-    color: var(--text);
-    font-size: 0.88rem;
-    font-weight: 700;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.ds-error {
-    display: flex;
-    align-items: center;
-    gap: 0.65rem;
-    padding: 1rem;
-    color: var(--muted);
-}
-
-.ds-error i {
-    color: #f43f5e;
-}
 
 @keyframes activityIn {
     from {
@@ -1254,13 +434,7 @@ body[data-music-theme="synthwave"] .bio-audio__bottom {
         padding: 0.95rem;
     }
 
-    .bio-social-grid {
-        grid-template-columns: 1fr;
-    }
-
-    .bio-social {
-        min-height: 4rem;
-    }
+    
 }
 
 @media (max-width: 420px) {
@@ -1279,14 +453,7 @@ body[data-music-theme="synthwave"] .bio-audio__bottom {
         height: 110px;
     }
 
-    .ds-profile {
-        grid-template-columns: auto 1fr;
-    }
-
-    .ds-open {
-        grid-column: 1 / -1;
-        width: 100%;
-    }
+    
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1386,8 +553,7 @@ body[data-music-theme="synthwave"] .bio-audio__bottom {
 }
 
 .profile-smart-hero-wrapper {
-    position: sticky;
-    top: 6.2rem;
+    position: relative;
     align-self: start;
     z-index: 10;
 }
@@ -1444,91 +610,8 @@ body[data-music-theme="synthwave"] .bio-audio__bottom {
     height: 108px;
 }
 
-.profile-smart-name {
-    margin-bottom: 0.7rem;
-}
-
 .profile-smart-name h1 {
     font-size: clamp(2rem, 4vw, 3.15rem);
-}
-
-.profile-smart-name .bio-tagline {
-    margin-top: 0.85rem;
-    margin-bottom: 0;
-    font-size: 0.98rem;
-    font-weight: 500;
-    line-height: 1.55;
-}
-
-.profile-mini-badges {
-    display: flex;
-    justify-content: center;
-    gap: 0.45rem;
-    margin: 0.8rem 0 0.2rem;
-}
-
-.profile-mini-badge {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    width: 2.1rem;
-    height: 2.1rem;
-    font-size: 0.95rem;
-    border: 1px solid rgba(var(--accent-rgb), 0.32);
-    border-radius: var(--ui-shape-button, 999px);
-    background: rgba(var(--accent-rgb), 0.12);
-    color: var(--c-accent-text, var(--accent));
-    transition: transform var(--transition), border-color var(--transition), background var(--transition);
-}
-.profile-mini-badge i {
-    font-size: inherit;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.profile-mini-badge img {
-    width: 100%;
-    height: 100%;
-    border-radius: inherit;
-    object-fit: cover;
-}
-
-.profile-mini-badge:hover {
-    transform: translateY(-2px) scale(1.04);
-    border-color: rgba(var(--accent-rgb), 0.62);
-    background: rgba(var(--accent-rgb), 0.2);
-}
-
-.profile-social-compact {
-    grid-template-columns: 1fr;
-    margin: 0.9rem 0 0;
-}
-
-.profile-social-compact .bio-social {
-    min-height: 3.9rem;
-}
-
-.profile-small-meta {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.45rem;
-    margin-top: 1.6rem;
-}
-
-.profile-small-meta span {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.38rem;
-    color: var(--muted);
-    font-size: 0.78rem;
-    font-weight: 600;
-}
-
-.profile-small-meta i {
-    color: var(--c-accent-text, var(--accent));
 }
 
 .profile-owner-nudge {
@@ -1635,22 +718,6 @@ body[data-theme="light"] select option {
 
 /* V3.0.1: non sovrascrivere --profile-ring qui.
    Il colore viene ereditato dal body o messo inline sul wrapper avatar. */
-
-.profile-audio-player {
-    margin: 1rem 0 0.8rem;
-    text-align: left;
-}
-
-/* Era `.bio-audio__header span`: quando nell'intestazione c'era solo il nome
-   dell'artista andava bene, ma adesso ci stanno anche la copertina e le barre
-   dell'equalizzatore, e questo display:block le schiacciava. */
-.profile-audio-player .bio-audio__header .profile-artist-span {
-    display: block;
-    margin-top: 0.22rem;
-    color: var(--muted);
-    font-size: 0.82rem;
-    font-weight: 700;
-}
 
 /* Profile V2.5.1 UI fix: modal/toast/dropdown/empty height */
 html,
@@ -1777,70 +844,6 @@ body.bio-v2-body {
 }
 
 /* V2.6.1: Discord activity moved to the left profile card */
-.profile-discord-left {
-    margin-top: 0.9rem;
-    text-align: left;
-}
-
-.profile-discord-left__title {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 0.55rem;
-    padding: 0 0.15rem;
-}
-
-.profile-discord-left__title span {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    color: var(--muted);
-    font-size: 0.78rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-}
-
-.profile-discord-left__title i {
-    color: #5865f2;
-}
-
-.profile-discord-left .ds-card {
-    background: linear-gradient(145deg, rgba(88, 101, 242, 0.105), rgba(var(--accent-rgb), 0.055));
-    border-color: rgba(88, 101, 242, 0.22);
-    box-shadow: 0 16px 42px rgba(0, 0, 0, calc(0.16 * var(--t-shade, 1)));
-}
-
-.profile-discord-left .ds-profile {
-    padding: 0.78rem;
-    gap: 0.72rem;
-}
-
-.profile-discord-left .ds-avatar {
-    width: 48px;
-    height: 48px;
-    border-radius: 16px;
-}
-
-.profile-discord-left .ds-open {
-    width: 2.25rem;
-    height: 2.25rem;
-}
-
-.profile-discord-left .ds-activities {
-    padding: 0.7rem 0.78rem 0.78rem;
-}
-
-.profile-discord-left .ds-activity {
-    min-height: 4.2rem;
-}
-
-.profile-discord-left .ds-activity-icon,
-.profile-discord-left .ds-activity-icon-fallback {
-    width: 46px;
-    height: 46px;
-    border-radius: 15px;
-}
 
 .profile-smart-hero {
     max-height: calc(100dvh - 7rem);
@@ -1870,17 +873,6 @@ body.bio-v2-body {
     }
 }
 
-@media (max-width: 420px) {
-    .profile-discord-left .ds-profile {
-        grid-template-columns: auto 1fr;
-    }
-
-    .profile-discord-left .ds-open {
-        grid-column: 1 / -1;
-        width: 100%;
-    }
-}
-
 /* Profile V2.7 - link grid, icon buttons, extra colors */
 .public-profile-body,
 .profile-editor-shell {
@@ -1898,40 +890,6 @@ body.bio-v2-body {
     background: linear-gradient(135deg, var(--accent), var(--accent-2));
 }
 
-.profile-social-compact {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.profile-social-compact .bio-social {
-    grid-template-columns: auto minmax(0, 1fr);
-    min-height: 3.65rem;
-    padding: 0.72rem;
-}
-
-.profile-social-compact .bio-social__icon {
-    width: 2.25rem;
-    height: 2.25rem;
-    border-radius: 13px;
-}
-
-.profile-social-compact .bio-social__arrow {
-    display: none;
-}
-
-.profile-social-compact .bio-social strong,
-.profile-social-compact .bio-social small {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-@media (max-width: 720px) {
-    .profile-social-compact {
-        grid-template-columns: 1fr;
-    }
-
-}
-
 /* Profile V2.8 fixes: navbar dropdown end, mobile compact UI, overflow safety */
 .bio-v2-body header {
     z-index: 18000 !important;
@@ -1943,20 +901,8 @@ body.bio-v2-body {
 }
 
 .profile-smart-name h1,
-.profile-smart-name .bio-username,
-.profile-smart-name .bio-tagline,
-.bio-social strong,
-.bio-social small {
+.profile-smart-name .bio-username {
     overflow-wrap: anywhere;
-}
-
-.profile-smart-name .bio-tagline {
-    word-break: break-word;
-}
-
-/* keep two buttons per row when there is real content */
-.profile-social-compact {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 @media (max-width: 720px) {
@@ -2001,10 +947,6 @@ body.bio-v2-body {
         border-width: 3px;
     }
 
-    .profile-smart-name {
-        margin-bottom: 0.5rem;
-    }
-
     .profile-smart-name h1 {
         font-size: clamp(1.55rem, 9vw, 2.15rem) !important;
         line-height: 1.02;
@@ -2016,147 +958,30 @@ body.bio-v2-body {
         font-size: 0.86rem;
     }
 
-    .profile-smart-name .bio-tagline {
-        margin-top: 0.55rem !important;
-        font-size: 0.9rem !important;
-        line-height: 1.42 !important;
-    }
+    
 
-    .bio-pill {
-        min-height: 1.8rem;
-        padding: 0.3rem 0.58rem;
-        font-size: 0.68rem;
-    }
+    
 
-    .profile-mini-badges {
-        margin: 0.55rem 0 0.1rem;
-    }
+    
 
-    .profile-mini-badge {
-        width: 1.85rem;
-        height: 1.85rem;
-    }
+    
 
-    .profile-social-compact {
-        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-        gap: 0.5rem !important;
-    }
+    
 
-    .profile-social-compact .bio-social {
-        min-height: 3.05rem !important;
-        padding: 0.56rem !important;
-        border-radius: 16px !important;
-        gap: 0.48rem !important;
-    }
+    
 
-    .profile-social-compact .bio-social__icon {
-        width: 2rem !important;
-        height: 2rem !important;
-        border-radius: 12px !important;
-    }
+    
 
-    .profile-social-compact .bio-social strong {
-        font-size: 0.8rem !important;
-        line-height: 1.15;
-    }
+    
 
-    .profile-social-compact .bio-social small {
-        font-size: 0.69rem !important;
-        line-height: 1.18;
-    }
+    
 
-    .profile-small-meta {
-        gap: 0.32rem;
-        margin-top: 0.3rem;
-    }
-
-    .profile-small-meta span {
-        font-size: 0.69rem;
-    }
-
-    .profile-discord-left {
-        margin-top: 0.6rem !important;
-        padding: 0.58rem !important;
-        border-radius: 18px !important;
-    }
-
-    .profile-discord-left__title {
-        margin-bottom: 0.45rem;
-        font-size: 0.78rem;
-    }
-
-    .profile-discord-left .ds-profile {
-        gap: 0.55rem;
-        padding: 0.62rem;
-    }
-
-    .profile-discord-left .ds-avatar {
-        width: 42px;
-        height: 42px;
-        border-radius: 13px;
-    }
-
-    .profile-discord-left .ds-open {
-        display: none;
-    }
-
-    .profile-discord-left .ds-activities {
-        padding: 0.55rem 0.62rem 0.65rem;
-    }
-
-    .profile-discord-left .ds-activity {
-        min-height: 3.4rem;
-        gap: 0.55rem;
-    }
-
-    .profile-discord-left .ds-activity-icon,
-    .profile-discord-left .ds-activity-icon-fallback {
-        width: 38px;
-        height: 38px;
-        border-radius: 12px;
-    }
-
-    .profile-discord-left .ds-name,
-    .profile-discord-left .ds-activity-name {
-        font-size: 0.8rem;
-    }
-
-    .profile-discord-left .ds-status-text,
-    .profile-discord-left .ds-activity-details,
-    .profile-discord-left .ds-activity-state,
-    .profile-discord-left .ds-activity-time {
-        font-size: 0.72rem;
-    }
+    
 
     .profile-badge-art {
         width: 2.65rem !important;
         height: 2.65rem !important;
         border-radius: 14px !important;
-    }
-
-    .bio-audio.profile-audio-player {
-        padding: 0.65rem !important;
-        border-radius: 18px !important;
-    }
-
-    .bio-audio__header,
-    .bio-audio__bottom,
-    .bio-audio__progress {
-        gap: 0.5rem !important;
-    }
-
-    .bio-audio strong {
-        font-size: 0.82rem !important;
-    }
-
-    .bio-audio span,
-    .bio-audio small {
-        font-size: 0.68rem !important;
-    }
-
-    .bio-audio__progress span {
-        min-width: 2.1rem;
-        font-size: 0.68rem !important;
     }
 
     .bio-toast {
@@ -2166,13 +991,6 @@ body.bio-v2-body {
         white-space: normal;
         text-align: center;
     }
-}
-
-@media (max-width: 380px) {
-    .profile-social-compact {
-        grid-template-columns: 1fr !important;
-    }
-
 }
 
 /* V2.9.2 - hidden background audio */
@@ -2434,43 +1252,8 @@ body.bio-v2-body {
 .layout-clean .bio-avatar-wrap {
     margin: 0 auto 1.2rem auto !important;
 }
-.layout-clean .bio-social-grid {
-    grid-template-columns: 1fr !important;
-    width: 100% !important;
-    margin-top: 1rem !important;
-}
 
 /* Circular Social Icons Row */
-.bio-social-icons-row {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.8rem;
-    margin: 1.2rem 0;
-    width: 100%;
-}
-.bio-social-icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 2.75rem;
-    height: 2.75rem;
-    border-radius: 50%;
-    background: rgba(var(--t-ink, 255, 255, 255), 0.06);
-    border: 1px solid rgba(var(--t-ink, 255, 255, 255), 0.08);
-    color: var(--profile-text-color, #fff);
-    font-size: 1.25rem;
-    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-    text-decoration: none;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, calc(0.1 * var(--t-shade, 1)));
-}
-.bio-social-icon:hover {
-    transform: translateY(-4px);
-    background: var(--profile-accent);
-    color: #fff !important;
-    border-color: var(--profile-accent);
-    box-shadow: 0 8px 20px color-mix(in srgb, var(--profile-accent) 40%, transparent);
-}
 
 .click-to-enter-overlay {
     position: fixed !important;
@@ -2564,139 +1347,10 @@ body.click-to-enter-active {
 }
 
 /* 1. Custom Badge Mini Icons (Main Card) */
-.profile-mini-badge.custom-badge-mini {
-    border-color: var(--badge-color, rgba(var(--t-ink, 255, 255, 255), 0.15));
-    background: var(--badge-color-bg-alpha, rgba(var(--t-ink, 255, 255, 255), 0.05));
-    color: var(--badge-color, #fff);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
-}
-
-.profile-mini-badge.custom-badge-mini:hover {
-    border-color: var(--badge-color);
-    box-shadow: 0 0 10px var(--badge-color-glow-alpha, rgba(255, 255, 255, 0.2)), inset 0 1px 0 rgba(255, 255, 255, 0.05);
-    transform: translateY(-2px) scale(1.05);
-}
-
-.profile-mini-badge.custom-badge-mini img {
-    border-radius: inherit;
-    object-fit: cover;
-}
 
 /* Mini-Badges Positioning Options */
-.profile-mini-badges.badges-pos-right_of_name {
-    display: flex;
-    align-items: center;
-    gap: 0.25rem;
-    margin: 0 0 0 0.25rem;
-    flex-shrink: 0;
-}
-.profile-mini-badges.badges-pos-right_of_name .profile-mini-badge {
-    width: 1.95rem;
-    height: 1.95rem;
-    font-size: 0.88rem;
-}
-.profile-mini-badges.badges-pos-below_username {
-    margin: 0.9rem 0 0.25rem !important;
-}
-.profile-mini-badges.badges-pos-below_username + .bio-tagline {
-    margin-top: 0.4rem !important;
-}
-.profile-mini-badges.badges-pos-below_bio {
-    margin: 0.8rem 0 0.2rem;
-}
 
 /* Discord Server Widget */
-.profile-discord-server-section {
-    padding: 1.25rem !important;
-}
-.profile-discord-server-card {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1.25rem;
-    flex-wrap: wrap;
-    width: 100%;
-}
-.profile-discord-server-left {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-}
-.profile-discord-server-icon {
-    width: 3.5rem;
-    height: 3.5rem;
-    border-radius: 1rem;
-    object-fit: cover;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-    transition: transform var(--transition);
-}
-.profile-discord-server-icon:hover {
-    transform: scale(1.05);
-}
-.profile-discord-server-icon-fallback {
-    width: 3.5rem;
-    height: 3.5rem;
-    border-radius: 1rem;
-    background: linear-gradient(135deg, #5865f2, #404eed);
-    color: #ffffff;
-    display: grid;
-    place-items: center;
-    font-size: 1.8rem;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-}
-.profile-discord-server-info {
-    display: flex;
-    flex-direction: column;
-    gap: 0.2rem;
-    text-align: left;
-}
-.profile-discord-server-name {
-    font-size: 1.15rem;
-    font-weight: 700;
-    color: var(--text);
-}
-.profile-discord-server-stats {
-    display: flex;
-    align-items: center;
-    gap: 0.8rem;
-    font-size: 0.82rem;
-    font-weight: 600;
-    color: var(--muted);
-}
-.discord-stat-online,
-.discord-stat-total {
-    display: flex;
-    align-items: center;
-    gap: 0.35rem;
-}
-.discord-stat-dot {
-    width: 0.5rem;
-    height: 0.5rem;
-    border-radius: 50%;
-}
-.discord-stat-dot.online {
-    background-color: #23a55a;
-    box-shadow: 0 0 6px #23a55a;
-}
-.discord-stat-dot.total {
-    background-color: #949ba4;
-}
-.discord-join-button {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    text-decoration: none;
-}
-
-@media (max-width: 480px) {
-    .profile-discord-server-card {
-        flex-direction: column;
-        align-items: stretch;
-    }
-    .discord-join-button {
-        justify-content: center;
-    }
-}
 
 /* Name and right-of-name badges row layout */
 .profile-name-row {
@@ -2776,16 +1430,6 @@ body.click-to-enter-active {
 }
 
 /* Base shape variables for elements */
-.bio-social-icon {
-    border-radius: var(--ui-shape-icon, 50%) !important;
-    width: var(--social-icon-size, 42px) !important;
-    height: var(--social-icon-size, 42px) !important;
-    font-size: calc(var(--social-icon-size, 42px) * 0.45) !important;
-}
-
-.bio-social-icons-row {
-    gap: var(--social-icon-spacing, 8px) !important;
-}
 
 .bio-button {
     border-radius: var(--ui-shape-button, 999px);
@@ -2806,8 +1450,6 @@ body.public-profile-body {
     min-height: 100dvh !important;
     margin: 0 !important;
     padding: 0 !important;
-    overflow-y: auto !important;
-    overflow-x: hidden !important;
 }
 
 body.public-profile-body .bio-page {
@@ -2823,36 +1465,10 @@ body.public-profile-body .profile-smart-hero {
     overflow: visible !important;
 }
 
-/* Sticky top only on desktop double-column layouts */
-body.public-profile-body .profile-smart-page:not(.profile-smart-page--single) .profile-smart-hero-wrapper {
-    top: 3rem !important;
-}
-
-/* Specificity override for when the hero is too tall for the viewport (handled dynamically by JS) */
-body.public-profile-body .profile-smart-page:not(.profile-smart-page--single) .profile-smart-hero-wrapper.hero-no-sticky {
-    position: relative !important;
-    top: auto !important;
-}
-
 @media (max-width: 1080px) {
     body.public-profile-body .bio-page {
         padding-top: 2rem !important;
         padding-bottom: 2rem !important;
-    }
-
-    body.public-profile-body .profile-smart-page:not(.profile-smart-page--single) .profile-smart-hero-wrapper,
-    body.public-profile-body .profile-smart-page .profile-smart-hero-wrapper {
-        position: relative !important;
-        top: auto !important;
-    }
-}
-
-/* Sotto i 1180px i layout diventano a una colonna e la card non e' piu' sticky:
-   senza questo il top di 3rem resta e la card copre la sezione successiva. */
-@media (max-width: 1180px) {
-    body.public-profile-body .profile-smart-page:not(.profile-smart-page--single) .profile-smart-hero-wrapper {
-        position: relative !important;
-        top: auto !important;
     }
 }
 
@@ -2879,151 +1495,16 @@ body.public-profile-body .profile-smart-page:not(.profile-smart-page--single) .p
 }
 
 /* Tag / Pills Styles */
-.profile-tag-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    padding: 0.35rem 0.85rem;
-    font-size: 0.8rem;
-    font-weight: 550;
-    border-radius: var(--profile-corner-radius, 99px);
-    background: rgba(var(--t-ink, 255, 255, 255), 0.05);
-    border: 1px solid rgba(var(--t-ink, 255, 255, 255), 0.08);
-    color: var(--text-muted, #9ca3af);
-    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
-    cursor: default;
-    user-select: none;
-}
-.profile-tag-pill:hover {
-    transform: translateY(-2px);
-    background: rgba(var(--t-ink, 255, 255, 255), 0.1);
-    border-color: rgba(var(--t-ink, 255, 255, 255), 0.2);
-    color: #fff;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, calc(0.15 * var(--t-shade, 1)));
-}
-.profile-tag-pill[style*="background"] {
-    box-shadow: 0 2px 6px rgba(0, 0, 0, calc(0.12 * var(--t-shade, 1)));
-}
-.profile-tag-pill[style*="background"]:hover {
-    box-shadow: 0 4px 14px rgba(var(--accent-rgb), 0.25);
-    filter: brightness(1.1);
-}
 
 /* Card Hover Elevation Premium feel */
-.bio-social:hover {
-    transform: translateY(-4px) !important;
-    box-shadow: 0 20px 48px rgba(0, 0, 0, calc(0.24 * var(--t-shade, 1))) !important;
-}
 
-/* Focus states & Accessibility */
-.bio-social:focus-visible,
 /* Focus states & Accessibility */
 .bio-button:focus-visible {
     outline: 2px solid var(--profile-accent) !important;
     outline-offset: 2px;
 }
 
-/* Profile layout, link and border fixes */
-.profile-smart-page.layout-standard,
-.profile-smart-page.layout-left-tabs,
-.profile-smart-page.layout-compact,
-.profile-smart-page.layout-right-tabs,
-.profile-smart-page.layout-showcase {
-    width: min(1180px, calc(100% - 32px)) !important;
-    display: grid !important;
-    grid-template-columns: minmax(300px, 390px) minmax(0, 1fr) !important;
-    align-items: start !important;
-    justify-content: center !important;
-}
-
-.profile-smart-page.layout-left-tabs,
-.profile-smart-page.layout-compact {
-    grid-template-columns: minmax(280px, 360px) minmax(0, 760px) !important;
-}
-
-.profile-smart-page.layout-right-tabs,
-.profile-smart-page.layout-showcase {
-    grid-template-columns: minmax(0, 760px) minmax(280px, 360px) !important;
-}
-
-.layout-right-tabs .profile-smart-hero-wrapper,
-.layout-showcase .profile-smart-hero-wrapper {
-    grid-column: 2 !important;
-    grid-row: 1 !important;
-}
-
-.layout-right-tabs .profile-smart-content,
-.layout-showcase .profile-smart-content {
-    grid-column: 1 !important;
-    grid-row: 1 !important;
-}
-
-.profile-smart-page.layout-center-split {
-    width: min(1440px, calc(100% - 32px)) !important;
-    display: grid !important;
-    grid-template-columns: minmax(250px, 1fr) minmax(300px, 380px) minmax(250px, 1fr) !important;
-    grid-auto-rows: max-content !important;
-    align-items: start !important;
-    justify-content: center !important;
-    column-gap: 1rem !important;
-    row-gap: 1rem !important;
-}
-
-.layout-center-split .profile-smart-hero-wrapper {
-    grid-column: 2 !important;
-    grid-row: 1 !important;
-    position: sticky !important;
-    top: 3rem !important;
-}
-
-.layout-center-split .profile-smart-content--split {
-    display: contents !important;
-}
-
-.layout-center-split .profile-split-column {
-    display: grid !important;
-    align-content: start !important;
-    gap: 0.85rem !important;
-    min-width: 0 !important;
-}
-
-.layout-center-split .profile-split-column--left {
-    grid-column: 1 !important;
-    grid-row: 1 !important;
-}
-
-.layout-center-split .profile-split-column--right {
-    grid-column: 3 !important;
-    grid-row: 1 !important;
-}
-
-.layout-center-split .profile-split-item {
-    min-width: 0 !important;
-    width: 100% !important;
-}
-
-.layout-center-split .profile-split-item > * {
-    width: 100% !important;
-}
-
-.layout-center-split .profile-smart-content:not(.profile-smart-content--split) {
-    display: contents !important;
-}
-
-.layout-center-split .profile-smart-content:not(.profile-smart-content--split) > * {
-    min-width: 0 !important;
-}
-
-.layout-center-split .profile-smart-content:not(.profile-smart-content--split) > :nth-child(odd) {
-    grid-column: 1 !important;
-}
-
-.layout-center-split .profile-smart-content:not(.profile-smart-content--split) > :nth-child(even) {
-    grid-column: 3 !important;
-}
-
+/* Profile layout, link and border fixes. I layout a colonne stanno in profile-layouts.css. */
 .profile-smart-page.layout-stacked,
 .profile-smart-page.layout-clean,
 .profile-smart-page.layout-stacked.profile-smart-page--single,
@@ -3072,93 +1553,7 @@ body.public-profile-body .profile-smart-page.layout-clean:not(.profile-smart-pag
     --profile-surface-layer: linear-gradient(var(--card), var(--card));
 }
 
-.bio-social,
-.bio-audio {
-    --profile-control-bg: rgba(var(--t-ink, 255, 255, 255), 0.055);
-    --profile-surface-layer: linear-gradient(var(--profile-control-bg), var(--profile-control-bg));
-}
-
-@media (max-width: 1180px) {
-    .profile-smart-page.layout-center-split,
-    .profile-smart-page.layout-standard,
-    .profile-smart-page.layout-left-tabs,
-    .profile-smart-page.layout-compact,
-    .profile-smart-page.layout-right-tabs,
-    .profile-smart-page.layout-showcase {
-        width: min(760px, calc(100% - 28px)) !important;
-        grid-template-columns: minmax(0, 1fr) !important;
-    }
-
-    .layout-center-split .profile-smart-hero-wrapper,
-    .layout-standard .profile-smart-hero-wrapper,
-    .layout-left-tabs .profile-smart-hero-wrapper,
-    .layout-compact .profile-smart-hero-wrapper,
-    .layout-right-tabs .profile-smart-hero-wrapper,
-    .layout-showcase .profile-smart-hero-wrapper,
-    .layout-center-split .profile-smart-content,
-    .layout-standard .profile-smart-content,
-    .layout-left-tabs .profile-smart-content,
-    .layout-compact .profile-smart-content,
-    .layout-right-tabs .profile-smart-content,
-    .layout-showcase .profile-smart-content,
-    .layout-center-split .profile-smart-content > *,
-    .layout-center-split .profile-split-column,
-    .layout-center-split .profile-split-item {
-        grid-column: 1 !important;
-    }
-
-    .layout-center-split .profile-smart-hero-wrapper,
-    .layout-standard .profile-smart-hero-wrapper,
-    .layout-left-tabs .profile-smart-hero-wrapper,
-    .layout-compact .profile-smart-hero-wrapper,
-    .layout-right-tabs .profile-smart-hero-wrapper,
-    .layout-showcase .profile-smart-hero-wrapper {
-        position: relative !important;
-        top: auto !important;
-        grid-row: 1 !important;
-        width: 100% !important;
-    }
-
-    .layout-center-split .profile-smart-content,
-    .layout-standard .profile-smart-content,
-    .layout-left-tabs .profile-smart-content,
-    .layout-compact .profile-smart-content,
-    .layout-right-tabs .profile-smart-content,
-    .layout-showcase .profile-smart-content {
-        display: grid !important;
-        grid-row: 2 !important;
-        width: 100% !important;
-        gap: 0.85rem !important;
-    }
-
-    .layout-center-split .profile-smart-content--split {
-        display: flex !important;
-        flex-direction: column !important;
-        align-items: stretch !important;
-    }
-
-    .layout-center-split .profile-split-column {
-        display: contents !important;
-    }
-
-    .layout-center-split .profile-split-item {
-        order: var(--profile-split-order, 0) !important;
-        width: 100% !important;
-        min-width: 0 !important;
-    }
-
-    .layout-center-split .profile-split-item > * {
-        width: 100% !important;
-    }
-}
-
 @media (max-width: 720px) {
-    .profile-smart-page.layout-standard,
-    .profile-smart-page.layout-left-tabs,
-    .profile-smart-page.layout-compact,
-    .profile-smart-page.layout-right-tabs,
-    .profile-smart-page.layout-showcase,
-    .profile-smart-page.layout-center-split,
     .profile-smart-page.layout-stacked,
     .profile-smart-page.layout-clean {
         width: min(100% - 22px, 620px) !important;
@@ -3198,8 +1593,10 @@ body.public-profile-body {
     min-height: 100dvh !important;
     width: 100% !important;
     height: auto !important;
-    overflow-x: hidden !important;
-    overflow-y: auto !important;
+    /* Lo scorrimento e' della finestra (html): con un overflow suo il body
+       diventava un riquadro che non scorre mai, e la card non seguiva. */
+    overflow: visible !important;
+    overflow-x: clip !important;
 }
 
 body.public-profile-body .bio-page {
@@ -3541,91 +1938,21 @@ body.public-profile-body .bio-card::before {
 }
 
 /* Elementi dentro i riquadri */
-body.public-profile-body :is( .bio-audio, .ds-card) {
-    border-width: var(--p-item-border-width) !important;
-    border-style: solid !important;
-    border-radius: var(--p-radius-item) !important;
-}
 
 /* Il colore resta quello proprio per i badge custom e per le rarita'. */
-body.public-profile-body :is( .bio-audio) {
-    border-color: var(--p-item-border-color) !important;
-}
-
 /* Controlli */
-body.public-profile-body :is(.bio-social, .bio-button, .bio-small-button, .bio-pill, .profile-mini-badge, .profile-floating-audio-btn-container, .profile-floating-audio-btn) {
+body.public-profile-body :is(.bio-button, .bio-small-button, .profile-floating-audio-btn-container, .profile-floating-audio-btn) {
     border-radius: var(--p-radius-control) !important;
 }
 
-body.public-profile-body :is(.bio-social) {
-    border-width: var(--p-item-border-width) !important;
-    border-style: solid !important;
-}
-
-body.public-profile-body .bio-social {
-    border-color: var(--p-item-border-color) !important;
-}
-
 /* Icone */
-body.public-profile-body :is(.bio-social__icon, .profile-badge-art, .bio-social-icon) {
+body.public-profile-body :is(.profile-badge-art) {
     border-radius: var(--p-radius-icon) !important;
 }
 
 /* ── Foto profilo: forma sua, indipendente dai controlli ─────────────────── */
 
 /* ── Tag del profilo ─────────────────────────────────────────────────────── */
-.profile-tags-container {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.45rem;
-    margin-top: 0.85rem;
-}
-
-body.public-profile-body .profile-tag-pill {
-    --tag-bg: rgba(var(--accent-rgb), 0.12);
-    --tag-fg: var(--profile-text-color, var(--text));
-    --tag-border: rgba(var(--accent-rgb), 0.3);
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    min-height: 1.9rem;
-    padding: 0.3rem 0.8rem;
-    border: var(--p-item-border-width, 1px) solid var(--tag-border) !important;
-    border-radius: var(--p-radius-control) !important;
-    background: var(--tag-bg) !important;
-    color: var(--tag-fg) !important;
-    font-size: 0.78rem;
-    font-weight: 650;
-    line-height: 1;
-    letter-spacing: 0.01em;
-    box-shadow: none;
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
-    transition: transform 0.2s ease, filter 0.2s ease, box-shadow 0.2s ease;
-}
-
-body.public-profile-body .profile-tag-pill.is-colored {
-    --tag-bg: var(--tag-color);
-    --tag-border: transparent;
-    box-shadow: 0 6px 16px color-mix(in srgb, var(--tag-color) 28%, transparent);
-}
-
-body.public-profile-body .profile-tag-pill.is-gradient {
-    --tag-border: transparent;
-    background: linear-gradient(135deg, var(--tag-color), var(--tag-color-2)) !important;
-    box-shadow: 0 6px 16px color-mix(in srgb, var(--tag-color) 26%, transparent);
-}
-
-body.public-profile-body .profile-tag-pill:hover {
-    transform: translateY(-1px);
-    filter: brightness(1.08);
-}
-
-.profile-tag-pill__icon,
-.profile-tag-pill .profile-custom-icon-wrap {
-    font-size: 0.95em;
-}
 
 /* ── Nome: un colore e un effetto (effetti in profile-name-effects.css) ─── */
 .profile-display-name {
@@ -3647,30 +1974,4 @@ body.public-profile-body .profile-tag-pill:hover {
 /* ── Visite in alto, stato in fondo alla card ────────────────────────────────
    Le visite restano in alto a sinistra anche con il box statistiche attivo;
    lo stato (online, offline o personalizzato) apre la riga in fondo. */
-.profile-small-meta .bio-pill--status {
-    min-height: 0;
-    margin-right: 0.2rem;
-    padding: 0.22rem 0.58rem;
-    font-size: 0.7rem;
-}
 
-.profile-small-meta .bio-pill--status .bio-dot {
-    width: 0.46rem;
-    height: 0.46rem;
-    box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.14);
-}
-
-.profile-small-meta .bio-pill--live {
-    color: rgb(158, 255, 202);
-}
-
-.bio-pill--offline {
-    color: var(--muted);
-    background: rgba(128, 132, 142, 0.08);
-    border-color: rgba(128, 132, 142, 0.26);
-}
-
-.profile-small-meta .bio-pill--offline .bio-dot {
-    background: #80848e;
-    box-shadow: 0 0 0 4px rgba(128, 132, 142, 0.14);
-}

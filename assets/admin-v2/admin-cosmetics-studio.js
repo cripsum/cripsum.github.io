@@ -83,6 +83,7 @@
     };
     const badgeById = (id) => (badgeList || []).find((b) => b.id === Number(id));
     const badgeDraft = (b) => ({
+        id: b ? b.id : 0,
         name: b ? b.name : '', name_en: b ? b.name_en : '', tooltip: b ? b.tooltip : '', tooltip_en: b ? b.tooltip_en : '', desc: b ? b.desc : '', desc_en: b ? b.desc_en : '',
         look: b && b.image_url ? 'img' : 'icon', image_url: b ? b.image_url : '', img: b ? b.img : '', icon: b && b.icon ? b.icon : 'fa-solid fa-star',
         color: b && HEX.test(b.color) ? b.color : '#fbbf24', glow: b ? b.glow : true, animation: b ? b.animation : 'none',
@@ -221,7 +222,7 @@
         out += sec('Colori', `<div class="cst-row">${colors('c', d.c, d.bg === 'grad' ? 2 : 1, 2, 'Sfondo')}${color('ink', d.ink || '#ffffff', 'Testo')}${color('ed', d.ed || '#ffffff', 'Bordo')}</div>`)
             + sec('Icona a sinistra', chips('ic', [['none', 'Nessuna'], ['icon', 'Icona'], ['img', 'Piccola immagine']], d.ic || 'none'));
         if (d.ic === 'icon') {
-            out += `<div class="cst-icons">${ICONS.map((i) => `<button type="button" class="cst-icon${i === d.icn ? ' is-on' : ''}" data-icn="${e(i)}" title="${e(i)}"><i class="${e(i)}"></i></button>`).join('')}
+            out += `<div class="cst-icons">${ICONS.map((i) => `<button type="button" class="cst-icon${i === d.icn ? ' is-on' : ''}" data-icn="${e(i)}" title="${e(i)}" aria-label="${e(i)}" aria-pressed="${i === b.icon}">${artOfIcon(i) ? `<img src="${e(artOfIcon(i))}" alt="" width="24" height="24">` : `<i class="${e(i)}"></i>`}</button>`).join('')}
                 <input data-kx="icn" value="${e(d.icn || '')}" placeholder="fa-solid fa-crown" maxlength="60" aria-label="Nome dell'icona"></div>`;
         } else if (d.ic === 'img') out += sec('La piccola immagine', file('ics', 'img', d.ics));
         return out + sec('Movimento', chips('mo', [['none', 'Fermo'], ['sheen', 'Riflesso che passa'], ['glow', 'Brilla']], d.mo || 'none'));
@@ -280,6 +281,12 @@
 
     /* ── Badge: aspetto (il badge del sito che il pezzo vende) ────────── */
 
+    // Il disegno al posto del simbolo di Font Awesome, come sul sito (includes/badge_art.php).
+    const artOfIcon = (icon, id) => {
+        const map = (S.meta() || {}).badge_art || {};
+        const name = String(icon || '').split(' ').find((c) => c.startsWith('fa-') && !/^fa-(solid|regular|brands)$/.test(c));
+        return (map.ids || {})[id] || (map.icons || {})[name ? name.slice(3) : ''] || '';
+    };
     const badgeArt = (b, size = 40) => {
         const glow = b.glow ? ` filter: drop-shadow(0 0 ${Math.round(size / 6)}px ${e(b.color)});` : '';
         const anim = b.animation && b.animation !== 'none' ? ` cst-anim-${e(b.animation)}` : '';
@@ -287,6 +294,8 @@
             const src = b.img || (b.image_url ? (b.image_url.startsWith('/') || /^https?:/.test(b.image_url) ? b.image_url : '/img/' + b.image_url) : '');
             return src ? `<img class="cst-bart${anim}" src="${e(src)}" alt="" width="${size}" height="${size}" style="${glow}">` : `<i class="fa-regular fa-image cst-bart" style="font-size:${size * .6}px"></i>`;
         }
+        const drawn = artOfIcon(b.icon, b.id);
+        if (drawn) return `<img class="cst-bart${anim}" src="${e(drawn)}" alt="" width="${size}" height="${size}" style="${glow}">`;
         return `<i class="${e(ICON.test(b.icon || '') ? b.icon : 'fa-solid fa-certificate')} cst-bart${anim}" style="font-size:${Math.round(size * .72)}px; color:${e(HEX.test(b.color) ? b.color : '#f5f5f7')};${glow}"></i>`;
     };
     const badgeFields = (b, opts = {}) => `${opts.names ? grid(
@@ -299,8 +308,8 @@
                 <span class="cst-thumb">${b.img || b.image_url ? badgeArt(Object.assign({}, b, { animation: 'none', glow: false }), 44) : '<i class="fa-regular fa-image"></i>'}</span>
                 <div><b>${b.image_url ? e(b.image_url.split('/').pop()) : 'Nessun file'}</b><small>PNG, GIF, WebP o SVG quadrato · fino a 2 MB (GIF 4 MB, SVG 1 MB)</small></div>
                 <label class="admin-btn admin-btn--small"><i class="fa-solid fa-arrow-up-from-bracket"></i> ${b.image_url ? 'Sostituisci' : 'Carica'}<input type="file" hidden accept="${accept('img')}" data-bup></label></div>`)
-            : `<div class="cst-icons">${ICONS.map((i) => `<button type="button" class="cst-icon${i === b.icon ? ' is-on' : ''}" data-bicn="${e(i)}" title="${e(i)}"><i class="${e(i)}"></i></button>`).join('')}
-                <input data-bf="icon" value="${e(b.icon || '')}" placeholder="fa-solid fa-crown" maxlength="60" aria-label="Nome dell'icona"></div>`}
+            : `<div class="cst-icons">${ICONS.map((i) => `<button type="button" class="cst-icon${i === b.icon ? ' is-on' : ''}" data-bicn="${e(i)}" title="${e(i)}" aria-label="${e(i)}" aria-pressed="${i === b.icon}">${artOfIcon(i) ? `<img src="${e(artOfIcon(i))}" alt="" width="24" height="24">` : `<i class="${e(i)}"></i>`}</button>`).join('')}
+                <input class="admin-input" data-bf="icon" value="${e(b.icon || '')}" placeholder="fa-solid fa-crown" maxlength="60" aria-label="Nome dell'icona"></div>`}
         ${grid(sec('Colore', `<label class="cst-color"><input type="color" value="${e(HEX.test(b.color) ? b.color : '#f5f5f7')}" data-bc></label>`),
             sec('Bagliore', chips('glow', [[0, 'Spento'], [1, 'Acceso']], b.glow ? 1 : 0, { num: true, f: true })))}
         ${sec('Animazione', chips('animation', BADGE_ANIM, b.animation || 'none', { f: true }))}
@@ -510,7 +519,7 @@
         const myName = me.name || me.username;
         if (st.slot === 'badge') {
             S.stopTry();
-            const b = st.badgeMode === 'existing' ? (badgeById(st.badge_id) ? Object.assign({}, badgeById(st.badge_id), { look: badgeById(st.badge_id).image_url ? 'img' : 'icon' }) : null) : st.badge;
+            const b = st.badgeMode === 'existing' ? (badgeById(st.badge_id) ? Object.assign({}, badgeById(st.badge_id), { look: badgeById(st.badge_id).img ? 'img' : 'icon' }) : null) : st.badge;
             host.innerHTML = b ? badgePreview(b, myName) : A.emptyState('fa-solid fa-certificate', 'Scegli il badge', 'Il pezzo mostra il badge collegato.');
             return;
         }
@@ -957,7 +966,7 @@
             </div>
             <p class="cadm-count">${S.num(shown.length)} badge · le modifiche si vedono subito su chi li ha</p>
             ${shown.length ? `<div class="cst-badges">${shown.map((b) => `<button type="button" class="cst-badge" data-cst-badge="${b.id}">
-                    <span class="cst-badge-art">${badgeArt(Object.assign({}, b, { look: b.image_url ? 'img' : 'icon' }), 38)}</span>
+                    <span class="cst-badge-art">${badgeArt(Object.assign({}, b, { look: b.img ? 'img' : 'icon' }), 38)}</span>
                     <span><b>${e(b.name)}</b><small>${S.num(b.holders)} ${b.holders === 1 ? 'persona' : 'persone'} · ${badgeStatus(b)}</small></span>
                     ${b.kind !== 'shop' ? `<span class="cst-kind cst-kind--${b.kind}">${e(KIND[b.kind] || b.kind)}</span>` : ''}
                 </button>`).join('')}</div>` : A.emptyState('fa-solid fa-magnifying-glass', 'Nessun badge', 'Cambia il filtro o la ricerca.')}`;

@@ -337,7 +337,7 @@
         const crown = pos === 1 ? '<i class="fa-solid fa-crown" aria-hidden="true"></i>' : '';
         const titleHtml = renderTitle(entry, true);
         const pct = typeof entry.extra?.pct === 'number' ? entry.extra.pct : null;
-        const prem = entry.is_premium ? '<i class="fa-solid fa-gem lb-prem" title="Premium" aria-hidden="true"></i>' : '';
+        const prem = entry.is_premium ? '<img class="cr-premium-gem lb-prem" src="/img/premium.svg" alt="Premium" title="Premium">' : '';
 
         return `
             <a class="lb-pod lb-pod--${pos}${isMe ? ' is-me' : ''}" href="/u/${encodeURIComponent(entry.username)}"${isMe ? ' data-lb-me-el="1"' : ''}>
@@ -370,7 +370,7 @@
         const titleHtml = renderTitle(entry, true);
         const pillHtml = renderPill(entry.extra);
         const pct = typeof entry.extra?.pct === 'number' ? entry.extra.pct : null;
-        const prem = entry.is_premium ? '<i class="fa-solid fa-gem lb-prem" title="Premium" aria-hidden="true"></i>' : '';
+        const prem = entry.is_premium ? '<img class="cr-premium-gem lb-prem" src="/img/premium.svg" alt="Premium" title="Premium">' : '';
 
         return `
             <a class="lb-row${isMe ? ' is-me' : ''}${late ? ' lb-row--late' : ''}"

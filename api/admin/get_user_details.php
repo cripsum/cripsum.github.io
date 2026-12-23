@@ -2,6 +2,7 @@
 require_once __DIR__ . '/bootstrap.php';
 require_once __DIR__ . '/../../includes/gacha/config.php';
 require_once __DIR__ . '/../../includes/moderation.php';
+require_once __DIR__ . '/../../includes/badge_art.php';
 
 /*
  * Tutto quello che serve alla scheda utente del pannello, letto dal database
@@ -105,7 +106,7 @@ try {
     $badges = null;
     if (admin_table_exists($mysqli, 'custom_badges') && admin_table_exists($mysqli, 'user_custom_badges')) {
         $select = 'b.id, b.name';
-        foreach (['color', 'image_url', 'icon'] as $column) {
+        foreach (['color', 'image_url', 'icon', 'badge_type'] as $column) {
             $select .= admin_column_exists($mysqli, 'custom_badges', $column) ? ", b.$column" : ", NULL AS $column";
         }
         $select .= ', (ub.badge_id IS NOT NULL) AS owned';
@@ -113,7 +114,7 @@ try {
         $badges = [];
         foreach ($fetchAll($mysqli, "SELECT $select FROM custom_badges b LEFT JOIN user_custom_badges ub ON ub.badge_id = b.id AND ub.utente_id = ? ORDER BY owned DESC, b.name ASC", 'i', [$userId]) as $row) {
             $row['owned'] = (int)$row['owned'] === 1;
-            $row['image_url'] = admin_asset_url($row['image_url'] ?? null);
+            $row['image_url'] = admin_asset_url(badge_art_image((int)$row['id'], $row['image_url'] ?? null, $row['icon'] ?? null, $row['badge_type'] ?? null));
             $badges[] = $row;
         }
     }

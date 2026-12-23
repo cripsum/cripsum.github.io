@@ -59,6 +59,7 @@ function cosm_admin_meta(mysqli $mysqli, array $actor): array
         'sleeve_ready' => function_exists('cosm_sleeve_ready') && cosm_sleeve_ready($mysqli),
         'rules' => $rules,
         'emblems' => $emblems,
+        'badge_art' => badge_art_map(),
         'settings' => [
             'aperto' => (int)$settings['aperto'] === 1,
             'vetrina_set' => (int)$settings['vetrina_set'],
@@ -157,8 +158,8 @@ function cosm_admin_badges(mysqli $mysqli): array
         return [];
     }
     return array_map(static fn(array $b): array => [
-        'id' => (int)$b['id'], 'name' => (string)$b['name'], 'img' => cosm_badge_image($b['image_url'] ?? null), 'color' => (string)($b['color'] ?? ''),
-    ], cosm_rows($mysqli, 'SELECT id, name, image_url, color FROM custom_badges ORDER BY name ASC LIMIT 500'));
+        'id' => (int)$b['id'], 'name' => (string)$b['name'], 'img' => cosm_badge_image($b['image_url'] ?? null, (int)$b['id'], $b['icon'], $b['badge_type']), 'color' => (string)($b['color'] ?? ''),
+    ], cosm_rows($mysqli, 'SELECT id, name, image_url, color, badge_type, ' . (auth_column_exists($mysqli, 'custom_badges', 'icon') ? 'icon' : 'NULL AS icon') . ' FROM custom_badges ORDER BY name ASC LIMIT 500'));
 }
 
 /* ── Catalogo: scrittura ──────────────────────────────────────────────── */
@@ -657,7 +658,7 @@ function cosm_admin_badges_full(mysqli $mysqli): array
             'id' => $id, 'slug' => (string)$b['slug'], 'name' => (string)$b['name'], 'name_en' => (string)($b['name_en'] ?? ''),
             'tooltip' => (string)($b['tooltip'] ?? ''), 'tooltip_en' => (string)($b['tooltip_en'] ?? ''),
             'desc' => (string)($b['descrizione'] ?? ''), 'desc_en' => (string)($b['descrizione_en'] ?? ''),
-            'image_url' => (string)($b['image_url'] ?? ''), 'img' => cosm_badge_image($b['image_url'] ?? null), 'icon' => (string)($b['icon'] ?? ''),
+            'image_url' => (string)($b['image_url'] ?? ''), 'img' => cosm_badge_image($b['image_url'] ?? null, (int)$b['id'], $b['icon'] ?? null, $b['badge_type'] ?? null), 'icon' => (string)($b['icon'] ?? ''),
             'color' => (string)($b['color'] ?? ''), 'glow' => (int)($b['glow'] ?? 0) === 1, 'animation' => (string)($b['animation'] ?? 'none'),
             'kind' => cosm_admin_badge_kind($b, $setBadges, $itemBadges), 'set' => $setBadges[$id] ?? null,
             'holders' => $holders[$id] ?? 0, 'item' => $item,

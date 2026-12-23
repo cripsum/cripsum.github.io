@@ -131,6 +131,7 @@ $sectionDescriptions = [
 
             <div class="pe-section-body" id="sec-body-<?php echo $sectionKey; ?>" hidden>
                 <?php if (isset($sectionLooks[$sectionKey])) pe_look_choice($sectionKey, $sectionLooks[$sectionKey], $catalog['section_looks'][$sectionKey]); ?>
+                <?php pe_side_choice($sectionKey, (string)($config['side'] ?? '')); ?>
 
                 <?php if (isset($sectionSearchLabel[$sectionKey])): ?>
                     <button type="button" class="pe-btn pe-btn-primary pe-search-media" data-search-media="<?php echo $sectionKey; ?>" data-search-kind="<?php echo pe_h($section['favorite']); ?>">
@@ -193,7 +194,7 @@ $sectionDescriptions = [
                 <?php endif; ?>
 
                 <?php if ($sectionKey === 'badges' && $badgesSplit): ?>
-                    <p class="pe-note"><i class="fa-solid fa-gem" aria-hidden="true"></i><?php echo pe_h($tt('Qui scegli i badge della sezione, mostrati come card. Quelli accanto al nome si scelgono in Cosmetici: sono due scelte separate.', 'Here you pick the badges of the section, shown as cards. The ones next to your name are picked in Cosmetics: two separate choices.')); ?></p>
+                    <p class="pe-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><?php echo pe_h($tt('Qui scegli i badge della sezione, mostrati come card. Quelli accanto al nome si scelgono in Cosmetici: sono due scelte separate.', 'Here you pick the badges of the section, shown as cards. The ones next to your name are picked in Cosmetics: two separate choices.')); ?></p>
                     <div class="pe-badges" id="peBadges"></div>
                     <input type="hidden" name="profile_badges_display" value="both">
                 <?php elseif ($sectionKey === 'badges'): ?>
@@ -203,12 +204,7 @@ $sectionDescriptions = [
                         ['value' => 'card_only', 'label' => $tt('Sotto il nome', 'Under the name')],
                         ['value' => 'tab_only', 'label' => $tt('Solo sezione', 'Section only')],
                     ], ['label' => $tt('Dove mostrarli', 'Where to show them'), 'keywords' => 'badge posizione']); ?>
-                    <?php pe_choice('profile_badges_position', (string)($profile['profile_badges_position'] ?? 'below_bio'), [
-                        ['value' => 'right_of_name', 'label' => $tt('Accanto al nome', 'Next to name')],
-                        ['value' => 'below_username', 'label' => $tt('Sotto lo username', 'Under username')],
-                        ['value' => 'below_bio', 'label' => $tt('Sotto la bio', 'Under bio')],
-                    ], ['label' => $tt('Posizione nella card', 'Position in the card'), 'show_if' => 'profile_badges_display=both|card_only']); ?>
-                    <?php pe_slider('profile_badge_size', $style['badge_size'], ['label' => $tt('Dimensione dei badge nella card', 'Badge size in the card'), 'min' => 16, 'max' => 60, 'format' => 'px', 'default' => 24, 'show_if' => 'profile_badges_display=both|card_only']); ?>
+                    <?php $cardBadgesShowIf = 'profile_badges_display=both|card_only'; include __DIR__ . '/card-badges.php'; ?>
                 <?php endif; ?>
 
                 <?php if (!in_array($sectionKey, ['stats'], true)): ?>

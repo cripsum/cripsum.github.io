@@ -3,7 +3,7 @@
 
 $musicUrl = trim((string)($profile['profile_music_url'] ?? ''));
 $musicSource = $hasUploadedMusic || $musicUrl === '' ? 'file' : 'link';
-$musicThemeOptions = array_map(static fn($o) => $o + ['art' => '<span class="art-player art-player--' . $o['value'] . '"><i></i><b></b></span>'], $catalog['music_themes']);
+$musicThemeOptions = array_map(static fn($o) => $o + ['art' => '<span class="art-player art-player--' . $o['value'] . '"><i></i><b></b><u></u><s></s></span>'], $catalog['music_themes']);
 ?>
 
 <?php pe_group('grp-song', $tt('Brano', 'Song'), null, ['keywords' => 'musica canzone mp3 audio']); ?>
@@ -59,7 +59,7 @@ $musicThemeOptions = array_map(static fn($o) => $o + ['art' => '<span class="art
     'premium' => true,
     'purpose' => 'cover',
     'keywords' => 'copertina cover immagine disco vinile',
-    'help' => pe_h($tt('Compare nel player. Con lo stile Vinile diventa l\'etichetta del disco e gira insieme a lui.', 'It shows in the player. With the Vinyl style it becomes the record label and spins with it.')),
+    'help' => pe_h($tt('Senza, al suo posto ci sono le barre animate.', 'Without one, moving bars take its place.')),
 ]); ?>
 <?php pe_group_end(); ?>
 
@@ -84,7 +84,7 @@ $musicThemeOptions = array_map(static fn($o) => $o + ['art' => '<span class="art
     ['value' => 'top-right', 'label' => $tt('In alto a destra', 'Top right'), 'art' => '<span class="art-corner" data-corner="top-right"></span>'],
     ['value' => 'bottom-left', 'label' => $tt('In basso a sinistra', 'Bottom left'), 'art' => '<span class="art-corner" data-corner="bottom-left"></span>'],
     ['value' => 'bottom-right', 'label' => $tt('In basso a destra', 'Bottom right'), 'art' => '<span class="art-corner" data-corner="bottom-right"></span>'],
-], ['label' => $tt('Posizione del pulsante', 'Button position'), 'variant' => 'tiles', 'columns' => 4, 'show_if' => 'profile_show_audio_btn', 'class' => 'pe-corners']); ?>
+], ['label' => $tt('Posizione del pulsante', 'Button position'), 'variant' => 'tiles', 'columns' => 4, 'show_if' => 'profile_show_audio_player=0&&profile_show_audio_btn', 'class' => 'pe-corners']); ?>
 <?php pe_slider('profile_audio_default_volume', (float)($profile['profile_audio_default_volume'] ?? 0.18), ['label' => $tt('Volume iniziale', 'Starting volume'), 'min' => 0, 'max' => 1, 'step' => 0.01, 'format' => 'ratio', 'default' => 0.18]); ?>
 <?php pe_toggle('profile_bg_use_video_audio', $pflag('profile_bg_use_video_audio', 0), [
     'label' => $tt('Usa l\'audio del video di sfondo', 'Use the background video audio'),
@@ -92,7 +92,10 @@ $musicThemeOptions = array_map(static fn($o) => $o + ['art' => '<span class="art
 ]); ?>
 <?php pe_group_end(); ?>
 
-<?php pe_group('grp-intro', $tt('Schermata d\'ingresso', 'Entry screen'), $tt('I browser bloccano l\'audio finché la pagina non viene cliccata: una schermata d\'ingresso fa partire la musica al primo clic.', 'Browsers block audio until the page is clicked: an entry screen starts the music on the first click.'), ['keywords' => 'click to enter ingresso intro']); ?>
+<?php pe_group('grp-intro', $tt('Schermata d\'ingresso', 'Entry screen'), $tt('I browser bloccano l\'audio finché la pagina non viene cliccata: una schermata d\'ingresso fa partire la musica al primo clic.', 'Browsers block audio until the page is clicked: an entry screen starts the music on the first click.'), [
+    'keywords' => 'click to enter ingresso intro',
+    'action' => '<button type="button" class="pe-btn pe-btn-ghost" id="peEnterShow" data-show-if="profile_click_to_enter"><i class="fa-solid fa-play" aria-hidden="true"></i><span>' . pe_h($tt('Guardala', 'See it')) . '</span></button>',
+]); ?>
 <?php pe_toggle('profile_click_to_enter', $pflag('profile_click_to_enter', 0), ['label' => $tt('Mostra la schermata d\'ingresso', 'Show the entry screen')]); ?>
 <?php pe_text('profile_enter_text', $pv('profile_enter_text'), [
     'label' => $tt('Testo da cliccare', 'Text to click'),

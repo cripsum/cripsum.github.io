@@ -74,7 +74,7 @@
         chat_flair: 'grp-cosm-chat', entrance: 'grp-cosm-entrance', card_sleeve: 'grp-cosm-sleeve', badges: 'grp-cosm-badges' };
     // Le griglie gratuite che dividono il posto con lo Shop.
     const FREE = { name_style: '.pe-name-effects', frame: '.pe-ring-choices', profile_fx: '#grp-page-effect .pe-fx-choices' };
-    const COLS = { name_style: 5, frame: 4, profile_fx: 3, title: 2, card_theme: 3, chat_flair: 3, entrance: 3, card_sleeve: 4 };
+    const COLS = { name_style: 5, frame: 4, profile_fx: 3, title: 2, card_theme: 3, chat_flair: 2, entrance: 3, card_sleeve: 4 };
     // GODO!: la casella delle sleeve c'e' solo se lo slot e' attivo sul server (migrazione delle sleeve).
     const SLOT_LIST = ['name_style', 'frame', 'profile_fx', 'title', 'card_theme', 'chat_flair', 'entrance'].concat(document.querySelector('[data-cosm-grid="card_sleeve"]') ? ['card_sleeve'] : []);
 
@@ -102,19 +102,100 @@
     }
 
     /* ── Anteprime piccole (come nel guardaroba dello Shop) ──────────── */
+    /** La card in miniatura: `cls` chiude l'attributo class e porta gli altri. */
+    const mini = (cls, layer) => `<span class="pe-cosm-mini${cls}>${layer}<span class="pe-cosm-mini-av">${C.avatar(avatar(), 24, null, { lod: 's' })}</span><span class="pe-cosm-mini-txt"><b></b><b></b></span></span>`;
+    const chat = (attrs) => `<span class="pe-cosm-chat"${attrs}><span class="cosm-fl-avatar">${C.avatar(avatar(), 24, null, { lod: 's' })}</span><span class="cosm-fl-bubble">${lang === 'en' ? 'hi everyone' : 'ciao a tutti'}</span></span>`;
+    // Quello che serve ai motori di effetti e ingressi (fx.js, entrance.js): misura e tinta.
+    const engineData = (p) => `${p.t === 'su_misura' && p.d ? ` data-fxd="${esc(JSON.stringify(p.d))}"` : ''}${p.h ? ` data-tint="${esc(p.h)}"` : ''}`;
+
+    /** Com'e' un posto vuoto: la scelta gratuita vera, oppure la cosa senza niente addosso. */
+    function bare(slot) {
+        const on = FREE[slot] && $(`${FREE[slot]} input:checked`)?.closest('.pe-choice')?.querySelector('.pe-choice-art');
+        if (slot === 'frame' && on) {
+            const from = $('#peRingPicker');
+            return `<span class="pe-ring-picker" data-avatar-shape="${esc(from.dataset.avatarShape)}" data-avatar-border="${esc(from.dataset.avatarBorder)}" style="${esc(from.getAttribute('style') || '')}">${on.innerHTML}</span>`;
+        }
+        if (slot === 'name_style' && on) return `<span class="pe-name-effects" style="${esc($('#peNameFx')?.getAttribute('style') || '')}">${on.innerHTML}</span>`;
+        if (slot === 'profile_fx' && on) {
+            const effect = $('.pe-fx-art', on)?.dataset.pageFx || 'none';
+            return `<span class="pe-fx-picker" style="${esc($('#grp-page-effect .pe-fx-picker').getAttribute('style') || '')}"><span class="pe-fx-choices"><span class="pe-fx-art" data-page-fx="${esc(effect)}"></span></span></span>`;
+        }
+        switch (slot) {
+            case 'title': return '<span class="pe-cosm-none"><i class="fa-solid fa-plus" aria-hidden="true"></i></span>';
+            case 'card_theme': return mini('"', '');
+            case 'chat_flair': return chat('');
+            case 'entrance': return `<span class="pe-cosm-stage is-bare">${mini('"', '')}</span>`;
+            case 'card_sleeve': return `<span class="pe-cosm-sleeve">${C.sleeveCard(null)}</span>`;
+            default: return `<i class="${ICONS[slot]} cw-ico is-empty" aria-hidden="true"></i>`;
+        }
+    }
+
+    // I motori degli effetti pesano: si prendono solo quando si apre «Cosmetici».
+    let engines = null;
+    const loadEngines = () => (engines ||= Promise.all((cfg.engines || []).map((src) => new Promise((done) => {
+        const el = document.createElement('script');
+        el.src = src;
+        el.onload = el.onerror = done;
+        document.head.append(el);
+    }))));
+    const designOf = (el) => { try { return el.dataset.fxd ? JSON.parse(el.dataset.fxd) : null; } catch (e) { return null; } };
+    const still = (canvas) => window.CripsumFx?.mount(canvas, canvas.dataset.cosmStill, { seed: +canvas.dataset.seed || 7, still: 4, density: .7 });
+    const seen = 'IntersectionObserver' in window ? new IntersectionObserver((entries) => entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        seen.unobserve(entry.target);
+        loadEngines().then(() => { if (entry.target.isConnected) still(entry.target); });
+    }), { rootMargin: '160px' }) : null;
+    const wake = (host) => {
+        $$('canvas[data-cosm-still]', host).forEach((canvas) => seen?.observe(canvas));
+        $$('.pe-fx-art', host).forEach((art) => window.PE?.watchFx?.(art));
+    };
+
+    // Fermi finche' non ci si passa sopra: l'effetto riparte, l'ingresso si vede.
+    let moving = null;
+    const rest = () => {
+        if (!moving) return;
+        if (moving.canvas) { if (moving.canvas.isConnected) still(moving.canvas); else moving.handle?.destroy(); }
+        else moving.handle?.cleanup();
+        moving = null;
+    };
+    const move = (tileEl) => {
+        const canvas = tileEl?.querySelector('canvas[data-cosm-still]');
+        const stageEl = tileEl?.querySelector('[data-cosm-enter]');
+        if (!canvas && !stageEl) return;
+        loadEngines().then(() => {
+            if (hovered !== tileEl) return;
+            if (canvas && window.CripsumFx) moving = { canvas, handle: window.CripsumFx.mount(canvas, canvas.dataset.cosmStill, { seed: +canvas.dataset.seed || 7, density: .7 }) };
+            if (stageEl && window.CripsumEntrance) {
+                const card = stageEl.querySelector('.pe-cosm-mini');
+                window.CripsumEntrance.ready().then(() => {
+                    if (hovered !== tileEl) return;
+                    moving = { handle: window.CripsumEntrance.play(stageEl.dataset.cosmEnter, { host: stageEl, card, avatar: card.querySelector('.cosm-av'), lang, design: designOf(stageEl), tint: stageEl.dataset.tint || '' }) };
+                });
+            }
+        });
+    };
+    let hovered = null;
+    const hover = (event) => {
+        const tileEl = event.target.closest?.('.pe-cosm-tile, .cw-slot') || null;
+        if (tileEl === hovered) return;
+        hovered = tileEl;
+        rest();
+        move(tileEl);
+    };
+    document.addEventListener('pointerover', hover);
+    document.addEventListener('focusin', hover);
+
     function art(it) {
         const p = window.CripsumTryOn ? window.CripsumTryOn.piece(it) : { i: it.id, t: it.template, r: it.rarity };
         switch (it.slot) {
             case 'frame': return `<span class="pe-cosm-art-frame">${C.avatar(avatar(), 44, p, { lod: 'm' })}</span>`;
             case 'name_style': return `<span class="pe-name-art">${C.name('Aa', p)}</span>`;
             case 'title': return C.title(p, lang, { small: true });
-            case 'card_theme': return `<span class="cw-swatch cosm-k"${C.cardAttrs(p, true)}>${C.cardLayer(p, false)}</span>`;
+            case 'card_theme': return mini(` cosm-k"${C.cardAttrs(p, true)}`, C.cardLayer(p, false));
             case 'card_sleeve': return `<span class="pe-cosm-sleeve">${C.sleeveCard(p)}</span>`;
-            case 'chat_flair': return `<span class="cw-flair"${C.flairAttrs(p)}><span class="cosm-fl-bubble">Aa</span></span>`;
-            case 'profile_fx': {
-                const pal = Array.isArray(it.palette) && it.palette.length ? it.palette : ['#f5a623', '#151517'];
-                return `<span class="pe-cosm-fxart" style="background: radial-gradient(120% 120% at 30% 20%, ${esc(pal[0])}66, ${esc(pal[1] || '#151517')}e6)"><i class="${ICONS.profile_fx}" aria-hidden="true"></i></span>`;
-            }
+            case 'chat_flair': return chat(C.flairAttrs(p));
+            case 'profile_fx': return `<span class="pe-cosm-stage"><canvas data-cosm-still="${esc(p.t)}"${engineData(p)} data-seed="${it.id % 97}"></canvas></span>`;
+            case 'entrance': return `<span class="pe-cosm-stage" data-cosm-enter="${esc(p.t)}"${engineData(p)}>${mini('"', '')}<i class="fa-solid fa-play pe-cosm-play" aria-hidden="true"></i></span>`;
             default: return `<span class="pe-cosm-fxart"><i class="${ICONS[it.slot] || 'fa-solid fa-star'}" aria-hidden="true"></i></span>`;
         }
     }
@@ -134,6 +215,13 @@
         const merged = !!FREE[slot];
         if (light) { host.hidden = true; return; }
         host.hidden = false;
+        // Stessi pezzi di prima: cambia solo quale e' scelto, i disegni restano.
+        const sign = `${avatar()}|${list.map((it) => it.id).join()}`;
+        if (list.length && host.dataset.sign === sign) {
+            $$('[data-cosm-pick]', host).forEach((el) => { el.querySelector('input').checked = (+el.dataset.cosmPick || null) === current; });
+            return;
+        }
+        host.dataset.sign = sign;
         if (!list.length) {
             host.innerHTML = merged
                 ? `<p class="pe-cosm-morelink"><a href="${esc(shopUrl(slot))}" target="_blank" rel="noopener"><i class="fa-solid fa-store" aria-hidden="true"></i>${esc(L.moreLink)}</a></p>`
@@ -143,6 +231,7 @@
         const tiles = list.map((it) => tile(`data-cosm-pick="${it.id}"`, current === it.id, art(it), it.name, it.rarity)).join('');
         const none = merged ? '' : tile('data-cosm-pick="0"', !current, '<i class="fa-solid fa-ban" aria-hidden="true"></i>', L.none, null);
         host.innerHTML = `${merged ? `<div class="pe-cosm-sub">${esc(L.shop)}</div>` : ''}<div class="pe-tiles${slot === 'title' ? ' pe-cosm-titles' : ''}" style="--pe-cols: ${COLS[slot]}">${none}${tiles}${moreTile(slot)}</div>`;
+        wake(host);
     }
 
     // Il posto condiviso: con un pezzo dello Shop la griglia gratuita resta
@@ -185,13 +274,14 @@
         if (!host) return;
         const cells = SLOT_LIST.map((slot) => {
             const it = st.slots[slot] ? byId[st.slots[slot]] : null;
-            const prev = it ? art(it) : `<i class="${ICONS[slot]} cw-ico is-empty" aria-hidden="true"></i>`;
+            const prev = it ? art(it) : bare(slot);
             const val = it ? it.name : (FREE[slot] ? (freeLabel(slot) || L.none) : L.none);
             return `<button type="button" class="cw-slot" data-cosm-go="${slot}"><span class="cw-slot-prev">${prev}</span><span class="cw-slot-label">${esc(L.slot[slot])}</span><span class="cw-slot-val">${esc(val)}</span></button>`;
         }).join('');
         const badges = st.names.map((ref) => (S.badges || []).find((b) => b.ref === ref)).filter(Boolean);
         const bprev = badges.length ? C.badges(badges.slice(0, 3).map((b) => ({ it: b.it, en: b.en, img: b.img, ic: b.icon, c: b.color })), lang) : `<i class="${ICONS.badges} cw-ico is-empty" aria-hidden="true"></i>`;
         host.innerHTML = `<div class="cw"><div class="cw-slots">${cells}<button type="button" class="cw-slot" data-cosm-go="badges"><span class="cw-slot-prev">${bprev}</span><span class="cw-slot-label">${esc(L.slot.badges)}</span><span class="cw-slot-val">${badges.length}/${NAMES_MAX}</span></button></div></div>`;
+        wake(host);
     }
 
     /* ── Badge accanto al nome ───────────────────────────────────────── */
@@ -408,7 +498,7 @@
 
     // Un effetto gratuito cambiato dall'editor: «Addosso» ne mostra il nome.
     document.addEventListener('change', (event) => {
-        if (Object.values(FREE).some((sel) => event.target.closest?.(sel))) drawWorn(read());
+        if (event.target.closest?.('#grp-name, #grp-ring, #grp-page-effect')) drawWorn(read());
         if (cardAll && event.target === cardAll) drawLooks(read()); // «Salva questo look» vuole il profilo salvato
     });
 

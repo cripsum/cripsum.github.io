@@ -1,0 +1,401 @@
+/*
+ * I pezzi della card principale: badge, tag, social, Discord, visite e la riga
+ * in fondo. L'ordine e quali si vedono li decide chi ha il profilo
+ * (includes/profile_card.php, «Cosa mostra la card» nell'editor); qui c'e'
+ * solo come sono fatti. Il player ha il suo foglio, profile-player.css.
+ */
+
+.bio-hero {
+    --part-gap: 1rem;
+    --part-ink: var(--t-ink, 255, 255, 255);
+    --part-bg: rgba(var(--part-ink), 0.055);
+    --part-line: var(--p-item-border-color, rgba(var(--part-ink), 0.12));
+}
+
+/* Un solo ritmo: ogni pezzo dista dal precedente la stessa misura. */
+.bio-hero .bio-name-block { margin-bottom: 0; }
+.bio-hero > [data-part] { margin: var(--part-gap) 0 0; }
+.bio-hero > .bio-name-block + [data-part]:is([data-part="bio"], [data-part="facts"]) { margin-top: calc(var(--part-gap) * 0.75); }
+.bio-hero .is-off { display: none !important; }
+
+/* Discord e il suo server, vicini, si leggono come una cosa sola. */
+.bio-hero > [data-part="discord"] + [data-part="server"],
+.bio-hero > [data-part="server"] + [data-part="discord"] { margin-top: 0.5rem; }
+
+/* ── Bio ─────────────────────────────────────────────────────────────────── */
+.bio-hero > .bio-tagline {
+    max-width: 30rem;
+    margin-inline: auto;
+    color: var(--text);
+    font-size: 0.98rem;
+    font-weight: 500;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+    text-align: center;
+}
+
+/* ── Pillole: visite e stato ─────────────────────────────────────────────── */
+.bio-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.32rem 0.7rem;
+    border: 1px solid rgba(var(--part-ink), 0.1);
+    border-radius: var(--p-radius-control, 999px);
+    background: rgba(var(--part-ink), 0.06);
+    font-size: 0.78rem;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.bio-pill--views { font-variant-numeric: tabular-nums; }
+.bio-pill--views i { font-size: 0.9em; }
+.bio-pill--views .profile-views-label { font-weight: 500; }
+.bio-pill--views .profile-views-label[hidden] { display: none; }
+.bio-pill--views.bio-pill--bare { padding-inline: 0; border-color: transparent; background: none; }
+
+.bio-dot {
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: #23a55a;
+}
+
+.bio-pill--offline .bio-dot { background: #80848e; }
+
+/* ── Badge ───────────────────────────────────────────────────────────────── */
+.profile-mini-badges {
+    --b: calc(var(--badge-size, 24px) * 1.2);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--b) * 0.24);
+}
+
+.profile-mini-badge {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: var(--b);
+    height: var(--b);
+    color: var(--badge-color, var(--c-accent-text, var(--accent)));
+    font-size: calc(var(--b) * 0.62);
+    line-height: 1;
+    transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.profile-mini-badge img { display: block; width: 100%; height: 100%; border-radius: 28%; object-fit: contain; }
+.profile-mini-badge:hover { transform: translateY(-2px) scale(1.14); }
+
+/* Striscia: un fondo solo per tutti. */
+.bio-hero:is([data-card-badges="strip"], :not([data-card-badges])) .profile-mini-badges {
+    width: fit-content;
+    max-width: 100%;
+    margin-inline: auto;
+    padding: calc(var(--b) * 0.2) calc(var(--b) * 0.32);
+    border: var(--p-item-border-width, 1px) solid var(--part-line);
+    border-radius: min(var(--p-radius-control, 999px), calc(var(--b) * 0.75));
+    background: var(--part-bg);
+}
+
+/* Sette o otto in fila: un po' piu' vicini, cosi' l'ultimo non resta solo a capo. */
+.bio-hero:not([data-card-badges="ring"]) .profile-mini-badges:has(> :nth-child(7)) { gap: calc(var(--b) * 0.12); padding-inline: calc(var(--b) * 0.24); }
+
+/* Cerchi: ognuno col suo. */
+.bio-hero[data-card-badges="ring"] .profile-mini-badge {
+    width: calc(var(--b) * 1.2);
+    height: calc(var(--b) * 1.2);
+    border: 1px solid color-mix(in srgb, var(--badge-color, rgb(var(--part-ink))) 32%, transparent);
+    border-radius: var(--p-radius-control, 50%);
+    background: color-mix(in srgb, var(--badge-color, rgb(var(--part-ink))) 11%, transparent);
+}
+
+.bio-hero[data-card-badges="ring"] .profile-mini-badge img { border-radius: inherit; }
+
+/* Liberi: solo le immagini. */
+.bio-hero[data-card-badges="bare"] .profile-mini-badge { width: calc(var(--b) * 1.15); height: calc(var(--b) * 1.15); }
+
+/* Accanto al nome. */
+.bio-hero .profile-name-row > .profile-mini-badges { --b: calc(var(--badge-size, 24px) * 1.05); margin: 0; }
+.bio-hero:is([data-card-badges="strip"], :not([data-card-badges])) .profile-name-row > .profile-mini-badges { padding-block: calc(var(--b) * 0.13); }
+
+/* ── Tag ─────────────────────────────────────────────────────────────────── */
+.profile-tags-container {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.4rem;
+}
+
+body.public-profile-body .profile-tag-pill {
+    --tag-bg: var(--part-bg);
+    --tag-line: var(--part-line);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    max-width: 100%;
+    min-height: 1.8rem;
+    padding: 0.28rem 0.75rem;
+    border: var(--p-item-border-width, 1px) solid var(--tag-line);
+    border-radius: var(--p-radius-control);
+    background: var(--tag-bg);
+    color: var(--tag-fg, var(--profile-text-color, var(--text)));
+    font-size: 0.8rem;
+    font-weight: 600;
+    line-height: 1.15;
+    cursor: default;
+}
+
+body.public-profile-body .profile-tag-pill.is-colored { --tag-bg: var(--tag-color); --tag-line: transparent; }
+body.public-profile-body .profile-tag-pill.is-gradient { --tag-line: transparent; background: linear-gradient(120deg, var(--tag-color), var(--tag-color-2)) border-box; }
+.profile-tag-pill > span:last-child { overflow-wrap: anywhere; }
+.profile-tag-pill :is(.profile-tag-pill__icon, .profile-custom-icon-wrap) { flex: none; font-size: 0.95em; }
+
+/* ── Social: icone ───────────────────────────────────────────────────────── */
+.bio-social-icons-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--social-icon-spacing, 8px);
+}
+
+.bio-social-icon {
+    display: grid;
+    place-items: center;
+    width: var(--social-icon-size, 42px);
+    height: var(--social-icon-size, 42px);
+    border: var(--p-item-border-width, 1px) solid transparent;
+    border-radius: var(--p-radius-icon, 50%);
+    background: rgba(var(--part-ink), 0.075);
+    font-size: calc(var(--social-icon-size, 42px) * 0.46);
+    text-decoration: none;
+    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), background 160ms ease, color 160ms ease;
+}
+
+.bio-social-icon:hover { background: var(--accent); transform: translateY(-3px); }
+.bio-social-icon:active { transform: scale(0.94); transition-duration: 80ms; }
+
+/* ── Social: card ────────────────────────────────────────────────────────── */
+.bio-social-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+    gap: 0.5rem;
+}
+
+.bio-social {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.65rem;
+    min-height: 3.5rem;
+    padding: 0.55rem 0.7rem 0.55rem 0.55rem;
+    border: var(--p-item-border-width, 1px) solid var(--part-line);
+    border-radius: var(--p-radius-item, 14px);
+    background: var(--part-bg);
+    color: var(--text);
+    text-align: start;
+    text-decoration: none;
+    transition: background 160ms ease, transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bio-social:hover { background: rgba(var(--part-ink), 0.1); transform: translateY(-2px); }
+.bio-social:active { transform: scale(0.985); transition-duration: 80ms; }
+
+.bio-social__icon {
+    display: grid;
+    place-items: center;
+    width: 2.35rem;
+    height: 2.35rem;
+    border-radius: min(var(--p-radius-icon, 12px), calc(var(--p-radius-item, 14px) * 0.75));
+    background: rgba(var(--part-ink), 0.08);
+    font-size: 1.1rem;
+}
+
+.bio-social :is(strong, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bio-social strong { font-size: 0.88rem; font-weight: 650; line-height: 1.3; }
+.bio-social small { color: var(--muted); font-size: 0.76rem; line-height: 1.35; }
+
+.bio-social__arrow { color: var(--muted); font-size: 0.68rem; opacity: 0; translate: -3px 3px; transition: opacity 160ms ease, translate 200ms ease; }
+.bio-social:is(:hover, :focus-visible) .bio-social__arrow { opacity: 1; translate: 0; }
+.bio-social:last-child:nth-child(odd):not(:first-child) { grid-column: 1 / -1; }
+
+:is(.bio-social, .bio-social-icon, .ds-profile, .ds-join):focus-visible { outline: 2px solid var(--c-accent-text, var(--accent)); outline-offset: 2px; }
+
+/* ── Discord: cosa sta facendo, e il suo server ──────────────────────────── */
+.ds-card {
+    overflow: hidden;
+    border: var(--p-item-border-width, 1px) solid var(--part-line);
+    border-radius: var(--p-radius-item, 16px);
+    background: var(--part-bg);
+    text-align: start;
+}
+
+.ds-profile {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.7rem 0.85rem 0.7rem 0.75rem;
+    color: inherit;
+    text-decoration: none;
+    transition: background 160ms ease;
+}
+
+a.ds-profile:hover { background: rgba(var(--part-ink), 0.05); }
+
+.ds-avatar-wrap { position: relative; display: block; }
+.ds-main { min-width: 0; }
+
+.ds-avatar {
+    display: grid;
+    place-items: center;
+    width: 2.6rem;
+    height: 2.6rem;
+    border-radius: 50%;
+    background: rgba(var(--part-ink), 0.09);
+    object-fit: cover;
+}
+
+.ds-avatar--server { border-radius: 0.85rem; }
+
+/* Il pallino e' staccato dalla foto con un buco vero, non con un bordo del colore della card. */
+.ds-avatar-wrap:has(.ds-status-dot) .ds-avatar { -webkit-mask: radial-gradient(circle at 86% 86%, transparent 0.52rem, #000 0.55rem); mask: radial-gradient(circle at 86% 86%, transparent 0.52rem, #000 0.55rem); }
+
+.ds-status-dot {
+    position: absolute;
+    top: calc(86% - 0.36rem);
+    left: calc(86% - 0.36rem);
+    width: 0.72rem;
+    height: 0.72rem;
+    border-radius: 50%;
+    background: #80848e;
+}
+
+.ds-status-online { background: #23a55a; }
+.ds-status-idle { background: radial-gradient(circle at 28% 28%, transparent 0.26rem, #f0b232 0.28rem); }
+.ds-status-dnd { background: linear-gradient(#0000 38%, rgb(255 255 255 / 0.9) 0 62%, #0000 0) center / 62% 100% no-repeat, #f23f43; }
+
+.ds-name { display: block; overflow: hidden; font-size: 0.92rem; font-weight: 650; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+
+.ds-status-text {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 0.8rem;
+    line-height: 1.4;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ds-status-text > span { overflow: hidden; text-overflow: ellipsis; }
+.ds-status-text .bio-dot { width: 0.42rem; height: 0.42rem; }
+.ds-logo { color: var(--p-icon-brand, #5865f2); font-size: 1.05rem; }
+
+/* Le attivita' si danno il cambio una sull'altra: il riquadro resta alto uguale. */
+.ds-activities { display: grid; padding: 0 0.75rem 0.75rem; }
+
+.ds-activity {
+    display: grid;
+    grid-area: 1 / 1;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.75rem;
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(5px);
+    transition: opacity 260ms ease, transform 420ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s 260ms;
+}
+
+.ds-activity.is-active { visibility: visible; opacity: 1; transform: none; transition-delay: 120ms, 120ms, 0s; }
+
+:is(.ds-activity-icon, .ds-activity-icon-fallback) {
+    display: grid;
+    place-items: center;
+    width: 3.4rem;
+    height: 3.4rem;
+    border-radius: 0.7rem;
+    background: rgba(var(--part-ink), 0.08);
+    color: var(--muted);
+    font-size: 1.2rem;
+    object-fit: cover;
+}
+
+.ds-activity-name { overflow: hidden; font-size: 0.86rem; font-weight: 650; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+
+:is(.ds-activity-verb, .ds-activity-details, .ds-activity-time) {
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 0.78rem;
+    line-height: 1.4;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ds-activity-verb { font-size: 0.74rem; }
+.ds-activity-time { font-variant-numeric: tabular-nums; }
+.ds-activity-bar + .ds-activity-time { margin-top: 0.15rem; font-size: 0.72rem; }
+
+/* Un brano ha un inizio e una fine: la barra dice a che punto e'. */
+.ds-activity-bar {
+    height: 3px;
+    margin-top: 0.4rem;
+    overflow: hidden;
+    border-radius: 99px;
+    background: rgba(var(--part-ink), 0.15);
+}
+
+.ds-activity-bar > span { display: block; width: 100%; height: 100%; border-radius: inherit; background: var(--c-accent-text, var(--accent)); transform: scaleX(var(--p, 0)); transform-origin: 0 50%; transition: transform 1s linear; }
+
+.ds-error { display: flex; align-items: center; gap: 0.6rem; padding: 0.75rem 0.85rem; font-size: 0.82rem; }
+
+.ds-join {
+    padding: 0.5rem 1rem;
+    border-radius: var(--p-radius-control, 999px);
+    background: rgba(var(--part-ink), 0.1);
+    color: var(--text);
+    font-size: 0.84rem;
+    font-weight: 650;
+    text-decoration: none;
+    transition: background 160ms ease, transform 200ms ease;
+}
+
+.ds-join:hover { background: rgba(var(--part-ink), 0.18); color: var(--text); }
+.ds-join:active { transform: scale(0.96); }
+
+/* ── La riga in fondo ────────────────────────────────────────────────────── */
+.profile-small-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem 0.95rem;
+    color: var(--muted);
+    font-size: 0.78rem;
+    font-weight: 500;
+}
+
+.profile-small-meta > span { display: inline-flex; align-items: center; gap: 0.4rem; max-width: 100%; }
+.profile-small-meta > .bio-pill { padding: 0.24rem 0.62rem; font-size: 0.78rem; white-space: normal; }
+.profile-small-meta > span:not(.bio-pill) > i { font-size: 0.9em; opacity: 0.75; }
+
+/* ── Allineati a sinistra ────────────────────────────────────────────────── */
+.bio-hero:is([data-card-format="left"], [data-card-format="wide"]) > .bio-tagline { margin-inline: 0; text-align: start; }
+
+.bio-hero:is([data-card-format="left"], [data-card-format="wide"]) :is(.profile-tags-container, .profile-mini-badges, .bio-social-icons-row, .profile-facts, .profile-small-meta) {
+    justify-content: flex-start;
+    margin-inline: 0;
+}
+
+@media (max-width: 720px) {
+    .bio-hero { --part-gap: 0.9rem; }
+    .bio-hero > .bio-tagline { font-size: 0.92rem; line-height: 1.5; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :is(.profile-mini-badge, .bio-social, .bio-social-icon, .ds-join, .ds-activity, .ds-activity-bar > span) { transition: none; }
+}

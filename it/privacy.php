@@ -5,7 +5,7 @@ require_once '../config/database.php';
 require_once '../includes/functions.php';
 checkBan($mysqli);
 
-$lastUpdated = '21 dicembre 2026';
+$lastUpdated = '23 dicembre 2026';
 ?>
 <!DOCTYPE html>
 <html lang="it"<?= cripsum_theme_html_attr() ?>>
@@ -128,6 +128,7 @@ $lastUpdated = '21 dicembre 2026';
                         <li>Candidature per la pagina Chi siamo: il tuo account, il nome da mostrare, descrizione, foto, social e link che ci mandi. Le guardiamo dal pannello del sito e ti rispondiamo nella posta del sito; la foto la vede solo lo staff finché la candidatura non viene accettata.</li>
                         <li>Le richieste di esportazione dei dati e di cancellazione dell'account.</li>
                         <li>Dati di navigazione (come IP, pagine visitate e dispositivo) tramite i registri tecnici del server e, solo se ci dai il permesso, Google Analytics (sezione 6).</li>
+                        <li>Visite ai profili: contiamo ogni persona una volta al giorno e mostriamo a chi ha il profilo solo i totali (quante visite, da quale sito, da che tipo di dispositivo, da quale Paese, quali link sono stati cliccati), mai chi è passato. Per non contare due volte la stessa persona usiamo un codice ricavato da account oppure IP e browser, con una chiave che cambia ogni giorno: l'IP non lo salviamo.</li>
                         <li>Il checkout del Negozio e del Merch è finto: quello che scrivi nel modulo non viene inviato né salvato.</li>
                     </ul>
                 </section>
@@ -178,6 +179,10 @@ $lastUpdated = '21 dicembre 2026';
                                 <tr>
                                     <td>Riservare GoonLand e le modalità 18+ a chi dichiara di essere maggiorenne</td>
                                     <td>Legittimo interesse a tenere i minori lontani dai contenuti per adulti (lett. f)</td>
+                                </tr>
+                                <tr>
+                                    <td>Contare le visite ai profili e mostrare i totali a chi li ha</td>
+                                    <td>Legittimo interesse a dare numeri veri senza riconoscere chi visita (lett. f)</td>
                                 </tr>
                                 <tr>
                                     <td>Statistiche aggregate sulle visite con Google Analytics</td>
@@ -338,6 +343,10 @@ $lastUpdated = '21 dicembre 2026';
                                 <tr>
                                     <td>Sessione di accesso</td>
                                     <td>30 giorni dall'ultima visita con «Resta connesso», altrimenti fino alla chiusura del browser</td>
+                                </tr>
+                                <tr>
+                                    <td>Codici usati per contare le visite ai profili</td>
+                                    <td>Al massimo due giorni; i totali per giorno 400 giorni</td>
                                 </tr>
                                 <tr>
                                     <td>Posizione approssimativa degli IP</td>

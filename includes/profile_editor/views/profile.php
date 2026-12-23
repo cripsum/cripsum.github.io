@@ -55,6 +55,20 @@
     'input_id' => 'peBio',
     'placeholder' => $tt('Racconta qualcosa di te…', 'Tell people something about you…'),
 ]); ?>
+<?php if ($cardReady): ?>
+<?php pe_choice('card_bio', $card['bio'], [
+    ['value' => 'still', 'label' => $tt('Ferma', 'Still'), 'icon' => 'fa-solid fa-align-left'],
+    ['value' => 'type', 'label' => $tt('Scritta a macchina', 'Typewriter'), 'icon' => 'fa-solid fa-i-cursor'],
+    ['value' => 'lines', 'label' => $tt('Una riga alla volta', 'Line by line'), 'icon' => 'fa-solid fa-bars-staggered'],
+], ['label' => $tt('Bio animata', 'Animated bio'), 'keywords' => 'typewriter macchina da scrivere animazione bio']); ?>
+<?php pe_text('card_thought', $card['thought'], [
+    'label' => $tt('Pensiero', 'Thought'),
+    'maxlength' => PROFILE_CARD_THOUGHT_MAX,
+    'placeholder' => $tt('Il fumetto accanto alla foto', 'The bubble next to your photo'),
+    'counter' => true,
+    'keywords' => 'fumetto nuvoletta nota pensiero',
+]); ?>
+<?php endif; ?>
 <?php pe_text('profile_status', $pv('profile_status'), [
     'label' => $tt('Stato', 'Status'),
     'maxlength' => 60,
@@ -69,6 +83,71 @@
     'keywords' => 'meta data iscrizione',
 ]); ?>
 <?php pe_group_end(); ?>
+
+<?php if ($cardReady): ?>
+<?php pe_group('grp-card', 'Card', null, ['keywords' => 'card formato copertina banner header sinistra affiancata']); ?>
+<?php pe_choice('card_format', $card['format'], [
+    ['value' => 'center', 'label' => $tt('Al centro', 'Centered'), 'art' => '<span class="art-card art-card--center"><i></i><b></b><b></b></span>'],
+    ['value' => 'left', 'label' => $tt('A sinistra', 'Left'), 'art' => '<span class="art-card art-card--left"><i></i><b></b><b></b></span>'],
+    ['value' => 'wide', 'label' => $tt('Affiancata', 'Side by side'), 'art' => '<span class="art-card art-card--wide"><i></i><b></b><b></b></span>'],
+], ['label' => $tt('Formato', 'Format'), 'variant' => 'tiles', 'columns' => 3]); ?>
+<?php pe_media('card_cover', $card['cover'], [
+    'label' => $tt('Copertina', 'Cover'),
+    'premium' => true,
+    'keywords' => 'copertina banner header immagine',
+]); ?>
+<?php pe_choice('card_cover_h', $card['cover_h'], [
+    ['value' => 'low', 'label' => $tt('Bassa', 'Low')],
+    ['value' => 'mid', 'label' => $tt('Media', 'Medium')],
+    ['value' => 'high', 'label' => $tt('Alta', 'Tall')],
+], ['label' => $tt('Altezza della copertina', 'Cover height'), 'show_if' => 'card_cover']); ?>
+<?php pe_group_end(); ?>
+
+<?php
+$badgesGroup = !empty($cosmEditor) ? 'grp-cosm-badges' : 'sec-badges';
+$cardRows = array_map(static fn(array $r): array => ['key' => $r[0], 'label' => $r[1], 'icon' => $r[2], 'go' => $r[3], 'fixed' => in_array($r[0], PROFILE_CARD_FIXED, true)], [
+    ['cover', $tt('Copertina', 'Cover'), 'fa-solid fa-image', 'grp-card'],
+    ['views', $tt('Visite', 'Views'), 'fa-solid fa-eye', 'grp-views'],
+    ['thought', $tt('Pensiero', 'Thought'), 'fa-solid fa-comment', pe_id('card_thought')],
+    ['pronouns', $tt('Pronomi', 'Pronouns'), 'fa-solid fa-user', 'grp-facts'],
+    ['bio', 'Bio', 'fa-solid fa-align-left', 'peBio'],
+    ['facts', $tt('Luogo, ora e compleanno', 'Place, time and birthday'), 'fa-solid fa-location-dot', 'grp-facts'],
+    ['badges', 'Badge', 'fa-solid fa-medal', $badgesGroup],
+    ['tags', $tt('Tag', 'Tags'), 'fa-solid fa-tags', 'grp-tags'],
+    ['socials', 'Social', 'fa-solid fa-share-nodes', 'grp-socials'],
+    ['player', $tt('Musica', 'Music'), 'fa-solid fa-music', 'grp-song'],
+    ['discord', $tt('Attività su Discord', 'Discord activity'), 'fa-brands fa-discord', 'grp-discord'],
+    ['server', $tt('Server Discord', 'Discord server'), 'fa-solid fa-people-group', 'grp-discord'],
+    ['meta', $tt('Stato, iscrizione e ultimo accesso', 'Status, join date and last seen'), 'fa-solid fa-signal', pe_id('profile_status')],
+]);
+?>
+<?php pe_group('grp-parts', $tt('Cosa mostra la card', 'What the card shows'), null, ['keywords' => 'ordine posizione sposta nascondi togli mostra elementi pezzi order hide remove']); ?>
+<input type="hidden" name="card_order" value="<?php echo pe_h(implode(',', profile_card_order($card, (string)($profile['profile_badges_position'] ?? 'below_bio')))); ?>">
+<input type="hidden" name="card_off" value="<?php echo pe_h($card['off']); ?>">
+<div class="pe-parts" id="peCardParts" data-rows="<?php echo pe_h(json_encode($cardRows, JSON_UNESCAPED_UNICODE)); ?>"></div>
+<?php pe_group_end(); ?>
+
+<?php pe_group('grp-facts', $tt('Info rapide', 'Quick facts'), null, ['keywords' => 'pronomi citta luogo ora locale fuso orario compleanno']); ?>
+<div class="pe-row-2">
+    <?php pe_text('card_pronouns', $card['pronouns'], ['label' => $tt('Pronomi', 'Pronouns'), 'maxlength' => PROFILE_CARD_PRONOUNS_MAX, 'placeholder' => $tt('Accanto allo username', 'Next to your username')]); ?>
+    <?php pe_text('card_place', $card['place'], ['label' => $tt('Luogo', 'Place'), 'maxlength' => PROFILE_CARD_PLACE_MAX, 'placeholder' => $tt('Es. Bologna', 'E.g. London')]); ?>
+</div>
+<?php
+$cardZones = [['value' => '', 'label' => $tt('Non mostrare', 'Don\'t show')]];
+foreach (array_keys(PROFILE_CARD_TIMEZONES) as $zone) $cardZones[] = ['value' => $zone, 'label' => profile_card_city($zone, $editorLang)];
+[$cardMonth, $cardDay] = $card['birth'] !== '' ? array_map('intval', explode('-', $card['birth'])) : [0, 0];
+$cardDays = [['value' => '0', 'label' => $tt('Giorno', 'Day')]];
+for ($i = 1; $i <= 31; $i++) $cardDays[] = ['value' => (string)$i, 'label' => (string)$i];
+$cardMonths = [['value' => '0', 'label' => $tt('Mese', 'Month')]];
+for ($i = 1; $i <= 12; $i++) $cardMonths[] = ['value' => (string)$i, 'label' => ucfirst(preg_replace('/^1 | 1$/', '', profile_card_birthday(sprintf('%02d-01', $i), $editorLang)[0]))];
+?>
+<?php pe_select('card_tz', $card['tz'], $cardZones, ['label' => $tt('Ora locale', 'Local time'), 'searchable' => true, 'keywords' => 'orologio fuso orario ora']); ?>
+<div class="pe-row-2">
+    <?php pe_select('card_birth_day', (string)$cardDay, $cardDays, ['label' => $tt('Compleanno', 'Birthday')]); ?>
+    <?php pe_select('card_birth_month', (string)$cardMonth, $cardMonths, ['label' => $tt('Mese', 'Month')]); ?>
+</div>
+<?php pe_group_end(); ?>
+<?php endif; ?>
 
 <?php pe_group('grp-views', $tt('Contatore delle visite', 'Views counter'), $tt('Il numero in alto a sinistra nella card.', 'The number at the top left of your card.'), ['keywords' => 'visite views contatore pillola numero']); ?>
 <div class="pe-views-preview" aria-hidden="true">

@@ -87,6 +87,8 @@ function account_owner_columns(): array
     return [
         // Generic ownership
         'utente_id', 'user_id', 'id_utente',
+        // Profile visit counters (profile_stats_daily, profile_views_seen)
+        'profile_id',
         // Friendships, follows and blocks (both sides)
         'user_one_id', 'user_two_id',
         'requester_id', 'addressee_id',

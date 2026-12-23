@@ -18,7 +18,9 @@ function account_export_lang(?string $lang): string
 /** Tables whose every column is a credential: never exported at all. */
 function account_export_skip_tables(): array
 {
-    return ['utenti_2fa_backup_codes', 'user_data_exports', 'login_attempts', 'oauth_codes', 'oauth_tokens'];
+    // profile_views_seen: one-way codes of the people who visited today, not the
+    // requester's data (and binary); it is emptied every day.
+    return ['profile_views_seen', 'utenti_2fa_backup_codes', 'user_data_exports', 'login_attempts', 'oauth_codes', 'oauth_tokens'];
 }
 
 /**
@@ -31,7 +33,7 @@ function account_export_skip_tables(): array
 function account_export_skip_columns(): array
 {
     return [
-        'id', 'utente_id', 'user_id', 'id_utente', 'csrf_token',
+        'id', 'utente_id', 'user_id', 'id_utente', 'profile_id', 'csrf_token',
         'deletion_requested_at', 'deletion_scheduled_for',
         'email_verificata', 'verification_token', 'email_last_sent_at',
     ];
@@ -96,6 +98,7 @@ function account_friendly_table(string $table, string $lang = 'it'): string
             'utenti_profile_badges' => 'Badge in evidenza',
             'utenti_profile_characters' => 'Personaggi in evidenza',
             'utenti_profile_activity' => 'Attivita del profilo',
+            'profile_stats_daily' => 'Visite al profilo giorno per giorno',
             'utenti_personaggi' => 'Personaggi collezionati',
             'utenti_achievement' => 'Achievement sbloccati',
             'user_daily_stats' => 'Statistiche giornaliere',
@@ -173,6 +176,7 @@ function account_friendly_table(string $table, string $lang = 'it'): string
             'utenti_profile_badges' => 'Featured badges',
             'utenti_profile_characters' => 'Featured characters',
             'utenti_profile_activity' => 'Profile activity',
+            'profile_stats_daily' => 'Profile visits day by day',
             'utenti_personaggi' => 'Collected characters',
             'utenti_achievement' => 'Unlocked achievements',
             'user_daily_stats' => 'Daily stats',
@@ -293,6 +297,11 @@ function account_friendly_field(string $column, string $lang = 'it'): string
             'accent_color' => 'Colore principale',
             'profile_status' => 'Stato del profilo',
             'profile_views' => 'Visite al profilo',
+            'day' => 'Giorno',
+            'kind' => 'Cosa si conta',
+            'item' => 'Voce',
+            'hits' => 'Quante volte',
+            'profile_card_json' => 'Card del profilo',
             'discord_id' => 'ID Discord',
             'discord_username' => 'Username Discord',
             'rating' => 'Voto',
@@ -348,6 +357,11 @@ function account_friendly_field(string $column, string $lang = 'it'): string
             'accent_color' => 'Main colour',
             'profile_status' => 'Profile status',
             'profile_views' => 'Profile views',
+            'day' => 'Day',
+            'kind' => 'What is counted',
+            'item' => 'Entry',
+            'hits' => 'How many times',
+            'profile_card_json' => 'Profile card',
             'discord_id' => 'Discord ID',
             'discord_username' => 'Discord username',
             'rating' => 'Rating',

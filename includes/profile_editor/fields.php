@@ -90,16 +90,22 @@ function pe_help(array $o): string
     return !empty($o['help']) ? '<p class="pe-help">' . $o['help'] . '</p>' : '';
 }
 
+/** La spiegazione di un titolo: si legge passando (o andando) sul punto di domanda. */
+function pe_info(?string $text): string
+{
+    if ($text === null || $text === '') {
+        return '';
+    }
+    return '<span class="pe-info" tabindex="0" role="note" aria-label="' . pe_h($text) . '"><i class="fa-regular fa-circle-question" aria-hidden="true"></i>'
+        . '<span class="pe-info-text" aria-hidden="true">' . pe_h($text) . '</span></span>';
+}
+
 /** Apertura di un gruppo di impostazioni dentro una vista. */
 function pe_group(string $id, string $title, ?string $description = null, array $o = []): void
 {
     $o['label'] = $title;
     echo '<section' . pe_wrap_attrs($o, 'pe-group') . ' id="' . pe_h($id) . '" data-group="' . pe_h($id) . '">';
-    echo '<header class="pe-group-head"><div><h3>' . pe_h($title) . '</h3>';
-    if ($description) {
-        echo '<p>' . pe_h($description) . '</p>';
-    }
-    echo '</div>';
+    echo '<header class="pe-group-head"><div><h3>' . pe_h($title) . '</h3>' . pe_info($description) . '</div>';
     if (!empty($o['premium'])) {
         echo pe_premium_chip();
     }
@@ -165,8 +171,10 @@ function pe_toggle(string $name, bool $checked, array $o = []): void
     if (!empty($o['premium'])) {
         echo ' ' . pe_premium_chip();
     }
-    echo '</span>';
-    if (!empty($o['description'])) {
+    // Spenta e bloccata: il motivo resta scritto, altrimenti non si capisce perche'.
+    $blocked = !empty($o['disabled']) && !empty($o['description']);
+    echo ($blocked ? '' : pe_info($o['description'] ?? null)) . '</span>';
+    if ($blocked) {
         echo '<small>' . pe_h($o['description']) . '</small>';
     }
     echo '</span>';

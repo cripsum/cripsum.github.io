@@ -7,6 +7,9 @@ require_once __DIR__ . '/profile_style.php';
 require_once __DIR__ . '/profile_stats.php';
 require_once __DIR__ . '/profile_markdown.php';
 require_once __DIR__ . '/profile_items.php';
+require_once __DIR__ . '/profile_card.php';
+require_once __DIR__ . '/profile_player.php';
+require_once __DIR__ . '/badge_art.php';
 
 if (!function_exists('profile_h')) {
     function profile_h($value): string
@@ -338,6 +341,8 @@ function profile_v7_columns(): array
         'profile_button_color' => 'NULL',
         'profile_bg_color' => 'NULL',
         'profile_bg_opacity' => "IF(profile_theme = 'light', NULL, ROUND(67 + 20 * LEAST(1, GREATEST(0, COALESCE(profile_bg_overlay_opacity, 1)))))",
+        // Migration della card (migrations/2026_12_28_profilo_card_visite.sql).
+        'profile_card_json' => 'NULL',
     ];
 }
 
@@ -785,6 +790,7 @@ const PROFILE_REPEATABLE_SECTIONS = [
 /** Gli aspetti di ogni sezione; il primo e' quello di partenza. */
 const PROFILE_SECTION_LOOKS = [
     'links' => ['rows', 'tiles', 'mono', 'covers'],
+    'stats' => ['tiles', 'big', 'plain'],
     'projects' => ['cards', 'list'],
     'contents' => ['grid', 'tall'],
     'fav_games' => ['covers', 'feature', 'list'],
@@ -800,7 +806,7 @@ const PROFILE_SECTION_LOOKS = [
  *
  * Per ogni sezione: `look` (l'aspetto, di tutti), titolo, icona e «senza titolo»
  * (li mostra solo chi ha il Premium, ma restano salvati), `hide` per i tipi di
- * attivita' che non si vogliono far vedere. Le schermate stanno a parte e le
+ * attivita' che non si vogliono far vedere, `hero` per la statistica in grande, `side` per il lato nel layout centrato. Le schermate stanno a parte e le
  * statistiche le mette profile_stats_merge_config(). Null = niente da salvare.
  */
 function profile_sections_config_clean(?string $json): ?string
@@ -817,10 +823,14 @@ function profile_sections_config_clean(?string $json): ?string
         $text = static fn(string $name, int $max): string => is_string($conf[$name] ?? null) ? profile_clean_text($conf[$name], $max) : '';
         $row = ['hidden' => empty($conf['hidden']) ? 0 : 1, 'title' => $text('title', 80), 'icon' => $text('icon', 255)];
         if (in_array($conf['look'] ?? null, PROFILE_SECTION_LOOKS[$key] ?? [], true)) $row['look'] = $conf['look'];
+        // Il lato nel layout centrato; senza, lo decide profile_sections_split().
+        if (in_array($conf['side'] ?? null, ['left', 'right'], true)) $row['side'] = $conf['side'];
         if ($key === 'activity' && is_array($conf['hide'] ?? null)) {
             $hide = array_slice(array_values(array_filter($conf['hide'], static fn($v): bool => is_string($v) && preg_match('/^[a-z_]{1,20}$/', $v) === 1)), 0, 20);
             if ($hide) $row['hide'] = $hide;
         }
+        // La statistica in grande dell'aspetto «Una in grande».
+        if ($key === 'stats' && is_string($conf['hero'] ?? null) && isset(profile_stats_catalog()[$conf['hero']])) $row['hero'] = $conf['hero'];
         $clean[$key] = $row;
     }
     return $clean ? (string)json_encode($clean, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : null;
@@ -1092,7 +1102,7 @@ function profile_list_visible_badges(mysqli $mysqli, int $userId): array
     $stmt->execute();
     $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
     $stmt->close();
-    return $rows ?: [];
+    return badge_art_rows($rows ?: []);
 }
 
 function profile_list_unlocked_badges(mysqli $mysqli, int $userId): array
@@ -1157,7 +1167,7 @@ function profile_list_all_user_badges(mysqli $mysqli, int $userId): array
     $stmt->execute();
     $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
     $stmt->close();
-    return $rows ?: [];
+    return badge_art_rows($rows ?: []);
 }
 
 function profile_fetch_discord_server_data(?string $inviteCode): ?array
@@ -1784,7 +1794,8 @@ function profile_cleanup_unused_media(mysqli $mysqli, int $userId): void
         // uploaded icons (sections config, tags, name style, ...).
         "SELECT profile_pic, profile_banner, profile_cursor_custom_url, profile_cursor_custom_hover_url,
                 profile_sections_config, profile_tags_json, profile_music_url, profile_name_style"
-            . (profile_v7_column_available($mysqli, 'profile_music_cover') ? ', profile_music_cover' : '') . "
+            . (profile_v7_column_available($mysqli, 'profile_music_cover') ? ', profile_music_cover' : '')
+            . (profile_card_available($mysqli) ? ', profile_card_json' : '') . "
          FROM utenti WHERE id = ?",
         "SELECT title, body, media_url" . ($sections ? ', design' : '') . " FROM utenti_profile_blocks WHERE utente_id = ?",
         "SELECT title, description, url, icon" . ($sections ? ', image_url' : '') . " FROM utenti_links WHERE utente_id = ?",

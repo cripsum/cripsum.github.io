@@ -1,7 +1,8 @@
 /*
  * Le pagine di bio.cripsum.com (includes/bio_pages.php): il nome che si prova
  * sull'ingresso, i salvataggi di «La tua pagina», il QR, la stellina della
- * vetrina in Esplora e l'anteprima nel telefono. Senza JavaScript le pagine
+ * vetrina in Esplora e l'anteprima nel telefono; l'ingresso ha in
+ * piu' home.js, «La tua pagina» dash.js. Senza JavaScript le pagine
  * funzionano lo stesso: il nome si controlla su /prendi, il resto si cambia
  * dall'editor.
  */
@@ -81,11 +82,10 @@
     }
 
     // ── Il nome sull'ingresso ─────────────────────────────────────────
-    const claim = $('[data-bh-claim]');
-    if (claim) {
+    $$('[data-bh-claim]').forEach((claim) => {
         const input = $('[data-bh-claim-input]', claim);
         const submit = $('[data-bh-claim-submit]', claim);
-        const state = $('[data-bh-claim-state]');
+        const state = $('[data-bh-claim-state]', claim.closest('[data-bh-claim-box]'));
         // Le regole degli username (auth_is_valid_username): il nome diventa lo username.
         const valid = { test: (n) => /^[a-zA-Z0-9_]{3,20}$/.test(n) && !n.startsWith('_') && !n.endsWith('_') };
         let timer = null;
@@ -93,7 +93,6 @@
 
         const show = (ok, html) => {
             state.innerHTML = `<i class="bh-dot${ok ? '' : ' bh-dot--no'}" aria-hidden="true"></i><span>${html}</span>`;
-            state.hidden = false;
             submit.disabled = !ok;
         };
 
@@ -101,7 +100,7 @@
             const name = input.value.trim();
             const mine = ++seq;
             if (name === '') {
-                state.hidden = true;
+                state.textContent = '';
                 submit.disabled = false;
                 return;
             }
@@ -122,7 +121,7 @@
                 else if (data.state === 'reserved') show(false, fill(t.reserved));
                 else show(false, esc(t.invalid || ''));
             } catch (_) {
-                if (mine === seq) { state.hidden = true; submit.disabled = false; }
+                if (mine === seq) { state.textContent = ''; submit.disabled = false; }
             }
         };
 
@@ -131,7 +130,7 @@
             timer = setTimeout(check, 350);
         });
         if (input.value.trim() !== '') check();
-    }
+    });
 
     // ── Copia link e QR ───────────────────────────────────────────────
     $$('[data-bh-copy]').forEach((btn) => btn.addEventListener('click', async () => {
@@ -206,48 +205,6 @@
             btn.disabled = false;
             toast(error.message || t.failed);
         }
-    });
-
-    // ── Le visite per giorno: tooltip col mouse e con le frecce ────────
-    $$('[data-bh-chart]').forEach((chart) => {
-        const bars = $$('.bh-chart__bars li', chart);
-        const tip = $('.bh-chart__tip', chart);
-        let active = -1;
-
-        const show = (index) => {
-            if (index < 0 || index >= bars.length) return;
-            bars[active]?.classList.remove('is-active');
-            active = index;
-            const bar = bars[index];
-            bar.classList.add('is-active');
-            tip.textContent = bar.dataset.tip;
-            tip.hidden = false;
-            // Sopra la colonna, dentro il grafico ai bordi.
-            const box = chart.getBoundingClientRect();
-            const b = bar.getBoundingClientRect();
-            const fill = bar.firstElementChild.getBoundingClientRect();
-            const half = tip.offsetWidth / 2;
-            const x = Math.min(Math.max(b.left + b.width / 2 - box.left, half), box.width - half);
-            tip.style.left = `${x}px`;
-            tip.style.top = `${Math.min(fill.top, b.bottom - 2) - box.top}px`;
-        };
-        const hide = () => {
-            bars[active]?.classList.remove('is-active');
-            active = -1;
-            tip.hidden = true;
-        };
-
-        bars.forEach((bar, index) => bar.addEventListener('pointerenter', () => show(index)));
-        chart.addEventListener('pointerleave', hide);
-        chart.addEventListener('blur', hide);
-        chart.addEventListener('focus', () => show(bars.length - 1));
-        chart.addEventListener('keydown', (event) => {
-            if (event.key === 'ArrowLeft') { event.preventDefault(); show(Math.max(0, active - 1)); }
-            else if (event.key === 'ArrowRight') { event.preventDefault(); show(Math.min(bars.length - 1, active + 1)); }
-            else if (event.key === 'Home') { event.preventDefault(); show(0); }
-            else if (event.key === 'End') { event.preventDefault(); show(bars.length - 1); }
-            else if (event.key === 'Escape') { hide(); }
-        });
     });
 
     // ── La vetrina nel pannello (staff) ───────────────────────────────

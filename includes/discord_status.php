@@ -1,6 +1,8 @@
 <?php
 $discord_id = $discordProfileId ?? ($_GET['discordId'] ?? '');
 $discord_id = trim((string) $discord_id);
+// Il profilo passa la sua lingua; quando il riquadro si aggiorna la manda profile.js.
+$discordEn = ($discordLang ?? ($_GET['lang'] ?? 'it')) === 'en';
 
 function ds_e($value): string
 {
@@ -74,26 +76,25 @@ function getDiscordPresence(string $discord_id): ?array
     return null;
 }
 
-function discordStatusLabel(string $status): string
+function discordStatusLabel(string $status, bool $en): string
 {
     return match ($status) {
         'online' => 'Online',
-        'idle' => 'Away',
-        'dnd' => 'Do Not Disturb',
-        'offline' => 'Offline',
-        default => 'Unknown',
+        'idle' => $en ? 'Away' : 'Assente',
+        'dnd' => $en ? 'Do Not Disturb' : 'Non disturbare',
+        default => 'Offline',
     };
 }
 
-function discordActivityVerb(array $activity): string
+/** «Gioca a», «Ascolta»: cosa sta facendo, sopra il nome dell'attivita'. */
+function discordActivityVerb(array $activity, bool $en): string
 {
     return match ((int) ($activity['type'] ?? 0)) {
-        0 => 'Playing',
-        1 => 'Streaming',
-        2 => 'Listening to',
-        3 => 'Watching',
-        5 => 'Competing in',
-        default => 'Playing',
+        1 => $en ? 'Streaming' : 'In diretta su',
+        2 => $en ? 'Listening to' : 'Ascolta',
+        3 => $en ? 'Watching' : 'Guarda',
+        5 => $en ? 'Competing in' : 'In gara su',
+        default => $en ? 'Playing' : 'Gioca a',
     };
 }
 
@@ -143,33 +144,34 @@ function discordActivityIcon(array $activity): ?string
     return 'https://cdn.discordapp.com/app-assets/' . rawurlencode((string) $applicationId) . '/' . rawurlencode($largeImage) . '.png';
 }
 
-function renderTimestampText(array $timestamps): string
+/** Un tempo in secondi come lo scrive un orologio: 3:07, 1:02:45. */
+function ds_clock(int $seconds): string
 {
-    if (isset($timestamps['start'])) {
-        $elapsed = time() - ((int) $timestamps['start'] / 1000);
-        $elapsed = max(0, (int) $elapsed);
-        $hours = floor($elapsed / 3600);
-        $minutes = floor(($elapsed % 3600) / 60);
-        $seconds = $elapsed % 60;
+    $seconds = max(0, $seconds);
+    return $seconds >= 3600
+        ? sprintf('%d:%02d:%02d', intdiv($seconds, 3600), intdiv($seconds % 3600, 60), $seconds % 60)
+        : sprintf('%d:%02d', intdiv($seconds, 60), $seconds % 60);
+}
 
-        return $hours > 0
-            ? sprintf('%02d:%02d:%02d elapsed', $hours, $minutes, $seconds)
-            : sprintf('%02d:%02d elapsed', $minutes, $seconds);
+/**
+ * Il tempo di un'attivita' e, se ha un inizio e una fine (un brano), a che
+ * punto e' da 0 a 1. Lo tiene aggiornato profile.js: stesse scritte.
+ */
+function discordActivityTime(array $times, bool $en): array
+{
+    $start = (int) ((float) ($times['start'] ?? 0) / 1000);
+    $end = (int) ((float) ($times['end'] ?? 0) / 1000);
+    if ($start && $end > $start) {
+        $at = min(max(0, time() - $start), $end - $start);
+        return [ds_clock($at) . ' / ' . ds_clock($end - $start), $at / ($end - $start)];
     }
-
-    if (isset($timestamps['end'])) {
-        $remaining = ((int) $timestamps['end'] / 1000) - time();
-        $remaining = max(0, (int) $remaining);
-        $hours = floor($remaining / 3600);
-        $minutes = floor(($remaining % 3600) / 60);
-        $seconds = $remaining % 60;
-
-        return $hours > 0
-            ? sprintf('%02d:%02d:%02d left', $hours, $minutes, $seconds)
-            : sprintf('%02d:%02d left', $minutes, $seconds);
+    if ($start) {
+        return [($en ? 'for ' : 'da ') . ds_clock(time() - $start), null];
     }
-
-    return '';
+    if ($end) {
+        return [$en ? ds_clock($end - time()) . ' left' : 'ancora ' . ds_clock($end - time()), null];
+    }
+    return ['', null];
 }
 
 $data = getDiscordPresence($discord_id);
@@ -180,8 +182,8 @@ $dataSource = $data['source'] ?? 'unknown';
 if (!$hasLanyardUser) {
     ?>
     <div class="ds-card ds-error" data-source="<?= ds_e($dataSource); ?>">
-        <i class="fa-solid fa-triangle-exclamation"></i>
-        <span>Stato Discord non disponibile.</span>
+        <i class="fa-brands fa-discord" aria-hidden="true"></i>
+        <span><?= $discordEn ? 'Discord status not available.' : 'Stato Discord non disponibile.'; ?></span>
     </div>
     <?php
     return;
@@ -207,66 +209,69 @@ foreach ($activities as $activity) {
     $visibleActivities[] = $activity;
 }
 
-$statusLine = discordStatusLabel($status);
+$statusLabel = discordStatusLabel($status, $discordEn);
+$statusLine = $statusLabel;
 
 if ($customStatus && !empty($customStatus['state'])) {
     $statusLine = (string) $customStatus['state'];
-} elseif (!empty($visibleActivities)) {
-    $firstActivity = $visibleActivities[0];
-    if (!empty($firstActivity['name'])) {
-        $statusLine = discordActivityVerb($firstActivity) . ' ' . $firstActivity['name'];
-    }
 }
 
 $avatarUrl = discordAvatarUrl($user);
 $discordUsername = $user['username'] ?? 'discord';
+$discordName = trim((string) ($user['global_name'] ?? '')) ?: $discordUsername;
 $discordUserId = $user['id'] ?? $discord_id;
 ?>
 <div class="ds-card" data-source="<?= ds_e($dataSource); ?>">
-    <!-- Sourced from: <?= ds_e($dataSource); ?> -->
-    <div class="ds-profile">
-        <div class="ds-avatar-wrap">
-            <img class="ds-avatar" src="<?= ds_e($avatarUrl); ?>" alt="Avatar Discord" loading="lazy">
-            <span class="ds-status-dot ds-status-<?= ds_e($status); ?>" title="<?= ds_e(discordStatusLabel($status)); ?>"></span>
-        </div>
+    <a class="ds-profile" href="https://discord.com/users/<?= ds_e($discordUserId); ?>" target="_blank" rel="noopener noreferrer" aria-label="<?= ds_e(($discordEn ? 'Open on Discord: ' : 'Apri su Discord: ') . $discordUsername); ?>">
+        <span class="ds-avatar-wrap">
+            <img class="ds-avatar" src="<?= ds_e($avatarUrl); ?>" alt="" loading="lazy">
+            <span class="ds-status-dot ds-status-<?= ds_e($status); ?>" title="<?= ds_e($statusLabel); ?>"></span>
+        </span>
+        <span class="ds-main">
+            <span class="ds-name"><?= ds_e($discordName); ?></span>
+            <span class="ds-status-text"><span><?= ds_e($statusLine); ?></span></span>
+        </span>
+        <i class="fa-brands fa-discord ds-logo" aria-hidden="true"></i>
+    </a>
 
-        <div class="ds-main">
-            <div class="ds-name">
-                <span>@<?= ds_e($discordUsername); ?></span>
-            </div>
-            <div class="ds-status-text"><?= ds_e($statusLine); ?></div>
-        </div>
-
-        <a class="ds-open" href="https://discord.com/users/<?= ds_e($discordUserId); ?>" target="_blank" rel="noopener noreferrer" aria-label="Apri profilo Discord">
-            <i class="fa-solid fa-arrow-up-right-from-square"></i>
-        </a>
-    </div>
-
-    <?php if (!empty($visibleActivities)): ?>
+    <?php if ($visibleActivities): ?>
         <div class="ds-activities">
             <?php foreach ($visibleActivities as $index => $activity): ?>
-                <?php $icon = discordActivityIcon($activity); ?>
+                <?php
+                $icon = discordActivityIcon($activity);
+                $times = is_array($activity['timestamps'] ?? null) ? $activity['timestamps'] : [];
+                [$timeText, $timePart] = discordActivityTime($times, $discordEn);
+                $fallbackIcon = match ((int) ($activity['type'] ?? 0)) {
+                    1 => 'fa-tower-broadcast', 2 => 'fa-music', 3 => 'fa-tv', 5 => 'fa-trophy', default => 'fa-gamepad',
+                };
+                // Della musica conta il brano, dei giochi il gioco.
+                $verb = discordActivityVerb($activity, $discordEn);
+                $title = (string) ($activity['name'] ?? ($discordEn ? 'Activity' : 'Attività'));
+                $lines = [$activity['details'] ?? '', $activity['state'] ?? ''];
+                if ((int) ($activity['type'] ?? 0) === 2 && !empty($activity['details'])) {
+                    $verb .= ' ' . $title;
+                    $title = (string) $activity['details'];
+                    $lines = [$activity['state'] ?? ''];
+                }
+                $lines = implode(' · ', array_filter(array_map(static fn($line): string => trim((string) $line), $lines), 'strlen'));
+                ?>
                 <div class="ds-activity js-activity-item <?= $index === 0 ? 'is-active' : ''; ?>">
                     <?php if ($icon): ?>
                         <img class="ds-activity-icon" src="<?= ds_e($icon); ?>" alt="" loading="lazy">
                     <?php else: ?>
-                        <span class="ds-activity-icon-fallback"><i class="fa-solid fa-gamepad"></i></span>
+                        <span class="ds-activity-icon-fallback"><i class="fa-solid <?= $fallbackIcon; ?>" aria-hidden="true"></i></span>
                     <?php endif; ?>
-
                     <div class="ds-activity-content">
-                        <div class="ds-activity-name"><?= ds_e($activity['name'] ?? 'Attività'); ?></div>
-                        <?php if (!empty($activity['details'])): ?>
-                            <div class="ds-activity-details"><?= ds_e($activity['details']); ?></div>
+                        <div class="ds-activity-verb"><?= ds_e($verb); ?></div>
+                        <div class="ds-activity-name"><?= ds_e($title); ?></div>
+                        <?php if ($lines !== ''): ?>
+                            <div class="ds-activity-details"><?= ds_e($lines); ?></div>
                         <?php endif; ?>
-                        <?php if (!empty($activity['state'])): ?>
-                            <div class="ds-activity-state"><?= ds_e($activity['state']); ?></div>
-                        <?php endif; ?>
-                        <?php if (!empty($activity['timestamps']) && is_array($activity['timestamps'])): ?>
-                            <div
-                                class="ds-activity-time js-activity-timestamp"
-                                data-start="<?= ds_e($activity['timestamps']['start'] ?? ''); ?>"
-                                data-end="<?= ds_e($activity['timestamps']['end'] ?? ''); ?>"
-                            ><?= ds_e(renderTimestampText($activity['timestamps'])); ?></div>
+                        <?php if ($timeText !== ''): ?>
+                            <div class="js-activity-timestamp" data-start="<?= ds_e($times['start'] ?? ''); ?>" data-end="<?= ds_e($times['end'] ?? ''); ?>">
+                                <?php if ($timePart !== null): ?><div class="ds-activity-bar"><span style="--p: <?= number_format($timePart, 4, '.', ''); ?>"></span></div><?php endif; ?>
+                                <div class="ds-activity-time"><?= ds_e($timeText); ?></div>
+                            </div>
                         <?php endif; ?>
                     </div>
                 </div>
@@ -274,4 +279,3 @@ $discordUserId = $user['id'] ?? $discord_id;
         </div>
     <?php endif; ?>
 </div>
-

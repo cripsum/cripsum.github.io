@@ -5,7 +5,7 @@ require_once '../config/database.php';
 require_once '../includes/functions.php';
 checkBan($mysqli);
 
-$lastUpdated = 'December 21, 2026';
+$lastUpdated = 'December 23, 2026';
 ?>
 <!DOCTYPE html>
 <html lang="en"<?= cripsum_theme_html_attr() ?>>
@@ -128,6 +128,7 @@ $lastUpdated = 'December 21, 2026';
                         <li>Applications for the About us page: your account, the name to show, description, photo, socials and links you send us. We review them in the site panel and answer in your site inbox; only the staff can see the photo until the application is accepted.</li>
                         <li>Requests to export your data or delete your account.</li>
                         <li>Browsing data (such as IP, pages visited and device) through the server's technical logs and, only if you allow it, Google Analytics (section 6).</li>
+                        <li>Profile visits: we count each person once a day and only show totals to the profile's owner (how many visits, from which site, type of device, country, which links were clicked), never who visited. To avoid counting the same person twice we use a code made from the account, or from IP and browser, with a key that changes every day: we do not store the IP.</li>
                         <li>The Shop and Merch checkout is fake: what you type in the form is not sent or stored.</li>
                     </ul>
                 </section>
@@ -178,6 +179,10 @@ $lastUpdated = 'December 21, 2026';
                                 <tr>
                                     <td>Keeping GoonLand and the 18+ modes for users who state they are adults</td>
                                     <td>Legitimate interest in keeping minors away from adult content (point f)</td>
+                                </tr>
+                                <tr>
+                                    <td>Counting profile visits and showing the totals to the profile's owner</td>
+                                    <td>Legitimate interest in giving real numbers without identifying visitors (point f)</td>
                                 </tr>
                                 <tr>
                                     <td>Aggregate visit statistics with Google Analytics</td>
@@ -338,6 +343,10 @@ $lastUpdated = 'December 21, 2026';
                                 <tr>
                                     <td>Sign-in session</td>
                                     <td>30 days from your last visit with "Stay signed in", otherwise until you close the browser</td>
+                                </tr>
+                                <tr>
+                                    <td>Codes used to count profile visits</td>
+                                    <td>Two days at most; daily totals 400 days</td>
                                 </tr>
                                 <tr>
                                     <td>Approximate IP location</td>

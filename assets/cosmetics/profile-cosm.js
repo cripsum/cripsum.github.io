@@ -12,7 +12,9 @@
  * In piu' tiene il posto ai cosmetici nell'anteprima dell'editor, che cambia
  * nome ed effetti dal vivo («un posto, un effetto», piano § 5.2): l'effetto
  * del nome gratuito non riscrive il nome dello shop e l'effetto pagina
- * gratuito resta spento finche' c'e' l'effetto profilo.
+ * gratuito resta spento finche' c'e' l'effetto profilo. Quando l'anteprima
+ * cambia i cosmetici senza ricaricare (assets/js/profile-live.js) si chiama
+ * refresh(): si riaggancia tutto a quello che c'e' adesso nella pagina.
  */
 (function () {
     'use strict';
@@ -24,17 +26,22 @@
 
     const en = cfg.lang === 'en';
     const body = document.body;
-    const hero = document.querySelector('.profile-smart-hero');
-    const wrap = document.querySelector('.bio-avatar-wrap');
-    const nameEl = document.querySelector('.profile-display-name');
+    let hero, wrap, nameEl, shopName, themed;
+    const find = () => {
+        hero = document.querySelector('.profile-smart-hero');
+        wrap = document.querySelector('.bio-avatar-wrap');
+        nameEl = document.querySelector('.profile-display-name');
+        shopName = nameEl && nameEl.querySelector('.cosm-n[data-cn]');
+        themed = [...document.querySelectorAll('.bio-page .cosm-k')]; // la card principale, o tutte
+    };
+    find();
     const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     /* ── Il nome dello shop resta suo ─────────────────────────────────── */
-    const shopName = nameEl && nameEl.querySelector('.cosm-n[data-cn]');
-    if (shopName && window.CripsumNameEffects) {
+    if (window.CripsumNameEffects) {
         const apply = window.CripsumNameEffects.apply;
         window.CripsumNameEffects.apply = function (el, effect, opts) {
-            if (el !== nameEl) return apply.call(this, el, effect, opts);
+            if (el !== nameEl || !shopName) return apply.call(this, el, effect, opts);
             // Cambia solo il testo (l'editor manda il nome a ogni tasto).
             const text = opts && opts.text !== undefined ? String(opts.text) : null;
             if (text && shopName.textContent !== text) {
@@ -47,11 +54,20 @@
     }
 
     /* ── Effetto profilo ──────────────────────────────────────────────── */
-    const canvas = document.querySelector('.cosm-fx-page');
-    if (canvas && cfg.x && window.CripsumFx) window.CripsumFx.mount(canvas, cfg.x.t, { seed: cfg.id, design: cfg.x.d, tint: cfg.x.h });
-    if (cfg.x && typeof window.initProfileEffects === 'function') {
+    let running = { canvas: null, what: '', handle: null };
+    const effect = () => {
+        const canvas = document.querySelector('.cosm-fx-page');
+        const what = cfg && cfg.x ? JSON.stringify(cfg.x) : '';
+        if (running.canvas === canvas && running.what === what) return;
+        if (running.handle && running.handle.destroy) running.handle.destroy();
+        running = { canvas, what, handle: null };
+        if (canvas && what && window.CripsumFx) running.handle = window.CripsumFx.mount(canvas, cfg.x.t, { seed: cfg.id, design: cfg.x.d, tint: cfg.x.h });
+    };
+    effect();
+    if (typeof window.initProfileEffects === 'function') {
         const init = window.initProfileEffects;
         window.initProfileEffects = function () {
+            if (!cfg || !cfg.x) return init.apply(this, arguments);
             // La grana resta (data-bg-grain), le particelle gratuite no.
             body.dataset.profileEffect = 'none';
             document.querySelectorAll('.profile-effects-layer > *').forEach((node) => node.remove());
@@ -61,8 +77,10 @@
 
     /* ── Ingresso ─────────────────────────────────────────────────────── */
     let entrance = null;
+    // L'ingresso gia' visto dall'editor: niente, se questo script e' arrivato a pagina aperta (profile-live.js).
+    let shown = document.readyState === 'complete' ? 'null' : JSON.stringify(cfg.e || null);
     function play(force) {
-        if (!cfg.e || !hero || !window.CripsumEntrance) return null;
+        if (!cfg || !cfg.e || !hero || !window.CripsumEntrance) return null;
         if (entrance && entrance.cleanup) entrance.cleanup();
         const opts = { card: hero, avatar: wrap, lang: cfg.lang, design: cfg.e.d, tint: cfg.e.h }; // R8: d = l'ingresso su misura
         entrance = force ? window.CripsumEntrance.play(cfg.e.t, opts) : window.CripsumEntrance.once(cfg.e.t, 'profilo-' + cfg.id, opts);
@@ -80,12 +98,14 @@
     }
 
     /* ── Carta Olografica: il riflesso segue l'inclinazione ───────────── */
-    const themed = [...document.querySelectorAll('.bio-page .cosm-k')]; // la card principale, o tutte
-    if (!reduced && window.matchMedia('(hover: hover)').matches) {
-        themed.filter((card) => card.dataset.ck === 'holo' && card.dataset.tiltEnabled !== '0').forEach((card) => {
+    const followed = new WeakSet();
+    const follow = () => {
+        if (reduced || !window.matchMedia('(hover: hover)').matches) return;
+        themed.filter((card) => card.dataset.ck === 'holo' && card.dataset.tiltEnabled !== '0' && !followed.has(card)).forEach((card) => {
+            followed.add(card);
             let raf = 0;
             card.addEventListener('pointermove', (event) => {
-                if (raf) return;
+                if (raf || card.dataset.ck !== 'holo') return;
                 raf = requestAnimationFrame(() => {
                     raf = 0;
                     const box = card.getBoundingClientRect();
@@ -99,7 +119,8 @@
                 card.style.removeProperty('--tilt-x');
             });
         });
-    }
+    };
+    follow();
 
     /* ── Telefoni: bordi e riflessi senza ridisegnare la card ──────────
        I pezzi che li sostituiscono stanno in profile-cosm.css, dove c'e' il
@@ -122,6 +143,8 @@
             ring.style.setProperty('--rr', `${Math.max(1.5, radius)}px`);
         };
         const sizes = new ResizeObserver((entries) => entries.forEach((entry) => measure(entry.target)));
+        // Solo qui: l'anteprima dell'editor, l'unica che cambia tema a pagina
+        // aperta, si guarda dal computer.
         themed.forEach((card) => {
             const layer = card.querySelector(':scope > .cosm-k-l');
             const kind = card.dataset.ck;
@@ -149,16 +172,21 @@
     }
 
     /* ── Tema su tutte le card: si muove solo quello che si vede ──────── */
-    if (themed.length > (phone ? 0 : 1) && 'IntersectionObserver' in window) {
-        const seen = new IntersectionObserver((entries) => entries.forEach((entry) => {
+    const seen = 'IntersectionObserver' in window
+        ? new IntersectionObserver((entries) => entries.forEach((entry) => {
             const layer = entry.target.querySelector(':scope > .cosm-k-l');
             if (!layer) return;
             layer.classList.toggle('is-away', !entry.isIntersecting);
             const video = layer.querySelector('video');
             if (video) { if (entry.isIntersecting) video.play().catch(() => {}); else video.pause(); }
-        }), { rootMargin: '120px 0px' });
-        themed.forEach((card) => seen.observe(card));
-    }
+        }), { rootMargin: '120px 0px' })
+        : null;
+    const watch = () => {
+        if (!seen) return;
+        seen.disconnect();
+        if (themed.length > (phone ? 0 : 1)) themed.forEach((card) => seen.observe(card));
+    };
+    watch();
 
     /* ── «Prova» dallo Shop Godos ─────────────────────────────────────── */
     if (cfg.try) {
@@ -172,5 +200,23 @@
         body.appendChild(bar);
     }
 
-    window.CripsumCosmProfile = { replay: () => play(true), hasEntrance: !!cfg.e };
+    window.CripsumCosmProfile = {
+        replay: () => play(true),
+        get hasEntrance() { return !!(cfg && cfg.e); },
+        /** `text`: il nuovo #cosmProfile, vuoto se non c'e' piu' niente addosso. */
+        refresh(text) {
+            const had = !!(cfg && cfg.x);
+            try { cfg = text ? JSON.parse(text) : null; } catch (e) { cfg = null; }
+            find();
+            effect();
+            follow();
+            watch();
+            window.CripsumCosm?.observe();
+            if (had !== !!(cfg && cfg.x) && typeof window.initProfileEffects === 'function') window.initProfileEffects();
+            // Un ingresso appena scelto si fa vedere da solo.
+            const now = JSON.stringify((cfg && cfg.e) || null);
+            if (now !== shown && cfg && cfg.e && window.CripsumEntrance) window.CripsumEntrance.ready().then(() => play(true));
+            shown = now;
+        },
+    };
 })();

@@ -43,10 +43,11 @@ function cosm_badge_art(mysqli $mysqli, array $items): array
     }
     $out = [];
     $list = implode(',', array_map('intval', array_keys($ids)));
-    $res = $mysqli->query("SELECT id, image_url, color FROM custom_badges WHERE id IN ($list)");
+    $icon = auth_column_exists($mysqli, 'custom_badges', 'icon') ? 'icon' : 'NULL';
+    $res = $mysqli->query("SELECT id, image_url, color, badge_type, $icon AS icon FROM custom_badges WHERE id IN ($list)");
     while ($res && ($row = $res->fetch_assoc())) {
         $color = preg_match('/^#[0-9a-f]{6}$/i', (string)$row['color']) ? strtolower((string)$row['color']) : null;
-        $out[(int)$row['id']] = ['img' => cosm_badge_image($row['image_url']), 'color' => $color];
+        $out[(int)$row['id']] = ['img' => cosm_badge_image($row['image_url'], (int)$row['id'], $row['icon'], $row['badge_type']), 'color' => $color];
     }
     return $out;
 }

@@ -555,6 +555,12 @@ try {
         $v7Values[$column] = [$column === 'profile_bg_opacity' ? 'i' : 's', $value];
     }
 
+    // Le opzioni della card, con la stessa regola.
+    $cardJson = profile_card_from_input($_POST, $isPremium);
+    if ($cardJson !== null) {
+        $v7Values['profile_card_json'] = ['s', $cardJson !== '' ? $cardJson : null];
+    }
+
     $v7Set = [];
     $v7Types = '';
     $v7Params = [];

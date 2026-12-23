@@ -5,6 +5,7 @@ require_once '../includes/functions.php';
 require_once '../includes/stats_tracker.php';
 require_once '../includes/mission_tracker.php';
 require_once '../includes/shop/gacha_catalog.php';
+require_once '../includes/badge_art.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store, private');
@@ -174,12 +175,18 @@ try {
     $badgeDetails = null;
     if ($tipo === 'badge') {
         $badgeId = (int)$valore;
-        $stmtBadgeDetails = $mysqli->prepare('SELECT name, name_en, image_url, color, glow, animation FROM custom_badges WHERE id = ?');
+        $stmtBadgeDetails = $mysqli->prepare('SELECT name, name_en, image_url, color, glow, animation, icon, badge_type FROM custom_badges WHERE id = ?');
         if ($stmtBadgeDetails) {
             $stmtBadgeDetails->bind_param('i', $badgeId);
             $stmtBadgeDetails->execute();
             $badgeDetails = $stmtBadgeDetails->get_result()->fetch_assoc();
             $stmtBadgeDetails->close();
+            if ($badgeDetails) {
+                // Un indirizzo completo: la pagina che lo mostra sta sotto /it/ o /en/.
+                $art = badge_art_image($badgeId, $badgeDetails['image_url'], $badgeDetails['icon'], $badgeDetails['badge_type']);
+                $badgeDetails['image_url'] = $art === '' || preg_match('~^(https?:)?/~i', $art) ? $art : '/img/' . $art;
+                unset($badgeDetails['icon'], $badgeDetails['badge_type']);
+            }
         }
     }
 

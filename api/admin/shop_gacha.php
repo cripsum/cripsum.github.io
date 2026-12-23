@@ -2,6 +2,7 @@
 require_once __DIR__ . '/bootstrap.php';
 require_once __DIR__ . '/../../includes/admin/admin_shop_helpers.php';
 require_once __DIR__ . '/../../includes/shop/gacha_catalog.php';
+require_once __DIR__ . '/../../includes/badge_art.php';
 
 /**
  * Shop Gacha dal pannello: pacchetti di Godo Shards e oggetti in vendita per
@@ -101,7 +102,7 @@ try {
                 : '0';
             $items = admin_shop_rows(
                 $mysqli,
-                "SELECT i.*, cb.name AS badge_name, cb.image_url AS badge_image, cb.color AS badge_color,
+                "SELECT i.*, cb.name AS badge_name, cb.image_url AS badge_image, cb.color AS badge_color, cb.icon AS badge_icon, cb.badge_type AS badge_type,
                         {$purchases} AS acquisti
                  FROM godos_shop_items i
                  LEFT JOIN custom_badges cb ON cb.id = CAST(i.item_value AS UNSIGNED) AND i.item_type = 'badge'
@@ -110,8 +111,19 @@ try {
         }
 
         $badges = admin_table_exists($mysqli, 'custom_badges')
-            ? admin_shop_rows($mysqli, 'SELECT id, slug, name, name_en, descrizione, descrizione_en, image_url, color FROM custom_badges ORDER BY name ASC')
+            ? admin_shop_rows($mysqli, 'SELECT id, slug, name, name_en, descrizione, descrizione_en, image_url, color, icon, badge_type FROM custom_badges ORDER BY name ASC')
             : [];
+        // Senza un'immagine sua il badge ha il disegno del sito (includes/badge_art.php).
+        foreach ($badges as &$badge) {
+            $badge['image_url'] = badge_art_image((int)$badge['id'], $badge['image_url'], $badge['icon'], $badge['badge_type']);
+        }
+        unset($badge);
+        foreach ($items as &$item) {
+            if (($item['item_type'] ?? '') === 'badge') {
+                $item['badge_image'] = badge_art_image((int)$item['item_value'], $item['badge_image'], $item['badge_icon'], $item['badge_type']);
+            }
+        }
+        unset($item);
 
         admin_ok([
             'packages_ready' => $packagesReady,

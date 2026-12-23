@@ -35,7 +35,7 @@
     --pe-radius-xs: 7px;
     --pe-topbar: 60px;
     --pe-rail: 84px;
-    --pe-panel-w: 440px;
+    --pe-panel-w: clamp(440px, 35vw, 640px);
     --pe-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
     --pe-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 
@@ -99,7 +99,8 @@
 /* ── Struttura ─────────────────────────────────────────────────────────────── */
 .pe-app {
     display: grid;
-    grid-template-columns: var(--pe-rail) var(--pe-panel-w) minmax(0, 1fr);
+    /* --pe-panel-user: la larghezza scelta trascinando il bordo (workspace.js). */
+    grid-template-columns: var(--pe-rail) var(--pe-panel-user, var(--pe-panel-w)) minmax(0, 1fr);
     grid-template-rows: var(--pe-topbar) minmax(0, 1fr);
     grid-template-areas:
         "top top top"
@@ -518,7 +519,131 @@
     border-right: 1px solid var(--pe-line);
     background: var(--pe-panel);
     scroll-padding: 1rem;
+    container: pe-panel / inline-size;
 }
+
+/* Il bordo che si trascina, a cavallo fra pannello e anteprima. */
+.pe-grip {
+    grid-area: panel;
+    justify-self: end;
+    position: relative;
+    z-index: 7;
+    width: 11px;
+    margin-right: -6px;
+    cursor: col-resize;
+    touch-action: none;
+    outline: none !important;
+}
+
+.pe-grip::before {
+    content: "";
+    position: absolute;
+    inset: 0 5px;
+    background: transparent;
+    transition: background 0.15s ease;
+}
+
+.pe-grip::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 5px;
+    height: 44px;
+    border-radius: 999px;
+    background: var(--pe-surface-3);
+    transform: translate(-50%, -50%);
+    transition: background 0.15s ease, height 0.2s var(--pe-ease);
+}
+
+.pe-grip:hover::before,
+.pe-grip:focus-visible::before,
+.pe-resizing .pe-grip::before {
+    background: var(--pe-accent);
+}
+
+.pe-grip:hover::after,
+.pe-grip:focus-visible::after,
+.pe-resizing .pe-grip::after {
+    height: 64px;
+    background: var(--pe-accent);
+}
+
+/* Mentre si trascina l'anteprima non deve prendersi il puntatore. */
+.pe-resizing { cursor: col-resize; user-select: none; }
+.pe-resizing .pe-preview iframe { pointer-events: none; }
+.pe-resizing .pe-frame { transition: none !important; }
+
+/* Un blocco libero ha molti comandi: mentre si compone il pannello e' piu' largo. */
+@media (min-width: 1081px) {
+    .pe-block-open .pe-app {
+        grid-template-columns: var(--pe-rail) max(var(--pe-panel-user, var(--pe-panel-w)), min(600px, 100vw - 84px - 420px)) minmax(0, 1fr);
+    }
+}
+
+/* Anteprima a tutta larghezza */
+@media (min-width: 861px) {
+    .pe-preview-full .pe-app {
+        grid-template-columns: var(--pe-rail) 0 minmax(0, 1fr);
+    }
+
+    .pe-preview-full :is(.pe-panel, .pe-blockpanel, .pe-grip) {
+        visibility: hidden;
+        overflow: hidden;
+    }
+}
+
+/* Il punto di domanda accanto a un titolo */
+.pe-info {
+    display: inline-grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    color: var(--pe-faint);
+    font-size: 0.8rem;
+    font-weight: 400;
+    cursor: help;
+}
+
+.pe-info:hover,
+.pe-info:focus-visible {
+    color: var(--pe-text);
+}
+
+.pe-info-text {
+    position: absolute;
+    z-index: 30;
+    left: 0;
+    right: 0;
+    top: calc(100% + 6px);
+    padding: 0.6rem 0.75rem;
+    border: 1px solid var(--pe-line-strong);
+    border-radius: var(--pe-radius-sm);
+    color: var(--pe-text);
+    background: var(--pe-surface-3);
+    box-shadow: var(--pe-shadow);
+    font-size: 0.8rem;
+    font-weight: 500;
+    line-height: 1.45;
+    letter-spacing: 0;
+    text-align: left;
+    white-space: normal;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-4px);
+    transition: opacity 0.14s ease, transform 0.14s ease, visibility 0.14s;
+    pointer-events: none;
+}
+
+.pe-info:hover > .pe-info-text,
+.pe-info:focus-visible > .pe-info-text {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+}
+
+.pe-toggle:has(.pe-info:hover, .pe-info:focus-visible) { z-index: 31; }
 
 .pe-view-head {
     padding: 1.4rem 1.25rem 0.9rem;
@@ -530,12 +655,6 @@
     font-size: 1.35rem;
     font-weight: 750;
     letter-spacing: -0.02em;
-}
-
-.pe-view-head p {
-    margin: 0;
-    color: var(--pe-muted);
-    font-size: 0.86rem;
 }
 
 .pe-view-body {
@@ -575,15 +694,24 @@
 }
 
 .pe-group-head {
+    position: relative;
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     gap: 0.75rem;
     padding: 0.95rem 1rem 0;
 }
 
 .pe-group-head > div {
+    display: flex;
     flex: 1;
+    align-items: center;
+    gap: 0.35rem;
     min-width: 0;
+}
+
+.pe-group-head .pe-info-text {
+    left: 1rem;
+    right: 1rem;
 }
 
 .pe-group-head h3 {
@@ -592,12 +720,6 @@
     font-size: 0.95rem;
     font-weight: 700;
     letter-spacing: -0.01em;
-}
-
-.pe-group-head p {
-    margin: 0.2rem 0 0;
-    color: var(--pe-muted);
-    font-size: 0.8rem;
 }
 
 .pe-group-body {
@@ -1005,6 +1127,73 @@
     cursor: default;
 }
 
+/* ── Cosa mostra la card (card-parts.js) ─────────────────────────────────── */
+.pe-parts { display: grid; }
+
+.pe-part-list { display: grid; margin: 0; padding: 0; list-style: none; }
+
+.pe-part {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 2.6rem;
+    border-radius: var(--pe-radius-sm);
+}
+
+.pe-part + .pe-part,
+.pe-part-list--move { border-top: 1px solid var(--pe-line); }
+.pe-part.is-ghost { background: var(--pe-surface-3); }
+.pe-part .pe-drag { padding: 0; border: 0; border-radius: 6px; background: none; }
+.pe-part .pe-drag:focus-visible { outline: 2px solid var(--pe-accent); }
+.pe-part-pin { flex: 0 0 22px; }
+.pe-part.is-still .pe-drag { visibility: hidden; }
+
+.pe-part-go {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 0.65rem;
+    min-width: 0;
+    padding: 0.5rem 0;
+    border: 0;
+    background: none;
+    color: var(--pe-text);
+    font: inherit;
+    font-size: 0.88rem;
+    text-align: start;
+    cursor: pointer;
+}
+
+.pe-part-go i { flex: none; width: 1.2em; color: var(--pe-muted); font-size: 0.92em; text-align: center; }
+.pe-part-go:hover span { text-decoration: underline; text-underline-offset: 0.2em; }
+.pe-part:is(.is-off, .is-empty) .pe-part-go { color: var(--pe-muted); }
+
+.pe-part-add {
+    display: none;
+    padding: 0.3rem 0.7rem;
+    border: 1px solid var(--pe-line-strong);
+    border-radius: 999px;
+    background: none;
+    color: var(--pe-text);
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.pe-part-add:hover { background: var(--pe-surface-3); }
+.pe-part.is-empty .pe-part-add { display: block; }
+.pe-part.is-empty .pe-part-switch { display: none; }
+.pe-part-switch { display: flex; margin: 0; padding: 0.4rem 0; cursor: pointer; }
+
+/* I tre aspetti dei badge, in piccolo. */
+.art-badges { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 7px; border: 1px solid transparent; border-radius: 99px; }
+.art-badges i { display: grid; place-items: center; width: 12px; height: 12px; }
+.art-badges i::before { content: ""; width: 9px; height: 9px; border-radius: 3px; background: currentColor; }
+.art-badges--strip { border-color: currentColor; }
+.art-badges--ring i { width: 19px; height: 19px; border: 1px solid currentColor; border-radius: 50%; }
+.art-badges--ring i::before { width: 8px; height: 8px; }
+
 /* Slider */
 .pe-body input.pe-range {
     --pe-fill: 50%;
@@ -1232,6 +1421,40 @@
     flex-basis: 30%;
 }
 
+/* I tre formati della card: foto e righe di testo. */
+.art-card {
+    display: grid;
+    align-content: center;
+    gap: 3px;
+    width: 46px;
+    height: 34px;
+    padding: 5px 6px;
+    border: 1px solid var(--pe-line-strong, rgb(255 255 255 / 0.2));
+    border-radius: 7px;
+}
+
+.art-card i {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.art-card b {
+    width: 22px;
+    height: 3px;
+    border-radius: 2px;
+    background: currentColor;
+    opacity: 0.55;
+}
+
+.art-card b:last-child { width: 14px; opacity: 0.32; }
+.art-card--center { justify-items: center; }
+.art-card--wide { grid-template-columns: auto 1fr; column-gap: 5px; }
+.art-card--wide i { grid-row: 1 / 3; align-self: center; }
+.art-card--wide b { width: 15px; align-self: end; }
+.art-card--wide b:last-child { width: 10px; align-self: start; }
+
 .art-layout--clean {
     flex-direction: column;
     align-items: center;
@@ -1333,48 +1556,39 @@
     clip-path: polygon(50% 0%, 100% 15%, 100% 85%, 50% 100%, 0% 85%, 0% 15%);
 }
 
+/* I quattro player in piccolo: i = copertina, b = titolo, u = barra, s = play. */
 .art-player {
-    display: flex;
+    display: grid;
     align-items: center;
-    gap: 4px;
-    width: 58px;
-    height: 32px;
-    padding: 4px;
-    border-radius: 6px;
+    width: 66px;
+    height: 40px;
+    padding: 6px;
+    border-radius: 8px;
     background: var(--pe-surface-2);
 }
 
-.art-player i {
-    display: block;
-    flex: 0 0 14px;
-    height: 14px;
-    border-radius: 50%;
-    background: var(--pe-accent);
-}
+.art-player > * { display: block; border-radius: 99px; }
+.art-player i { grid-area: i; border-radius: 4px; background: color-mix(in srgb, var(--pe-accent) 45%, var(--pe-surface-3)); }
+.art-player b { grid-area: b; height: 4px; width: 80%; background: color-mix(in srgb, currentColor 55%, transparent); }
+.art-player u { grid-area: u; height: 3px; background: linear-gradient(90deg, var(--pe-accent) 40%, var(--pe-surface-3) 0); }
+.art-player s { grid-area: s; width: 10px; height: 10px; background: var(--pe-accent); }
 
-.art-player b {
-    display: block;
-    flex: 1;
-    height: 4px;
-    border-radius: 99px;
-    background: var(--pe-surface-3);
-}
+.art-player--default { grid-template: "i b s" 1fr "u u u" auto / 16px 1fr auto; gap: 4px 5px; }
+.art-player--default i { height: 16px; }
 
-.art-player--cyberpunk {
-    flex-direction: column;
-    justify-content: center;
-}
+.art-player--retro { grid-template: "i b" 1fr "i u" 1fr / 20px 1fr; gap: 2px 6px; height: 32px; }
+.art-player--retro i { height: 20px; background: var(--pe-accent); }
+.art-player--retro s { display: none; }
 
-.art-player--cyberpunk b {
-    flex: 0 0 4px;
-    width: 70%;
-}
+.art-player--cyberpunk { grid-template: "i" 1fr "u" auto "s" auto / 1fr; gap: 3px; justify-items: center; padding-block: 5px; }
+.art-player--cyberpunk i { width: 15px; height: 15px; }
+.art-player--cyberpunk b { display: none; }
+.art-player--cyberpunk u { width: 36px; }
+.art-player--cyberpunk s { width: 7px; height: 7px; }
 
-.art-player--synthwave i {
-    flex-basis: 22px;
-    height: 22px;
-    background: radial-gradient(circle, var(--pe-accent) 18%, #0b0c10 20%, #1f2833 60%, #0b0c10 62%);
-}
+.art-player--synthwave { grid-template: "i b" 1fr "i s" 1fr / 27px 1fr; gap: 2px 7px; }
+.art-player--synthwave i { width: 27px; height: 27px; border-radius: 50%; background: radial-gradient(circle, var(--pe-surface-2) 7%, var(--pe-accent) 9% 36%, #0b0b0e 39%); box-shadow: 0 0 0 1px rgb(255 255 255 / 0.16); }
+.art-player--synthwave u { display: none; }
 
 .art-corner {
     position: relative;
@@ -3081,6 +3295,19 @@
     font-style: italic;
 }
 
+/* La stellina serve solo con l'aspetto «Una in grande». */
+.pe-stat-hero {
+    display: none;
+}
+
+.pe-section:has([data-config="look"][value="big"]:checked) .pe-stat-hero {
+    display: grid;
+}
+
+.pe-stat-hero[aria-pressed="true"] {
+    color: var(--pe-accent-text);
+}
+
 .pe-stats-catalog {
     display: flex;
     flex-direction: column;
@@ -3619,7 +3846,6 @@
     min-width: 0;
     min-height: 0;
     background:
-        radial-gradient(circle at 20% 10%, color-mix(in srgb, var(--pe-accent) 10%, transparent), transparent 40%),
         radial-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px) 0 0 / 18px 18px,
         var(--pe-bg);
 }
@@ -3629,6 +3855,7 @@
     place-items: center;
     height: 100%;
     padding: 1rem;
+    overflow: hidden;
 }
 
 .pe-frame {
@@ -3643,13 +3870,15 @@
     transition: width 0.35s var(--pe-ease), height 0.35s var(--pe-ease), border-radius 0.35s ease;
 }
 
-.pe-frame.is-mobile {
-    width: min(390px, 100%);
-    height: min(844px, 100%);
+/* Le misure le mette workspace.js: la pagina gira alla larghezza vera del
+   dispositivo e si rimpicciolisce quanto serve. */
+.pe-frame:is(.is-mobile, .is-tablet) {
     border-width: 8px;
     border-color: #1c2130;
     border-radius: 34px;
 }
+
+.pe-frame.is-tablet { border-radius: 24px; }
 
 .pe-frame iframe {
     display: block;
@@ -3657,6 +3886,7 @@
     height: 100%;
     border: 0;
     background: #000;
+    transform-origin: 0 0;
 }
 
 .pe-frame-loading {
@@ -4580,7 +4810,7 @@
 /* ── Schermi medi ──────────────────────────────────────────────────────────── */
 @media (max-width: 1280px) {
     .pe-body {
-        --pe-panel-w: 390px;
+        --pe-panel-w: 420px;
     }
 
     .pe-hide-sm {
@@ -4615,7 +4845,7 @@
 @media (max-width: 1080px) {
     .pe-body {
         --pe-rail: 72px;
-        --pe-panel-w: 360px;
+        --pe-panel-w: 380px;
     }
 
     .pe-search-btn span {
@@ -4628,13 +4858,26 @@
         justify-content: center;
     }
 
-    .pe-device {
+    .pe-full-btn {
         display: none;
     }
+}
 
+/* ── Quanto spazio c'e' nel pannello ───────────────────────────────────────── */
+@container pe-panel (max-width: 440px) {
     .pe-name-effects .pe-tiles {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: repeat(4, minmax(0, 1fr));
     }
+}
+
+@container pe-panel (min-width: 560px) {
+    .pe-view-body { gap: 1rem; padding: 0 1.25rem 6rem; }
+    .pe-view-head { padding: 1.5rem 1.5rem 1rem; }
+    .pe-group-head { padding: 1.1rem 1.2rem 0; }
+    .pe-group-body { gap: 1.1rem; padding: 1.05rem 1.2rem 1.2rem; }
+
+    /* Un'opzione per riga e' uno spreco: gli interruttori vicini vanno in coppia. */
+    .pe-tiles .pe-choice-body { padding: 0.75rem 0.5rem 0.65rem; }
 }
 
 /* ── Telefono e tablet stretti: una colonna ────────────────────────────────── */
@@ -4740,8 +4983,14 @@
         padding: 0;
     }
 
+    .pe-grip,
+    .pe-full-btn,
+    .pe-device {
+        display: none;
+    }
+
     .pe-frame,
-    .pe-frame.is-mobile {
+    .pe-frame:is(.is-mobile, .is-tablet) {
         width: 100%;
         height: 100%;
         border: 0;

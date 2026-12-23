@@ -17,6 +17,7 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/render.php';
+require_once __DIR__ . '/../badge_art.php';
 
 /** Le parti del look che servono in ogni posto (piano § 5). */
 const COSM_KEYS_PROFILE = ['f', 'x', 'n', 'ti', 'k', 'ka', 'e', 'b', 's', 'm', 'pb', 'pc'];
@@ -107,6 +108,8 @@ function cosm_public_clean($render, array $keys = COSM_KEYS_PROFILE): ?array
             // Solo indirizzi del sito (/img/…, non //altro-host) o https.
             if (!empty($b['img']) && is_string($b['img']) && preg_match('~^(/(?![/\\\\])|https://)[^\s"\'<>]*$~', $b['img'])) {
                 $entry['img'] = $b['img'];
+            } elseif (($b['k'] ?? '') === 'c' && ($art = badge_art_image((int)($b['i'] ?? 0), '', (string)($b['ic'] ?? ''))) !== '') {
+                $entry['img'] = '/img/' . $art; // i look salvati prima avevano l'icona generica
             } elseif (!empty($b['ic'])) {
                 $entry['ic'] = (string)preg_replace('/[^a-z0-9 -]/i', '', (string)$b['ic']);
             }

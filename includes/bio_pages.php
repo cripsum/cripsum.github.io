@@ -55,7 +55,6 @@ function bio_t(string $key, string $lang): string
             'meta_desc' => 'Una pagina con la tua musica, i tuoi colori e tutti i tuoi link, a un indirizzo corto da mettere ovunque.',
             'hero_1' => 'Il tuo link in bio,',
             'hero_2' => 'fatto come vuoi tu.',
-            'hero_lead' => "Una pagina con la tua musica, i tuoi colori e tutti i tuoi link, a un indirizzo corto da mettere ovunque. Basta l'account di Cripsum.",
             'claim_label' => 'Il nome che vuoi',
             'claim_ph' => 'tuonome',
             'claim_btn' => 'Prendilo',
@@ -71,12 +70,6 @@ function bio_t(string $key, string $lang): string
             'showcase' => 'In vetrina',
             'explore_all' => 'Esplora tutti',
             'features' => 'Cosa ci puoi mettere',
-            'f_bg' => 'Sfondo e colori', 'f_bg_t' => "Un'immagine, una gif o un video, e i colori che vuoi tu.",
-            'f_music' => 'La tua canzone', 'f_music_t' => 'Parte quando qualcuno apre la tua pagina.',
-            'f_fx' => 'Effetti', 'f_fx_t' => 'Il cursore, il nome animato, la scheda che si inclina.',
-            'f_links' => 'Link e social', 'f_links_t' => "Tutti i tuoi posti, nell'ordine che vuoi.",
-            'f_discord' => 'Discord', 'f_discord_t' => 'Stato, cosa stai ascoltando e il tuo server, sempre aggiornati.',
-            'f_badges' => 'Badge e personaggi', 'f_badges_t' => 'Gli achievement e i pull migliori che hai fatto su Cripsum.',
             'your_page' => 'La tua pagina',
             'copy_link' => 'Copia link',
             'copied' => 'Link copiato.',
@@ -107,22 +100,16 @@ function bio_t(string $key, string $lang): string
             'todo_bio' => 'Scrivi una bio',
             'todo_links' => 'Aggiungi un social o un link',
             'todo_bg' => 'Scegli uno sfondo',
-            'todo_go' => 'Fai',
             'areas' => 'Modifica',
             'a_profile' => 'Profilo', 'a_profile_t' => 'Foto, nome, bio, tag e social.',
             'a_appearance' => 'Aspetto', 'a_appearance_t' => 'Tema, colori, layout e sfondo.',
-            'a_effects' => 'Effetti', 'a_effects_t' => 'Nome, anello della foto, cursore.',
+            'a_cosmetics' => 'Cosmetici', 'a_cosmetics_t' => 'Nome, cornice della foto, badge, cursore.',
             'a_music' => 'Musica', 'a_music_t' => 'La canzone che parte quando ti aprono.',
             'a_sections' => 'Sezioni', 'a_sections_t' => 'Link, progetti, preferiti, in ordine.',
             'a_settings' => 'Impostazioni', 'a_settings_t' => 'Indirizzo, Discord, scheda del browser.',
             'preview' => 'Anteprima della tua pagina',
-            'views' => 'Visite',
+            'views_all' => 'Visite in tutto',
             'last_edit' => 'Ultima modifica',
-            'v_title' => 'Visite',
-            'v_total' => 'negli ultimi 30 giorni',
-            'v_aria' => 'Visite al giorno negli ultimi 30 giorni: %d in tutto, al massimo %d in un giorno.',
-            'v_one' => '1 visita',
-            'v_many' => '%d visite',
             'v_table' => 'Vedi i numeri',
             'v_day' => 'Giorno',
             'v_since' => 'Il conto per giorno parte dal %s.',
@@ -193,7 +180,6 @@ function bio_t(string $key, string $lang): string
             'meta_desc' => 'A page with your music, your colours and all your links, at a short address you can put anywhere.',
             'hero_1' => 'Your link in bio,',
             'hero_2' => 'made your way.',
-            'hero_lead' => 'A page with your music, your colours and all your links, at a short address you can put anywhere. All you need is a Cripsum account.',
             'claim_label' => 'The name you want',
             'claim_ph' => 'yourname',
             'claim_btn' => 'Take it',
@@ -209,12 +195,6 @@ function bio_t(string $key, string $lang): string
             'showcase' => 'Featured',
             'explore_all' => 'Explore all',
             'features' => 'What you can add',
-            'f_bg' => 'Background and colours', 'f_bg_t' => 'An image, a gif or a video, and the colours you like.',
-            'f_music' => 'Your song', 'f_music_t' => 'It plays when someone opens your page.',
-            'f_fx' => 'Effects', 'f_fx_t' => 'The cursor, an animated name, a card that tilts.',
-            'f_links' => 'Links and socials', 'f_links_t' => 'All your places, in the order you want.',
-            'f_discord' => 'Discord', 'f_discord_t' => 'Status, what you are listening to and your server, always up to date.',
-            'f_badges' => 'Badges and characters', 'f_badges_t' => 'Your achievements and best pulls on Cripsum.',
             'your_page' => 'Your page',
             'copy_link' => 'Copy link',
             'copied' => 'Link copied.',
@@ -245,22 +225,16 @@ function bio_t(string $key, string $lang): string
             'todo_bio' => 'Write a bio',
             'todo_links' => 'Add a social or a link',
             'todo_bg' => 'Pick a background',
-            'todo_go' => 'Do it',
             'areas' => 'Edit',
             'a_profile' => 'Profile', 'a_profile_t' => 'Photo, name, bio, tags and socials.',
             'a_appearance' => 'Style', 'a_appearance_t' => 'Theme, colours, layout and background.',
-            'a_effects' => 'Effects', 'a_effects_t' => 'Name, photo ring, cursor.',
+            'a_cosmetics' => 'Cosmetics', 'a_cosmetics_t' => 'Name, photo frame, badges, cursor.',
             'a_music' => 'Music', 'a_music_t' => 'The song that plays when they open you.',
             'a_sections' => 'Sections', 'a_sections_t' => 'Links, projects, favourites, in order.',
             'a_settings' => 'Settings', 'a_settings_t' => 'Address, Discord, browser tab.',
             'preview' => 'Preview of your page',
-            'views' => 'Views',
+            'views_all' => 'All views',
             'last_edit' => 'Last edit',
-            'v_title' => 'Views',
-            'v_total' => 'in the last 30 days',
-            'v_aria' => 'Views per day in the last 30 days: %d in total, at most %d in a day.',
-            'v_one' => '1 view',
-            'v_many' => '%d views',
             'v_table' => 'See the numbers',
             'v_day' => 'Day',
             'v_since' => 'Daily counting starts on %s.',
@@ -331,10 +305,11 @@ function bio_t(string $key, string $lang): string
 }
 
 /**
- * Apre la pagina: testa (head-import, tema, bio.css), body, navbar del sito.
- * Dopo si stampa il contenuto e si chiude con bio_page_close().
+ * Apre la pagina: testa (head-import, tema, bio.css e $sheet, il foglio della
+ * pagina), body, navbar del sito. Dopo si stampa il contenuto e si chiude con
+ * bio_page_close().
  */
-function bio_page_open(string $title, string $description, string $lang, string $bodyClass): void
+function bio_page_open(string $title, string $description, string $lang, string $bodyClass, string $sheet = ''): void
 {
     global $mysqli;
 
@@ -350,6 +325,7 @@ function bio_page_open(string $title, string $description, string $lang, string 
     <title><?= bio_h($title) ?></title>
     <?php cripsum_theme_head(); ?>
     <link rel="stylesheet" href="<?= bio_h(cripsum_theme_asset('/assets/bio/bio.css')) ?>">
+    <?php if ($sheet !== ''): ?><link rel="stylesheet" href="<?= bio_h(cripsum_theme_asset('/assets/bio/' . $sheet)) ?>"><?php endif; ?>
 </head>
 <body class="bh-body <?= bio_h($bodyClass) ?>">
     <?php
@@ -361,8 +337,8 @@ function bio_page_open(string $title, string $description, string $lang, string 
     <?php
 }
 
-/** Chiude la pagina: footer del sito e gli script; $config arriva a bio.js. */
-function bio_page_close(string $lang, array $config = []): void
+/** Chiude la pagina: footer del sito e gli script ($script: quello della pagina); $config arriva a bio.js. */
+function bio_page_close(string $lang, array $config = [], string $script = ''): void
 {
     ?>
     </main>
@@ -371,6 +347,7 @@ function bio_page_close(string $lang, array $config = []): void
     <script>window.BioHub = <?= json_encode($config + ['lang' => $lang], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?>;</script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
     <script src="<?= bio_h(cripsum_theme_asset('/assets/bio/bio.js')) ?>" defer></script>
+    <?php if ($script !== ''): ?><script src="<?= bio_h(cripsum_theme_asset('/assets/bio/' . $script)) ?>" defer></script><?php endif; ?>
 </body>
 </html>
     <?php
@@ -477,9 +454,9 @@ function bio_pending_friend_requests(mysqli $mysqli, int $userId): int
 
 /**
  * Le visite ricevute giorno per giorno negli ultimi $days giorni (oggi
- * compreso), dalle statistiche del Rewind: profile_increment_views() le scrive
- * gia' in user_daily_stats.profile_views_received, una volta per visitatore e
- * sessione come il contatore totale. Niente tabella nuova.
+ * compreso), dalle statistiche del Rewind: ogni visita contata
+ * (includes/profile_views.php) aggiorna anche
+ * user_daily_stats.profile_views_received, che c'e' da prima.
  *
  * Restituisce ['state' => 'ok', 'days' => [Y-m-d => visite], 'since' => primo
  * giorno con statistiche o null], ['state' => 'off'] se la persona ha spento le
@@ -548,78 +525,6 @@ function bio_short_date(string $ymd, string $lang): string
     $en = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
     return $lang === 'it' ? date('j', $ts) . ' ' . $it[$month] : $en[$month] . ' ' . date('j', $ts);
-}
-
-/** Il valore pulito sopra il massimo, per la riga in alto del grafico: 1, 2, 5, 10, 20, 50... */
-function bio_nice_max(int $max): int
-{
-    if ($max <= 1) {
-        return 1;
-    }
-    $power = 10 ** (int)floor(log10($max));
-    foreach ([1, 2, 5, 10] as $step) {
-        if ($step * $power >= $max) {
-            return $step * $power;
-        }
-    }
-
-    return 10 * $power;
-}
-
-/**
- * Le visite per giorno: un istogramma a colonne, una sola serie. Colonne
- * sottili grigie col bordo arrotondato in cima, 2px di spazio fra l'una e
- * l'altra, una riga in alto col valore pulito e la base; sotto il primo giorno
- * e «oggi». Passando sopra una colonna (o con le frecce, col grafico a fuoco)
- * si vedono giorno e visite; i numeri sono anche nella tabella sotto.
- */
-function bio_render_views_chart(array $data, string $lang): void
-{
-    $t = static fn(string $key): string => bio_t($key, $lang);
-
-    if (($data['state'] ?? '') === 'off') {
-        ?>
-        <p class="bh-small"><?= sprintf(bio_h($t('v_off')), '<a href="' . bio_h(cripsum_main_url($lang . '/impostazioni')) . '">' . bio_h($t('v_off_link')) . '</a>') ?></p>
-        <?php
-        return;
-    }
-
-    $days = $data['days'];
-    $total = array_sum($days);
-    $max = max($days);
-    $top = bio_nice_max($max);
-    $keys = array_keys($days);
-    $views = static fn(int $n): string => $n === 1 ? $t('v_one') : sprintf($t('v_many'), $n);
-    ?>
-    <div class="bh-views__head"><strong><?= number_format($total, 0, ',', '.') ?></strong><span><?= bio_h($t('v_total')) ?></span></div>
-    <div class="bh-chart" tabindex="0" role="img" aria-label="<?= bio_h(sprintf($t('v_aria'), $total, $max)) ?>" data-bh-chart>
-        <div class="bh-chart__plot">
-            <span class="bh-chart__top" aria-hidden="true"><?= number_format($top, 0, ',', '.') ?></span>
-            <ol class="bh-chart__bars" aria-hidden="true">
-                <?php foreach ($days as $day => $count): ?>
-                    <?php $label = $day === end($keys) ? $t('today') : bio_short_date($day, $lang); ?>
-                    <li data-tip="<?= bio_h($views($count) . ' · ' . $label) ?>"><span style="height:<?= round($count / $top * 100, 2) ?>%"></span></li>
-                <?php endforeach; ?>
-            </ol>
-        </div>
-        <div class="bh-chart__x" aria-hidden="true"><span><?= bio_h(bio_short_date($keys[0], $lang)) ?></span><span><?= bio_h($t('today')) ?></span></div>
-        <div class="bh-chart__tip" role="status" hidden></div>
-    </div>
-    <details class="bh-views__table">
-        <summary><?= bio_h($t('v_table')) ?></summary>
-        <table class="nx-table">
-            <thead><tr><th scope="col"><?= bio_h($t('v_day')) ?></th><th scope="col"><?= bio_h($t('v_title')) ?></th></tr></thead>
-            <tbody>
-                <?php foreach (array_reverse($days, true) as $day => $count): ?>
-                    <tr><td><?= bio_h($day === end($keys) ? $t('today') : bio_short_date($day, $lang)) ?></td><td><?= (int)$count ?></td></tr>
-                <?php endforeach; ?>
-            </tbody>
-        </table>
-    </details>
-    <?php if (!empty($data['since'])): ?>
-        <p class="bh-small"><?= bio_h(sprintf($t('v_since'), bio_short_date((string)$data['since'], $lang))) ?></p>
-    <?php endif; ?>
-    <?php
 }
 
 /** «oggi», «ieri», «3 giorni fa». */

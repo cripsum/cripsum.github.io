@@ -84,6 +84,9 @@ const PROFILE_EDITOR_NEUTRAL = '#f5f5f7';
 $editorAccent = $style['accent'] === PROFILE_SITE_LOOK['dark']['accent_color'] ? PROFILE_EDITOR_NEUTRAL : $style['accent'];
 // Senza la migration dei colori restano le opzioni di prima.
 $colorsReady = profile_colors_available($mysqli);
+// Migration della card (2026_12_28): senza, le sue opzioni non si offrono.
+$cardReady = profile_card_available($mysqli);
+$card = profile_card_clean($profile['profile_card_json'] ?? null, (int)($profile['is_premium'] ?? 0) === 1);
 $nameStyle = profile_name_style_normalize($profile['profile_name_style'] ?? null, $style['text_color'], $style['theme']);
 [$layoutChoice] = profile_layout_choice_for($profile);
 
@@ -188,7 +191,7 @@ $views = [
     'profile' => ['icon' => 'fa-solid fa-user', 'label' => $tt('Profilo', 'Profile'), 'title' => $tt('Il tuo profilo', 'Your profile'), 'desc' => $tt('Foto, nome, bio, tag e social: la parte che si vede per prima.', 'Photo, name, bio, tags and socials: what people see first.')],
     'sections' => ['icon' => 'fa-solid fa-layer-group', 'label' => $tt('Sezioni', 'Sections'), 'title' => $tt('Sezioni', 'Sections'), 'desc' => $tt('I blocchi sotto il profilo, nello stesso ordine in cui appaiono. Trascinali per riordinarli.', 'The blocks below your profile, in the order they appear. Drag to reorder.')],
     'appearance' => ['icon' => 'fa-solid fa-palette', 'label' => $tt('Aspetto', 'Style'), 'title' => $tt('Aspetto', 'Style'), 'desc' => $tt('Tema, colori, layout, forme e sfondo.', 'Theme, colors, layout, shapes and background.')],
-    'cosmetics' => ['icon' => 'fa-solid fa-gem', 'label' => $tt('Cosmetici', 'Cosmetics'), 'title' => $tt('Cosmetici', 'Cosmetics'), 'desc' => $tt('Gli effetti del profilo e quello che hai preso nello Shop Godos, in un posto solo. Si vede subito nell\'anteprima e si salva con «Salva».', 'Profile effects and what you got in the Godos Shop, in one place. It shows right away in the preview and is saved with «Save».')],
+    'cosmetics' => ['icon' => 'fa-solid fa-wand-magic-sparkles', 'label' => $tt('Cosmetici', 'Cosmetics'), 'title' => $tt('Cosmetici', 'Cosmetics'), 'desc' => $tt('Gli effetti del profilo e quello che hai preso nello Shop Godos, in un posto solo. Si vede subito nell\'anteprima e si salva con «Salva».', 'Profile effects and what you got in the Godos Shop, in one place. It shows right away in the preview and is saved with «Save».')],
     'music' => ['icon' => 'fa-solid fa-music', 'label' => $tt('Musica', 'Music'), 'title' => $tt('Musica', 'Music'), 'desc' => $tt('Una canzone che parte quando qualcuno apre il tuo profilo.', 'A song that plays when someone opens your profile.')],
     'settings' => ['icon' => 'fa-solid fa-gear', 'label' => $tt('Impostazioni', 'Settings'), 'short' => $tt('Opzioni', 'Settings'), 'title' => $tt('Impostazioni', 'Settings'), 'desc' => $tt('Privacy, indirizzo, Discord e scheda del browser.', 'Privacy, address, Discord and browser tab.')],
 ];
@@ -326,6 +329,8 @@ $pflag = static fn(string $col, int $default = 1): bool => (int)($profile[$col] 
     <script src="<?php echo pe_h(cripsum_asset('/assets/js/profile-editor/markdown-guide.js')); ?>" defer></script>
     <script src="<?php echo pe_h(cripsum_asset('/assets/js/profile-editor/blocks.js')); ?>" defer></script>
     <script src="<?php echo pe_h(cripsum_asset('/assets/js/profile-editor/items.js')); ?>" defer></script>
+    <script src="<?php echo pe_h(cripsum_asset('/assets/js/profile-editor/card-parts.js')); ?>" defer></script>
+    <script src="<?php echo pe_h(cripsum_asset('/assets/js/profile-editor/workspace.js')); ?>" defer></script>
     <script src="<?php echo pe_h(cripsum_asset('/assets/js/profile-editor/editor.js')); ?>" defer></script>
 <?php if ($cosmEditor): /* R9: anche lo stato leggero (badge accanto al nome) usa questi file */ ?>
     <link rel="stylesheet" href="<?php echo pe_h(cripsum_asset('/assets/cosmetics/cosmetics.css')); ?>">
@@ -343,7 +348,7 @@ $pflag = static fn(string $col, int $default = 1): bool => (int)($profile[$col] 
 <body class="pe-body<?php echo $isPremium ? ' is-premium' : ''; ?>" style="--pe-accent: <?php echo pe_h($editorAccent); ?>; --pe-on-accent: <?php echo profile_style_contrast_text($editorAccent); ?>; --editor-accent: <?php echo pe_h($editorAccent); ?>;">
     <script type="application/json" id="peData"><?php echo json_encode($editorData, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT); ?></script>
 <?php if ($cosmEditor): ?>
-    <script type="application/json" id="peCosmState"><?php echo json_encode(['state' => $cosmEditor, 'lang' => $editorLang, 'shop' => cripsum_main_url($editorLang . '/shop'), 'display' => profile_display_name($profile)], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT); ?></script>
+    <script type="application/json" id="peCosmState"><?php echo json_encode(['state' => $cosmEditor, 'lang' => $editorLang, 'shop' => cripsum_main_url($editorLang . '/shop'), 'display' => profile_display_name($profile), 'engines' => [cripsum_asset('/assets/cosmetics/fx.js'), cripsum_asset('/assets/cosmetics/entrance.js')]], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT); ?></script>
 <?php endif; ?>
 
     <?php if ($discordConnected): ?>
@@ -389,9 +394,11 @@ $pflag = static fn(string $col, int $default = 1): bool => (int)($profile[$col] 
 
             <div class="pe-topbar-end">
                 <div class="pe-device" role="group" aria-label="<?php echo pe_h($tt('Dispositivo anteprima', 'Preview device')); ?>">
-                    <button type="button" class="is-active" data-device="desktop" title="Desktop"><i class="fa-solid fa-desktop" aria-hidden="true"></i></button>
-                    <button type="button" data-device="mobile" title="Mobile"><i class="fa-solid fa-mobile-screen" aria-hidden="true"></i></button>
+                    <button type="button" class="is-active" data-device="desktop" title="<?php echo pe_h($tt('Computer', 'Desktop')); ?>"><i class="fa-solid fa-desktop" aria-hidden="true"></i></button>
+                    <button type="button" data-device="tablet" title="Tablet"><i class="fa-solid fa-tablet-screen-button" aria-hidden="true"></i></button>
+                    <button type="button" data-device="mobile" title="<?php echo pe_h($tt('Telefono', 'Phone')); ?>"><i class="fa-solid fa-mobile-screen" aria-hidden="true"></i></button>
                 </div>
+                <button type="button" class="pe-icon-btn pe-full-btn" id="pePreviewFull" aria-pressed="false" title="<?php echo pe_h($tt('Anteprima grande', 'Full preview')); ?>"><i class="fa-solid fa-expand" aria-hidden="true"></i></button>
                 <a class="pe-lang" href="<?php echo pe_h($switchLangUrl); ?>" data-leave-editor title="<?php echo pe_h($tt('Switch to English', 'Passa all\'italiano')); ?>"><?php echo $editorLang === 'it' ? 'EN' : 'IT'; ?></a>
                 <?php if (!$isPremium): ?>
                     <button type="button" class="pe-btn pe-btn-ghost pe-premium-btn" data-open-upsell><i class="fa-solid fa-crown" aria-hidden="true"></i><span>Premium</span></button>
@@ -438,7 +445,6 @@ $pflag = static fn(string $col, int $default = 1): bool => (int)($profile[$col] 
                 <section class="pe-view<?php echo $viewKey === 'profile' ? ' is-active' : ''; ?>" id="view-<?php echo $viewKey; ?>" data-view-panel="<?php echo $viewKey; ?>" <?php echo $viewKey === 'profile' ? '' : 'hidden'; ?>>
                     <header class="pe-view-head">
                         <h2><?php echo pe_h($view['title']); ?></h2>
-                        <p><?php echo pe_h($view['desc']); ?></p>
                     </header>
                     <div class="pe-view-body">
                         <?php include __DIR__ . '/views/' . $viewKey . '.php'; ?>
@@ -449,6 +455,9 @@ $pflag = static fn(string $col, int $default = 1): bool => (int)($profile[$col] 
 
         <!-- Compositore di un blocco: copre il pannello mentre si lavora (assets/js/profile-editor/blocks.js) -->
         <div class="pe-blockpanel" id="peBlockEditor" hidden></div>
+
+        <!-- Il bordo fra pannello e anteprima si trascina (assets/js/profile-editor/workspace.js) -->
+        <div class="pe-grip" id="peGrip" role="separator" aria-orientation="vertical" aria-controls="pePanel" tabindex="0" aria-label="<?php echo pe_h($tt('Larghezza del pannello', 'Panel width')); ?>" title="<?php echo pe_h($tt('Trascina per allargare, doppio clic per la misura di partenza', 'Drag to resize, double-click to reset')); ?>"></div>
 
         <!-- Anteprima -->
         <main class="pe-preview" id="pePreview" aria-label="<?php echo pe_h($tt('Anteprima del profilo', 'Profile preview')); ?>">
