@@ -12,6 +12,11 @@
  *
  *   const file = await CripsumPhotoCropper.open(fileScelto, { shape: 'circle' });
  *   // file === null se l'utente annulla
+ *
+ * La copertina invece non si taglia: si sceglie dove sta. L'originale resta
+ * intero, quindi valgono le GIF, le tre altezze e ogni ripensamento.
+ *
+ *   const { x, y, zoom } = await CripsumPhotoCropper.place({ src, ratio });
  */
 (() => {
     'use strict';
@@ -38,6 +43,12 @@
         reset:   () => isEnglish() ? 'Reset' : 'Reimposta',
         cancel:  () => isEnglish() ? 'Cancel' : 'Annulla',
         confirm: () => isEnglish() ? 'Use photo' : 'Usa la foto',
+        coverTitle: () => isEnglish() ? 'Adjust your cover' : 'Sistema la copertina',
+        coverConfirm: () => isEnglish() ? 'Use cover' : 'Usa la copertina',
+        coverHint: () => window.matchMedia('(pointer: coarse)').matches
+            ? (isEnglish() ? 'Drag to move, pinch to zoom.' : 'Trascina per spostare, due dita per ingrandire.')
+            : T.hint(),
+        coverStage: () => isEnglish() ? 'Cover position: drag, or use the arrow keys' : 'Posizione della copertina: trascina, o usa le frecce',
         loading: () => isEnglish() ? 'Loading…' : 'Caricamento…',
         broken:  () => isEnglish() ? "This file isn't a readable image." : 'Questo file non è un\'immagine leggibile.'
     };
@@ -321,5 +332,196 @@
             });
     });
 
-    window.CripsumPhotoCropper = { open };
+    const limit = (n, min, max) => Math.min(max, Math.max(min, n));
+
+    /**
+     * Posizione e zoom di una copertina.
+     *
+     * x e y sono percentuali come quelle di `object-position`, zoom moltiplica
+     * la misura minima che riempie il riquadro: gli stessi tre numeri danno la
+     * stessa inquadratura qui e sul profilo, a qualunque larghezza.
+     *
+     * `photo` e' la foto profilo al suo posto ({ src, left, top, size } in
+     * frazioni della copertina): si vede subito che cosa finirebbe coperto.
+     */
+    const place = ({ src, x = 50, y = 50, zoom = 1, ratio = 3.2, photo = null }) => new Promise((resolve) => {
+        const overlay = document.createElement('div');
+        overlay.className = 'pc-overlay';
+        overlay.setAttribute('role', 'dialog');
+        overlay.setAttribute('aria-modal', 'true');
+        overlay.setAttribute('aria-label', T.coverTitle());
+        overlay.innerHTML = `
+            <div class="pc-backdrop" data-pc="cancel"></div>
+            <div class="pc-card pc-card--cover">
+                <div class="pc-header">
+                    <h3>${T.coverTitle()}</h3>
+                    <button type="button" class="pc-close" data-pc="cancel" aria-label="${T.cancel()}"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <div class="pc-stage pc-stage--cover" tabindex="0" role="group" aria-label="${T.coverStage()}">
+                    <img class="pc-image" alt="" draggable="false">
+                    <div class="pc-mask pc-mask--cover" aria-hidden="true"></div>
+                    <p class="pc-loading">${T.loading()}</p>
+                </div>
+                <p class="pc-hint">${T.coverHint()}</p>
+                <div class="pc-control">
+                    <label for="pcCoverZoom"><i class="fa-solid fa-magnifying-glass"></i> ${T.zoom()}</label>
+                    <input type="range" id="pcCoverZoom" min="1" max="${MAX_ZOOM}" step="0.01">
+                </div>
+                <div class="pc-actions">
+                    <button type="button" class="pc-btn pc-btn--ghost" data-pc="reset">${T.reset()}</button>
+                    <span class="pc-spacer"></span>
+                    <button type="button" class="pc-btn pc-btn--ghost" data-pc="cancel">${T.cancel()}</button>
+                    <button type="button" class="pc-btn pc-btn--primary" data-pc="confirm">${T.coverConfirm()}</button>
+                </div>
+            </div>`;
+
+        const stage = overlay.querySelector('.pc-stage');
+        const image = overlay.querySelector('.pc-image');
+        const frame = overlay.querySelector('.pc-mask');
+        const loading = overlay.querySelector('.pc-loading');
+        const zoomEl = overlay.querySelector('#pcCoverZoom');
+        const before = document.activeElement;
+        const state = { x, y, zoom: limit(zoom, 1, MAX_ZOOM) };
+        let ready = false;
+        let ghost = null;
+
+        if (photo?.src) {
+            ghost = document.createElement('img');
+            ghost.className = 'pc-ghost';
+            ghost.alt = '';
+            ghost.src = photo.src;
+            ghost.style.borderRadius = photo.radius || '50%';
+            if (photo.clip && photo.clip !== 'none') ghost.style.clipPath = photo.clip;
+            frame.after(ghost);
+        }
+
+        /** Riquadro e immagine nel palco, con un margine per vedere cosa resta fuori. */
+        const sizes = () => {
+            const side = stage.clientWidth < 420 ? 18 : 30;
+            const w = stage.clientWidth - side * 2;
+            const h = w / ratio;
+            const under = ghost ? Math.max(side, (photo.top + photo.size * ratio - 1) * h + 14) : side;
+            const scale = ready ? Math.max(w / image.naturalWidth, h / image.naturalHeight) * state.zoom : 1;
+            return { side, w, h, under, iw: image.naturalWidth * scale, ih: image.naturalHeight * scale };
+        };
+
+        const render = () => {
+            const s = sizes();
+            stage.style.height = `${s.side + s.h + s.under}px`;
+            frame.style.cssText = `left:${s.side}px;top:${s.side}px;width:${s.w}px;height:${s.h}px`;
+            if (ghost) {
+                ghost.style.left = `${s.side + photo.left * s.w}px`;
+                ghost.style.top = `${s.side + photo.top * s.h}px`;
+                ghost.style.width = ghost.style.height = `${photo.size * s.w}px`;
+            }
+            if (!ready) return;
+            image.style.width = `${s.iw}px`;
+            image.style.height = `${s.ih}px`;
+            image.style.transform = `translate(${s.side + (s.w - s.iw) * state.x / 100}px, ${s.side + (s.h - s.ih) * state.y / 100}px)`;
+            zoomEl.value = String(state.zoom);
+            zoomEl.style.setProperty('--fill', `${((state.zoom - 1) / (MAX_ZOOM - 1)) * 100}%`);
+        };
+
+        const moveBy = (dx, dy) => {
+            const s = sizes();
+            if (s.iw - s.w > 0.5) state.x = limit(state.x - (dx / (s.iw - s.w)) * 100, 0, 100);
+            if (s.ih - s.h > 0.5) state.y = limit(state.y - (dy / (s.ih - s.h)) * 100, 0, 100);
+            render();
+        };
+
+        /** Ingrandisce tenendo fermo quello che sta al centro del riquadro. */
+        const zoomTo = (value) => {
+            const a = sizes();
+            const middle = (p, box, size) => ((size - box) * p / 100 + box / 2) / size;
+            const cx = middle(state.x, a.w, a.iw);
+            const cy = middle(state.y, a.h, a.ih);
+            state.zoom = limit(value, 1, MAX_ZOOM);
+            const b = sizes();
+            const back = (c, box, size, now) => (size - box > 0.5 ? limit(((c * size - box / 2) / (size - box)) * 100, 0, 100) : now);
+            state.x = back(cx, b.w, b.iw, state.x);
+            state.y = back(cy, b.h, b.ih, state.y);
+            render();
+        };
+
+        const onKey = (event) => {
+            if (event.key === 'Escape') { event.stopPropagation(); close(null); return; }
+            if (event.key === 'Tab') {
+                const stops = [...overlay.querySelectorAll('button, input, [tabindex="0"]')];
+                const edge = event.shiftKey ? stops[0] : stops[stops.length - 1];
+                if (document.activeElement === edge) { event.preventDefault(); (event.shiftKey ? stops[stops.length - 1] : stops[0]).focus(); }
+                return;
+            }
+            const step = { ArrowLeft: [12, 0], ArrowRight: [-12, 0], ArrowUp: [0, 12], ArrowDown: [0, -12] }[event.key];
+            if (step && ready && document.activeElement === stage) { event.preventDefault(); moveBy(...step); }
+        };
+        const close = (result) => {
+            overlay.classList.remove('is-visible');
+            document.body.classList.remove('pc-open');
+            document.removeEventListener('keydown', onKey, true);
+            window.removeEventListener('resize', render);
+            setTimeout(() => overlay.remove(), 200);
+            before?.focus?.({ preventScroll: true });
+            resolve(result);
+        };
+
+        // Un dito trascina, due ingrandiscono.
+        const fingers = new Map();
+        const spread = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+        stage.addEventListener('pointerdown', (event) => {
+            if (!ready) return;
+            event.preventDefault();
+            stage.focus({ preventScroll: true });
+            stage.setPointerCapture(event.pointerId);
+            fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+            stage.classList.add('is-dragging');
+        });
+        stage.addEventListener('pointermove', (event) => {
+            const last = fingers.get(event.pointerId);
+            if (!last) return;
+            const now = { x: event.clientX, y: event.clientY };
+            const was = fingers.size === 2 ? spread() : 0;
+            fingers.set(event.pointerId, now);
+            if (fingers.size === 2) { if (was > 0) zoomTo(state.zoom * (spread() / was)); } else moveBy(now.x - last.x, now.y - last.y);
+        });
+        ['pointerup', 'pointercancel'].forEach((type) => stage.addEventListener(type, (event) => {
+            fingers.delete(event.pointerId);
+            if (!fingers.size) stage.classList.remove('is-dragging');
+        }));
+        stage.addEventListener('wheel', (event) => {
+            if (!ready) return;
+            event.preventDefault();
+            zoomTo(state.zoom * (event.deltaY < 0 ? 1.08 : 1 / 1.08));
+        }, { passive: false });
+        zoomEl.addEventListener('input', () => { if (ready) zoomTo(Number(zoomEl.value)); });
+
+        overlay.addEventListener('click', (event) => {
+            const action = event.target.closest('[data-pc]')?.dataset.pc;
+            if (action === 'cancel') close(null);
+            if (action === 'reset') { Object.assign(state, { x: 50, y: 50, zoom: 1 }); render(); }
+            if (action === 'confirm' && ready) close({ x: Math.round(state.x * 10) / 10, y: Math.round(state.y * 10) / 10, zoom: Math.round(state.zoom * 100) / 100 });
+        });
+
+        image.addEventListener('load', () => {
+            ready = image.naturalWidth > 0;
+            loading.remove();
+            image.classList.add('is-ready');
+            render();
+        });
+        image.addEventListener('error', () => {
+            loading.textContent = T.broken();
+            setTimeout(() => close(null), 1600);
+        });
+
+        document.body.appendChild(overlay);
+        document.body.classList.add('pc-open');
+        document.addEventListener('keydown', onKey, true);
+        window.addEventListener('resize', render);
+        render();
+        void overlay.offsetWidth;
+        overlay.classList.add('is-visible');
+        stage.focus({ preventScroll: true });
+        image.src = src;
+    });
+
+    window.CripsumPhotoCropper = { open, place };
 })();

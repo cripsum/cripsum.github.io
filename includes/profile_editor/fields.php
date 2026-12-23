@@ -318,7 +318,8 @@ function pe_media(string $name, string $value, array $o = []): void
 {
     echo '<div' . pe_wrap_attrs($o, 'pe-field') . '>';
     echo pe_label_row($o);
-    echo '<div class="pe-media-url" data-media-url data-purpose="' . pe_h($o['purpose'] ?? 'icon') . '" data-accept="' . pe_h($o['accept'] ?? 'image/jpeg,image/png,image/webp,image/gif') . '">';
+    // `place`: il campo nascosto con posizione e zoom, che si scelgono nella finestra di ritaglio.
+    echo '<div class="pe-media-url" data-media-url' . (!empty($o['place']) ? ' data-place="' . pe_h($o['place']) . '"' : '') . ' data-purpose="' . pe_h($o['purpose'] ?? 'icon') . '" data-accept="' . pe_h($o['accept'] ?? 'image/jpeg,image/png,image/webp,image/gif') . '">';
     echo '<input type="hidden" name="' . pe_h($name) . '" value="' . pe_h($value) . '"' . pe_disabled($o) . '>';
     echo '</div>';
     echo pe_help($o);

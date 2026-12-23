@@ -40,7 +40,7 @@
         'profile_name_glitch_color1', 'profile_name_glitch_color2', 'profile_name_sparkle_color',
         'avatar_ring_style', 'avatar_ring_color', 'profile_avatar_border', 'profile_effect',
         'profile_views_label', 'profile_views_pill',
-        'card_format', 'card_cover_h', 'card_socials', 'card_badges', 'card_bio', 'card_thought', 'card_pronouns',
+        'card_format', 'card_cover_h', 'card_cover_pos', 'card_socials', 'card_badges', 'card_bio', 'card_thought', 'card_pronouns',
         'profile_cursor_effect', 'profile_cursor_custom_url', 'profile_cursor_hotspot', 'profile_cursor_custom_hover_url', 'profile_cursor_hover_hotspot', 'profile_cursor_size',
         'tilt_preset', 'tilt_enabled', 'tilt_max', 'tilt_glare', 'tilt_zoom', 'tilt_speed',
         'profile_music_theme', 'profile_show_audio_btn', 'profile_audio_btn_position', 'profile_audio_default_volume', 'profile_show_audio_player',
@@ -598,20 +598,10 @@
         PE.toast(message, { type: 'error' });
     };
 
-    const loadCropper = () => new Promise((resolve) => {
-        if (window.CripsumPhotoCropper) { resolve(); return; }
-        const script = document.createElement('script');
-        script.src = '/assets/js/photo-cropper.js?v=1.3';
-        script.onload = resolve;
-        script.onerror = resolve;
-        document.head.appendChild(script);
-    });
-
     avatarInput?.addEventListener('change', async () => {
         let file = avatarInput.files?.[0];
         if (!file) return;
         if (!file.type.startsWith('image/')) { rejectFile(avatarInput, t('Scegli un\'immagine.', 'Choose an image.')); return; }
-        await loadCropper();
         if (window.CripsumPhotoCropper) {
             let cropped = null;
             try {

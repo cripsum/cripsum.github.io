@@ -159,9 +159,19 @@
         running.delete(box);
     };
 
+    /** Un'immagine che non c'e' piu' non lascia il buco: la card torna senza copertina. */
+    const cover = () => {
+        const img = document.querySelector('.bio-hero > .profile-cover img');
+        if (!img) return;
+        const gone = () => { img.closest('.bio-hero')?.classList.remove('has-cover'); img.parentElement?.remove(); };
+        if (img.complete && !img.naturalWidth) gone();
+        else img.addEventListener('error', gone, { once: true });
+    };
+
     const init = () => {
         clocks();
         bios();
+        cover();
     };
 
     // ── Anteprima dell'editor: i testi mentre si scrivono ───────────────────

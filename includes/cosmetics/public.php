@@ -107,7 +107,8 @@ function cosm_public_clean($render, array $keys = COSM_KEYS_PROFILE): ?array
             $entry['en'] = $entry['en'] ?: $entry['it'];
             // Solo indirizzi del sito (/img/…, non //altro-host) o https.
             if (!empty($b['img']) && is_string($b['img']) && preg_match('~^(/(?![/\\\\])|https://)[^\s"\'<>]*$~', $b['img'])) {
-                $entry['img'] = $b['img'];
+                // I disegni nostri si salvano con la versione di quel giorno: qui vale quella di oggi.
+                $entry['img'] = preg_replace('~^(/img/badges/[a-z-]+\.svg)(\?.*)?$~', '$1?v=' . BADGE_ART_VERSION, $b['img']);
             } elseif (($b['k'] ?? '') === 'c' && ($art = badge_art_image((int)($b['i'] ?? 0), '', (string)($b['ic'] ?? ''))) !== '') {
                 $entry['img'] = '/img/' . $art; // i look salvati prima avevano l'icona generica
             } elseif (!empty($b['ic'])) {

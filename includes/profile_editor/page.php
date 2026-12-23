@@ -318,9 +318,9 @@ $pflag = static fn(string $col, int $default = 1): bool => (int)($profile[$col] 
     <link rel="stylesheet" href="<?php echo cripsum_asset('/assets/css/profile-rings.css'); ?>">
     <link rel="stylesheet" href="/assets/css/profile-effects.css?v=1.1.0">
     <link rel="stylesheet" href="<?php echo pe_h(cripsum_asset('/assets/css/profile-name-effects.css')); ?>">
-    <link rel="stylesheet" href="/assets/css/photo-cropper.css?v=1.4">
+    <link rel="stylesheet" href="<?php echo pe_h(cripsum_asset('/assets/css/photo-cropper.css')); ?>">
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js" defer></script>
-    <script src="/assets/js/photo-cropper.js?v=1.3" defer></script>
+    <script src="<?php echo pe_h(cripsum_asset('/assets/js/photo-cropper.js')); ?>" defer></script>
     <script src="<?php echo pe_h(cripsum_asset('/assets/js/profile-tab-title.js')); ?>" defer></script>
     <script src="/assets/js/profile-effects.js?v=1.2.0" defer></script>
     <script src="<?php echo pe_h(cripsum_asset('/assets/js/profile-name-effects.js')); ?>" defer></script>

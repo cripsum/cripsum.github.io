@@ -91,7 +91,9 @@
     ['value' => 'left', 'label' => $tt('A sinistra', 'Left'), 'art' => '<span class="art-card art-card--left"><i></i><b></b><b></b></span>'],
     ['value' => 'wide', 'label' => $tt('Affiancata', 'Side by side'), 'art' => '<span class="art-card art-card--wide"><i></i><b></b><b></b></span>'],
 ], ['label' => $tt('Formato', 'Format'), 'variant' => 'tiles', 'columns' => 3]); ?>
+<input type="hidden" name="card_cover_pos" value="<?php echo pe_h($card['cover_pos']); ?>">
 <?php pe_media('card_cover', $card['cover'], [
+    'place' => 'card_cover_pos',
     'label' => $tt('Copertina', 'Cover'),
     'premium' => true,
     'keywords' => 'copertina banner header immagine',

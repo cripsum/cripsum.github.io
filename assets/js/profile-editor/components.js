@@ -1131,6 +1131,55 @@
             ? decodeURIComponent(value.split('/').pop().split('?')[0]).slice(0, 42)
             : PE.t('Nessun file', 'No file');
         wrap.querySelector('[data-act="remove"]').hidden = !value;
+        const place = wrap.querySelector('[data-act="place"]');
+        if (!place) return;
+        place.hidden = !value;
+        const [x, y, zoom] = placeOf(wrap);
+        if (img) img.style.cssText = `object-position: ${x}% ${y}%; transform: scale(${zoom}); transform-origin: ${x}% ${y}%`;
+    };
+
+    // ── Copertina: posizione e zoom ─────────────────────────────────────────
+    const placeField = (wrap) => document.querySelector(`#profileEditForm [name="${wrap.dataset.place}"]`);
+    const placeOf = (wrap) => (placeField(wrap)?.value || '50,50,1').split(',').map(Number);
+
+    /** Proporzioni della copertina e posto della foto, misurati sulla card dell'anteprima. */
+    const coverFrame = () => {
+        // Sul telefono l'anteprima e' spenta: la si accende invisibile, il tempo di misurare.
+        const pane = document.getElementById('pePreview');
+        const off = pane && getComputedStyle(pane).display === 'none';
+        if (off) pane.style.cssText = 'display:block;position:fixed;inset:0;visibility:hidden';
+        try {
+            const hero = document.getElementById('profilePreviewIframe')?.contentDocument?.querySelector('.bio-hero');
+            const photo = hero?.querySelector('.bio-avatar');
+            if (!photo) return {};
+            // Senza copertina la si finge, il tempo di misurare: non si disegna niente.
+            const had = hero.classList.contains('has-cover');
+            hero.classList.add('has-cover');
+            const probe = hero.ownerDocument.createElement('div');
+            probe.style.cssText = 'position:absolute;top:0;left:0;visibility:hidden;width:var(--card-w);height:var(--cover-h)';
+            hero.append(probe);
+            const [w, h] = [probe.offsetWidth, probe.offsetHeight];
+            const wrap = photo.parentElement;
+            const place = { left: wrap.offsetLeft / w, top: wrap.offsetTop / h, size: wrap.offsetWidth / w };
+            const look = hero.ownerDocument.defaultView.getComputedStyle(photo);
+            const shape = { radius: look.borderRadius, clip: look.clipPath };
+            probe.remove();
+            hero.classList.toggle('has-cover', had);
+            return w && h ? { ratio: w / h, photo: { src: photo.currentSrc || photo.src, ...place, ...shape } } : {};
+        } catch (_) {
+            return {};
+        } finally {
+            if (off) pane.style.cssText = '';
+        }
+    };
+
+    /** Apre la finestra; restituisce "x,y,zoom" (vuoto = al centro) oppure null se si annulla. */
+    const askPlace = async (src, [x, y, zoom] = [50, 50, 1]) => {
+        if (!window.CripsumPhotoCropper) return '';
+        const picked = await window.CripsumPhotoCropper.place({ src, x, y, zoom, ...coverFrame() });
+        if (!picked) return null;
+        const value = [picked.x, picked.y, picked.zoom].join();
+        return value === '50,50,1' ? '' : value;
     };
 
     PE.initMediaUrls = (root = document) => {
@@ -1139,14 +1188,16 @@
             wrap.dataset.ready = '1';
             const input = wrap.querySelector('input');
             const disabled = !!input?.disabled;
+            const place = wrap.dataset.place ? placeField(wrap) : null;
             const ui = document.createElement('div');
-            ui.className = 'pe-media';
+            ui.className = 'pe-media' + (place ? ' pe-media--cover' : '');
             ui.innerHTML = `
                 <span class="pe-media-thumb"></span>
                 <span class="pe-media-main">
                     <span class="pe-media-name"></span>
                     <span class="pe-media-actions">
                         <button type="button" class="pe-btn pe-btn-secondary pe-btn-sm" data-act="upload" ${disabled ? 'disabled' : ''}>${data.premium ? '' : '<i class="fa-solid fa-crown" aria-hidden="true"></i>'}<i class="fa-solid fa-upload" aria-hidden="true"></i><span>${PE.escape(PE.t('Carica', 'Upload'))}</span></button>
+                        ${place ? `<button type="button" class="pe-btn pe-btn-secondary pe-btn-sm" data-act="place" ${disabled ? 'disabled' : ''}><i class="fa-solid fa-crop-simple" aria-hidden="true"></i><span>${PE.escape(PE.t('Posizione', 'Position'))}</span></button>` : ''}
                         <button type="button" class="pe-btn pe-btn-ghost pe-btn-sm" data-act="url" ${disabled ? 'disabled' : ''}><i class="fa-solid fa-link" aria-hidden="true"></i><span>URL</span></button>
                         <button type="button" class="pe-btn pe-btn-ghost pe-btn-sm pe-btn-danger-text" data-act="remove" ${disabled ? 'disabled' : ''}><i class="fa-solid fa-trash" aria-hidden="true"></i><span class="visually-hidden">${PE.escape(PE.t('Rimuovi', 'Remove'))}</span></button>
                     </span>
@@ -1167,9 +1218,17 @@
                 if (!data.premium) { PE.upsell(PE.t('Caricamento dei file', 'File uploads')); return; }
                 const file = await PE.pickFile(wrap.dataset.accept || 'image/*');
                 if (!file) return;
+                let spot = null;
+                if (place) {
+                    const local = URL.createObjectURL(file);
+                    spot = await askPlace(local);
+                    URL.revokeObjectURL(local);
+                    if (spot === null) return;
+                }
                 try {
                     const json = await PE.uploadFile(file, { purpose: wrap.dataset.purpose || 'icon' });
                     wrap.dispatchEvent(new CustomEvent('pe:uploaded', { detail: json, bubbles: true }));
+                    if (place) place.value = spot;
                     set(json.url);
                 } catch (_) { /* avviso gia' mostrato */ }
             });
@@ -1180,12 +1239,33 @@
                 field.value = input.value;
                 if (!urlRow.hidden) field.focus();
             });
-            const applyUrl = () => { set(urlRow.querySelector('input').value.trim()); urlRow.hidden = true; };
+            const applyUrl = async () => {
+                const url = urlRow.querySelector('input').value.trim();
+                if (place && url && url !== input.value) {
+                    const spot = await askPlace(url);
+                    if (spot === null) return;
+                    place.value = spot;
+                }
+                set(url);
+                urlRow.hidden = true;
+            };
             urlRow.querySelector('button').addEventListener('click', applyUrl);
             urlRow.querySelector('input').addEventListener('keydown', (event) => {
                 if (event.key === 'Enter') { event.preventDefault(); applyUrl(); }
             });
-            ui.querySelector('[data-act="remove"]').addEventListener('click', () => set(''));
+            ui.querySelector('[data-act="remove"]').addEventListener('click', () => { if (place) place.value = ''; set(''); });
+            if (place) {
+                const adjust = async () => {
+                    if (disabled || !input.value) return;
+                    const spot = await askPlace(input.value, placeOf(wrap));
+                    if (spot === null || spot === place.value) return;
+                    place.value = spot;
+                    PE.syncMediaUrl(wrap);
+                    PE.emit(place);
+                };
+                ui.querySelector('[data-act="place"]').addEventListener('click', adjust);
+                ui.querySelector('.pe-media-thumb').addEventListener('click', adjust);
+            }
             PE.syncMediaUrl(wrap);
         });
     };

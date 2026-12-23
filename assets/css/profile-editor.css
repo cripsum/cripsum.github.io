@@ -2116,6 +2116,19 @@
     gap: 0.4rem;
 }
 
+/* La copertina si vede larga, inquadrata come sul profilo; cliccandola si sposta. */
+.pe-media--cover .pe-media-thumb {
+    width: 100%;
+    height: auto;
+    position: relative;
+    flex: 0 0 100%;
+    aspect-ratio: 3.4;
+    cursor: pointer;
+}
+
+.pe-media--cover .pe-media-thumb img { position: absolute; inset: 0; }
+.pe-media--cover .pe-media-thumb.is-empty { aspect-ratio: 6; cursor: default; }
+
 /* Cursore personalizzato: due riquadri con la punta, misura, area di prova */
 .pe-cursor {
     gap: 0.75rem;
@@ -5041,6 +5054,11 @@
 
     .pe-tiles {
         --pe-cols: 2 !important;
+    }
+
+    /* Tre formati: due in riga lascerebbero il terzo da solo. */
+    .pe-tiles:has(.art-card) {
+        --pe-cols: 3 !important;
     }
 
     .pe-avatar-editor {

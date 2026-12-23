@@ -10,6 +10,8 @@
  *
  *   cover     immagine in cima alla card (Premium, come tutti i file caricati)
  *   cover_h   low | mid | high
+ *   cover_pos dove sta l'immagine: "x,y,zoom" (0-100, 0-100, 1-4); vuoto = al centro.
+ *             L'originale non si taglia: vale per ogni altezza e per le GIF
  *   format    center | left | wide
  *   thought   il pensiero accanto alla foto, al massimo 60 caratteri
  *   pronouns, place, tz, birth (MM-GG)
@@ -36,7 +38,7 @@ const PROFILE_CARD_PRONOUNS_MAX = 24;
 const PROFILE_CARD_PLACE_MAX = 40;
 
 const PROFILE_CARD_DEFAULTS = [
-    'cover' => '', 'cover_h' => 'mid', 'format' => 'center', 'thought' => '',
+    'cover' => '', 'cover_h' => 'mid', 'cover_pos' => '', 'format' => 'center', 'thought' => '',
     'pronouns' => '', 'place' => '', 'tz' => '', 'birth' => '',
     'bio' => 'still', 'socials' => 'theme', 'badges' => 'strip',
     'order' => '', 'off' => '',
@@ -113,6 +115,12 @@ function profile_card_clean($raw, bool $isPremium): array
         $cover = '';
     }
 
+    $pos = '';
+    if ($cover !== '' && preg_match('/^(\d{1,3}(?:\.\d)?),(\d{1,3}(?:\.\d)?),(\d(?:\.\d{1,2})?)$/', (string)($raw['cover_pos'] ?? ''), $m)) {
+        $pos = min(100, (float)$m[1]) . ',' . min(100, (float)$m[2]) . ',' . max(1, min(4, (float)$m[3]));
+        $pos = $pos === '50,50,1' ? '' : $pos;
+    }
+
     $birth = '';
     if (preg_match('/^(\d{1,2})-(\d{1,2})$/', (string)($raw['birth'] ?? ''), $m) && checkdate((int)$m[1], (int)$m[2], 2000)) {
         $birth = sprintf('%02d-%02d', $m[1], $m[2]);
@@ -128,6 +136,7 @@ function profile_card_clean($raw, bool $isPremium): array
     return [
         'cover' => $cover,
         'cover_h' => $pick('cover_h', PROFILE_CARD_COVER_HEIGHTS),
+        'cover_pos' => $pos,
         'format' => $pick('format', PROFILE_CARD_FORMATS),
         'thought' => $text('thought', PROFILE_CARD_THOUGHT_MAX),
         'pronouns' => $text('pronouns', PROFILE_CARD_PRONOUNS_MAX),
@@ -202,6 +211,20 @@ function profile_card_encode(array $card): string
         ARRAY_FILTER_USE_BOTH
     );
     return $changed ? (string)json_encode($changed, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : '';
+}
+
+/** La copertina, al punto e all'ingrandimento scelti. */
+function profile_card_cover_html(array $card): string
+{
+    if ($card['cover'] === '') {
+        return '';
+    }
+    $style = '';
+    if ($card['cover_pos'] !== '') {
+        [$x, $y, $zoom] = explode(',', $card['cover_pos']);
+        $style = ' style="--cx: ' . $x . '%; --cy: ' . $y . '%; --cz: ' . $zoom . '"';
+    }
+    return '<div class="profile-cover"><img src="' . profile_h($card['cover']) . '" alt="" decoding="async"' . $style . '></div>';
 }
 
 /**

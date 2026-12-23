@@ -1062,9 +1062,7 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
             <div class="profile-smart-hero-wrapper">
                 <section class="bio-hero bio-card profile-smart-hero js-tilt-card js-reveal<?php echo $cosmHtml['heroClass'], $card['cover'] !== '' ? ' has-cover' : ''; ?>" aria-label="<?php echo $pt('Profilo', 'Profile'); ?>" data-card-format="<?php echo $card['format']; ?>" data-card-socials="<?php echo $card['socials']; ?>" data-card-badges="<?php echo $card['badges']; ?>" data-cover-height="<?php echo $card['cover_h']; ?>" data-card-order="<?php echo implode(',', profile_card_order($card, (string)$badgesPosition)); ?>" <?php echo $tiltAttrs; ?><?php echo $cosmHtml['heroAttrs']; ?>>
 <?php echo $cosmHtml['heroLayer']; ?>
-                    <?php if ($card['cover'] !== ''): ?>
-                        <div class="profile-cover"><img src="<?php echo profile_h($card['cover']); ?>" alt="" decoding="async"></div>
-                    <?php endif; ?>
+                    <?php echo profile_card_cover_html($card), "\n"; ?>
                     <?php if (profile_card_shows($card, 'views')): ?>
                     <div class="profile-hero-actions-top">
                         <span class="bio-pill bio-pill--views<?php echo $viewsPill ? '' : ' bio-pill--bare'; ?>" data-views-pill>
@@ -1467,6 +1465,11 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
                     if (!hero || s.card_format === undefined) return;
                     hero.dataset.cardFormat = s.card_format;
                     hero.dataset.coverHeight = s.card_cover_h || 'mid';
+                    const cover = hero.querySelector('.profile-cover img');
+                    if (cover) {
+                        const [x, y, zoom] = String(s.card_cover_pos || '50,50,1').split(',');
+                        cover.style.cssText = `--cx: ${x}%; --cy: ${y}%; --cz: ${zoom}`;
+                    }
                     hero.dataset.cardSocials = s.card_socials || 'theme';
                     hero.dataset.cardBadges = s.card_badges || 'strip';
                     window.CripsumProfileCard?.arrange(s.card_order, s.card_off);

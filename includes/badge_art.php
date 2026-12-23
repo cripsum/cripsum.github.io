@@ -21,10 +21,12 @@ declare(strict_types=1);
  */
 const PREMIUM_BADGE_ID = 5;
 const PREMIUM_GIFTER_BADGE_ID = 11;
+/** Da aumentare quando si ritocca un disegno: i browser tengono il vecchio per una settimana. */
+const BADGE_ART_VERSION = '2';
 
 const BADGE_ART_IDS = [
     PREMIUM_BADGE_ID => 'premium.svg',
-    PREMIUM_GIFTER_BADGE_ID => 'badges/regalo.svg',
+    PREMIUM_GIFTER_BADGE_ID => 'badges/regalo.svg?v=' . BADGE_ART_VERSION,
 ];
 
 /** Disegno => i simboli di Font Awesome (nomi vecchi e nuovi) che sostituisce. */
@@ -107,7 +109,7 @@ function badge_art_image(int $customBadgeId, ?string $image, ?string $icon = nul
     $name = badge_art_icon_name($icon);
     $art = $byIcon[$name] ?? BADGE_ART_TYPES[(string)$type] ?? ($name === '' ? 'medaglia' : '');
 
-    return $art === '' ? '' : 'badges/' . $art . '.svg';
+    return $art === '' ? '' : 'badges/' . $art . '.svg?v=' . BADGE_ART_VERSION;
 }
 
 /** La mappa per il pannello: [simbolo => indirizzo del disegno] e [id => indirizzo]. */
@@ -115,7 +117,7 @@ function badge_art_map(): array
 {
     $icons = [];
     foreach (BADGE_ART_ICONS as $art => $names) {
-        $icons += array_fill_keys($names, '/img/badges/' . $art . '.svg');
+        $icons += array_fill_keys($names, '/img/badges/' . $art . '.svg?v=' . BADGE_ART_VERSION);
     }
 
     return ['icons' => $icons, 'ids' => array_map(static fn(string $file): string => '/img/' . $file, BADGE_ART_IDS)];
