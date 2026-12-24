@@ -156,6 +156,11 @@ function profile_build_preset_data(mysqli $mysqli, int $targetUserId, bool $isOw
     foreach (profile_style_columns_from_input($_POST + $profile, $profile) as $col => $value) {
         $presetData[$col] = $value;
     }
+    // Anche la card viaggia in campi separati (`card_*`).
+    $cardJson = profile_card_from_input($_POST, $isPremium);
+    if ($cardJson !== null) {
+        $presetData['profile_card_json'] = $cardJson !== '' ? $cardJson : null;
+    }
     if (isset($_POST['profile_layout_choice'])) {
         [$presetData['profile_layout'], $presetData['profile_layout_snap']] = profile_layout_from_input($_POST, $isPremium);
     }

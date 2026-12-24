@@ -22,6 +22,12 @@
  *   sv        il server di Discord: row | cover
  *   order     i pezzi della card dall'alto in basso, separati da virgole
  *   off       i pezzi spenti: quello che c'e' scritto resta salvato
+ *   slots     i pezzi fuori dal loro posto di base: "badges:tr,views:end"
+ *             (PROFILE_CARD_SLOTS); chi sta dove lo decide profile_card_layout()
+ *   align     "bio:left,socials:right", solo per chi sta nella colonna
+ *   half      i pezzi a meta' larghezza: due di fila dividono la riga
+ *   gap, av   lo spazio tra i pezzi e la foto: m | s | l
+ *   flip      1 = foto a destra, nel formato affiancato
  *
  * I pezzi li disegna profile.php, le misure stanno in
  * assets/css/profile-card.css, l'orologio e la bio in assets/js/profile-card.js.
@@ -38,6 +44,41 @@ const PROFILE_CARD_SERVER = ['row', 'cover'];
 /** I pezzi che si spostano, nel loro ordine di base, e quelli col posto fisso. */
 const PROFILE_CARD_PARTS = ['bio', 'facts', 'badges', 'tags', 'socials', 'player', 'discord', 'server', 'meta'];
 const PROFILE_CARD_FIXED = ['cover', 'views', 'thought', 'pronouns'];
+/**
+ * Dove puo' andare ogni pezzo; il primo posto e' quello di base.
+ *   col    nella colonna, all'altezza scelta con l'ordine
+ *   tl tr  negli angoli in alto, uno per angolo
+ *   side   a destra del nome (affiancata) o della foto (a sinistra), uno solo
+ *   under  sotto il nome; nell'affiancata, quindi, accanto alla foto
+ *   name   accanto al nome
+ *   end    nella riga in fondo          auto  nell'angolo libero
+ *   user   accanto allo username        facts tra le info rapide
+ */
+const PROFILE_CARD_SLOTS = [
+    'badges' => ['col', 'under', 'name', 'side', 'tl', 'tr'],
+    'socials' => ['col', 'side', 'tl', 'tr'],
+    'meta' => ['col', 'tl', 'tr'],
+    'views' => ['auto', 'tl', 'tr', 'end'],
+    'bio' => ['col', 'under'],
+    'facts' => ['col', 'under'],
+    'tags' => ['col', 'under'],
+    'pronouns' => ['user', 'facts'],
+];
+/** Se il posto scelto non c'e' in quel formato, o e' occupato: i piu' vicini, in ordine. */
+const PROFILE_CARD_NEAREST = [
+    'badges' => ['tl' => ['tr', 'side', 'under'], 'tr' => ['tl', 'side', 'under'], 'side' => ['tr', 'tl', 'under']],
+    'socials' => ['tl' => ['tr', 'side'], 'tr' => ['tl', 'side'], 'side' => []],
+    'meta' => ['tl' => ['tr'], 'tr' => ['tl']],
+    'views' => ['tl' => ['tr'], 'tr' => ['tl']],
+];
+/** Quanti ne stanno in un posto. Con di piu' si resta in colonna. */
+const PROFILE_CARD_CROWD = [
+    'badges' => ['side' => 12, 'corner' => 12, 'cover' => 8],
+    'socials' => ['side' => 8, 'corner' => 8, 'center' => 6],
+];
+const PROFILE_CARD_ALIGN = ['left', 'center', 'right'];
+const PROFILE_CARD_ALIGN_PARTS = ['bio', 'facts', 'badges', 'tags', 'socials', 'meta'];
+const PROFILE_CARD_SIZES = ['m', 's', 'l'];
 const PROFILE_CARD_THOUGHT_MAX = 60;
 const PROFILE_CARD_PRONOUNS_MAX = 24;
 const PROFILE_CARD_PLACE_MAX = 40;
@@ -47,6 +88,7 @@ const PROFILE_CARD_DEFAULTS = [
     'pronouns' => '', 'place' => '', 'tz' => '', 'birth' => '',
     'bio' => 'still', 'socials' => 'theme', 'badges' => 'strip', 'dc' => 'turn', 'sv' => 'row',
     'order' => '', 'off' => '',
+    'slots' => '', 'align' => '', 'half' => '', 'gap' => 'm', 'av' => 'm', 'flip' => '',
 ];
 
 /** Le citta' offerte per l'ora locale, da ovest a est. */
@@ -138,6 +180,18 @@ function profile_card_clean($raw, bool $isPremium): array
     $order = array_values(array_unique(array_intersect($list('order'), PROFILE_CARD_PARTS)));
     $order = $order ? implode(',', array_merge($order, array_diff(PROFILE_CARD_PARTS, $order))) : '';
 
+    // Angoli e fianco tengono un pezzo solo: vince il primo.
+    $slots = [];
+    foreach (profile_card_pairs((string)($raw['slots'] ?? ''), PROFILE_CARD_SLOTS) as $part => $slot) {
+        $single = in_array($slot, ['tl', 'tr', 'side'], true);
+        // I badge «nella colonna» si scrivono: chi li aveva accanto al nome li ha spostati apposta.
+        if (($slot !== PROFILE_CARD_SLOTS[$part][0] || $part === 'badges') && !($single && in_array($slot, $slots, true))) {
+            $slots[$part] = $slot;
+        }
+    }
+    $align = profile_card_pairs((string)($raw['align'] ?? ''), array_fill_keys(PROFILE_CARD_ALIGN_PARTS, PROFILE_CARD_ALIGN));
+    $join = static fn(array $map): string => implode(',', array_map(static fn($part, $value): string => $part . ':' . $value, array_keys($map), $map));
+
     return [
         'cover' => $cover,
         'cover_h' => $pick('cover_h', PROFILE_CARD_COVER_HEIGHTS),
@@ -156,7 +210,26 @@ function profile_card_clean($raw, bool $isPremium): array
         'order' => $order,
         // Player e riga in fondo hanno gia' un interruttore loro (il secondo e' Premium).
         'off' => implode(',', array_diff(array_intersect(array_merge(PROFILE_CARD_FIXED, PROFILE_CARD_PARTS), $list('off')), ['player', 'meta'])),
+        'slots' => $join($slots),
+        'align' => $join($align),
+        'half' => implode(',', array_diff(array_intersect(PROFILE_CARD_PARTS, $list('half')), ['meta'])),
+        'gap' => $pick('gap', PROFILE_CARD_SIZES),
+        'av' => $pick('av', PROFILE_CARD_SIZES),
+        'flip' => ($raw['flip'] ?? '') === '1' ? '1' : '',
     ];
+}
+
+/** "bio:left,meta:tr" → ['bio' => 'left', ...]: solo pezzi e valori permessi, nell'ordine di $allowed. */
+function profile_card_pairs(string $text, array $allowed): array
+{
+    $found = [];
+    foreach (explode(',', $text) as $pair) {
+        [$part, $value] = array_pad(explode(':', trim($pair), 2), 2, '');
+        if (!isset($found[$part]) && in_array($value, $allowed[$part] ?? [], true)) {
+            $found[$part] = $value;
+        }
+    }
+    return array_intersect_key(array_replace($allowed, $found), $found);
 }
 
 /**
@@ -173,6 +246,177 @@ function profile_card_order(array $card, string $badgesPosition): array
         $order = array_merge(['badges'], array_diff($order, ['badges']));
     }
     return array_values($order);
+}
+
+/** Il posto scelto per ogni pezzo. I badge partono dalla scelta di prima, «accanto al nome» compreso. */
+function profile_card_slots(array $card, string $badgesPosition): array
+{
+    $slots = array_map(static fn(array $allowed): string => $allowed[0], PROFILE_CARD_SLOTS);
+    if ($badgesPosition === 'right_of_name') {
+        $slots['badges'] = 'name';
+    }
+    return array_replace($slots, profile_card_pairs($card['slots'], PROFILE_CARD_SLOTS));
+}
+
+/**
+ * Dove finisce davvero ogni pezzo: due non si sovrappongono mai, qualunque cosa
+ * sia stata scelta. $there: quanti elementi ha ogni pezzo che si vede
+ * (['badges' => 5, 'views' => 1, ...]).
+ *
+ *   corners   ['tl' => 'views', 'tr' => 'badges']
+ *   side      il pezzo di fianco            name   i badge accanto al nome
+ *   under     i pezzi sotto il nome         rows   la colonna: righe da uno o due pezzi
+ *   views     auto (dov'e' sempre stato) | corner | end | ''
+ *   bar       gli angoli occupano una riga loro, sopra la foto
+ *   thought   left se il pensiero sta a sinistra della foto
+ */
+function profile_card_layout(array $card, array $there, string $badgesPosition): array
+{
+    $format = $card['format'];
+    $cover = $card['cover'] !== '';
+    $thought = $card['thought'] !== '';
+    $flip = $format === 'wide' && $card['flip'] === '1';
+    $want = array_intersect_key(profile_card_slots($card, $badgesPosition), $there);
+    $taken = [];
+
+    // L'angolo sopra la foto; al centro la foto sta in mezzo ai due.
+    $photo = $format === 'center' ? '' : ($flip ? 'tr' : 'tl');
+    // Dove stanno le visite se nessuno le sposta: nella larga, dal lato opposto al pensiero.
+    $home = $format === 'center' || ($format === 'wide' && $thought !== $flip) ? 'tl' : 'tr';
+    $fits = static function (string $part, string $slot) use ($format, $cover, $thought, $photo, $there, &$taken): bool {
+        $max = PROFILE_CARD_CROWD[$part] ?? [];
+        if ($slot === 'side' && $there[$part] > ($max['side'] ?? 99)) {
+            return false;
+        }
+        if ($slot === 'side') {
+            // A sinistra il pensiero sta proprio li'.
+            return !isset($taken['side']) && ($format === 'wide' || ($format === 'left' && !$thought));
+        }
+        if ($slot === 'under') {
+            return $part !== 'bio' || $format === 'wide';
+        }
+        if ($slot !== 'tl' && $slot !== 'tr') {
+            return true;
+        }
+        $most = min($max['corner'] ?? 99, $cover ? $max['cover'] ?? 99 : 99, $format === 'center' ? $max['center'] ?? 99 : 99);
+        if (isset($taken[$slot]) || $there[$part] > $most) {
+            return false;
+        }
+        if ($format === 'center') {
+            // Il pensiero vuole un lato libero.
+            return !$thought || !isset($taken['tl']) && !isset($taken['tr']);
+        }
+        if ($thought && $format === 'wide') {
+            // Il pensiero riempie tutto l'altro angolo: sopra la foto restano le visite.
+            return $part === 'views' && $slot === $photo;
+        }
+        if (!$cover) {
+            return true;
+        }
+        // Sulla copertina la foto sale quasi in cima: sopra di lei c'e' posto per una riga.
+        return $slot === $photo ? $format === 'wide' && $part === 'views' : !$thought || $part === 'views';
+    };
+
+    // Prima chi ha scelto un posto che c'e', poi gli altri nel posto piu' vicino.
+    $place = [];
+    foreach ($want as $part => $slot) {
+        if ($slot !== 'auto' && $fits($part, $slot)) {
+            $place[$part] = $slot;
+            $taken[$slot] = $part;
+        }
+    }
+    foreach (array_diff_key($want, $place) as $part => $slot) {
+        $near = PROFILE_CARD_NEAREST[$part][$slot] ?? [];
+        if ($slot === 'auto') {
+            // A sinistra l'altro angolo e' sopra la foto: meglio la riga in fondo che spingerla giu'.
+            $near = $format === 'left' ? ['tr'] : [$home, $home === 'tl' ? 'tr' : 'tl'];
+        }
+        $near[] = $part === 'views' ? 'end' : 'col';
+        foreach ($near as $try) {
+            if ($fits($part, $try)) {
+                $place[$part] = $try;
+                $taken[$try] = $part;
+                break;
+            }
+        }
+    }
+
+    $corners = array_intersect_key($taken, ['tl' => 1, 'tr' => 1]);
+    $views = $place['views'] ?? '';
+    if ($views === 'tl' || $views === 'tr') {
+        // Da sole e dove sono sempre state: la card resta quella di sempre.
+        $views = count($corners) === 1 && ($want['views'] === 'auto' || $views === $home) ? 'auto' : 'corner';
+    }
+
+    $rows = [];
+    $under = [];
+    $half = explode(',', $card['half']);
+    foreach (profile_card_order($card, $badgesPosition) as $part) {
+        $slot = $place[$part] ?? (isset($there[$part]) ? 'col' : ($part === 'meta' && $views === 'end' ? 'col' : ''));
+        if ($slot === 'under') {
+            $under[] = $part;
+        } elseif ($slot === 'col') {
+            $last = count($rows) - 1;
+            if ($last >= 0 && count($rows[$last]) === 1 && in_array($part, $half, true) && in_array($rows[$last][0], $half, true)) {
+                $rows[$last][] = $part;
+            } else {
+                $rows[] = [$part];
+            }
+        }
+    }
+
+    $side = $taken['side'] ?? '';
+    return [
+        'corners' => $views === 'auto' ? [] : $corners,
+        'side' => $side,
+        'name' => ($place['badges'] ?? '') === 'name',
+        'under' => $under,
+        'rows' => $rows,
+        'views' => $views,
+        'bar' => !$cover && $views !== 'auto' && $corners
+            && ($format === 'wide' || ($format === 'left' && (isset($corners['tl']) || $thought || $side !== ''))),
+        'thought' => $thought && ($flip || ($format === 'center' && isset($corners['tr']))) ? 'left' : '',
+        'flip' => $flip,
+    ];
+}
+
+/** Aggiunge attributi al primo tag di un pezzo. */
+function profile_card_mark(string $html, string $attributes): string
+{
+    return (string)preg_replace('/^(\s*<[a-z0-9]+)/i', '$1 ' . $attributes, $html, 1);
+}
+
+/** Gli angoli in alto. */
+function profile_card_corners_html(array $corners, array $parts): string
+{
+    if (!$corners) {
+        return '';
+    }
+    $html = '<div class="pc-top">';
+    foreach (['tl' => 'is-left', 'tr' => 'is-right'] as $slot => $class) {
+        if (isset($corners[$slot])) {
+            $html .= '<div class="pc-corner ' . $class . '">' . $parts[$corners[$slot]] . '</div>';
+        }
+    }
+    return $html . '</div>';
+}
+
+/** La colonna sotto il nome: un pezzo per riga, o due che la dividono. */
+function profile_card_rows_html(array $rows, array $parts, array $card): string
+{
+    $align = profile_card_pairs($card['align'], array_fill_keys(PROFILE_CARD_ALIGN_PARTS, PROFILE_CARD_ALIGN));
+    $html = '';
+    foreach ($rows as $row) {
+        $cells = '';
+        foreach ($row as $part) {
+            // Le card dei social riempiono la riga: non c'e' niente da allineare.
+            $cells .= (isset($align[$part]) && !str_contains(substr($parts[$part], 0, 60), 'bio-social-grid')
+                ? profile_card_mark($parts[$part], 'data-align="' . $align[$part] . '"')
+                : $parts[$part]) . "\n";
+        }
+        $html .= count($row) > 1 ? '<div class="pc-pair">' . $cells . "</div>\n" : $cells;
+    }
+    return $html;
 }
 
 /** Un pezzo e' acceso? */
@@ -417,11 +661,12 @@ function profile_card_birthday(string $birth, string $lang): array
     return [$label, $today];
 }
 
-/** La riga con luogo, ora locale e compleanno; stringa vuota se non c'e' niente. */
-function profile_card_facts_html(array $card, string $lang): string
+/** La riga con luogo, ora locale e compleanno (e i pronomi, se stanno qui); stringa vuota se non c'e' niente. */
+function profile_card_facts_html(array $card, string $lang, bool $pronouns = false): string
 {
     $en = $lang === 'en';
-    $html = '';
+    $html = $pronouns && $card['pronouns'] !== ''
+        ? '<span class="profile-fact profile-fact--pronouns"><i class="fa-solid fa-user" aria-hidden="true"></i><span>' . profile_h($card['pronouns']) . '</span></span>' : '';
     if ($card['place'] !== '') {
         $html .= '<span class="profile-fact"><i class="fa-solid fa-location-dot" aria-hidden="true"></i><span>' . profile_h($card['place']) . '</span></span>';
     }

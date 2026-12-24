@@ -270,7 +270,9 @@
         if (!ready) return;
         changeCount++;
         if (live) sendLive();
-        if (structural || typing) reloadPending = true;
+        // Il formato, la copertina o il pensiero possono spostare dei pezzi: quelli li rimette il server.
+        const moved = PE.cardParts?.moved();
+        if (structural || typing || moved) reloadPending = true;
         scheduleDraft(structural ? 350 : 700);
         scheduleHistory();
         renderStatus();
@@ -1173,6 +1175,7 @@
     });
 
     PE.reveal = (el) => reveal(el); // R9: «Addosso» dell'area Cosmetici porta ai gruppi
+    PE.showView = showView; // «Posto e aspetto» dall'anteprima (card-parts.js)
 
     // ── Salva ────────────────────────────────────────────────────────────
     const publishBtn = document.getElementById('pePublish');

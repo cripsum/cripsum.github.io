@@ -329,6 +329,7 @@ $pflag = static fn(string $col, int $default = 1): bool => (int)($profile[$col] 
     <script src="<?php echo pe_h(cripsum_asset('/assets/js/profile-editor/markdown-guide.js')); ?>" defer></script>
     <script src="<?php echo pe_h(cripsum_asset('/assets/js/profile-editor/blocks.js')); ?>" defer></script>
     <script src="<?php echo pe_h(cripsum_asset('/assets/js/profile-editor/items.js')); ?>" defer></script>
+    <script src="<?php echo pe_h(cripsum_asset('/assets/js/profile-editor/card-layout.js')); ?>" defer></script>
     <script src="<?php echo pe_h(cripsum_asset('/assets/js/profile-editor/card-parts.js')); ?>" defer></script>
     <script src="<?php echo pe_h(cripsum_asset('/assets/js/profile-editor/workspace.js')); ?>" defer></script>
     <script src="<?php echo pe_h(cripsum_asset('/assets/js/profile-editor/editor.js')); ?>" defer></script>

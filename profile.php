@@ -1058,18 +1058,115 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
         <?php
         $rel = ($isLoggedIn && isset($profile['id'])) ? getRelationshipStatus($mysqli, $currentUserId, $profile['id']) : null;
         ?>
+        <?php
+        // I pezzi della card, ognuno col suo HTML; l'ordine, il posto e quali si
+        // vedono li sceglie chi ha il profilo (includes/profile_card.php).
+        $isPreview = isset($_GET['preview_mode']);
+        $viewsHtml = '';
+        if (profile_card_shows($card, 'views')) {
+            $viewsHtml = '<span class="bio-pill bio-pill--views' . ($viewsPill ? '' : ' bio-pill--bare') . '" data-views-pill>'
+                . '<i class="fa-solid fa-eye"></i><span class="profile-views-count">' . profile_compact_number($profile['profile_views'] ?? 0) . '</span>'
+                . '<span class="profile-views-label"' . ($viewsLabel ? '' : ' hidden') . '>' . $pt('visite', 'views') . '</span></span>';
+        }
+        $miniShown = $showMiniBadges && profile_card_shows($card, 'badges') ? (($isPremium || $miniAll) ? $miniPool : array_slice($miniPool, 0, 4)) : [];
+        $pronounsInFacts = profile_card_slots($card, (string)$badgesPosition)['pronouns'] === 'facts' && profile_card_shows($card, 'facts');
+        $cardParts = [
+            'views' => $viewsHtml,
+            'bio' => profile_card_bio_part((string)($profile['bio'] ?? ''), $card),
+            'facts' => profile_card_facts_html($card, $profileLang, $pronounsInFacts),
+            'badges' => profile_card_badges_html($miniShown, $profileLang, false),
+            'tags' => profile_card_tags_html(json_decode($profile['profile_tags_json'] ?? '[]', true)),
+            'socials' => profile_card_socials_html($visibleSocials, (string)$socialsStyle, (int)($profile['is_premium'] ?? 0) === 1),
+            'server' => $showDiscord && !empty($widgetData) ? profile_card_server_html($widgetData, $profileLang, $card['sv']) : '',
+        ];
+        ob_start();
+        if ($hasMusic && $showAudioPlayer) {
+            profile_render_audio_player([
+                'title' => $musicTitle,
+                'artist' => $musicArtist,
+                'cover' => $musicCover,
+                'src' => $musicUrl,
+                'volume' => $audioDefaultVolume,
+                'with_audio' => true,
+            ]);
+        } elseif ($isPreview) {
+            // Nell'anteprima il player c'e' anche da nascosto: accendendo
+            // l'interruttore compare subito.
+            profile_render_audio_player([
+                'title' => $hasMusic ? $musicTitle : '',
+                'artist' => $hasMusic ? $musicArtist : '',
+                'cover' => $musicCover,
+                'volume' => $audioDefaultVolume,
+                'hidden' => true,
+            ]);
+        }
+        $cardParts['player'] = ob_get_clean();
+        ob_start();
+        ?>
+        <?php if ($showDiscord && $discordId && profile_card_shows($card, 'discord')): ?>
+            <?php
+            // Dentro una funzione: il file usa nomi comuni ($data...) e senza
+            // sovrascriveva quelli del profilo.
+            $discordHtml = (static function (string $discordProfileId, string $discordLang, string $discordLook): string {
+                ob_start();
+                require __DIR__ . '/includes/discord_status.php';
+                return trim((string)ob_get_clean());
+            })((string)$discordId, $profileLang, $card['dc']);
+            ?>
+            <div class="profile-discord-left" data-part="discord" aria-label="<?php echo $pt('Attività su Discord', 'Discord activity'); ?>"<?php echo $discordHtml === '' ? ' hidden' : ''; ?>>
+                <div class="discord-box" id="discordBox" data-look="<?php echo profile_h($card['dc']); ?>"><?php echo $discordHtml; ?></div>
+            </div>
+        <?php endif; ?>
+        <?php
+        $cardParts['discord'] = trim(ob_get_clean());
+        $cardParts['meta'] = $hideMeta ? '' : 'meta'; // il suo HTML dipende da dove vanno le visite
+
+        $cardThere = [];
+        foreach ($cardParts as $cardPart => $cardHtml) {
+            if ($cardHtml !== '' && profile_card_shows($card, $cardPart)) {
+                $cardThere[$cardPart] = ['socials' => count($visibleSocials), 'badges' => count($miniShown)][$cardPart] ?? 1;
+            }
+        }
+        $cardLayout = profile_card_layout($card, $cardThere, (string)$badgesPosition);
+        // Solo quello che cambia rispetto alla card di base.
+        $cardAttrs = ($card['av'] !== 'm' ? ' data-card-av="' . $card['av'] . '"' : '')
+            . ($card['gap'] !== 'm' ? ' data-card-gap="' . $card['gap'] . '"' : '')
+            . ($cardLayout['flip'] ? ' data-flip' : '')
+            . ($cardLayout['bar'] ? ' data-bar' : '')
+            . ($cardLayout['thought'] !== '' ? ' data-thought="left"' : '');
+
+        // Fuori dalla colonna i social sono sempre icone.
+        if (in_array('socials', [...$cardLayout['corners'], $cardLayout['side']], true)) {
+            $cardParts['socials'] = profile_card_socials_html($visibleSocials, 'icons', (int)($profile['is_premium'] ?? 0) === 1);
+        }
+        ob_start();
+        ?>
+            <div class="profile-small-meta" data-part="meta">
+                <?php if ($cardLayout['views'] === 'end') echo $viewsHtml, "\n"; ?>
+                <?php if (!$hideMeta): ?>
+                <?php if ($isOnline): ?>
+                    <span class="bio-pill bio-pill--live bio-pill--status"><span class="bio-dot"></span>online</span>
+                <?php elseif ($customStatus): ?>
+                    <span class="bio-pill bio-pill--status"<?php if (in_array('meta', $cardLayout['corners'], true)) echo ' title="', profile_h($customStatus), '"'; ?>><?php echo profile_h($customStatus); ?></span>
+                <?php else: ?>
+                    <span class="bio-pill bio-pill--offline bio-pill--status"><span class="bio-dot"></span>offline</span>
+                <?php endif; ?>
+                <span title="<?php echo $pt('Iscrizione: ', 'Joined: ') . date('d/m/Y', strtotime($profile['data_creazione'])); ?>"><i class="fa-solid fa-calendar"></i><?php echo profile_h(profile_card_month($profile['data_creazione'], $profileLang)); ?></span>
+                <?php if (!$isOnline && $lastSeen): ?><span title="<?php echo $pt('Ultimo accesso', 'Last seen'); ?>"><i class="fa-solid fa-clock"></i><?php echo profile_h(profile_card_ago($lastSeen, $profileLang)); ?></span><?php endif; ?>
+                <?php endif; ?>
+            </div>
+        <?php $cardParts['meta'] = trim(ob_get_clean()); ?>
         <main class="bio-page profile-smart-page <?php echo (!$hasRightContent) ? 'profile-smart-page--single' : ''; ?> layout-<?php echo profile_h($layoutCss); ?>" id="bioPage">
             <div class="profile-smart-hero-wrapper">
-                <section class="bio-hero bio-card profile-smart-hero js-tilt-card js-reveal<?php echo $cosmHtml['heroClass'], $card['cover'] !== '' ? ' has-cover' : ''; ?>" aria-label="<?php echo $pt('Profilo', 'Profile'); ?>" data-card-format="<?php echo $card['format']; ?>" data-card-socials="<?php echo $card['socials']; ?>" data-card-badges="<?php echo $card['badges']; ?>" data-cover-height="<?php echo $card['cover_h']; ?>" data-card-order="<?php echo implode(',', profile_card_order($card, (string)$badgesPosition)); ?>" <?php echo $tiltAttrs; ?><?php echo $cosmHtml['heroAttrs']; ?>>
+                <section class="bio-hero bio-card profile-smart-hero js-tilt-card js-reveal<?php echo $cosmHtml['heroClass'], $card['cover'] !== '' ? ' has-cover' : ''; ?>" aria-label="<?php echo $pt('Profilo', 'Profile'); ?>" data-card-format="<?php echo $card['format']; ?>" data-card-socials="<?php echo $card['socials']; ?>" data-card-badges="<?php echo $card['badges']; ?>" data-cover-height="<?php echo $card['cover_h']; ?>" data-card-order="<?php echo implode(',', profile_card_order($card, (string)$badgesPosition)); ?>" <?php echo $tiltAttrs; ?><?php echo $cosmHtml['heroAttrs'], $cardAttrs; ?>>
 <?php echo $cosmHtml['heroLayer']; ?>
                     <?php echo profile_card_cover_html($card), "\n"; ?>
-                    <?php if (profile_card_shows($card, 'views')): ?>
+                    <?php if ($cardLayout['views'] === 'auto'): ?>
                     <div class="profile-hero-actions-top">
-                        <span class="bio-pill bio-pill--views<?php echo $viewsPill ? '' : ' bio-pill--bare'; ?>" data-views-pill>
-                            <i class="fa-solid fa-eye"></i><span class="profile-views-count"><?php echo profile_compact_number($profile['profile_views'] ?? 0); ?></span><span class="profile-views-label"<?php echo $viewsLabel ? '' : ' hidden'; ?>><?php echo $pt('visite', 'views'); ?></span>
-                        </span>
+                        <?php echo $viewsHtml, "\n"; ?>
                     </div>
                     <?php endif; ?>
+                    <?php echo profile_card_corners_html($cardLayout['corners'], $cardParts), "\n"; ?>
 
                     <div class="bio-avatar-wrap profile-smart-avatar<?php echo (!$isOwnProfile) ? ' user-card-trigger' : ''; ?><?php echo $cosmHtml['wrapClass']; ?>" data-ring="<?php echo profile_h($avatarRingStyle); ?>"
                         <?php echo (!$isOwnProfile) ? 'data-user-id="' . (int)$profile['id'] . '" data-username="' . profile_h($profile['username']) . '" style="cursor: pointer; --profile-ring: ' . profile_h($avatarRingColor) . ';"' : 'style="--profile-ring: ' . profile_h($avatarRingColor) . ';"'; ?>>
@@ -1079,12 +1176,15 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
                     </div>
 
                     <?php
-                    $badgesInName = $badgesPosition === 'right_of_name';
-                    $miniBadgesHtml = $showMiniBadges && profile_card_shows($card, 'badges')
-                        ? profile_card_badges_html(($isPremium || $miniAll) ? $miniPool : array_slice($miniPool, 0, 4), $profileLang, $badgesInName)
-                        : '';
+                    // Di fianco: alla foto nel formato a sinistra, al nome in quello affiancato.
+                    $cardSide = $cardLayout['side'] !== '' ? '<div class="pc-side">' . $cardParts[$cardLayout['side']] . '</div>' : '';
+                    $sideInName = $cardSide !== '' && $card['format'] === 'wide';
+                    if (!$sideInName) echo $cardSide;
                     ?>
-                    <div class="bio-name-block profile-smart-name">
+                    <div class="bio-name-block profile-smart-name<?php echo $sideInName ? ' has-side' : ''; ?>">
+                        <?php if ($sideInName): // quanto spazio vuole il nome: se non c'e', il pezzo di fianco va sotto ?>
+                        <div class="pc-names" style="--need: <?php echo max(mb_strlen($displayName, 'UTF-8') * 0.72, (mb_strlen($profile['username'] . ($pronounsInFacts ? '' : $card['pronouns']), 'UTF-8') + 1) * 0.6); ?>rem">
+                        <?php endif; ?>
                         <div class="profile-name-row">
                             <h1 class="profile-display-name cn-name<?php echo mb_strlen($displayName, 'UTF-8') > 11 ? ' is-long' : ''; ?>"
                                 <?php // Un nome lungo si rimpicciolisce quanto basta per stare su una riga (profile-card.css). ?>
@@ -1092,83 +1192,14 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
                                 data-text="<?php echo profile_h($displayName); ?>">
                                 <?php echo !empty($cosm['n']) ? cosm_html_name($displayName, $cosm['n']) : profile_format_name($displayName, $nameStyle); ?>
                             </h1><?php echo $cosmHtml['nameBadges'], "\n"; ?>
-                            <?php if ($badgesInName) echo $miniBadgesHtml, "\n"; ?>
+                            <?php if ($cardLayout['name']) echo profile_card_badges_html($miniShown, $profileLang, true), "\n"; ?>
                         </div>
-                        <p class="bio-username">@<?php echo profile_h($profile['username']); ?><?php if ($card['pronouns'] !== ''): ?><span class="profile-pronouns"><?php echo profile_h($card['pronouns']); ?></span><?php endif; ?></p><?php echo $cosmHtml['title'], "\n"; ?>
+                        <p class="bio-username">@<?php echo profile_h($profile['username']); ?><?php if ($card['pronouns'] !== '' && !$pronounsInFacts): ?><span class="profile-pronouns"><?php echo profile_h($card['pronouns']); ?></span><?php endif; ?></p><?php echo $cosmHtml['title'], "\n"; ?>
+                        <?php if ($cardLayout['under']): ?><div class="pc-under"><?php foreach ($cardLayout['under'] as $cardPart) echo $cardParts[$cardPart]; ?></div><?php endif; ?>
+                        <?php if ($sideInName) echo '</div>', $cardSide, "\n"; ?>
                     </div>
 
-                    <?php
-                    // I pezzi della card, ognuno col suo HTML; l'ordine e quali si
-                    // vedono li sceglie chi ha il profilo (includes/profile_card.php).
-                    $isPreview = isset($_GET['preview_mode']);
-                    $cardParts = [
-                        'bio' => profile_card_bio_part((string)($profile['bio'] ?? ''), $card),
-                        'facts' => profile_card_facts_html($card, $profileLang),
-                        'badges' => $badgesInName ? '' : $miniBadgesHtml,
-                        'tags' => profile_card_tags_html(json_decode($profile['profile_tags_json'] ?? '[]', true)),
-                        'socials' => profile_card_socials_html($visibleSocials, (string)$socialsStyle, (int)($profile['is_premium'] ?? 0) === 1),
-                        'server' => $showDiscord && !empty($widgetData) ? profile_card_server_html($widgetData, $profileLang, $card['sv']) : '',
-                    ];
-                    ob_start();
-                    if ($hasMusic && $showAudioPlayer) {
-                        profile_render_audio_player([
-                            'title' => $musicTitle,
-                            'artist' => $musicArtist,
-                            'cover' => $musicCover,
-                            'src' => $musicUrl,
-                            'volume' => $audioDefaultVolume,
-                            'with_audio' => true,
-                        ]);
-                    } elseif ($isPreview) {
-                        // Nell'anteprima il player c'e' anche da nascosto: accendendo
-                        // l'interruttore compare subito.
-                        profile_render_audio_player([
-                            'title' => $hasMusic ? $musicTitle : '',
-                            'artist' => $hasMusic ? $musicArtist : '',
-                            'cover' => $musicCover,
-                            'volume' => $audioDefaultVolume,
-                            'hidden' => true,
-                        ]);
-                    }
-                    $cardParts['player'] = ob_get_clean();
-                    ob_start();
-                    ?>
-                    <?php if ($showDiscord && $discordId && profile_card_shows($card, 'discord')): ?>
-                        <?php
-                        // Dentro una funzione: il file usa nomi comuni ($data...) e senza
-                        // sovrascriveva quelli del profilo.
-                        $discordHtml = (static function (string $discordProfileId, string $discordLang, string $discordLook): string {
-                            ob_start();
-                            require __DIR__ . '/includes/discord_status.php';
-                            return trim((string)ob_get_clean());
-                        })((string)$discordId, $profileLang, $card['dc']);
-                        ?>
-                        <div class="profile-discord-left" data-part="discord" aria-label="<?php echo $pt('Attività su Discord', 'Discord activity'); ?>"<?php echo $discordHtml === '' ? ' hidden' : ''; ?>>
-                            <div class="discord-box" id="discordBox" data-look="<?php echo profile_h($card['dc']); ?>"><?php echo $discordHtml; ?></div>
-                        </div>
-                    <?php endif; ?>
-                    <?php $cardParts['discord'] = trim(ob_get_clean()); ob_start(); ?>
-                    <?php if (!$hideMeta): ?>
-                        <div class="profile-small-meta" data-part="meta">
-                            <?php if ($isOnline): ?>
-                                <span class="bio-pill bio-pill--live bio-pill--status"><span class="bio-dot"></span>online</span>
-                            <?php elseif ($customStatus): ?>
-                                <span class="bio-pill bio-pill--status"><?php echo profile_h($customStatus); ?></span>
-                            <?php else: ?>
-                                <span class="bio-pill bio-pill--offline bio-pill--status"><span class="bio-dot"></span>offline</span>
-                            <?php endif; ?>
-                            <span title="<?php echo $pt('Iscrizione: ', 'Joined: ') . date('d/m/Y', strtotime($profile['data_creazione'])); ?>"><i class="fa-solid fa-calendar"></i><?php echo profile_h(profile_card_month($profile['data_creazione'], $profileLang)); ?></span>
-                            <?php if (!$isOnline && $lastSeen): ?><span title="<?php echo $pt('Ultimo accesso', 'Last seen'); ?>"><i class="fa-solid fa-clock"></i><?php echo profile_h(profile_card_ago($lastSeen, $profileLang)); ?></span><?php endif; ?>
-                        </div>
-                    <?php endif; ?>
-                    <?php
-                    $cardParts['meta'] = trim(ob_get_clean());
-                    foreach (profile_card_order($card, (string)$badgesPosition) as $cardPart) {
-                        if ($cardParts[$cardPart] !== '' && profile_card_shows($card, $cardPart)) {
-                            echo $cardParts[$cardPart], "\n";
-                        }
-                    }
-                    ?>
+                    <?php echo profile_card_rows_html($cardLayout['rows'], $cardParts, $card); ?>
                     <?php if (!$hasAnyPublicContent && $isOwnProfile && !isset($_GET['preview_mode'])): ?>
                         <div class="profile-owner-nudge">
                             <i class="fa-solid fa-plus"></i>
@@ -1472,6 +1503,10 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
                     }
                     hero.dataset.cardSocials = s.card_socials || 'theme';
                     hero.dataset.cardBadges = s.card_badges || 'strip';
+                    // Come in PHP: c'e' solo quello che cambia rispetto alla card di base.
+                    ['av', 'gap'].forEach((key) => hero.toggleAttribute(`data-card-${key}`, false));
+                    if (['s', 'l'].includes(s.card_av)) hero.dataset.cardAv = s.card_av;
+                    if (['s', 'l'].includes(s.card_gap)) hero.dataset.cardGap = s.card_gap;
                     window.CripsumProfileCard?.arrange(s.card_order, s.card_off);
                 };
 

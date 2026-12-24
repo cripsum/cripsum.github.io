@@ -163,7 +163,13 @@
     const cover = () => {
         const img = document.querySelector('.bio-hero > .profile-cover img');
         if (!img) return;
-        const gone = () => { img.closest('.bio-hero')?.classList.remove('has-cover'); img.parentElement?.remove(); };
+        const gone = () => {
+            const hero = img.closest('.bio-hero');
+            hero?.classList.remove('has-cover');
+            // Gli angoli stavano sull'immagine: senza, prendono una riga sopra la foto.
+            if (hero && hero.dataset.cardFormat !== 'center' && hero.querySelector(':scope > .pc-top')) hero.dataset.bar = '';
+            img.parentElement?.remove();
+        };
         if (img.complete && !img.naturalWidth) gone();
         else img.addEventListener('error', gone, { once: true });
     };
@@ -207,6 +213,7 @@
         const next = document.createElement(lines.length ? 'div' : 'p');
         next.className = 'bio-tagline';
         next.dataset.part = 'bio';
+        if (old?.dataset.align) next.dataset.align = old.dataset.align;
         if (lines.length) {
             next.dataset.bioAnim = mode;
             const all = document.createElement('p');
@@ -242,16 +249,21 @@
 
     /**
      * L'ordine dei pezzi e quelli spenti, subito: lo stesso arriva poco dopo dal
-     * server. Un pezzo riacceso lo porta il server, qui non c'e' piu'.
+     * server. Un pezzo riacceso lo porta il server, qui non c'e' piu'. Quelli
+     * negli angoli o accanto al nome non seguono l'ordine; due sulla stessa riga
+     * si spostano insieme.
      */
     const arrange = (order, off) => {
         const hero = document.querySelector('.bio-hero');
         if (!hero || !order) return;
         hero.dataset.cardOrder = order;
         let last = hero.querySelector(':scope > .bio-name-block');
+        const moved = new Set();
         order.split(',').forEach((part) => {
-            const el = hero.querySelector(`:scope > [data-part="${CSS.escape(part)}"]`);
-            if (!el || !last) return;
+            const name = CSS.escape(part);
+            const el = hero.querySelector(`:scope > [data-part="${name}"], :scope > .pc-pair:has(> [data-part="${name}"])`);
+            if (!el || !last || moved.has(el)) return;
+            moved.add(el);
             if (last.nextElementSibling !== el) {
                 // moveBefore non ferma la musica; dove manca si sposta come sempre.
                 const audio = el.querySelector('audio');
@@ -265,9 +277,10 @@
         if (off === undefined) return;
         const hidden = String(off).split(',');
         const show = (el, part) => { if (el) el.classList.toggle('is-off', hidden.includes(part)); };
-        hero.querySelectorAll(':scope > [data-part]').forEach((el) => { if (el.dataset.part !== 'player' && el.dataset.part !== 'meta') show(el, el.dataset.part); });
+        hero.querySelectorAll('[data-part]').forEach((el) => { if (el.dataset.part !== 'player' && el.dataset.part !== 'meta') show(el, el.dataset.part); });
         show(hero.querySelector('.profile-name-row > .profile-mini-badges'), 'badges');
-        show(hero.querySelector(':scope > .profile-hero-actions-top'), 'views');
+        const views = hero.querySelector('[data-views-pill]');
+        show(views?.closest('.profile-hero-actions-top') || views, 'views');
         const cover = hero.querySelector(':scope > .profile-cover');
         if (cover) {
             show(cover, 'cover');
@@ -281,7 +294,8 @@
         const text = '@' + name;
         if (el.firstChild?.nodeType === 3) { if (el.firstChild.nodeValue !== text) el.firstChild.nodeValue = text; }
         else el.prepend(text);
-        if (pronouns === undefined) return;
+        // Fra i dati li porta il server.
+        if (pronouns === undefined || document.querySelector('.bio-hero .profile-fact--pronouns')) return;
         let span = el.querySelector('.profile-pronouns');
         if (!pronouns) { span?.remove(); return; }
         if (!span) {

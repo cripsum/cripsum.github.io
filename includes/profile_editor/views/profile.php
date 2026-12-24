@@ -107,31 +107,37 @@
 
 <?php
 $badgesGroup = !empty($cosmEditor) ? 'grp-cosm-badges' : 'sec-badges';
-$cardRows = array_map(static fn(array $r): array => ['key' => $r[0], 'label' => $r[1], 'icon' => $r[2], 'go' => $r[3], 'fixed' => in_array($r[0], PROFILE_CARD_FIXED, true)], [
+// L'ultimo e' il nome corto, per la card in piccolo.
+$cardRows = array_map(static fn(array $r): array => ['key' => $r[0], 'label' => $r[1], 'icon' => $r[2], 'go' => $r[3], 'short' => $r[4] ?? $r[1], 'fixed' => in_array($r[0], PROFILE_CARD_FIXED, true)], [
     ['cover', $tt('Copertina', 'Cover'), 'fa-solid fa-image', 'grp-card'],
     ['views', $tt('Visite', 'Views'), 'fa-solid fa-eye', 'grp-views'],
     ['thought', $tt('Pensiero', 'Thought'), 'fa-solid fa-comment', pe_id('card_thought')],
     ['pronouns', $tt('Pronomi', 'Pronouns'), 'fa-solid fa-user', 'grp-facts'],
     ['bio', 'Bio', 'fa-solid fa-align-left', 'peBio'],
-    ['facts', $tt('Luogo, ora e compleanno', 'Place, time and birthday'), 'fa-solid fa-location-dot', 'grp-facts'],
+    ['facts', $tt('Luogo, ora e compleanno', 'Place, time and birthday'), 'fa-solid fa-location-dot', 'grp-facts', $tt('Info rapide', 'Quick facts')],
     ['badges', 'Badge', 'fa-solid fa-medal', $badgesGroup],
     ['tags', $tt('Tag', 'Tags'), 'fa-solid fa-tags', 'grp-tags'],
     ['socials', 'Social', 'fa-solid fa-share-nodes', 'grp-socials'],
     ['player', $tt('Musica', 'Music'), 'fa-solid fa-music', 'grp-song'],
-    ['discord', $tt('Attività su Discord', 'Discord activity'), 'fa-brands fa-discord', 'grp-discord'],
-    ['server', $tt('Server Discord', 'Discord server'), 'fa-solid fa-people-group', 'grp-discord'],
-    ['meta', $tt('Stato, iscrizione e ultimo accesso', 'Status, join date and last seen'), 'fa-solid fa-signal', pe_id('profile_status')],
+    ['discord', $tt('Attività su Discord', 'Discord activity'), 'fa-brands fa-discord', 'grp-discord', $tt('Attività', 'Activity')],
+    ['server', $tt('Server Discord', 'Discord server'), 'fa-solid fa-people-group', 'grp-discord', 'Server'],
+    ['meta', $tt('Stato, iscrizione e ultimo accesso', 'Status, join date and last seen'), 'fa-solid fa-signal', pe_id('profile_status'), $tt('Stato e iscrizione', 'Status and join date')],
 ]);
+$cardRules = ['slots' => PROFILE_CARD_SLOTS, 'nearest' => PROFILE_CARD_NEAREST, 'crowd' => PROFILE_CARD_CROWD, 'align' => PROFILE_CARD_ALIGN_PARTS, 'order' => PROFILE_CARD_PARTS];
 ?>
-<?php pe_group('grp-parts', $tt('Cosa mostra la card', 'What the card shows'), null, ['keywords' => 'ordine posizione sposta nascondi togli mostra elementi pezzi order hide remove']); ?>
+<?php pe_group('grp-parts', $tt('Disposizione', 'Arrangement'), null, ['keywords' => 'layout ordine posizione sposta nascondi togli mostra elementi pezzi badge angolo metà larghezza allineamento foto spazio composizione order hide remove corner position align width']); ?>
+<input type="hidden" name="profile_badges_position" value="<?php echo pe_h($profile['profile_badges_position'] ?? 'below_bio'); // dove partono i badge finche' non si spostano ?>">
 <input type="hidden" name="card_order" value="<?php echo pe_h(implode(',', profile_card_order($card, (string)($profile['profile_badges_position'] ?? 'below_bio')))); ?>">
 <input type="hidden" name="card_off" value="<?php echo pe_h($card['off']); ?>">
-<div class="pe-parts" id="peCardParts" data-rows="<?php echo pe_h(json_encode($cardRows, JSON_UNESCAPED_UNICODE)); ?>"></div>
+<?php foreach (['slots', 'align', 'half', 'gap', 'av', 'flip'] as $cardKey): // la disposizione: si legge in profile_card_from_input() ?>
+<input type="hidden" name="card_<?php echo $cardKey; ?>" value="<?php echo pe_h($card[$cardKey]); ?>">
+<?php endforeach; ?>
+<div class="pe-lay" id="peCardParts" data-rows="<?php echo pe_h(json_encode($cardRows, JSON_UNESCAPED_UNICODE)); ?>" data-rules="<?php echo pe_h(json_encode($cardRules)); ?>"></div>
 <?php pe_group_end(); ?>
 
 <?php pe_group('grp-facts', $tt('Info rapide', 'Quick facts'), null, ['keywords' => 'pronomi citta luogo ora locale fuso orario compleanno']); ?>
 <div class="pe-row-2">
-    <?php pe_text('card_pronouns', $card['pronouns'], ['label' => $tt('Pronomi', 'Pronouns'), 'maxlength' => PROFILE_CARD_PRONOUNS_MAX, 'placeholder' => $tt('Accanto allo username', 'Next to your username')]); ?>
+    <?php pe_text('card_pronouns', $card['pronouns'], ['label' => $tt('Pronomi', 'Pronouns'), 'maxlength' => PROFILE_CARD_PRONOUNS_MAX, 'placeholder' => $tt('Es. they/them', 'E.g. they/them')]); ?>
     <?php pe_text('card_place', $card['place'], ['label' => $tt('Luogo', 'Place'), 'maxlength' => PROFILE_CARD_PLACE_MAX, 'placeholder' => $tt('Es. Bologna', 'E.g. London')]); ?>
 </div>
 <?php
@@ -151,7 +157,7 @@ for ($i = 1; $i <= 12; $i++) $cardMonths[] = ['value' => (string)$i, 'label' => 
 <?php pe_group_end(); ?>
 <?php endif; ?>
 
-<?php pe_group('grp-views', $tt('Contatore delle visite', 'Views counter'), $tt('Il numero in alto a sinistra nella card.', 'The number at the top left of your card.'), ['keywords' => 'visite views contatore pillola numero']); ?>
+<?php pe_group('grp-views', $tt('Contatore delle visite', 'Views counter'), null, ['keywords' => 'visite views contatore pillola numero']); ?>
 <div class="pe-views-preview" aria-hidden="true">
     <span class="bio-pill bio-pill--views" id="peViewsPreview">
         <i class="fa-solid fa-eye"></i><span class="profile-views-count">1.2K</span><span class="profile-views-label"><?php echo pe_h($tt('visite', 'views')); ?></span>
@@ -167,7 +173,7 @@ for ($i = 1; $i <= 12; $i++) $cardMonths[] = ['value' => (string)$i, 'label' => 
 ]); ?>
 <?php pe_group_end(); ?>
 
-<?php pe_group('grp-tags', $tt('Tag', 'Tags'), $tt('Etichette colorate sotto la bio, fino a 10.', 'Colored labels under your bio, up to 10.'), [
+<?php pe_group('grp-tags', $tt('Tag', 'Tags'), $tt('Etichette colorate, fino a 10.', 'Colored labels, up to 10.'), [
     'keywords' => 'pill pillole etichette tag',
     'action' => '<button type="button" class="pe-btn pe-btn-secondary pe-btn-sm" data-add-item="tags"><i class="fa-solid fa-plus" aria-hidden="true"></i><span>' . pe_h($tt('Aggiungi', 'Add')) . '</span></button>',
 ]); ?>

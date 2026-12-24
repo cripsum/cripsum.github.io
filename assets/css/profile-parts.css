@@ -17,13 +17,15 @@
 .bio-hero > [data-part] { margin: var(--part-gap) 0 0; }
 .bio-hero > .bio-name-block + [data-part]:is([data-part="bio"], [data-part="facts"]) { margin-top: calc(var(--part-gap) * 0.75); }
 .bio-hero .is-off { display: none !important; }
+.bio-hero[data-card-gap="s"] { --part-gap: 0.6rem; }
+.bio-hero[data-card-gap="l"] { --part-gap: 1.5rem; }
 
 /* Discord e il suo server, vicini, si leggono come una cosa sola. */
 .bio-hero > [data-part="discord"]:not([hidden], .is-off) + [data-part="server"],
 .bio-hero > [data-part="server"]:not(.is-off) + [data-part="discord"] { margin-top: 0.5rem; }
 
 /* ── Bio ─────────────────────────────────────────────────────────────────── */
-.bio-hero > .bio-tagline {
+.bio-hero .bio-tagline {
     max-width: 30rem;
     margin-inline: auto;
     color: var(--text);
@@ -483,7 +485,7 @@ body[data-theme="light"] .dw .dw-join { color: #fff; }
 .profile-small-meta > span:not(.bio-pill) > i { font-size: 0.9em; opacity: 0.75; }
 
 /* ── Allineati a sinistra ────────────────────────────────────────────────── */
-.bio-hero:is([data-card-format="left"], [data-card-format="wide"]) > .bio-tagline { margin-inline: 0; text-align: start; }
+.bio-hero:is([data-card-format="left"], [data-card-format="wide"]) .bio-tagline { margin-inline: 0; text-align: start; }
 
 .bio-hero:is([data-card-format="left"], [data-card-format="wide"]) :is(.profile-tags-container, .profile-mini-badges, .bio-social-icons-row, .profile-facts, .profile-small-meta) {
     justify-content: flex-start;
@@ -492,7 +494,7 @@ body[data-theme="light"] .dw .dw-join { color: #fff; }
 
 @media (max-width: 720px) {
     .bio-hero { --part-gap: 0.9rem; }
-    .bio-hero > .bio-tagline { font-size: 0.92rem; line-height: 1.5; }
+    .bio-hero .bio-tagline { font-size: 0.92rem; line-height: 1.5; }
 }
 
 @media (prefers-reduced-motion: reduce) {

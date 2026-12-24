@@ -94,6 +94,7 @@
         host.appendChild(toast);
         requestAnimationFrame(() => toast.classList.add('is-visible'));
         setTimeout(dismiss, timeout);
+        return dismiss;
     };
 
     // ── Conferme ────────────────────────────────────────────────────────────
