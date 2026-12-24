@@ -167,7 +167,8 @@
             const hero = img.closest('.bio-hero');
             hero?.classList.remove('has-cover');
             // Gli angoli stavano sull'immagine: senza, prendono una riga sopra la foto.
-            if (hero && hero.dataset.cardFormat !== 'center' && hero.querySelector(':scope > .pc-top')) hero.dataset.bar = '';
+            const one = hero?.dataset.cardFormat === 'center' ? ' :is(.profile-mini-badges, .bio-social-icons-row, .cosm-titlerow)' : '';
+            if (hero?.querySelector(`:scope > .pc-top${one}`) || hero?.querySelector('.pc-corner + .pc-corner') && hero.querySelector('.profile-thought')) hero.dataset.bar = '';
             img.parentElement?.remove();
         };
         if (img.complete && !img.naturalWidth) gone();

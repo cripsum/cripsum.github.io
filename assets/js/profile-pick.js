@@ -33,6 +33,7 @@
         const PARTS = [
             ['.profile-thought', '[name="card_thought"]', 'thought'],
             ['.profile-mini-badges', '#grp-cosm-badges', 'badges'],
+            ['.cosm-titlerow', '#grp-cosm-title', 'title'],
             ['.bio-avatar-wrap', '#grp-avatar'],
             ['.profile-display-name', '[name="display_name"]'],
             ['.profile-pronouns, .profile-fact--pronouns', '[name="card_pronouns"]', 'pronouns'],
@@ -216,6 +217,7 @@
                 // null: qui non c'entra; false: non si puo' adesso.
                 ['up', 'down'].forEach((act) => { tool[act].hidden = tools[act] === null; tool[act].disabled = !tools[act]; });
                 tool.place.hidden = !tools.place;
+                tool.edit.hidden = !tools.edit;
                 tool.place.setAttribute('aria-pressed', String(!!tools.open));
                 tool.eye.firstElementChild.className = `fa-solid ${tools.locked ? 'fa-crown' : 'fa-eye-slash'}`;
                 bar.setAttribute('aria-label', tools.label);

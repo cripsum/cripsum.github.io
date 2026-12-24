@@ -55,6 +55,7 @@
         cover: () => value('card_cover') !== '',
         thought: () => value('card_thought') !== '',
         pronouns: () => value('card_pronouns') !== '',
+        title: () => { try { return !!info.title && !!JSON.parse(value('cosm_slots') || '{}').title; } catch (_) { return false; } },
         bio: () => value('bio') !== '',
         facts: () => value('card_place') !== '' || value('card_tz') !== '' || (Number(value('card_birth_day')) > 0 && Number(value('card_birth_month')) > 0),
         badges: badgeCount,
@@ -219,8 +220,7 @@
         cover: () => t('Con la copertina lì c\'è la foto.', 'With a cover, the photo is there.'),
         crowd: (part, slot) => {
             const max = rules.crowd[part];
-            const card = read(part);
-            const most = slot === 'side' ? max.side : Math.min(max.corner, card.cover ? max.cover ?? 99 : 99, card.format === 'center' ? max.center ?? 99 : 99);
+            const most = slot === 'side' ? max.side : max.corner;
             return t(`Qui ce ne stanno al massimo ${most}.`, `At most ${most} fit here.`);
         },
     };
@@ -247,7 +247,8 @@
         const side = card.format === 'center' || (card.thought && !wide) ? '' : spot('side');
         const bubble = card.thought && !wide ? chip('thought') : '';
         const names = `<div class="pe-map-names">
-                <div class="pe-map-line" data-drop="name"><b>${escape(value('display_name') || value('username'))}</b>${place.badges === 'name' ? chip('badges') : hole('name', true)}</div>
+                ${thoughtCorner && at(thoughtCorner) ? `<div class="pe-map-line">${chip('thought')}</div>` : ''}
+                <div class="pe-map-line" data-drop="name"><b>${escape(value('display_name') || value('username'))}</b>${at('name') ? chip(at('name')) : hole('name', true)}</div>
                 <div class="pe-map-line" data-drop="user"><small>@${escape(value('username'))}</small>${place.pronouns === 'user' ? chip('pronouns') : ''}</div>
                 <div class="pe-map-line is-under" data-drop="under">${under.map((key) => chip(key) + (key === 'facts' && place.pronouns === 'facts' ? chip('pronouns') : '')).join('')}${hole('under', true)}</div>
             </div>`;
@@ -338,7 +339,7 @@
         const key = selected?.part;
         if (!key || !count(key)) return '';
         return `<header><i class="${info[key].icon}" aria-hidden="true"></i><strong>${escape(info[key].label)}</strong>
-                <button type="button" class="pe-lay-go" data-goto="${info[key].go}">${escape(key === 'badges' ? t('Scegli quali', 'Pick which') : t('Modifica', 'Edit'))}</button>
+                ${info[key].go ? `<button type="button" class="pe-lay-go" data-goto="${info[key].go}">${escape(key === 'badges' ? t('Scegli quali', 'Pick which') : t('Modifica', 'Edit'))}</button>` : ''}
                 ${eye(key, isOn(key), 'pe-icon-btn', 'eye')}${close}</header>
             ${optionsHtml(key)}${sheet.hidden ? '' : nudgeHtml(key)}`;
     };
@@ -417,7 +418,7 @@
         draw('detail', detail);
         draw('whole', wholeHtml(card));
         tell();
-        const missing = parts.filter((part) => !count(part.key));
+        const missing = parts.filter((part) => part.go && !count(part.key));
         draw('add', missing.length ? `<span class="pe-field-title">${escape(t('Da aggiungere', 'To add'))}</span><div class="pe-lay-fill">${missing.map((part) => `<button type="button" class="pe-map-hole" data-goto="${part.go}"><i class="${part.icon}" aria-hidden="true"></i><span>${escape(part.label)}</span></button>`).join('')}</div>` : '');
     }
 
@@ -644,6 +645,7 @@
                 down: inColumn ? neighbour(held, false) !== '' : null,
                 place: optionsHtml(held).trim() !== '',
                 open: selected?.part === held && !!boxes.detail.offsetParent,
+                edit: info[held].go !== '',
                 locked: !!LINKED[held]?.locked?.(),
             };
         }

@@ -712,8 +712,9 @@ if ($cosm) {
         $cosmHtml['nameBadges'] = cosm_html_badges($cosm['b'], $profileLang);
     }
     if (!empty($cosm['ti'])) {
-        // Ordine fisso: nome (+ badge accanto al nome) → @username → titolo → striscia dei badge.
-        $cosmHtml['title'] = '<div class="cosm-titlerow">' . (!empty($cosm['m']) ? cosm_html_emblem($cosm['m']) : '') . cosm_html_title($cosm['ti'], $profileLang) . '</div>';
+        // Di base sta sotto lo username; dove va lo sceglie la disposizione della card.
+        $cosmTitle = cosm_html_title($cosm['ti'], $profileLang);
+        $cosmHtml['title'] = '<div class="cosm-titlerow" data-part="title" style="--title: ' . profile_card_letters($cosmTitle) . '">' . (!empty($cosm['m']) ? cosm_html_emblem($cosm['m']) : '') . $cosmTitle . '</div>';
     }
 }
 
@@ -1072,6 +1073,7 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
         $pronounsInFacts = profile_card_slots($card, (string)$badgesPosition)['pronouns'] === 'facts' && profile_card_shows($card, 'facts');
         $cardParts = [
             'views' => $viewsHtml,
+            'title' => $cosmHtml['title'],
             'bio' => profile_card_bio_part((string)($profile['bio'] ?? ''), $card),
             'facts' => profile_card_facts_html($card, $profileLang, $pronounsInFacts),
             'badges' => profile_card_badges_html($miniShown, $profileLang, false),
@@ -1132,7 +1134,7 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
         $cardAttrs = ($card['av'] !== 'm' ? ' data-card-av="' . $card['av'] . '"' : '')
             . ($card['gap'] !== 'm' ? ' data-card-gap="' . $card['gap'] . '"' : '')
             . ($cardLayout['flip'] ? ' data-flip' : '')
-            . ($cardLayout['bar'] ? ' data-bar' : '')
+            . ($cardLayout['bar'] ? ' data-bar' . ($cardLayout['beside'] !== '' ? '="beside"' : '') : '')
             . ($cardLayout['thought'] !== '' ? ' data-thought="left"' : '');
 
         // Fuori dalla colonna i social sono sempre icone.
@@ -1166,13 +1168,13 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
                         <?php echo $viewsHtml, "\n"; ?>
                     </div>
                     <?php endif; ?>
-                    <?php echo profile_card_corners_html($cardLayout['corners'], $cardParts), "\n"; ?>
+                    <?php echo profile_card_corners_html($cardLayout['corners'], $cardParts, $card['thought']), "\n"; ?>
 
                     <div class="bio-avatar-wrap profile-smart-avatar<?php echo (!$isOwnProfile) ? ' user-card-trigger' : ''; ?><?php echo $cosmHtml['wrapClass']; ?>" data-ring="<?php echo profile_h($avatarRingStyle); ?>"
                         <?php echo (!$isOwnProfile) ? 'data-user-id="' . (int)$profile['id'] . '" data-username="' . profile_h($profile['username']) . '" style="cursor: pointer; --profile-ring: ' . profile_h($avatarRingColor) . ';"' : 'style="--profile-ring: ' . profile_h($avatarRingColor) . ';"'; ?>>
                         <div class="bio-avatar-ring" aria-hidden="true"><?php /* con la cornice dello Shop l'anello non si disegna, nemmeno i suoi strati */ echo $cosmHtml['frame'] === '' ? profile_ring_inner_html() : ''; ?></div>
                         <img class="bio-avatar" src="<?php echo profile_h(profile_avatar_url($profile, 256)); ?>" alt="Avatar di <?php echo profile_h($profile['username']); ?>" loading="eager" data-richpresence-pfp<?php echo (int)($profile['discord_use_avatar'] ?? 0) === 1 && !empty($profile['discord_id']) ? ' data-live-discord-avatar data-discord-id="' . profile_h($profile['discord_id']) . '" data-avatar-size="256"' : ''; ?>><?php echo $cosmHtml['frame'], "\n"; ?>
-                        <?php echo profile_card_thought_html($card), "\n"; ?>
+                        <?php echo profile_card_thought_html($card, profile_card_strip_style([$cardLayout['beside']], $cardParts)), "\n"; ?>
                     </div>
 
                     <?php
@@ -1192,9 +1194,9 @@ $ogMeta = cripsum_og_profile($mysqli, $profile);
                                 data-text="<?php echo profile_h($displayName); ?>">
                                 <?php echo !empty($cosm['n']) ? cosm_html_name($displayName, $cosm['n']) : profile_format_name($displayName, $nameStyle); ?>
                             </h1><?php echo $cosmHtml['nameBadges'], "\n"; ?>
-                            <?php if ($cardLayout['name']) echo profile_card_badges_html($miniShown, $profileLang, true), "\n"; ?>
+                            <?php if ($cardLayout['name'] !== '') echo $cardLayout['name'] === 'badges' ? profile_card_badges_html($miniShown, $profileLang, true) : $cardParts[$cardLayout['name']], "\n"; ?>
                         </div>
-                        <p class="bio-username">@<?php echo profile_h($profile['username']); ?><?php if ($card['pronouns'] !== '' && !$pronounsInFacts): ?><span class="profile-pronouns"><?php echo profile_h($card['pronouns']); ?></span><?php endif; ?></p><?php echo $cosmHtml['title'], "\n"; ?>
+                        <p class="bio-username">@<?php echo profile_h($profile['username']); ?><?php if ($card['pronouns'] !== '' && !$pronounsInFacts): ?><span class="profile-pronouns"><?php echo profile_h($card['pronouns']); ?></span><?php endif; ?></p><?php if (($cardLayout['under'][0] ?? '') === 'title') echo $cardParts[array_shift($cardLayout['under'])]; echo "\n"; ?>
                         <?php if ($cardLayout['under']): ?><div class="pc-under"><?php foreach ($cardLayout['under'] as $cardPart) echo $cardParts[$cardPart]; ?></div><?php endif; ?>
                         <?php if ($sideInName) echo '</div>', $cardSide, "\n"; ?>
                     </div>

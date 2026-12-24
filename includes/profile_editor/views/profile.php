@@ -113,6 +113,7 @@ $cardRows = array_map(static fn(array $r): array => ['key' => $r[0], 'label' => 
     ['views', $tt('Visite', 'Views'), 'fa-solid fa-eye', 'grp-views'],
     ['thought', $tt('Pensiero', 'Thought'), 'fa-solid fa-comment', pe_id('card_thought')],
     ['pronouns', $tt('Pronomi', 'Pronouns'), 'fa-solid fa-user', 'grp-facts'],
+    ['title', $tt('Titolo', 'Title'), 'fa-solid fa-tag', empty($cosmShop) ? '' : 'grp-cosm-title'],
     ['bio', 'Bio', 'fa-solid fa-align-left', 'peBio'],
     ['facts', $tt('Luogo, ora e compleanno', 'Place, time and birthday'), 'fa-solid fa-location-dot', 'grp-facts', $tt('Info rapide', 'Quick facts')],
     ['badges', 'Badge', 'fa-solid fa-medal', $badgesGroup],
@@ -123,9 +124,11 @@ $cardRows = array_map(static fn(array $r): array => ['key' => $r[0], 'label' => 
     ['server', $tt('Server Discord', 'Discord server'), 'fa-solid fa-people-group', 'grp-discord', 'Server'],
     ['meta', $tt('Stato, iscrizione e ultimo accesso', 'Status, join date and last seen'), 'fa-solid fa-signal', pe_id('profile_status'), $tt('Stato e iscrizione', 'Status and join date')],
 ]);
+// Il titolo viene dallo Shop: quando e' chiuso si sposta solo quello gia' indossato.
+if (empty($cosmShop) && empty($cosmInitial['slots']['title'])) $cardRows = array_values(array_filter($cardRows, static fn(array $row): bool => $row['key'] !== 'title'));
 $cardRules = ['slots' => PROFILE_CARD_SLOTS, 'nearest' => PROFILE_CARD_NEAREST, 'crowd' => PROFILE_CARD_CROWD, 'align' => PROFILE_CARD_ALIGN_PARTS, 'order' => PROFILE_CARD_PARTS];
 ?>
-<?php pe_group('grp-parts', $tt('Disposizione', 'Arrangement'), null, ['keywords' => 'layout ordine posizione sposta nascondi togli mostra elementi pezzi badge angolo metà larghezza allineamento foto spazio composizione order hide remove corner position align width']); ?>
+<?php pe_group('grp-parts', $tt('Disposizione', 'Arrangement'), null, ['keywords' => 'layout ordine posizione sposta nascondi togli mostra elementi pezzi badge titolo angolo metà larghezza allineamento foto spazio composizione order hide remove corner position align width']); ?>
 <input type="hidden" name="profile_badges_position" value="<?php echo pe_h($profile['profile_badges_position'] ?? 'below_bio'); // dove partono i badge finche' non si spostano ?>">
 <input type="hidden" name="card_order" value="<?php echo pe_h(implode(',', profile_card_order($card, (string)($profile['profile_badges_position'] ?? 'below_bio')))); ?>">
 <input type="hidden" name="card_off" value="<?php echo pe_h($card['off']); ?>">

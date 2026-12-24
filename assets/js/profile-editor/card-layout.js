@@ -11,7 +11,7 @@
 (function () {
     'use strict';
 
-    const SINGLE = ['tl', 'tr', 'side'];
+    const SINGLE = ['tl', 'tr', 'side', 'name'];
 
     const create = (rules) => {
         const base = (part) => rules.slots[part][0];
@@ -32,13 +32,10 @@
                 const max = rules.crowd[part] || {};
                 if (slot === 'side') return there[part] <= (max.side ?? 99) && !taken.side && (format === 'wide' || (format === 'left' && !thought));
                 if (slot === 'under') return part !== 'bio' || format === 'wide';
-                if (slot !== 'tl' && slot !== 'tr') return true;
-                const most = Math.min(max.corner ?? 99, cover ? max.cover ?? 99 : 99, format === 'center' ? max.center ?? 99 : 99);
-                if (taken[slot] || there[part] > most) return false;
-                if (format === 'center') return !thought || (!taken.tl && !taken.tr);
-                if (thought && format === 'wide') return part === 'views' && slot === photo;
-                if (!cover) return true;
-                return slot === photo ? format === 'wide' && part === 'views' : !thought || part === 'views';
+                if (slot !== 'tl' && slot !== 'tr') return slot !== 'name' || !taken.name;
+                if (taken[slot] || there[part] > (max.corner ?? 99)) return false;
+                if (part !== 'meta' || format === 'center') return true;
+                return thought ? format === 'left' && !cover : !cover || slot !== photo;
             };
             const settle = (part, slot) => { place[part] = slot; taken[slot] = part; };
 
@@ -46,9 +43,9 @@
             want.filter((part) => !place[part]).forEach((part) => {
                 const slot = card.slots[part];
                 const near = slot === 'auto'
-                    ? (format === 'left' ? ['tr'] : [home, home === 'tl' ? 'tr' : 'tl'])
+                    ? (format === 'left' && !cover ? ['tr'] : [home, home === 'tl' ? 'tr' : 'tl'])
                     : rules.nearest[part]?.[slot] || [];
-                settle(part, [...near, part === 'views' ? 'end' : 'col'].find((slot) => fits(part, slot)));
+                settle(part, [...near, part === 'views' ? 'end' : base(part)].find((slot) => fits(part, slot)));
             });
             if (card.pronouns) place.pronouns = inFacts ? 'facts' : 'user';
 
@@ -63,13 +60,15 @@
                 else rows.push([part]);
                 if (part in there) place[part] = 'col';
             });
-            return { place, rows, under, thoughtLeft: thought && (flip || (format === 'center' && !!taken.tr)) };
+            const { tl, tr } = taken;
+            const left = tr === 'meta' || (tr && tl !== 'meta' && !(tr === 'views' && tl));
+            return { place, rows, under, thoughtLeft: thought && (flip || (format === 'center' && !!left)) };
         };
 
         const put = (card, part, slot) => ({ ...card, slots: { ...card.slots, [part]: slot } });
         const same = (a, b) => JSON.stringify(layout(a).place) === JSON.stringify(layout(b).place);
 
-        /** Mette un pezzo in un posto. Angoli e fianco ne tengono uno: chi c'era prende il posto lasciato. */
+        /** Mette un pezzo in un posto. Angoli, fianco e nome ne tengono uno: chi c'era prende il posto lasciato. */
         const move = (card, part, slot) => {
             const now = layout(card).place;
             let next = put(card, part, slot);
