@@ -89,6 +89,7 @@ if (!function_exists('sc_settings')) {
             'requests_from' => 'all',      // all | none
             'read_receipts' => true,
             'typing' => true,
+            'calls_from' => 'friends',     // friends | all (chi può scrivermi) | none
         ];
     }
 
@@ -108,10 +109,12 @@ if (!function_exists('sc_settings')) {
         }
 
         $hasRequests = rt_has_col($mysqli, 'private_user_settings', 'friend_requests_from');
+        $hasCalls = rt_has_col($mysqli, 'private_user_settings', 'calls_from');
         $marks = implode(',', array_fill(0, count($userIds), '?'));
         $stmt = $mysqli->prepare(
             'SELECT user_id, privacy_receive_from, disable_read_receipts, disable_typing_status'
             . ($hasRequests ? ', friend_requests_from' : '')
+            . ($hasCalls ? ', calls_from' : '')
             . " FROM private_user_settings WHERE user_id IN ($marks)"
         );
         $stmt->bind_param(str_repeat('i', count($userIds)), ...$userIds);
@@ -126,6 +129,7 @@ if (!function_exists('sc_settings')) {
                 'requests_from' => ($hasRequests && (string)$row['friend_requests_from'] === 'none') ? 'none' : 'all',
                 'read_receipts' => (int)$row['disable_read_receipts'] === 0,
                 'typing' => (int)$row['disable_typing_status'] === 0,
+                'calls_from' => $hasCalls ? (string)$row['calls_from'] : 'friends',
             ];
         }
         $stmt->close();
@@ -180,7 +184,16 @@ if (!function_exists('sc_settings')) {
         $stmt->execute();
         $stmt->close();
 
+        $callsFrom = in_array($input['calls_from'] ?? null, ['friends', 'all', 'none'], true) ? $input['calls_from'] : $current['calls_from'];
+        if ($callsFrom !== $current['calls_from'] && rt_has_col($mysqli, 'private_user_settings', 'calls_from')) {
+            $stmt = $mysqli->prepare('UPDATE private_user_settings SET calls_from = ? WHERE user_id = ?');
+            $stmt->bind_param('si', $callsFrom, $userId);
+            $stmt->execute();
+            $stmt->close();
+        }
+
         return [
+            'calls_from' => $callsFrom,
             'dm_from' => $dmFrom,
             'requests_from' => $requestsFrom,
             'read_receipts' => $receipts,
@@ -815,6 +828,10 @@ if (!function_exists('sc_settings')) {
 
         sc_refresh_hidden($mysqli, $blockerId);
         sc_refresh_hidden($mysqli, $blockedId);
+
+        // Una chiamata in corso fra i due finisce qui.
+        require_once __DIR__ . '/voice.php';
+        voice_on_block($mysqli, $blockerId, $blockedId);
         rt_push_user($blockerId, ['t' => 'sl']);
         rt_push_user($blockerId, ['t' => 'ls']);
         // A chi viene bloccato arriva solo «la lista è cambiata»: l'amicizia

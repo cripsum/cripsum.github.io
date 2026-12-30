@@ -50,7 +50,8 @@
             testFailed: 'Il servizio push non l\'ha accettata (codice {code}). Spegni e riaccendi l\'interruttore.',
             testError: 'Non è stato possibile mandarla. Riprova fra poco.',
             close: 'Chiudi',
-            open: 'Apri'
+            open: 'Apri',
+            calling: 'Ti sta chiamando'
         },
         en: {
             settings: 'Alerts',
@@ -71,6 +72,7 @@
             testError: 'It could not be sent. Try again shortly.',
             close: 'Close',
             open: 'Open',
+            calling: 'Is calling you',
             liveEvent: 'Live event: {name}'
         }
     }[lang];
@@ -148,6 +150,8 @@
         } else {
             ms = hidden ? 60000 : 20000;
         }
+        // Mentre squilla si guarda più spesso: se chi chiama riattacca, il riquadro deve sparire.
+        if (ringUntil > Date.now()) ms = Math.min(ms, 4000);
         if (off) ms = Math.max(ms, mode === 'chat' ? 6000 : 60000);
         if (failures > 0) ms = Math.min(120000, ms * Math.pow(2, Math.min(failures, 5)));
         return ms * (0.9 + Math.random() * 0.2);
@@ -208,6 +212,9 @@
         if (Array.isArray(data.ach)) {
             data.ach.forEach((id) => emit('user', { t: 'ach', a: id, late: true }));
         }
+
+        // Una chiamata partita mentre si cambiava pagina.
+        if (data.ring) onRing(data.ring);
 
         if (data.u) {
             const first = cursor.u < 0;
@@ -429,6 +436,8 @@
         let touchCounters = !!resync;
 
         events.forEach((event) => {
+            if (event.t === 'vr') onRing(event);
+            else if (event.t === 'vs') onRingOver(event);
             if (NOTIFY_TYPES[event.t]) {
                 if (Number(event.f) === userId) {
                     touchCounters = true;
@@ -442,6 +451,68 @@
 
         if (since !== null) requestFeed(since);
         else if (touchCounters) requestFeed();
+    }
+
+    // ── Chiamate ───────────────────────────────────────────────────────────
+    //
+    // Riquadro, suoneria e barra piccola stanno in assets/voice/voice.js: si
+    // carica solo se squilla qualcosa o se c'è una chiamata aperta in questo
+    // browser (lo dice la sua finestra, in localStorage).
+
+    let ringUntil = 0;
+    let voiceLoad = null;
+
+    function voice() {
+        if (window.CripsumVoice) return Promise.resolve(window.CripsumVoice);
+        if (!nav.voice) return Promise.reject(new Error('voce'));
+        if (!voiceLoad) {
+            voiceLoad = new Promise((resolve, reject) => {
+                const sheet = document.createElement('link');
+                sheet.rel = 'stylesheet';
+                sheet.href = nav.voice.css;
+                const script = document.createElement('script');
+                script.src = nav.voice.js;
+                script.onload = () => resolve(window.CripsumVoice);
+                script.onerror = reject;
+                document.head.append(sheet, script);
+            });
+        }
+        return voiceLoad;
+    }
+
+    function onRing(event) {
+        if (Number(event.u) * 1000 < Date.now() - 60000) return;
+        ringUntil = Date.now() + 50000;
+        voice().then((V) => V.ring(event)).catch(() => {});
+        // Scheda nascosta e niente push: la notifica la crea la pagina.
+        if (document.visibilityState !== 'visible' && !pushActive && prefs.desktop && 'Notification' in window && Notification.permission === 'granted') {
+            showLocalNotification({
+                key: 'p' + Number(event.c), title: event.n || '', text: T.calling, avatar: '/includes/get_pfp.php?id=' + Number(event.f),
+                url: '/' + lang + '/chiamata?c=' + Number(event.c) + '&k=' + Number(event.k)
+            });
+        }
+    }
+
+    function onRingOver(event) {
+        ringUntil = 0;
+        if (window.CripsumVoice) window.CripsumVoice.stopRing(event.k);
+        // Risposto o rifiutato altrove: via anche la notifica. Se è persa la sostituisce «Chiamata persa».
+        if (event.e !== 'missed' && navigator.serviceWorker) {
+            navigator.serviceWorker.getRegistration()
+                .then((registration) => (registration ? registration.getNotifications({ tag: 'cripsum-p' + Number(event.c) }) : []))
+                .then((list) => list.forEach((notification) => notification.close()))
+                .catch(() => {});
+        }
+    }
+
+    window.addEventListener('storage', (event) => {
+        if (event.key === 'cripsum.voce' && event.newValue) voice().catch(() => {});
+    });
+    try {
+        // Al massimo dodici ore: se il browser si è chiuso di colpo il segno resta, e non deve valere per sempre.
+        if (Date.now() - (Number(localStorage.getItem('cripsum.voce')) || 0) < 43200000) voice().catch(() => {});
+    } catch (_) {
+        /* senza memoria condivisa la barra piccola non compare */
     }
 
     const TOAST_SEEN = 'cripsum.rt.seen.' + userId;
@@ -479,6 +550,7 @@
         // Una scheda nascosta lascia il riquadro e il suono a quella visibile,
         // se c'è; la notifica del browser ha un'etichetta e non si duplica.
         const mine = claim(item.seq);
+        if (item.type === 'call') return; // lo squillo ha il suo riquadro
 
         if (!visible) {
             unseen += 1;

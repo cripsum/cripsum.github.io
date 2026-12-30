@@ -8,6 +8,9 @@
  *   slow       { seconds }            attesa minima fra due messaggi (0-120)
  *   media      { on }                 accende o spegne l'invio di file
  *   discord    { on }                 riprende o mette in pausa il collegamento con Discord
+ *   voice      { on }                 apre o chiude la voce globale
+ *   voice_mute { user_id }            spegne il microfono a una persona in voce
+ *   voice_kick { user_id }            la fa uscire dalla voce per dieci minuti
  *   timeout    { user_id, minutes, reason }   mute dalla chat globale (0 = toglie)
  *   word_add   { word }               aggiunge una parola al filtro
  *   word_remove{ word_id }
@@ -18,6 +21,7 @@
 require_once __DIR__ . '/bootstrap.php';
 require_once __DIR__ . '/../../includes/chat_global.php';
 require_once __DIR__ . '/../../includes/chat_bridge.php';
+require_once __DIR__ . '/../../includes/voice.php';
 
 chat_run(static function () use ($mysqli, $chatUser): void {
     gc_require_mod($chatUser);
@@ -29,6 +33,7 @@ chat_run(static function () use ($mysqli, $chatUser): void {
             'words' => gc_words_list($mysqli),
             'timeout_available' => rt_has_col($mysqli, 'utenti', 'chat_timeout_until'),
             'media_available' => gc_media_ready($mysqli),
+            'voice_available' => voice_ready($mysqli),
             'discord' => dcb_status($mysqli),
             'guests' => gc_muted_guests_list($mysqli),
         ]);
@@ -72,6 +77,21 @@ chat_run(static function () use ($mysqli, $chatUser): void {
             dcb_set_paused($mysqli, !$on);
             gc_log($mysqli, $adminId, $on ? 'chat_discord_on' : 'chat_discord_off', null, []);
             send_success(['discord' => dcb_status($mysqli)]);
+            // no break
+        case 'voice':
+        case 'voice_mute':
+        case 'voice_kick':
+            if (!voice_ready($mysqli)) {
+                throw new ChatError(rt_t('Voce non disponibile.', 'Voice is not available.'), 503);
+            }
+            if ($action === 'voice') {
+                voice_staff_open($mysqli, $adminId, !empty($input['on']));
+            } elseif ($action === 'voice_mute') {
+                voice_staff_mute($mysqli, $chatUser, (int)($input['user_id'] ?? 0));
+            } else {
+                voice_staff_kick($mysqli, $chatUser, (int)($input['user_id'] ?? 0));
+            }
+            send_success(['settings' => gc_settings()]);
             // no break
         case 'timeout':
             $until = gc_timeout($mysqli, $chatUser, (int)($input['user_id'] ?? 0), (int)($input['minutes'] ?? 0), (string)($input['reason'] ?? ''));

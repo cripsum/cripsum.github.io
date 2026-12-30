@@ -293,6 +293,7 @@ function settings_action_privacy(mysqli $mysqli, array $user, array $post): arra
         'requests' => ['requests_from' => $on ? 'all' : 'none'],
         'receipts' => ['read_receipts' => $on],
         'typing' => ['typing' => $on],
+        'calls' => ['calls_from' => settings_text($post, 'value')],
     ][settings_text($post, 'key')] ?? null;
     if ($change === null) {
         return settings_fail(settings_t('m_unknown'));

@@ -551,11 +551,13 @@
             // se si stava leggendo l'ultimo messaggio, si resta lì.
             this.stick = true;
             if (window.ResizeObserver) {
-                new ResizeObserver(() => {
+                const watch = new ResizeObserver(() => {
                     this.knownHeight = this.el.scrollHeight;
                     if (this.stick) this.el.scrollTop = this.el.scrollHeight;
                     else if (this.anchor && this.anchorUntil > Date.now() && this.anchor.isConnected) this.anchor.scrollIntoView({ block: 'center' });
-                }).observe(this.inner);
+                });
+                watch.observe(this.inner);
+                watch.observe(this.el); // più bassa quando sotto compare qualcosa (la barra della chiamata)
             }
 
             if (options.onReachTop && window.IntersectionObserver) {
@@ -916,7 +918,11 @@
 
         build(message, continues, continued) {
             if (message.system) {
-                return h('div', { class: 'ck-system', dataset: { id: this.key(message.id) } }, h('span', null, message.system));
+                const call = message.call; // una chiamata: icona, e «Richiama» se è rimasta senza risposta
+                return h('div', { class: 'ck-system', dataset: { id: this.key(message.id) } }, call
+                    ? h('span', { class: 'vc-row' + (call.missed ? ' is-miss' : '') }, icon('fa-solid ' + (call.missed ? 'fa-phone-slash' : 'fa-phone')), message.system,
+                        call.again && this.options.onCall ? h('button', { type: 'button', onClick: () => this.options.onCall() }, call.again) : null)
+                    : h('span', null, message.system));
             }
 
             const showAuthor = this.options.authors === 'always' || (this.options.authors === 'others' && !message.mine);

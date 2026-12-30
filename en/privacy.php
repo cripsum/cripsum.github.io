@@ -5,7 +5,7 @@ require_once '../config/database.php';
 require_once '../includes/functions.php';
 checkBan($mysqli);
 
-$lastUpdated = 'December 23, 2026';
+$lastUpdated = 'December 30, 2026';
 ?>
 <!DOCTYPE html>
 <html lang="en"<?= cripsum_theme_html_attr() ?>>
@@ -102,6 +102,7 @@ $lastUpdated = 'December 23, 2026';
                         <li>The Cripsumpedia entries and edits you write, your drafts (they save by themselves while you write), your message to the staff and the photos you upload there, from which we remove hidden shot data. If the staff does not publish a suggestion, the reason reaches your Inbox.</li>
                         <li>Messages in the global chat, private and group chats, with attachments, reactions and GIFs. To search GIFs we send Klipy the words you type in the search.</li>
                         <li>In private and group chats: the last message you have read (this is what read receipts are based on; you can turn them off in the chat Privacy settings), the chats you muted, archived or pinned, saved messages, the nicknames you set and your choices about who can message you. The "is typing" indicator lasts a few seconds and is not stored.</li>
+                        <li>In voice calls the audio is neither recorded nor listened to: it goes, encrypted, through our voice server, which passes it on to the other participants and does not keep it. To connect you, that server sees your IP address while you are in the call; the other participants do not. We store who called whom, when, how it ended, how long it lasted and who was there. You decide who can call you in the Privacy settings.</li>
                         <li>We remove hidden shot data, such as GPS location, from the photos you upload in chat when the format allows it (JPEG and WebP).</li>
                         <li>To notify you right away about messages and requests we keep on the server, for a short time, a technical list of the latest events that concern you (for example "new message in a chat"): it does not contain the text of private messages.</li>
                         <li>Device notifications are turned on by you, from "Alerts". To deliver them even when the site is closed we store the push address your browser assigns to us, and for each alert we send a signal through the browser's push service (run by Google, Mozilla, Microsoft or Apple, depending on the browser). The signal is encrypted and contains only a sequence number and your account identifier: not the text of messages, which the device then asks the site for directly. Turning the switch off, signing out or deleting the account deletes the address.</li>
@@ -214,7 +215,7 @@ $lastUpdated = 'December 23, 2026';
                         <li>leaderboards and game scores;</li>
                         <li>published shitposts, Top Rimasti posts and comments;</li>
                         <li>Cripsumpedia entries and their history, with the name of whoever wrote or edited them (drafts and suggestions not yet approved are seen only by the staff and by whoever wrote them);</li>
-                        <li>global chat messages, visible to the site's users;</li>
+                        <li>global chat messages, visible to the site's users, and who is in the global voice while they are there;</li>
                         <li>if you connect Discord and turn on Rich Presence, your Discord status and activities on your profile;</li>
                         <li>profile data, game stats, characters, achievements, leaderboard positions (Godos and Shards included) and Discord presence can be read by sites and bots through our <a href="api-docs">public API</a>, only if your profile is public and following your profile choices. You can turn off stats and API leaderboards at any time in Settings, Developers. Email, IP address, messages and login data are never in the API;</li>
                         <li>your Rewind, if you share it with the public link. Your username may appear in the Rewind of a friend you interacted with a lot, if your settings allow it;</li>
@@ -257,7 +258,7 @@ $lastUpdated = 'December 23, 2026';
                                 </tr>
                                 <tr>
                                     <td>Team server</td>
-                                    <td>Runs the Discord bot (presence, roles, tickets, notifications)</td>
+                                    <td>Runs the Discord bot (presence, roles, tickets, notifications) and the voice calls</td>
                                     <td>Italy</td>
                                 </tr>
                                 <tr>

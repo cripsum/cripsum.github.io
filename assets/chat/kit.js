@@ -638,11 +638,12 @@ window.ChatKit = (() => {
     /**
      * Menu contestuale. Su schermi stretti diventa un pannello dal basso.
      * `items`: { label, icon, danger, disabled, onSelect } | { divider } | { node }.
-     * `anchor`: elemento oppure { x, y }.
+     * `anchor`: elemento oppure { x, y }. `options.sheet` decide a mano se
+     * aprirlo dal basso (la finestra della chiamata è stretta anche su computer).
      */
     function menu(anchor, items, options = {}) {
         closeMenu();
-        const sheet = isMobile();
+        const sheet = options.sheet === undefined ? isMobile() : !!options.sheet;
         const list = h('div', { class: 'ck-menu' + (sheet ? ' ck-menu--sheet' : ''), role: 'menu' });
         const backdrop = sheet ? h('div', { class: 'ck-menu-backdrop' }) : null;
 

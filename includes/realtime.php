@@ -265,9 +265,10 @@ if (!function_exists('rt_dir')) {
 
             $events = isset($data['events']) && is_array($data['events']) ? $data['events'] : [];
 
-            // «Sta scrivendo» e «ha letto» non si accumulano: conta solo
-            // l'ultimo per conversazione, il resto sarebbe rumore.
-            if (in_array($event['t'], ['ty', 'rd'], true)) {
+            // «Sta scrivendo», «ha letto» e chi c'è in una chiamata di gruppo
+            // non si accumulano: conta solo l'ultimo per conversazione, il
+            // resto sarebbe rumore.
+            if (in_array($event['t'], ['ty', 'rd', 'vc'], true)) {
                 $events = array_values(array_filter($events, static function ($old) use ($event) {
                     return !(($old['t'] ?? '') === $event['t']
                         && ($old['c'] ?? null) === ($event['c'] ?? null)
@@ -300,7 +301,9 @@ if (!function_exists('rt_dir')) {
                 $userId,
                 wp_subs(['push' => $push['subs']]),
                 ['s' => $push['seq'], 'u' => $userId, 't' => (string)$event['t']],
-                rt_event_topic($event)
+                rt_event_topic($event),
+                // Uno squillo vale finché squilla: un telefono spento non deve suonare ore dopo.
+                $event['t'] === 'vr' ? 45 : null
             );
         }
     }
@@ -315,7 +318,7 @@ if (!function_exists('rt_dir')) {
      */
     function rt_event_wants_push(array $event, int $userId): bool
     {
-        return in_array($event['t'] ?? '', ['pm', 'gm', 'mn', 'fr', 'fa', 'gi', 'ib', 'tk'], true)
+        return in_array($event['t'] ?? '', ['pm', 'gm', 'mn', 'fr', 'fa', 'gi', 'ib', 'tk', 'vr'], true)
             && empty($event['q']) && empty($event['z'])
             && (int)($event['f'] ?? 0) !== $userId;
     }
@@ -325,6 +328,7 @@ if (!function_exists('rt_dir')) {
     {
         switch ($event['t'] ?? '') {
             case 'pm':
+            case 'vr': // la chiamata persa prende il posto dello squillo
                 return 'c' . (int)($event['c'] ?? 0);
             case 'gm':
                 return 'g' . (int)($event['g'] ?? 0);
@@ -549,6 +553,7 @@ if (!function_exists('rt_dir')) {
             // Duelli 2.0 (includes/duel/db.php).
             'game_matches', 'game_match_events', 'game_teams', 'game_queue', 'game_duel_notices',
             'game_settings', 'game_kits', 'game_catalog_values', 'game_traits', 'game_character_traits',
+            'voice_calls', 'voice_call_members',
             'game_player_stats', 'game_match_chat', 'game_spectators', 'game_match_reactions',
             'personaggi', 'utenti_personaggi',
             // GODO! (includes/godo/db.php).

@@ -289,6 +289,39 @@ if (!function_exists('nav_lang')) {
     }
 
     /**
+     * Le chiamate vocali per il browser: dove risponde il motore della voce e i
+     * file da caricare quando serve (assets/rt/rt.js). Null se le chiamate non
+     * sono attive, e allora sul sito non ne compare traccia. La navbar sta su
+     * ogni pagina: un errore vale «no».
+     */
+    function nav_voice_config(array $ctx, $mysqli = null): ?array
+    {
+        $mysqli = $mysqli ?? ($GLOBALS['mysqli'] ?? null);
+        if (empty($ctx['userId']) || !$mysqli instanceof mysqli) {
+            return null;
+        }
+        try {
+            require_once __DIR__ . '/voice.php';
+            if (!voice_ready($mysqli)) {
+                return null;
+            }
+            require_once __DIR__ . '/bio.php';
+            return [
+                'http' => voice_http(),
+                // Su bio.cripsum.com la pagina della chiamata non c'è: si apre quella di cripsum.com.
+                'home' => cripsum_site() === 'bio' ? rtrim(cripsum_main_url(), '/') : '',
+                'js' => cripsum_asset('/assets/voice/voice.js'),
+                'css' => cripsum_asset('/assets/voice/voice.css'),
+                'cosmJs' => cripsum_asset('/assets/cosmetics/cosmetics.js'),
+                'cosmCss' => cripsum_asset('/assets/cosmetics/cosmetics.css'),
+            ];
+        } catch (Throwable $e) {
+            error_log('[navbar] voce: ' . $e->getMessage());
+            return null;
+        }
+    }
+
+    /**
      * GODO! si puo' aprire da chi guarda: migrazione applicata e gioco aperto
      * a tutti, oppure in beta e chi guarda e' dello staff. La navbar sta su
      * ogni pagina: costa la lettura di godo_settings (lo schema arriva dalla

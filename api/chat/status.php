@@ -34,6 +34,9 @@ chat_run(static function () use ($mysqli, $userId, $chatUser): void {
     gc_online_refresh($mysqli);
     gc_restore_pinned($mysqli);
     gc_restore_settings($mysqli);
+    // Ogni cinque minuti, e solo se c'è qualcuno in voce: l'elenco è ancora vero?
+    require_once __DIR__ . '/../../includes/voice.php';
+    voice_global_sync($mysqli);
     $hidden = sc_refresh_hidden($mysqli, $userId);
 
     $stamp = rt_read('g');

@@ -96,6 +96,11 @@ checkBan($mysqli);
             </article>
 
             <article class="static-card static-reveal">
+                <h2>Calls and global voice</h2>
+                <p>The same rules apply when you speak. No music or noise to disturb others, no shouting, and do not record people without their permission. In the global voice the staff can turn your microphone off or remove you; people muted in the global chat cannot join. To report someone, tap them in the call and choose «Report».</p>
+            </article>
+
+            <article class="static-card static-reveal">
                 <h2>Report</h2>
                 <p>Use «Report» on messages, in the global chat as well as in private and group chats. Every report is reviewed by a staff member; the author of the message is not notified.</p>
             </article>

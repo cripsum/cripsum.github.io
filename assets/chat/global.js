@@ -16,6 +16,8 @@
 
     const { h, icon, t } = K;
     const RT = window.CripsumRT || null;
+    // Voce globale: null se sul sito non è attiva (assets/voice/voice.js).
+    const Voice = window.CripsumVoice && window.CripsumVoice.ready ? window.CripsumVoice : null;
     const me = cfg.user;
 
     K.extend({
@@ -79,6 +81,9 @@
         gc_reason_needed: { it: 'Scrivi il motivo del mute.', en: 'Write the reason for the mute.' },
         gc_suspended: { it: 'Sei mutato nella chat globale fino al {time}. Puoi leggere, non scrivere.', en: 'You are muted in the global chat until {time}. You can read, not write.' },
         gc_unmuted: { it: 'Puoi di nuovo scrivere nella chat globale.', en: 'You can write in the global chat again.' },
+        gc_voice: { it: 'Voce globale', en: 'Global voice' },
+        gc_voice_one: { it: '1 persona', en: '1 person' },
+        gc_voice_n: { it: '{n} persone', en: '{n} people' },
         gc_mod_media: { it: 'Foto, video e file', en: 'Photos, videos and files' },
         gc_mod_media_on: { it: 'Accesi', en: 'On' },
         gc_mod_media_off: { it: 'Spenti', en: 'Off' },
@@ -122,6 +127,7 @@
         list: document.getElementById('gcList'),
         typing: document.getElementById('gcTyping'),
         composer: document.getElementById('gcComposer'),
+        voice: document.getElementById('gcVoice'),
         pinned: document.getElementById('gcPinned'),
         search: document.getElementById('gcSearch'),
         banner: document.getElementById('gcBanner'),
@@ -377,7 +383,24 @@
         if (Array.isArray(aux.present)) paintPresent(aux.present);
         if (Array.isArray(aux.typing)) paintTyping(aux.typing);
         if ('pinned' in aux) paintPinned(aux.pinned);
+        if (aux.voice) {
+            state.voice = aux.voice;
+            paintVoice();
+        }
     }
+
+    /** Striscia della voce globale: sempre lì, anche a stanza vuota. Se lo staff la chiude sparisce. */
+    function paintVoice() {
+        if (!Voice) return;
+        const voice = state.voice;
+        Voice.strip(els.voice, voice && voice.on ? {
+            icon: 'fa-headphones',
+            title: t('gc_voice'),
+            text: voice.n ? (voice.n === 1 ? t('gc_voice_one') : t('gc_voice_n', { n: voice.n })) : '',
+            people: voice.p || [], count: voice.n, call: { kind: 'global', id: 0 }
+        } : null);
+    }
+    if (Voice) Voice.onChange(paintVoice);
 
     function paintTyping(users) {
         const names = users.map((u) => '@' + u.username);
@@ -972,7 +995,14 @@
         };
         media.addEventListener('change', () => moderate({ action: 'media', on: media.value === '1' }));
 
+        const voice = h('input', { type: 'checkbox' });
+        const voiceField = h('label', { class: 'ck-switch', hidden: true }, h('span', null, t('gc_voice')), voice, h('i'));
+        voice.addEventListener('change', async () => {
+            if (!await moderate({ action: 'voice', on: voice.checked })) voice.checked = !voice.checked;
+        });
+
         const body = h('div', { class: 'gc-mod' },
+            voiceField,
             h('div', { class: 'ck-field' }, h('label', { class: 'ck-label' }, t('gc_mod_slow')), slow, h('small', { class: 'ck-hint' }, t('gc_mod_slow_hint'))),
             cfg.mediaAvailable
                 ? h('div', { class: 'ck-field' }, h('label', { class: 'ck-label' }, t('gc_mod_media')), media, h('small', { class: 'ck-hint' }, t('gc_mod_media_hint')))
@@ -991,6 +1021,8 @@
             if (![...slow.options].some((o) => Number(o.value) === current)) slow.appendChild(h('option', { value: String(current) }, t('gc_mod_seconds', { n: current })));
             slow.value = String(current);
             media.value = data.settings?.media === false ? '0' : '1';
+            voiceField.hidden = !data.voice_available;
+            voice.checked = data.settings?.voice !== false;
             if (data.discord?.available) {
                 discordField.hidden = false;
                 discord.value = data.discord.on ? '1' : '0';

@@ -19,7 +19,22 @@ if (rt_has_table($mysqli, 'private_user_settings')) {
     }
     $rows[] = st_switch_row(['title' => settings_t('pv_receipts'), 'note' => settings_t('pv_receipts_p'), 'on' => $social['read_receipts'], 'save' => $save('receipts')]);
     $rows[] = st_switch_row(['title' => settings_t('pv_typing'), 'note' => settings_t('pv_typing_p'), 'on' => $social['typing'], 'save' => $save('typing')]);
+    // Le chiamate ci sono solo dove sono attive (includes/voice.php).
+    require_once __DIR__ . '/../../voice.php';
+    $calls = rt_has_col($mysqli, 'private_user_settings', 'calls_from') && voice_ready($mysqli)
+        ? ['friends' => settings_t('pv_calls_friends'), 'all' => settings_t('pv_calls_all'), 'none' => settings_t('pv_calls_none')] : [];
+    if ($calls) {
+        $rows[] = st_row(['title' => settings_t('pv_calls'), 'value' => $calls[$social['calls_from']] ?? '', 'open' => 'calls']);
+    }
     echo st_block(settings_t('pv_messages'), $rows, '', 'settings-messages');
+    if ($calls) {
+        echo st_dialog('calls', [
+            'title' => settings_t('pv_calls_title'),
+            'action' => 'set_privacy',
+            'fields' => '<input type="hidden" name="key" value="calls">' . st_select('value', settings_t('pv_calls'), $calls, $social['calls_from']),
+            'ok' => settings_t('pv_calls_btn'),
+        ]);
+    }
 }
 
 if (rt_has_table($mysqli, 'blocked_users')) {

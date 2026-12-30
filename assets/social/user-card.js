@@ -58,6 +58,10 @@
         uc_privacy_receipts: { it: 'Conferme di lettura', en: 'Read receipts' },
         uc_privacy_receipts_hint: { it: 'Se le spegni non vedi nemmeno quelle degli altri.', en: 'If you turn them off you will not see other people\'s either.' },
         uc_privacy_typing: { it: 'Mostra quando sto scrivendo', en: 'Show when I am typing' },
+        uc_privacy_calls: { it: 'Chi può chiamarmi', en: 'Who can call me' },
+        uc_calls_friends: { it: 'Solo gli amici', en: 'Friends only' },
+        uc_calls_all: { it: 'Chi può scrivermi', en: 'Anyone who can message me' },
+        uc_calls_none: { it: 'Nessuno', en: 'Nobody' },
         uc_privacy_typing_hint: { it: 'Gli altri vedono «sta scrivendo» mentre componi un messaggio.', en: 'Others see "is typing" while you write a message.' },
         uc_privacy_off: { it: 'Le impostazioni di privacy non sono ancora attive su questo server.', en: 'Privacy settings are not available on this server yet.' },
         uc_saved: { it: 'Salvato.', en: 'Saved.' },
@@ -402,6 +406,27 @@
         return card;
     }
 
+    /** «Chi può chiamarmi»: tre scelte, nel menu del sito. */
+    function callsRow(value) {
+        const label = h('span', null, t('uc_calls_' + value));
+        const button = h('button', { type: 'button', class: 'ck-btn ck-btn--ghost ck-btn--sm', 'aria-haspopup': 'menu' }, label, icon('fa-solid fa-chevron-down'));
+        button.addEventListener('click', () => K.menu(button, ['friends', 'all', 'none'].map((key) => ({
+            label: t('uc_calls_' + key),
+            icon: key === value ? 'fa-solid fa-check' : '',
+            onSelect: async () => {
+                try {
+                    await K.api('/api/social/privacy.php', { body: { calls_from: key } });
+                    value = key;
+                    label.textContent = t('uc_calls_' + key);
+                    K.toast(t('uc_saved'), 'success');
+                } catch (error) {
+                    K.toast(error.message, 'error');
+                }
+            }
+        })), { alignRight: true }));
+        return h('div', { class: 'ck-privacy__row ck-privacy__row--pick' }, h('strong', null, t('uc_privacy_calls')), button);
+    }
+
     /** Finestra delle impostazioni di privacy: chi può scrivere, richieste, conferme di lettura. */
     async function privacy() {
         const body = h('div', { class: 'ck-privacy' }, K.spinner());
@@ -434,6 +459,7 @@
                 row(t('uc_privacy_requests'), t('uc_privacy_requests_hint'), settings.requests_from === 'none', (on) => ({ requests_from: on ? 'none' : 'all' }), !settings.requests_setting_available),
                 row(t('uc_privacy_receipts'), t('uc_privacy_receipts_hint'), !!settings.read_receipts, (on) => ({ read_receipts: on })),
                 row(t('uc_privacy_typing'), t('uc_privacy_typing_hint'), !!settings.typing, (on) => ({ typing: on })));
+            if (settings.calls_setting_available) body.append(callsRow(settings.calls_from));
         } catch (error) {
             K.clear(body);
             body.appendChild(h('p', { class: 'ck-dialog__text' }, error.message));

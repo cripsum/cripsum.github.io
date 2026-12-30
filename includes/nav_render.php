@@ -688,6 +688,8 @@ if (!function_exists('nav_bootstrap')) {
                     // Numeri di partenza dei contatori che assets/rt/rt.js
                     // tiene aggiornati mentre la pagina resta aperta.
                     lang: <?= json_encode((string)$ctx['lang']) ?>,
+                    // Chiamate vocali: assets/voice/voice.js lo carica rt.js quando serve.
+                    voice: <?= json_encode(nav_voice_config($ctx), JSON_UNESCAPED_SLASHES) ?>,
                     counts: {
                         inbox: <?= (int)$ctx['unreadCount'] ?>,
                         chat: <?= (int)$ctx['unreadChat'] ?>,

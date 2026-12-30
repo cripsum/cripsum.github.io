@@ -7,6 +7,7 @@
  * l'altro ha dato a me resta suo.
  */
 require_once __DIR__ . '/bootstrap.php';
+require_once __DIR__ . '/../../includes/voice.php';
 
 chat_run(static function () use ($mysqli, $userId): void {
     $conversationId = (int)($_GET['conversation_id'] ?? 0);
@@ -142,6 +143,8 @@ chat_run(static function () use ($mysqli, $userId): void {
         'can_send_friend_request' => $rel['can_send_friend_request'],
         'is_blocked_by_me' => $rel['is_blocked_by_viewer'],
         'can_message' => $rel['can_message'],
+        // Se la cornetta serve: chi non riceve chiamate da me non la mostra.
+        'can_call' => voice_ready($mysqli) && voice_private_refusal($mysqli, $pair) === '',
     ];
 
     send_success([

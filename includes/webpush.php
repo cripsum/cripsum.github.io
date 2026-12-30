@@ -289,13 +289,13 @@ if (!function_exists('wp_available')) {
      * richiesta finita. `$topic` fa sì che, a dispositivo spento, i segnali
      * della stessa chat non si accumulino: resta l'ultimo.
      */
-    function wp_queue(int $userId, array $subs, array $payload, string $topic = ''): void
+    function wp_queue(int $userId, array $subs, array $payload, string $topic = '', ?int $ttl = null): void
     {
         if (!$subs || !wp_available()) {
             return;
         }
         static $registered = false;
-        $GLOBALS['cripsum_wp_queue'][] = ['user' => $userId, 'subs' => $subs, 'payload' => $payload, 'topic' => $topic];
+        $GLOBALS['cripsum_wp_queue'][] = ['user' => $userId, 'subs' => $subs, 'payload' => $payload, 'topic' => $topic, 'ttl' => $ttl];
         if (!$registered) {
             $registered = true;
             register_shutdown_function('wp_flush');
@@ -362,7 +362,7 @@ if (!function_exists('wp_available')) {
                 $headers = [
                     'Content-Type: application/octet-stream',
                     'Content-Encoding: aes128gcm',
-                    'TTL: ' . CRIPSUM_WP_TTL,
+                    'TTL: ' . ($job['ttl'] ?? CRIPSUM_WP_TTL),
                     'Urgency: high',
                     'Authorization: ' . $auth,
                 ];

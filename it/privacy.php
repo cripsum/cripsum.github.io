@@ -5,7 +5,7 @@ require_once '../config/database.php';
 require_once '../includes/functions.php';
 checkBan($mysqli);
 
-$lastUpdated = '23 dicembre 2026';
+$lastUpdated = '30 dicembre 2026';
 ?>
 <!DOCTYPE html>
 <html lang="it"<?= cripsum_theme_html_attr() ?>>
@@ -102,6 +102,7 @@ $lastUpdated = '23 dicembre 2026';
                         <li>Le voci e le modifiche che scrivi nella Cripsumpedia, le bozze (si salvano da sole mentre scrivi), il messaggio per lo staff e le foto che carichi lì, da cui togliamo i dati nascosti dello scatto. Se lo staff non pubblica una proposta, il motivo ti arriva nella Posta.</li>
                         <li>I messaggi nella chat globale, nelle chat private e di gruppo, con allegati, reazioni e GIF. Per cercare le GIF inviamo a Klipy le parole che scrivi nella ricerca.</li>
                         <li>Nelle chat private e di gruppo: fino a quale messaggio hai letto (da qui le conferme di lettura, che puoi spegnere dalla Privacy della chat), le chat che hai silenziato, archiviato o fissato, i messaggi salvati, i soprannomi che dai e le tue scelte su chi può scriverti. L'indicazione «sta scrivendo» dura pochi secondi e non viene conservata.</li>
+                        <li>Nelle chiamate vocali l'audio non viene registrato né ascoltato: passa cifrato dal nostro server della voce, che lo gira agli altri partecipanti e non lo conserva. Per collegarti, quel server vede il tuo indirizzo IP mentre sei in chiamata; gli altri partecipanti no. Salviamo chi ha chiamato chi, quando, come è finita, quanto è durata e chi c'era. Chi può chiamarti lo decidi tu dalla Privacy.</li>
                         <li>Dalle foto che carichi in chat togliamo i dati nascosti dello scatto, per esempio la posizione GPS, quando il formato lo permette (JPEG e WebP).</li>
                         <li>Per avvisarti subito di messaggi e richieste teniamo sul server, per poco tempo, un elenco tecnico degli ultimi eventi che ti riguardano (per esempio «nuovo messaggio in una chat»): non contiene il testo dei messaggi privati.</li>
                         <li>Le notifiche sul dispositivo le attivi tu, da «Avvisi». Per farle arrivare anche a sito chiuso salviamo l'indirizzo push che il tuo browser ci assegna, e a ogni avviso mandiamo un segnale attraverso il servizio push del browser (di Google, Mozilla, Microsoft o Apple, secondo il browser). Il segnale è cifrato e contiene solo un numero d'ordine e l'identificativo del tuo account: non il testo dei messaggi, che il dispositivo chiede poi direttamente al sito. Spegnendo l'interruttore, uscendo dall'account o eliminandolo, l'indirizzo viene cancellato.</li>
@@ -214,7 +215,7 @@ $lastUpdated = '23 dicembre 2026';
                         <li>le classifiche e i punteggi dei giochi;</li>
                         <li>shitpost, post di Top Rimasti e commenti pubblicati;</li>
                         <li>le voci della Cripsumpedia e la loro cronologia, con il nome di chi le ha scritte o modificate (bozze e proposte non ancora approvate le vedono solo lo staff e chi le ha scritte);</li>
-                        <li>i messaggi della chat globale, visibili agli utenti del sito;</li>
+                        <li>i messaggi della chat globale, visibili agli utenti del sito, e chi è nella voce globale mentre ci sta;</li>
                         <li>se colleghi Discord e attivi la Rich Presence, lo stato e le attività Discord sul profilo;</li>
                         <li>i dati del profilo, le statistiche di gioco, i personaggi, gli achievement, la posizione nelle classifiche (anche quelle di Godos e Shards) e la presenza Discord sono leggibili da siti e bot tramite le nostre <a href="api-docs">API pubbliche</a>, solo se il profilo è visibile a tutti e secondo le scelte che fai nel profilo. Le statistiche e le classifiche delle API le spegni quando vuoi in Impostazioni, Sviluppatori. Email, indirizzo IP, messaggi e dati di accesso non sono mai nelle API;</li>
                         <li>il Rewind, se lo condividi con il link pubblico. Il tuo username può comparire nel Rewind di un amico con cui hai interagito molto, se le vostre impostazioni lo permettono;</li>
@@ -257,7 +258,7 @@ $lastUpdated = '23 dicembre 2026';
                                 </tr>
                                 <tr>
                                     <td>Server del team</td>
-                                    <td>Fa girare il bot Discord (presenza, ruoli, ticket, notifiche)</td>
+                                    <td>Fa girare il bot Discord (presenza, ruoli, ticket, notifiche) e le chiamate vocali</td>
                                     <td>Italia</td>
                                 </tr>
                                 <tr>

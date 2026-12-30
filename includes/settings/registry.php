@@ -71,6 +71,7 @@ const SETTINGS_SEARCH = [
     'f_notif_mail' => ['notifications', 'newsletter disiscriviti spegni mail unsubscribe'],
     'f_poppy' => ['notifications', 'discord bot messaggi privati dm'],
     'f_privacy' => ['messages', 'amici scrivere richieste conferme lettura spunte sta scrivendo friends receipts typing'],
+    'pv_calls' => ['messages', 'chiamate chiamare telefono voce vocale squillo call calls phone voice ring'],
     'f_blocked' => ['blocked', 'blocca sblocca block unblock'],
     'f_adult' => ['adult', 'nsfw goonland 18 maggiorenne porno adult'],
     'f_discord' => ['connections', 'collega scollega nome avatar link unlink'],

@@ -100,6 +100,11 @@ checkBan($mysqli);
             </article>
 
             <article class="static-card static-reveal">
+                <h2>Chiamate e voce globale</h2>
+                <p>A voce valgono le stesse regole. Niente musica o rumori per disturbare, niente urla, e non registrare gli altri senza il loro permesso. Nella voce globale lo staff può spegnerti il microfono o farti uscire; chi è mutato nella chat globale non può entrare. Per segnalare qualcuno, toccalo nella chiamata e scegli «Segnala».</p>
+            </article>
+
+            <article class="static-card static-reveal">
                 <h2>Segnala</h2>
                 <p>Usa «Segnala» sui messaggi, in chat globale come nelle chat private e di gruppo. Ogni segnalazione la guarda una persona dello staff; chi ha scritto il messaggio non viene avvisato.</p>
             </article>

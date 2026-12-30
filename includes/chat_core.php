@@ -884,6 +884,8 @@ if (!function_exists('cc_clean_text')) {
             $stmt->close();
         }
 
+        $calls = cc_calls($mysqli, $rows);
+
         $favorites = [];
         if (rt_has_table($mysqli, 'private_favorites')) {
             $stmt = $mysqli->prepare("SELECT message_id FROM private_favorites WHERE user_id = ? AND message_id IN ($marks)");
@@ -945,8 +947,37 @@ if (!function_exists('cc_clean_text')) {
                 'is_favorite' => !$deleted && isset($favorites[$id]),
                 'created_at' => (string)$row['created_at'],
                 'ts' => (int)$row['ts'],
-            ] + (isset($cosm[(int)$row['sender_id']]) ? ['cosm' => $cosm[(int)$row['sender_id']]] : []);
+            ] + (isset($cosm[(int)$row['sender_id']]) ? ['cosm' => $cosm[(int)$row['sender_id']]] : [])
+              + (!$deleted && isset($calls[$id]) ? ['call' => $calls[$id]] : []);
         }
+        return $out;
+    }
+
+    /**
+     * Le chiamate dietro ai messaggi di tipo «call» (includes/voice.php):
+     * [id messaggio => com'è finita e quanto è durata]. Senza righe di quel
+     * tipo non fa nessuna query.
+     */
+    function cc_calls(mysqli $mysqli, array $rows): array
+    {
+        $ids = [];
+        foreach ($rows as $row) {
+            if (($row['message_type'] ?? '') === 'call') {
+                $ids[] = (int)$row['id'];
+            }
+        }
+        if (!$ids || !rt_has_table($mysqli, 'voice_calls')) {
+            return [];
+        }
+        $marks = implode(',', array_fill(0, count($ids), '?'));
+        $stmt = $mysqli->prepare("SELECT message_id, status, GREATEST(0, TIMESTAMPDIFF(SECOND, answered_at, ended_at)) AS seconds FROM voice_calls WHERE kind = 'private' AND message_id IN ($marks)");
+        $stmt->bind_param(str_repeat('i', count($ids)), ...$ids);
+        $stmt->execute();
+        $out = [];
+        foreach ($stmt->get_result()->fetch_all(MYSQLI_ASSOC) as $row) {
+            $out[(int)$row['message_id']] = ['status' => (string)$row['status'], 'seconds' => (int)$row['seconds']];
+        }
+        $stmt->close();
         return $out;
     }
 
@@ -1250,7 +1281,7 @@ if (!function_exists('cc_clean_text')) {
         if ((int)$message['sender_id'] !== $userId) {
             throw new ChatError(rt_t('Puoi modificare solo i tuoi messaggi.', 'You can only edit your own messages.'), 403);
         }
-        if ((int)$message['deleted_for_all'] === 1 || in_array($message['message_type'], ['system', 'gif', 'sticker'], true)) {
+        if ((int)$message['deleted_for_all'] === 1 || in_array($message['message_type'], ['system', 'gif', 'sticker', 'call'], true)) {
             throw new ChatError(rt_t('Questo messaggio non si può modificare.', 'This message cannot be edited.'), 422);
         }
         if ((int)$message['age'] > CC_EDIT_WINDOW) {
@@ -1506,6 +1537,7 @@ if (!function_exists('cc_clean_text')) {
             $stmt->close();
         }
 
+        $calls = cc_calls($mysqli, $last);
         $otherIds = array_map(static fn($r) => (int)$r['other_user_id'], $rows);
         $settings = sc_settings_many($mysqli, array_merge([$userId], $otherIds));
         require_once __DIR__ . '/cosmetics/public.php';
@@ -1551,6 +1583,7 @@ if (!function_exists('cc_clean_text')) {
                 'last_message_text' => ($lastRow && !$deleted) ? cc_preview($lastRow['message'], 110) : null,
                 'last_message_type' => $lastRow ? ($deleted ? 'deleted' : (string)$lastRow['message_type']) : null,
                 'last_message_attachment_type' => ($lastRow && !$deleted) ? $lastRow['attachment_type'] : null,
+                'last_message_call' => $lastRow ? ($calls[(int)$lastRow['id']] ?? null) : null,
                 'last_ts' => $lastRow ? (int)$lastRow['ts'] : (int)$row['created_ts'],
             ];
         }

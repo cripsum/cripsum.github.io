@@ -117,6 +117,10 @@ async function onPush(event) {
             // il posto della vecchia, ma si fa sentire di nuovo.
             tag: 'cripsum-' + String(item.key || 'info'),
             renotify: true,
+            // Chi chiama resta sullo schermo e fa vibrare più a lungo. Se non
+            // risponde nessuno, «Chiamata persa» ha la stessa etichetta e lo toglie.
+            requireInteraction: item.type === 'call',
+            vibrate: item.type === 'call' ? [400, 200, 400, 200, 400, 600, 400, 200, 400] : undefined,
             data: { url: sitePath(item.url), item }
         });
     }
@@ -132,6 +136,12 @@ self.addEventListener('notificationclick', (event) => {
     const url = sitePath(data.url);
 
     event.waitUntil((async () => {
+        // Rispondere a una chiamata apre la sua finestra, senza portare via
+        // la pagina che si stava guardando.
+        if (data.item && data.item.type === 'call') {
+            await self.clients.openWindow(url);
+            return;
+        }
         const windows = await openWindows();
         const target = windows.find((client) => client.visibilityState === 'visible') || windows[0];
         if (target) {

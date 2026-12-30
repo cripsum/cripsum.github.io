@@ -1,0 +1,461 @@
+/*
+ * La finestra della chiamata (includes/voice_page.php, call.js).
+ *
+ * Si anima solo l'opacità: con venti persone e le cornici accese è l'unica
+ * cosa che un computer modesto regge senza scatti.
+ */
+
+.vw-page {
+    margin: 0;
+    overflow: hidden;
+}
+
+.vw,
+.vw * {
+    box-sizing: border-box;
+}
+
+.vw {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--nx-bg);
+    color: var(--nx-text);
+    font: 500 0.95rem/1.4 var(--nx-font);
+    padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0);
+}
+
+.vw [hidden] {
+    display: none !important;
+}
+
+.vw__head {
+    display: flex;
+    flex-direction: column;
+    padding: 20px 22px 6px;
+    min-height: 64px;
+}
+
+.vw__head strong {
+    overflow: hidden;
+    font-size: 1.12rem;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.vw__head span {
+    color: var(--nx-text-2);
+    font-size: 0.86rem;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ── Avviso in alto: microfono bloccato, linea caduta ── */
+
+.vw__note {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 10px 20px 0;
+    padding: 12px 16px;
+    border-radius: 16px;
+    background: var(--nx-surface-2);
+    font-size: 0.88rem;
+}
+
+.vw__note > i {
+    color: var(--nx-text-2);
+}
+
+.vw__note > span {
+    flex: 1;
+}
+
+.vw__btn {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 36px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: var(--nx-pill);
+    background: var(--nx-surface-3);
+    color: var(--nx-text);
+    font: 600 0.85rem/1 var(--nx-font);
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.vw__btn:hover {
+    background: #38383c;
+}
+
+.vw__btn.is-main {
+    background: var(--nx-paper);
+    color: var(--nx-paper-ink);
+}
+
+.vw__btn.is-main:hover {
+    background: #fff;
+}
+
+.vw__btn.is-big {
+    height: 46px;
+    padding: 0 30px;
+}
+
+/* ── Le persone ── */
+
+.vw__people {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: safe center;
+    justify-content: center;
+    gap: 34px;
+    padding: 34px 16px 20px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--nx-surface-3) transparent;
+}
+
+.vp {
+    --s: 132px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: var(--s);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: center;
+}
+
+button.vp {
+    cursor: pointer;
+}
+
+.vp__photo {
+    position: relative;
+    width: var(--s);
+    height: var(--s);
+    transition: opacity 0.2s ease;
+}
+
+.vp__photo > img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    background: var(--nx-surface-2);
+}
+
+/*
+ * Chi parla: un cerchio verde attorno alla foto. Con una cornice dello Shop
+ * Godos addosso (che esce dalla foto del 20%) il cerchio passa fuori dalla
+ * cornice e sopra a tutto, così si vede sempre.
+ */
+.vp__on {
+    position: absolute;
+    z-index: 3;
+    inset: -7px;
+    border: 3px solid var(--nx-ok);
+    border-radius: 50%;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.12s linear;
+}
+
+.vp.is-framed .vp__on {
+    inset: calc(-22% - 3px);
+    box-shadow: 0 0 0 2px var(--nx-bg), inset 0 0 0 2px var(--nx-bg);
+}
+
+.vp.is-on .vp__on {
+    opacity: 1;
+}
+
+.vp__mute {
+    position: absolute;
+    z-index: 4;
+    right: -4px;
+    bottom: -4px;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border: 3px solid var(--nx-bg);
+    border-radius: 50%;
+    background: var(--nx-surface-3);
+    color: var(--nx-text);
+    font-size: 0.68rem;
+}
+
+.vp__name {
+    max-width: calc(var(--s) + 26px);
+    margin-top: 14px;
+    overflow: hidden;
+    font-size: 0.88rem;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Con una cornice nella finestra i nomi scendono tutti insieme, così restano in riga. */
+.vp.is-framed .vp__name {
+    margin-top: calc(var(--s) * 0.2 + 12px);
+}
+
+.vw__people:has(.is-framed) {
+    gap: 30px calc(var(--s, 100px) * 0.44 + 14px);
+}
+
+.vw__people:has(.is-framed) .vp__name {
+    margin-top: calc(var(--s) * 0.2 + 12px);
+}
+
+.vp.is-quiet .vp__photo {
+    opacity: 0.55;
+}
+
+.vp:focus-visible,
+.vk:focus-visible,
+.vw__btn:focus-visible,
+.vs__pick:focus-visible {
+    outline: 2px solid var(--nx-text);
+    outline-offset: 4px;
+    border-radius: 16px;
+}
+
+/* ── Comandi ── */
+
+.vw__foot {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    padding: 14px 20px 26px;
+}
+
+.vk {
+    display: grid;
+    place-items: center;
+    width: 58px;
+    height: 58px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--nx-surface-2);
+    color: var(--nx-text);
+    font-size: 1.15rem;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.vk:hover {
+    background: var(--nx-surface-3);
+}
+
+.vk.is-off,
+.vk.is-off:hover {
+    background: var(--nx-paper);
+    color: var(--nx-paper-ink);
+}
+
+.vk.is-live,
+.vk.is-live:hover {
+    background: var(--nx-ok);
+    color: #06220d;
+}
+
+.vk.is-end,
+.vk.is-end:hover {
+    background: var(--nx-danger);
+    color: #fff;
+}
+
+.vk:focus-visible {
+    border-radius: 50%;
+}
+
+.vk:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+/* ── Fine della chiamata, errori ── */
+
+.vw__over {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 26px;
+    padding: 20px 28px 60px;
+    text-align: center;
+}
+
+.vw__over p {
+    margin: 0;
+    max-width: 300px;
+    font-size: 1.05rem;
+}
+
+.vw__over div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+}
+
+/* ── Audio: microfono e uscita ── */
+
+.vs {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    padding: 14px 22px;
+    overflow-y: auto;
+}
+
+.vs__label {
+    display: block;
+    margin-bottom: 8px;
+    color: var(--nx-text-2);
+    font-size: 0.84rem;
+}
+
+.vs__pick {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    height: 46px;
+    padding: 0 16px;
+    border: 1px solid var(--nx-line);
+    border-radius: 14px;
+    background: var(--nx-surface);
+    color: var(--nx-text);
+    font: 500 0.9rem/1 var(--nx-font);
+    text-align: left;
+    cursor: pointer;
+}
+
+.vs__pick span {
+    overflow: hidden;
+    line-height: 1.4;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.vs__pick i {
+    color: var(--nx-text-2);
+    font-size: 0.75rem;
+}
+
+.vs__level {
+    display: flex;
+    gap: 5px;
+}
+
+.vs__level i {
+    flex: 1;
+    height: 8px;
+    border-radius: 4px;
+    background: var(--nx-surface-3);
+}
+
+.vs__level i.is-on {
+    background: var(--nx-ok);
+}
+
+.vs .ck-switch {
+    padding: 0;
+}
+
+/* ── Menu di una persona ── */
+
+.vm__volume {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 12px 10px;
+}
+
+.vm__volume i {
+    width: 16px;
+    color: var(--nx-text-2);
+    text-align: center;
+}
+
+.vm__volume input {
+    --v: 100%;
+    flex: 1;
+    min-width: 150px;
+    height: 24px;
+    margin: 0;
+    background: none;
+    appearance: none;
+    cursor: pointer;
+}
+
+.vm__volume input::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 4px;
+    background: linear-gradient(90deg, var(--nx-text) var(--v), var(--nx-surface-3) var(--v));
+}
+
+.vm__volume input::-moz-range-track {
+    height: 4px;
+    border-radius: 4px;
+    background: linear-gradient(90deg, var(--nx-text) var(--v), var(--nx-surface-3) var(--v));
+}
+
+.vm__volume input::-webkit-slider-thumb {
+    width: 16px;
+    height: 16px;
+    margin-top: -6px;
+    border-radius: 50%;
+    background: var(--nx-text);
+    appearance: none;
+}
+
+.vm__volume input::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--nx-text);
+}
+
+@media (max-height: 520px) {
+    .vw__people {
+        padding-top: 24px;
+        gap: 26px 34px;
+    }
+
+    .vw__foot {
+        padding-bottom: 14px;
+    }
+
+    .vp {
+        --s: 72px !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .vp__on,
+    .vp__photo {
+        transition: none;
+    }
+}

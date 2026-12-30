@@ -475,6 +475,7 @@ if (!function_exists('gc_fetch')) {
         return [
             'slow' => max(0, min(GC_SLOW_MAX, (int)($settings['slow'] ?? (int)MESSAGE_TIMEOUT))),
             'media' => !isset($settings['media']) || (bool)$settings['media'],
+            'voice' => !isset($settings['voice']) || (bool)$settings['voice'],
             'pinned' => $settings['pinned'] ?? null,
         ];
     }
@@ -487,7 +488,7 @@ if (!function_exists('gc_fetch')) {
     function gc_restore_settings(mysqli $mysqli): void
     {
         $settings = rt_read('g')['settings'] ?? [];
-        if ((isset($settings['slow']) && isset($settings['media'])) || !rt_has_table($mysqli, 'chat_global_settings')) {
+        if ((isset($settings['slow']) && isset($settings['media']) && isset($settings['voice'])) || !rt_has_table($mysqli, 'chat_global_settings')) {
             return;
         }
         $saved = [];
@@ -498,6 +499,7 @@ if (!function_exists('gc_fetch')) {
         rt_push_global(null, static function (array $data) use ($saved): array {
             $data['settings']['slow'] = (int)($data['settings']['slow'] ?? $saved['slow'] ?? (int)MESSAGE_TIMEOUT);
             $data['settings']['media'] = (int)($data['settings']['media'] ?? $saved['media'] ?? 1);
+            $data['settings']['voice'] = (int)($data['settings']['voice'] ?? $saved['voice'] ?? 1);
             return $data;
         });
     }

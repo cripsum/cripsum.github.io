@@ -87,6 +87,10 @@ $config = [
     'policyUrl' => "/$lang/chat-policy",
 ];
 
+// Chiamate: senza migration o senza chiavi la pagina resta com'è.
+require_once __DIR__ . '/voice.php';
+$voiceOn = voice_ready($mysqli);
+
 $kitCssVer = @filemtime(__DIR__ . '/../assets/chat/kit.css') ?: 1;
 $cssVer = @filemtime(__DIR__ . '/../assets/chat/chat.css') ?: 1;
 $kitJsVer = @filemtime(__DIR__ . '/../assets/chat/kit.js') ?: 1;
@@ -105,6 +109,7 @@ $jsVer = @filemtime(__DIR__ . '/../assets/chat/private.js') ?: 1;
     <link rel="stylesheet" href="/assets/chat/chat.css?v=<?= $cssVer ?>">
     <?php /* Shop Godos: cornice, nome, titolo, badge ed effetto chat di chi scrive (kit-chat.js dressCosm). */ ?>
     <link rel="stylesheet" href="<?= htmlspecialchars(cripsum_asset('/assets/cosmetics/cosmetics.css'), ENT_QUOTES) ?>">
+    <?php if ($voiceOn): ?><link rel="stylesheet" href="<?= htmlspecialchars(cripsum_asset('/assets/voice/voice.css'), ENT_QUOTES) ?>"><?php endif; ?>
     <?php cripsum_theme_head(); ?>
 </head>
 
@@ -152,7 +157,8 @@ $jsVer = @filemtime(__DIR__ . '/../assets/chat/private.js') ?: 1;
                     <div class="pc-head__actions" id="pcHeadActions"></div>
                 </header>
 
-                <div class="pc-strip" id="pcRequest" hidden></div>
+                <div id="pcCall" hidden></div>
+                    <div class="pc-strip" id="pcRequest" hidden></div>
                 <div class="pc-strip pc-strip--pinned" id="pcPinned" hidden></div>
                 <div class="pc-searchbar" id="pcChatSearch" hidden></div>
                 <div class="pc-strip pc-strip--history" id="pcBanner" hidden></div>
@@ -172,6 +178,7 @@ $jsVer = @filemtime(__DIR__ . '/../assets/chat/private.js') ?: 1;
     <script src="/assets/chat/kit.js?v=<?= $kitJsVer ?>" defer></script>
     <script src="/assets/chat/kit-chat.js?v=<?= $kitChatVer ?>" defer></script>
     <script src="<?= htmlspecialchars(cripsum_asset('/assets/cosmetics/cosmetics.js'), ENT_QUOTES) ?>" defer></script>
+    <?php if ($voiceOn): ?><script src="<?= htmlspecialchars(cripsum_asset('/assets/voice/voice.js'), ENT_QUOTES) ?>" defer></script><?php endif; ?>
     <script src="/assets/social/user-card.js?v=<?= $cardVer ?>" defer></script>
     <script src="/assets/chat/private.js?v=<?= $jsVer ?>" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>

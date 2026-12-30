@@ -158,6 +158,7 @@ if (!function_exists('notify_counters')) {
         $groupIds = [];
         $userIds = [];
         $mentionIds = [];
+        $rings = [];
         $wanted = [];
 
         foreach ($events as $event) {
@@ -167,7 +168,17 @@ if (!function_exists('notify_counters')) {
                 continue;
             }
             switch ($type) {
+                case 'vr':
+                    // Squilla ancora? Se nel frattempo è finita, l'avviso lo dà la chiamata persa.
+                    if ((int)($event['u'] ?? 0) > time()) {
+                        $rings[(int)$event['k']] = true;
+                        $wanted[] = $event;
+                    }
+                    break;
                 case 'pm':
+                    if (!empty($event['v'])) {
+                        break; // riga di una chiamata a cui c'era: non è una novità
+                    }
                     $privateIds[(int)$event['m']] = true;
                     $wanted[] = $event;
                     break;
@@ -237,7 +248,7 @@ if (!function_exists('notify_counters')) {
             $ids = array_keys($groupIds);
             $marks = implode(',', array_fill(0, count($ids), '?'));
             $stmt = $mysqli->prepare("
-                SELECT m.id, m.chat_id, m.sender_id, m.body, m.message_type, u.username, c.name AS chat_name, c.avatar_url,
+                SELECT m.id, m.chat_id, m.sender_id, m.body, m.message_type, m.metadata_json, u.username, c.name AS chat_name, c.avatar_url,
                        mb.muted_until, mb.notification_level
                 FROM chat_messages m
                 INNER JOIN chat_members mb ON mb.chat_id = m.chat_id AND mb.user_id = ? AND mb.status = 'active'
@@ -288,6 +299,10 @@ if (!function_exists('notify_counters')) {
             $stmt->close();
         }
         $hidden = array_flip(sc_hidden_ids($mysqli, $userId));
+        if ($rings && rt_has_table($mysqli, 'voice_calls')) {
+            $live = $mysqli->query("SELECT id FROM voice_calls WHERE status = 'ringing' AND id IN (" . implode(',', array_map('intval', array_keys($rings))) . ')');
+            $rings = array_fill_keys(array_map(static fn($r) => (int)$r[0], $live->fetch_all(MYSQLI_NUM)), true);
+        }
 
         $items = [];
         foreach ($wanted as $event) {
@@ -295,6 +310,26 @@ if (!function_exists('notify_counters')) {
             $from = (int)($event['f'] ?? 0);
             $seq = (int)($event['s'] ?? 0);
             if ($from > 0 && isset($hidden[$from])) {
+                continue;
+            }
+
+            if ($type === 'vr') {
+                if (!isset($rings[(int)$event['k']])) {
+                    continue;
+                }
+                // Stessa chiave della chat: se resta senza risposta, «Chiamata persa» prende il suo posto.
+                $items['p' . (int)$event['c']] = [
+                    'key' => 'p' . (int)$event['c'],
+                    'seq' => $seq,
+                    'type' => 'call',
+                    'title' => (string)($event['n'] ?? ''),
+                    'text' => rt_t('Ti sta chiamando', 'Is calling you'),
+                    'avatar' => '/includes/get_pfp.php?id=' . $from,
+                    'url' => "/$lang/chiamata?c=" . (int)$event['c'] . '&k=' . (int)$event['k'],
+                    'call' => (int)$event['k'],
+                    'until' => (int)$event['u'],
+                    'silent' => false,
+                ];
                 continue;
             }
 
@@ -307,10 +342,11 @@ if (!function_exists('notify_counters')) {
                 $isRequest = (int)$row['is_request'] === 1;
                 $text = (int)$row['deleted_for_all'] === 1
                     ? rt_t('Messaggio eliminato', 'Message deleted')
-                    : ($row['message_type'] === 'gif' ? 'GIF'
+                    : ($row['message_type'] === 'call' ? rt_t('Chiamata persa', 'Missed call')
+                        : ($row['message_type'] === 'gif' ? 'GIF'
                         : ($row['message_type'] === 'media' && trim((string)$row['message']) === ''
                             ? notify_attachment_label($row['attachment_type'])
-                            : cc_preview($row['message'], 110)));
+                            : cc_preview($row['message'], 110))));
                 $name = (string)(($row['nickname'] ?? '') ?: ($row['display_name'] ?: $row['username']));
                 $items['p' . $row['conversation_id']] = [
                     'key' => 'p' . $row['conversation_id'],
@@ -334,12 +370,14 @@ if (!function_exists('notify_counters')) {
                 $muted = $row['notification_level'] === 'muted' || (!empty($row['muted_until']) && strtotime((string)$row['muted_until']) > time());
                 $text = $row['message_type'] === 'gif' ? 'GIF'
                     : ($row['message_type'] === 'media' && trim((string)$row['body']) === '' ? notify_attachment_label(null) : cc_preview($row['body'], 100));
+                $meta = $row['message_type'] === 'system' ? json_decode((string)$row['metadata_json'], true) : null;
+                $call = ($meta['event'] ?? '') === 'call' ? (string)($meta['username'] ?? '') : '';
                 $items['g' . $row['chat_id']] = [
                     'key' => 'g' . $row['chat_id'],
                     'seq' => $seq,
                     'type' => 'group',
                     'title' => (string)$row['chat_name'],
-                    'text' => '@' . (string)($row['username'] ?? '') . ': ' . $text,
+                    'text' => $call !== '' ? rt_t("@$call ha iniziato una chiamata", "@$call started a call") : '@' . (string)($row['username'] ?? '') . ': ' . $text,
                     'avatar' => cg_safe_avatar($row['avatar_url']) ?: '/img/Susremaster.png',
                     'url' => "/$lang/chat?g=" . (int)$row['chat_id'],
                     'chat' => ['kind' => 'group', 'id' => (int)$row['chat_id']],

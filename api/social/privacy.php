@@ -7,6 +7,8 @@ social_run(static function () use ($mysqli, $userId): void {
     if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         $settings = sc_settings($mysqli, $userId);
         $settings['available'] = rt_has_table($mysqli, 'private_user_settings');
+        require_once __DIR__ . '/../../includes/voice.php';
+        $settings['calls_setting_available'] = rt_has_col($mysqli, 'private_user_settings', 'calls_from') && voice_ready($mysqli);
         $settings['requests_setting_available'] = rt_has_col($mysqli, 'private_user_settings', 'friend_requests_from');
         send_api_success(['settings' => $settings]);
     }

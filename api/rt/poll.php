@@ -50,6 +50,19 @@ if ($userCursor < 0 && !empty($userStamp['events']) && is_array($userStamp['even
     if ($recent) {
         $out['ach'] = array_values(array_unique(array_filter($recent)));
     }
+
+    // Lo stesso per una chiamata che sta squillando mentre si cambia pagina.
+    $ring = null;
+    foreach ($userStamp['events'] as $event) {
+        if (($event['t'] ?? '') === 'vr' && (int)($event['u'] ?? 0) > time()) {
+            $ring = $event;
+        } elseif (($event['t'] ?? '') === 'vs' && $ring && (int)$event['k'] === (int)$ring['k']) {
+            $ring = null;
+        }
+    }
+    if ($ring) {
+        $out['ring'] = $ring;
+    }
 }
 
 if (isset($_GET['g'])) {

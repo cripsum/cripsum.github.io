@@ -137,6 +137,7 @@ if (!function_exists('cg_member')) {
             'promote' => '@' . $name('actor', 'utente') . ' ha promosso @' . $name('target', 'utente') . ' ad admin.',
             'demote' => '@' . $name('actor', 'utente') . ' ha tolto i privilegi di admin a @' . $name('target', 'utente') . '.',
             'owner' => '@' . $name('target', 'utente') . ' è il nuovo proprietario del gruppo.',
+            'call' => '@' . $name('username', 'utente') . ' ha iniziato una chiamata.',
             default => '',
         };
         if ($body === '') {
@@ -248,6 +249,9 @@ if (!function_exists('cg_member')) {
                     if (isset($meta[$key]) && is_string($meta[$key])) {
                         $system[$key] = $meta[$key];
                     }
+                }
+                if (isset($meta['seconds'])) {
+                    $system['seconds'] = (int)$meta['seconds']; // una chiamata finita: quanto è durata
                 }
             }
 
@@ -613,6 +617,9 @@ if (!function_exists('cg_member')) {
                     if (isset($meta[$key]) && is_string($meta[$key])) {
                         $system[$key] = $meta[$key];
                     }
+                }
+                if (isset($meta['seconds'])) {
+                    $system['seconds'] = (int)$meta['seconds']; // una chiamata finita: quanto è durata
                 }
             }
             $groups[] = [
@@ -1014,6 +1021,8 @@ if (!function_exists('cg_member')) {
             throw $e;
         }
 
+        require_once __DIR__ . '/voice.php';
+        voice_on_group_exit($mysqli, $chatId, $userId);
         cg_signal($mysqli, $chatId, ['t' => 'gm', 'm' => $ownerId ?: $leaveId, 'f' => 0, 'q' => 1]);
         cg_signal($mysqli, $chatId, ['t' => 'gx']);
         rt_push_user($userId, ['t' => 'ls']);
@@ -1056,6 +1065,8 @@ if (!function_exists('cg_member')) {
         }
 
         if ($target['status'] === 'active') {
+            require_once __DIR__ . '/voice.php';
+            voice_on_group_exit($mysqli, $chatId, $targetId);
             $safeName = str_replace(['[', ']', '*'], '', (string)$member['name']);
             sc_notify($mysqli, $targetId, ['t' => 'ls'], [
                 'title_it' => 'Rimosso da un gruppo',
@@ -1282,6 +1293,16 @@ if (!function_exists('cg_member')) {
     }
 
     /** Tutto quello che serve al pannello «Dettagli» di un gruppo, in una chiamata. */
+    /** Chi è in chiamata nel gruppo, adesso (includes/voice.php). */
+    function cg_voice(mysqli $mysqli, int $chatId): ?array
+    {
+        if (!rt_has_table($mysqli, 'voice_calls')) {
+            return null;
+        }
+        require_once __DIR__ . '/voice.php';
+        return voice_group_state($mysqli, $chatId, true);
+    }
+
     function cg_details(mysqli $mysqli, int $userId, int $chatId): array
     {
         $member = cg_require($mysqli, $chatId, $userId);
@@ -1304,6 +1325,7 @@ if (!function_exists('cg_member')) {
                 'can_edit_info' => cg_can_edit_info($mysqli, $member),
             ],
             'members' => cg_members($mysqli, $chatId),
+            'voice' => cg_voice($mysqli, $chatId),
         ];
     }
 }

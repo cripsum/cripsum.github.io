@@ -1,0 +1,373 @@
+/*
+ * Le chiamate fuori dalla loro finestra (voice.js): riquadro di chi chiama,
+ * barra piccola, strisce nelle chat, righe «Chiamata» fra i messaggi.
+ *
+ * Il riquadro e la barra compaiono anche sui profili, che non hanno i colori
+ * del tema: per questo ogni variabile ha il suo valore di riserva.
+ */
+
+.vc-dock,
+.vc-mini.is-inline {
+    --vc-bg: var(--nx-surface, #161617);
+    --vc-bg-3: var(--nx-surface-3, #2a2a2d);
+    --vc-line: var(--nx-line, #2a2a2d);
+    --vc-text: var(--nx-text, #f5f5f7);
+    --vc-text-2: var(--nx-text-2, #a1a1a6);
+}
+
+.vc-dock {
+    position: fixed;
+    z-index: 20055;
+    right: 24px;
+    bottom: calc(24px + var(--vc-base, 0px));
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+    max-width: calc(100vw - 24px);
+    color: var(--vc-text);
+    font: 500 0.92rem/1.35 var(--nx-font, "Poppins", system-ui, sans-serif);
+    pointer-events: none;
+}
+
+.vc-dock > * {
+    box-sizing: border-box;
+    pointer-events: auto;
+}
+
+/* Gli altri avvisi salgono sopra. */
+.crt-stack {
+    margin-bottom: var(--vc-up, 0px);
+}
+
+.vc-face {
+    position: relative;
+    display: block;
+    flex: 0 0 auto;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+}
+
+.vc-face > img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.vc-face--icon {
+    display: grid;
+    place-items: center;
+    background: var(--nx-surface-3, #2a2a2d);
+    font-size: 0.85rem;
+}
+
+.vc-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 36px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 980px;
+    background: var(--nx-surface-3, #2a2a2d);
+    color: var(--nx-text, #f5f5f7);
+    font: 600 0.85rem/1 var(--nx-font, "Poppins", system-ui, sans-serif);
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.vc-btn:hover {
+    background: #38383c;
+}
+
+.vc-btn.is-main {
+    background: var(--nx-paper, #f5f5f7);
+    color: var(--nx-paper-ink, #1d1d1f);
+}
+
+.vc-btn.is-main:hover {
+    background: #fff;
+}
+
+.vc-btn:disabled {
+    background: var(--nx-surface-2, #1f1f21);
+    color: var(--nx-text-2, #a1a1a6);
+    cursor: default;
+}
+
+.vc-btn:focus-visible,
+.vc-ic:focus-visible {
+    outline: 2px solid var(--nx-text, #f5f5f7);
+    outline-offset: 3px;
+}
+
+/* ── Chi sta chiamando ── */
+
+.vc-ring {
+    width: 344px;
+    max-width: 100%;
+    padding: 20px 18px 18px;
+    border: 1px solid var(--vc-line);
+    border-radius: 24px;
+    background: var(--vc-bg);
+    box-shadow: 0 24px 56px rgba(0, 0, 0, 0.55);
+    animation: vc-in 0.22s ease both;
+}
+
+@keyframes vc-in {
+    from {
+        opacity: 0;
+        transform: translate3d(0, 14px, 0);
+    }
+}
+
+.vc-ring__who {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    margin: 4px 4px 20px;
+}
+
+.vc-ring__who .vc-face {
+    width: 52px;
+    height: 52px;
+}
+
+.vc-ring__who > div {
+    min-width: 0;
+}
+
+.vc-ring__who strong {
+    display: block;
+    overflow: hidden;
+    font-size: 1.05rem;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.vc-ring__who div > span {
+    color: var(--vc-text-2);
+    font-size: 0.84rem;
+}
+
+.vc-ring__who strong span {
+    color: inherit;
+    font-size: inherit;
+}
+
+.vc-ring__act {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.vc-ring__act .vc-btn {
+    height: 44px;
+}
+
+/* ── Sei in chiamata ── */
+
+.vc-mini {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 8px 8px 12px;
+    border: 1px solid var(--vc-line);
+    border-radius: 99px;
+    background: var(--vc-bg);
+    box-shadow: 0 24px 56px rgba(0, 0, 0, 0.55);
+    font-size: 0.88rem;
+}
+
+/* Nelle chat sta nella colonna, sopra la riga di scrittura: sospesa coprirebbe gli ultimi messaggi. */
+.vc-mini.is-inline {
+    flex: 0 0 auto;
+    margin: 0 12px 8px;
+    background: var(--nx-surface-2, #1f1f21);
+    box-shadow: none;
+    color: var(--vc-text);
+}
+
+.vc-mini__txt {
+    display: flex;
+    flex: 1;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+    margin: 0 4px 0 6px;
+}
+
+.vc-mini__txt strong {
+    max-width: 160px;
+    overflow: hidden;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.vc-mini__txt time {
+    color: var(--vc-text-2);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.vc-ic {
+    display: grid;
+    flex: 0 0 auto;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--vc-bg-3);
+    color: var(--vc-text);
+    font-size: 0.9rem;
+    cursor: pointer;
+}
+
+.vc-ic:hover {
+    background: #38383c;
+}
+
+.vc-ic.is-off {
+    background: var(--nx-paper, #f5f5f7);
+    color: var(--nx-paper-ink, #1d1d1f);
+}
+
+.vc-ic.is-end {
+    background: var(--nx-danger, #ff453a);
+    color: #fff;
+}
+
+/* ── Striscia nelle chat ── */
+
+.vc-strip {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 16px 10px 20px;
+    border-bottom: 1px solid var(--nx-line);
+    background: var(--nx-surface);
+    color: var(--nx-text);
+    font: 500 0.88rem/1.35 var(--nx-font);
+}
+
+.vc-strip[hidden] {
+    display: none;
+}
+
+.vc-strip > i {
+    width: 18px;
+    color: var(--nx-text-2);
+    text-align: center;
+}
+
+.vc-strip__txt {
+    flex: 1;
+    min-width: 0;
+}
+
+.vc-strip__txt strong,
+.vc-strip__txt span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.vc-strip__txt strong {
+    font-weight: 600;
+}
+
+.vc-strip__txt span {
+    color: var(--nx-text-2);
+    font-size: 0.8rem;
+}
+
+.vc-faces {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 0 6px;
+}
+
+.vc-faces .vc-face {
+    width: 28px;
+    height: 28px;
+}
+
+.vc-faces b {
+    display: grid;
+    place-items: center;
+    min-width: 28px;
+    height: 28px;
+    padding: 0 6px;
+    border-radius: 99px;
+    background: var(--nx-surface-3);
+    font: 600 0.7rem/1 var(--nx-font);
+}
+
+/* ── Una chiamata fra i messaggi ── */
+
+.ck-system .vc-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.vc-row > i {
+    color: var(--nx-text);
+}
+
+.vc-row.is-miss > i {
+    color: var(--nx-danger);
+}
+
+.vc-row button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--nx-text);
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+
+@media (max-width: 600px) {
+    .vc-dock {
+        right: 12px;
+        left: 12px;
+        bottom: calc(12px + var(--vc-base, 0px) + env(safe-area-inset-bottom, 0px));
+        align-items: stretch;
+    }
+
+    .vc-ring {
+        width: auto;
+    }
+
+    .vc-mini__txt strong {
+        max-width: none;
+    }
+
+    .vc-strip {
+        gap: 10px;
+        padding: 10px 12px 10px 14px;
+    }
+
+    .vc-strip .vc-face:nth-child(n+3) {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .vc-ring {
+        animation: none;
+    }
+}

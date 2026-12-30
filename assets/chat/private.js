@@ -17,6 +17,8 @@
 
     const { h, icon, t } = K;
     const RT = window.CripsumRT || null;
+    // Chiamate: null se sul sito non sono attive (assets/voice/voice.js).
+    const Voice = window.CripsumVoice && window.CripsumVoice.ready ? window.CripsumVoice : null;
     const me = cfg.user;
     const lang = K.lang;
 
@@ -168,7 +170,24 @@
         pc_sys_avatar: { it: '@{username} ha cambiato l\'immagine del gruppo', en: '@{username} changed the group picture' },
         pc_sys_promote: { it: '@{actor} ha reso admin @{target}', en: '@{actor} made @{target} an admin' },
         pc_sys_demote: { it: '@{actor} ha tolto il ruolo di admin a @{target}', en: '@{actor} removed @{target} as admin' },
-        pc_sys_owner: { it: '@{target} è il nuovo proprietario del gruppo', en: '@{target} is the new group owner' }
+        pc_sys_owner: { it: '@{target} è il nuovo proprietario del gruppo', en: '@{target} is the new group owner' },
+        pc_sys_call: { it: '@{username} ha iniziato una chiamata', en: '@{username} started a call' },
+        pc_call: { it: 'Chiama', en: 'Call' },
+        pc_call_off: { it: 'Voce non disponibile', en: 'Voice is not available' },
+        pc_call_missed: { it: 'Chiamata persa, {time}', en: 'Missed call, {time}' },
+        pc_call_unanswered: { it: 'Nessuna risposta, {time}', en: 'No answer, {time}' },
+        pc_call_declined: { it: 'Chiamata rifiutata, {time}', en: 'Call declined, {time}' },
+        pc_call_done: { it: 'Chiamata, {length}', en: 'Call, {length}' },
+        pc_call_group_done: { it: 'Chiamata di gruppo, {length}', en: 'Group call, {length}' },
+        pc_call_missed_short: { it: 'Chiamata persa', en: 'Missed call' },
+        pc_call_short: { it: 'Chiamata vocale', en: 'Voice call' },
+        pc_call_again: { it: 'Richiama', en: 'Call back' },
+        pc_call_retry: { it: 'Riprova', en: 'Try again' },
+        pc_call_live: { it: 'Chiamata in corso', en: 'Call in progress' },
+        pc_call_by: { it: 'Iniziata da {name}, {length}', en: 'Started by {name}, {length}' },
+        pc_call_sec: { it: '{n} sec', en: '{n} sec' },
+        pc_call_min: { it: '{n} min', en: '{n} min' },
+        pc_call_hour: { it: '{h} h {n} min', en: '{h} h {n} min' }
     });
 
     K.setCustomEmojis(cfg.emojis);
@@ -179,7 +198,7 @@
         app: $('pcApp'), list: $('pcList'), filters: $('pcFilters'), search: $('pcSearch'),
         welcome: $('pcWelcome'), conversation: $('pcConversation'), messages: $('pcMessages'), composer: $('pcComposer'),
         headAvatar: $('pcHeadAvatar'), headName: $('pcHeadName'), headStatus: $('pcHeadStatus'), headActions: $('pcHeadActions'),
-        request: $('pcRequest'), pinned: $('pcPinned'), chatSearch: $('pcChatSearch'), banner: $('pcBanner'),
+        request: $('pcRequest'), call: $('pcCall'), pinned: $('pcPinned'), chatSearch: $('pcChatSearch'), banner: $('pcBanner'),
         details: $('pcDetails'), detailsBackdrop: $('pcDetailsBackdrop')
     };
 
@@ -254,8 +273,28 @@
         return t(type === 'image' ? 'att_photo' : type === 'video' ? 'att_video' : type === 'audio' ? 'att_audio' : 'att_file');
     }
 
+    /** Durata a parole: «48 sec», «12 min», «1 h 5 min». */
+    function callLength(seconds) {
+        const s = Math.max(0, Math.round(Number(seconds) || 0));
+        if (s < 60) return t('pc_call_sec', { n: s });
+        const minutes = Math.round(s / 60);
+        return minutes < 60 ? t('pc_call_min', { n: minutes }) : t('pc_call_hour', { h: Math.floor(minutes / 60), n: minutes % 60 });
+    }
+
+    /** Una chiamata privata fra i messaggi: testo, e «Richiama» a chi l'ha persa. */
+    function callItem(message, mine) {
+        const call = message.call || { status: 'missed', seconds: 0 };
+        const time = K.formatTime(message.ts);
+        if (call.status === 'missed' || call.status === 'declined') {
+            const key = call.status === 'declined' ? 'pc_call_declined' : (mine ? 'pc_call_unanswered' : 'pc_call_missed');
+            return { text: t(key, { time }), missed: true, again: Voice ? t(mine ? 'pc_call_retry' : 'pc_call_again') : '' };
+        }
+        return { text: t('pc_call_done', { length: callLength(call.seconds) }), missed: false, again: '' };
+    }
+
     function systemText(system, fallback) {
         if (!system || !system.event) return fallback || '';
+        if (system.event === 'call' && system.seconds !== undefined) return t('pc_call_group_done', { length: callLength(system.seconds) });
         const key = 'pc_sys_' + system.event;
         const text = t(key, system);
         return text === key ? (fallback || '') : text;
@@ -282,6 +321,10 @@
         if (chat.last_message_type === 'deleted') body = t('pc_deleted');
         else if (chat.last_message_type === 'gif') body = 'GIF';
         else if (chat.last_message_type === 'sticker') body = 'Sticker';
+        else if (chat.last_message_type === 'call') {
+            const missed = chat.last_message_call && chat.last_message_call.status === 'missed' && !mine;
+            return { text: t(missed ? 'pc_call_missed_short' : 'pc_call_short') };
+        }
         else if (chat.last_message_type === 'media') body = attachmentLabel(chat.last_message_attachment_type) + (chat.last_message_text ? ' · ' + chat.last_message_text : '');
         else body = chat.last_message_text || '';
         return { text: (mine ? t('pc_you') + ': ' : '') + body, mine };
@@ -477,6 +520,7 @@
         authors: 'never',
         onAction: handleAction,
         onReachTop: loadOlder,
+        onCall: () => startCall(),
         onBottom: () => {
             list.clearUnreadDivider();
             markRead();
@@ -486,7 +530,9 @@
     function toItem(message) {
         const mine = Number(message.sender_id) === Number(me.id);
         const isGroup = message.kind === 'group';
-        const system = message.message_type === 'system' ? systemText(message.system, message.body) : null;
+        const call = message.message_type === 'call' && !message.is_deleted ? callItem(message, mine)
+            : (message.system && message.system.event === 'call' ? { missed: false, again: '' } : null);
+        const system = message.message_type === 'system' ? systemText(message.system, message.body) : (call ? call.text : null);
         const chat = activeChat();
         const reply = message.reply ? {
             id: message.reply.id,
@@ -516,6 +562,7 @@
                 cosm: message.cosm || null
             },
             system,
+            call: call ? { missed: call.missed, again: call.again } : null,
             deleted: !!message.is_deleted,
             text: message.is_deleted ? '' : (message.body || ''),
             gif: !message.is_deleted && message.message_type === 'gif' && message.media_url
@@ -809,10 +856,60 @@
         if (headBits) els.headName.appendChild(headBits);
         paintStatus();
 
+        paintCallButton();
         els.headActions.append(
             h('button', { type: 'button', class: 'ck-icon-btn', title: t('pc_search_chat'), 'aria-label': t('pc_search_chat'), onClick: () => toggleChatSearch() }, icon('fa-solid fa-magnifying-glass')),
             h('button', { type: 'button', class: 'ck-icon-btn', title: t('pc_details'), 'aria-label': t('pc_details'), onClick: () => toggleDetails() }, icon('fa-solid fa-circle-info')),
             h('button', { type: 'button', class: 'ck-icon-btn', title: t('act_more'), 'aria-label': t('act_more'), onClick: (event) => openChatMenu(chat, event.currentTarget, true) }, icon('fa-solid fa-ellipsis-vertical')));
+    }
+
+    // ── Chiamate ───────────────────────────────────────────────────────────
+
+    function startCall() {
+        const chat = activeChat();
+        if (Voice && chat) Voice.open({ kind: chat.kind, id: chat.id });
+    }
+
+    /**
+     * La cornetta: nei gruppi sempre, in privato solo se l'altro riceve
+     * chiamate da me (lo dicono i dettagli, che arrivano un attimo dopo).
+     * Grigia se il portatile che fa funzionare la voce è spento.
+     */
+    function paintCallButton() {
+        const old = els.headActions.querySelector('.pc-call');
+        const chat = activeChat();
+        const can = Voice && chat && (chat.kind === 'group' || (state.details && state.details.other && state.details.other.can_call));
+        if (!can) return void (old && old.remove());
+        if (old) return;
+        const button = h('button', { type: 'button', class: 'ck-icon-btn pc-call', title: t('pc_call'), 'aria-label': t('pc_call'), onClick: startCall }, icon('fa-solid fa-phone'));
+        els.headActions.prepend(button);
+        Voice.available().then((ok) => {
+            if (ok) return;
+            button.disabled = true;
+            button.title = t('pc_call_off');
+            button.setAttribute('aria-label', t('pc_call_off'));
+            Voice.whenBack(button, () => {
+                button.remove();
+                paintCallButton();
+            });
+        });
+    }
+
+    /** Striscia «Chiamata in corso» del gruppo aperto. */
+    function paintCall() {
+        if (!Voice) return;
+        const chat = activeChat();
+        const live = chat && chat.kind === 'group' && state.details ? state.details.voice : null;
+        Voice.strip(els.call, live ? {
+            icon: 'fa-phone',
+            title: t('pc_call_live'),
+            text: t('pc_call_by', { name: live.by, length: callLength(Math.max(60, Date.now() / 1000 - live.at)) }),
+            people: live.p, count: live.n, call: { kind: 'group', id: chat.id }
+        } : null);
+    }
+    if (Voice) {
+        Voice.onChange(paintCall);
+        setInterval(paintCall, 60000); // i minuti
     }
 
     function paintStatus() {
@@ -840,6 +937,8 @@
 
     function paintStrips() {
         const chat = activeChat();
+        paintCall();
+        if (chat) paintCallButton();
         K.clear(els.request);
         els.request.hidden = true;
         composer.setDisabled(false);
@@ -2040,6 +2139,12 @@
                 setTyping(key, event.n || '', !!event.on, event.until);
                 break;
             }
+            case 'vc':
+                if (isActive('group', event.g) && state.details) {
+                    state.details.voice = event.v || null;
+                    paintCall();
+                }
+                break;
             case 'gx':
                 if (event.g && isActive('group', event.g)) loadDetails(state.openToken);
                 refreshList();

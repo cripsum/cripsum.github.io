@@ -502,6 +502,10 @@ function mod_set_muted_until(mysqli $mysqli, int $userId, ?string $until): bool
     if ($ok) {
         require_once __DIR__ . '/realtime.php';
         rt_push_user($userId, ['t' => 'cm', 'until' => $until !== null ? (int)strtotime($until) : 0]);
+        if ($until !== null) {
+            require_once __DIR__ . '/voice.php';
+            voice_drop($userId, VOICE_GLOBAL_ROOM); // mutato in chat globale: fuori anche dalla voce
+        }
     }
     return $ok;
 }
@@ -837,6 +841,9 @@ function mod_on_ban(mysqli $mysqli, array $target, int $adminId, string $adminUs
     $userId = (int)$target['id'];
     $username = (string)($target['username'] ?? ('Utente #' . $userId));
     $email = trim((string)($target['email'] ?? ''));
+
+    require_once __DIR__ . '/voice.php';
+    voice_drop($userId); // fuori da qualunque chiamata
 
     if (mod_ensure_table($mysqli)) {
         try {

@@ -193,6 +193,11 @@ body.ck-page *::after {
     transform: scale(0.92);
 }
 
+.ck-icon-btn:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
 .ck-icon-btn.is-active {
     background: var(--ck-accent-soft);
     color: #8fb0ff;
@@ -2347,6 +2352,22 @@ select.ck-input option {
 
 .ck-privacy__row:hover {
     background: var(--ck-surface);
+}
+
+.ck-privacy__row--pick {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.ck-privacy__row--pick strong {
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.ck-privacy__row--pick .ck-btn i {
+    font-size: 0.7em;
 }
 
 /* ── Scheda utente (assets/social/user-card.js) ───────────────────────── */
