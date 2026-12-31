@@ -1,0 +1,52 @@
+# Scritto da deliverit-src/tools/publish.mjs: si modifica deliverit-src/static/htaccess.txt e si ricostruisce.
+Options -Indexes
+DirectoryIndex index.html
+ErrorDocument 404 /404.html
+
+RewriteEngine On
+
+# la prova del certificato deve poter passare sempre
+RewriteRule ^\.well-known/ - [L]
+RewriteRule (?:^|/)\. - [F,L]
+
+# ohpygames.cripsum.com per ora porta al gioco: 302 e non 301, perche' un giorno sara' la pagina dello studio
+RewriteCond %{HTTP_HOST} ^ohpygames\.cripsum\.com$ [NC]
+RewriteRule ^(.*)$ https://deliverit.cripsum.com/$1 [R=302,L]
+
+# cripsum.com/deliverit/... porta sempre al sottodominio. 302 finche' tutto e' stabile: i 301 restano nei browser
+RewriteCond %{HTTP_HOST} !^deliverit\.cripsum\.com$ [NC]
+RewriteRule ^(.*)$ https://deliverit.cripsum.com/$1 [R=302,L]
+
+# https: le regole del sito non valgono nelle cartelle che hanno le loro.
+# Dietro a Cloudflare si guarda anche quello che dice lui, altrimenti si girerebbe in tondo.
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=302,L]
+
+AddType font/woff2 .woff2
+AddType image/webp .webp
+AddType video/mp4 .mp4
+AddType application/octet-stream .bin
+
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css text/javascript application/javascript application/json image/svg+xml application/xml text/plain
+</IfModule>
+
+<IfModule mod_headers.c>
+  Header always set Content-Security-Policy "{{csp}}"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "camera=(), geolocation=(), microphone=()"
+  Header set Cache-Control "no-cache"
+  # questi hanno l'impronta nel nome, loro o della cartella: si tengono un anno
+  <FilesMatch "\.(?:bin|webp|svg|woff2|mp3|mp4|js|css)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+  <FilesMatch "^(?:icon-\d+\.png|og\.jpg)$">
+    Header set Cache-Control "public, max-age=86400"
+  </FilesMatch>
+  <FilesMatch "\.zip$">
+    Header set Content-Disposition "attachment"
+    Header set Cache-Control "public, max-age=86400"
+  </FilesMatch>
+</IfModule>

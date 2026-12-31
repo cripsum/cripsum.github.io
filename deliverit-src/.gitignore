@@ -1,0 +1,11 @@
+# si rifanno da soli: npm install, npm run materials, npm run costruisci
+node_modules/
+materials/
+build/
+src/generated/
+index.html
+it/
+.vite/
+*.timestamp-*
+*.log
+*.zip

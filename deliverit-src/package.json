@@ -1,0 +1,16 @@
+{
+  "name": "deliverit-page",
+  "private": true,
+  "type": "module",
+  "description": "La pagina di DELIVER IT! (deliverit.cripsum.com). Vedi PIANO.md e LEGGIMI.md.",
+  "scripts": {
+    "materials": "node tools/materials.mjs",
+    "costruisci": "node tools/publish.mjs",
+    "guarda": "node tools/server.mjs",
+    "foto": "node tools/photos.mjs"
+  },
+  "devDependencies": {
+    "three": "0.188.0",
+    "vite": "8.4.6"
+  }
+}

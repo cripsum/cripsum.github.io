@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="it" data-root="../" data-address="https://deliverit.cripsum.com/it/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DELIVER IT! – gioco di consegne in cooperativa, beta aperta</title>
+<meta name="description" content="Fino a sei corrieri, un camion e pacchi che non vogliono farsi consegnare. Scarica la beta aperta per Windows.">
+<meta name="theme-color" content="#2F6673">
+<script>(function(){
+var d=document.documentElement,c=d.classList,n=navigator,q=location.search,kept={};
+try{kept=JSON.parse(localStorage.getItem('deliverit')||'{}')}catch(e){}
+c.add('js');
+if(/Android|iPhone|iPad|iPod/i.test(n.userAgent)||(n.maxTouchPoints>1&&/Mac/.test(n.platform||'')))c.add('phone');
+var calm=matchMedia('(prefers-reduced-motion: reduce)').matches&&!kept.want3d,thrift=n.connection&&n.connection.saveData;
+if(/[?&]ferma/.test(q)||calm||thrift||!window.WebGL2RenderingContext||!window.DecompressionStream)return;
+c.add('stage','shut');
+setTimeout(function(){if(!window.deliveritReady)c.remove('shut')},6500);
+})()</script>
+<link rel="canonical" href="https://deliverit.cripsum.com/it/">
+<link rel="alternate" hreflang="en" href="https://deliverit.cripsum.com/">
+<link rel="alternate" hreflang="it" href="https://deliverit.cripsum.com/it/">
+<link rel="alternate" hreflang="x-default" href="https://deliverit.cripsum.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="DELIVER IT!">
+<meta property="og:title" content="DELIVER IT! – gioco di consegne in cooperativa, beta aperta">
+<meta property="og:description" content="Fino a sei corrieri, un camion e pacchi che non vogliono farsi consegnare. Scarica la beta aperta per Windows.">
+<meta property="og:url" content="https://deliverit.cripsum.com/it/">
+<meta property="og:image" content="https://deliverit.cripsum.com/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Il camion rosso e crema di DELIVER IT! in una piazza, con i corrieri che salutano">
+<meta property="og:locale" content="it_IT">
+<meta property="og:locale:alternate" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="DELIVER IT! – gioco di consegne in cooperativa, beta aperta">
+<meta name="twitter:description" content="Fino a sei corrieri, un camion e pacchi che non vogliono farsi consegnare. Scarica la beta aperta per Windows.">
+<meta name="twitter:image" content="https://deliverit.cripsum.com/og.jpg">
+<link rel="icon" type="image/png" sizes="32x32" href="../icon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<link rel="preload" as="font" type="font/woff2" href="../assets/Stampino-DrXkWRCy.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="../assets/Etichetta-BRrAucsW.woff2" crossorigin>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"DELIVER IT!","url":"https://deliverit.cripsum.com/it/","description":"Fino a sei corrieri, un camion e pacchi che non vogliono farsi consegnare. Scarica la beta aperta per Windows.","image":"https://deliverit.cripsum.com/og.jpg","inLanguage":["en","it"],"gamePlatform":"PC game","operatingSystem":"Windows 10, Windows 11","applicationCategory":"Game","softwareVersion":"0.9.19","playMode":["CoOp","SinglePlayer"],"numberOfPlayers":{"@type":"QuantitativeValue","minValue":1,"maxValue":6},"author":{"@type":"Organization","name":"OHPY Games"},"publisher":{"@type":"Organization","name":"OHPY Games"},"sameAs":["https://www.tiktok.com/@ohpygames","https://www.youtube.com/@OHPYGames","https://discord.gg/XdheJHVURw"]}</script>
+  <script type="module" crossorigin src="../assets/main--NgE2jy9.js"></script>
+  <link rel="stylesheet" crossorigin href="../assets/main-B93mvXSb.css">
+</head>
+<body>
+<a class="skip" href="#get">Salta alla fine</a>
+<header class="top" id="top">
+  <a class="plate" href="#yard"><img src="../assets/logo-DfCkLPqz.svg" alt="DELIVER IT!" width="118" height="63"></a>
+  <nav aria-label="Menu">
+    <button type="button" class="btn small cream round" data-sound aria-pressed="false" aria-label="Suono acceso" data-on="Suono acceso" data-off="Suono spento" hidden><span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9zM16.3 8.3l-1.4 1.4 2.3 2.3-2.3 2.3 1.4 1.4 2.3-2.3 2.3 2.3 1.4-1.4-2.3-2.3 2.3-2.3-1.4-1.4-2.3 2.3z"/></svg><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9zM15 8.2v7.6c1.5-.7 2.5-2.1 2.5-3.8S16.500 8.900 15 8.200zM15 3.500v2.300c2.700.9 4.700 3.300 4.700 6.200s-2 5.300-4.700 6.200v2.300c4-.9 7-4.400 7-8.500s-3-7.600-7-8.500z"/></svg></span></button>
+    <a class="btn small cream round lang" href="../" hreflang="en" lang="en" aria-label="English"><span>EN</span></a>
+    <a class="btn small red" data-download data-short href="../files/DeliverIt-Beta-0.9.19.zip" download><span>Scarica</span></a>
+  </nav>
+</header>
+
+<div class="backdrop" aria-hidden="true"></div>
+<canvas id="canvas" aria-hidden="true"></canvas>
+<div class="shutter" aria-hidden="true"><i></i><div class="slats"><img src="../assets/logo-DfCkLPqz.svg" alt="" width="474" height="253"><b data-percent>0%</b></div></div>
+
+<main>
+
+<section class="scene" id="yard" data-scene="yard" data-photo="../media-8d6cee2033/yard.webp" data-photo-tall="../media-8d6cee2033/yard-tall.webp">
+  <picture class="photo"><source media="(max-width: 760px)" srcset="../media-8d6cee2033/yard-tall.webp" width="900" height="1000"><img src="../media-8d6cee2033/yard.webp" alt="Il camion rosso e crema di DELIVER IT! in una piazza, con i corrieri che salutano" width="1600" height="900" fetchpriority="high" decoding="async"></picture>
+  <div class="hold"><div class="panel hero">
+    <h1 class="sign "><span>DELIVER IT!</span></h1>
+    <p class="note">Fino a sei corrieri, un camion e pacchi che non vogliono proprio farsi consegnare.</p>
+    <div class="buttons"><button type="button" class="btn red" data-share hidden><span>Mandami il link</span></button><a class="btn red" data-download href="../files/DeliverIt-Beta-0.9.19.zip" download><span>Scarica la beta</span></a><a class="btn teal" href="https://discord.gg/XdheJHVURw" rel="noopener"><span>Entra nel Discord</span></a></div>
+    <p class="small-print"><span class="only-phone">Si gioca su PC Windows. </span>Windows 10 e 11 · 248 MB · versione 0.9.19</p>
+    <p class="small-print want3d" hidden><button type="button" class="link" data-3d>Guarda in 3D</button></p>
+  </div>
+  <a class="arrow" href="#load" tabindex="-1" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18l-9 12z"/></svg></a></div>
+</section>
+
+<section class="scene" id="load" data-scene="load" data-photo="../media-8d6cee2033/load.webp" data-photo-tall="../media-8d6cee2033/load-tall.webp">
+  <picture class="photo"><source media="(max-width: 760px)" srcset="../media-8d6cee2033/load-tall.webp" width="900" height="1000"><img src="../media-8d6cee2033/load.webp" alt="I corrieri portano i pacchi sulla rampa del camion mentre un cocomero rotola via" width="1600" height="900" loading="lazy" decoding="async"></picture>
+  <div class="hold"><div class="panel"><h2 class="sign "><span>Carica il camion</span></h2><p class="note">Deve starci tutto. Le cinghie aiutano.</p></div></div>
+</section>
+
+<section class="scene" id="drive" data-scene="drive" data-photo="../media-8d6cee2033/drive.webp" data-photo-tall="../media-8d6cee2033/drive-tall.webp">
+  <picture class="photo"><source media="(max-width: 760px)" srcset="../media-8d6cee2033/drive-tall.webp" width="900" height="1000"><img src="../media-8d6cee2033/drive.webp" alt="Il camion attraversa la città sotto la pioggia" width="1600" height="900" loading="lazy" decoding="async"></picture>
+  <div class="hold"><div class="panel road"><h2 class="sign post"><span>Guida</span></h2><p><span class="post"><span>Pioggia, neve, notte,</span></span> <span class="post"><span>traffico, polizia.</span></span> <span class="post"><span>Ogni viaggio è diverso.</span></span></p></div></div>
+</section>
+
+<section class="scene" id="parcels" data-scene="parcels" data-photo="../media-8d6cee2033/parcels.webp" data-photo-tall="../media-8d6cee2033/parcels-tall.webp">
+  <picture class="photo"><source media="(max-width: 760px)" srcset="../media-8d6cee2033/parcels-tall.webp" width="900" height="1000"><img src="../media-8d6cee2033/parcels.webp" alt="Un vecchio vaso con i manici su una pedana di legno, davanti al camion" width="1600" height="900" loading="lazy" decoding="async"></picture>
+  <div class="hold"><div class="panel">
+    <div class="intro"><h2 class="sign "><span>72 pacchi</span></h2><p class="note">Ognuno è un problema diverso.</p></div>
+    <ul class="tags" id="tags">
+      <li class="tag on" data-parcel="Vase">
+        <img src="../media-8d6cee2033/parcel-Vase.webp" alt="" width="400" height="400" loading="lazy" decoding="async">
+        <h3>Vaso del bisnonno</h3>
+        <dl><div><dt>Cosa fa</dt><dd>Alto e fragile: si ribalta</dd></div><div><dt>Come si tratta</dt><dd>Appoggialo a una parete</dd><dd>Curve larghe</dd></div></dl>
+      </li>
+      <li class="tag" data-parcel="Piano">
+        <img src="../media-8d6cee2033/parcel-Piano.webp" alt="" width="400" height="400" loading="lazy" decoding="async">
+        <h3>Pianoforte</h3>
+        <dl><div><dt>Cosa fa</dt><dd>Pesantissimo, stona a ogni colpo</dd></div><div><dt>Come si tratta</dt><dd>Portalo in tre</dd><dd>Non farlo sbattere</dd></div></dl>
+      </li>
+      <li class="tag" data-parcel="Cactus">
+        <img src="../media-8d6cee2033/parcel-Cactus.webp" alt="" width="400" height="400" loading="lazy" decoding="async">
+        <h3>Cactus gigante</h3>
+        <dl><div><dt>Cosa fa</dt><dd>Punge: dopo un po' lo molli</dd></div><div><dt>Come si tratta</dt><dd>Portalo a turno</dd><dd>Fai tragitti brevi</dd></div></dl>
+      </li>
+      <li class="tag" data-parcel="Cake">
+        <img src="../media-8d6cee2033/parcel-Cake.webp" alt="" width="400" height="400" loading="lazy" decoding="async">
+        <h3>Torta a tre piani</h3>
+        <dl><div><dt>Cosa fa</dt><dd>Se si inclina, la crema scivola</dd></div><div><dt>Come si tratta</dt><dd>Tienila in piano</dd><dd>Niente frenate brusche</dd></div></dl>
+      </li>
+      <li class="tag" data-parcel="Ticking">
+        <img src="../media-8d6cee2033/parcel-Ticking.webp" alt="" width="400" height="400" loading="lazy" decoding="async">
+        <h3>Pacco che ticchetta</h3>
+        <dl><div><dt>Cosa fa</dt><dd>Quando il tempo scade, esplode</dd></div><div><dt>Come si tratta</dt><dd>Guarda il tempo sullo schermo</dd><dd>Consegnalo per primo</dd></div></dl>
+      </li>
+      <li class="tag" data-parcel="Penguin">
+        <img src="../media-8d6cee2033/parcel-Penguin.webp" alt="" width="400" height="400" loading="lazy" decoding="async">
+        <h3>Pinguino</h3>
+        <dl><div><dt>Cosa fa</dt><dd>Segue chi l'ha preso in braccio</dd></div><div><dt>Come si tratta</dt><dd>Prendilo una volta</dd><dd>Poi cammina: ti segue</dd></div></dl>
+      </li>
+      <li class="tag" data-parcel="Beware">
+        <img src="../media-8d6cee2033/parcel-Beware.webp" alt="" width="400" height="400" loading="lazy" decoding="async">
+        <h3>NON APRIRE</h3>
+        <dl><div><dt>Cosa fa</dt><dd>Con rumori e botte si arrabbia</dd></div><div><dt>Come si tratta</dt><dd>Non aprirla</dd><dd>Se afferra qualcuno, liberalo</dd></div></dl>
+      </li>
+      <li class="tag" data-parcel="Disco">
+        <img src="../media-8d6cee2033/parcel-Disco.webp" alt="" width="400" height="400" loading="lazy" decoding="async">
+        <h3>Palla da discoteca</h3>
+        <dl><div><dt>Cosa fa</dt><dd>Con la musica fa ballare tutti</dd></div><div><dt>Come si tratta</dt><dd>Spegni la radio</dd><dd>Niente botte</dd></div></dl>
+      </li>
+      <li class="tag" data-parcel="Mannequin">
+        <img src="../media-8d6cee2033/parcel-Mannequin.webp" alt="" width="400" height="400" loading="lazy" decoding="async">
+        <h3>Manichino</h3>
+        <dl><div><dt>Cosa fa</dt><dd>Si muove se nessuno lo guarda</dd></div><div><dt>Come si tratta</dt><dd>Tienilo d'occhio</dd><dd>Legato non va lontano</dd></div></dl>
+      </li>
+      <li class="tag" data-parcel="Fishbowl">
+        <img src="../media-8d6cee2033/parcel-Fishbowl.webp" alt="" width="400" height="400" loading="lazy" decoding="async">
+        <h3>Pesce rosso</h3>
+        <dl><div><dt>Cosa fa</dt><dd>Se la inclini, l'acqua esce</dd></div><div><dt>Come si tratta</dt><dd>Tienila in piano</dd><dd>La pioggia la riempie</dd></div></dl>
+      </li>
+      <li class="tag" data-parcel="Melon">
+        <img src="../media-8d6cee2033/parcel-Melon.webp" alt="" width="400" height="400" loading="lazy" decoding="async">
+        <h3>Cocomero premiato</h3>
+        <dl><div><dt>Cosa fa</dt><dd>Rotola via e si spacca</dd></div><div><dt>Come si tratta</dt><dd>Incastralo tra gli altri pacchi</dd><dd>Non lasciarlo sulla rampa</dd></div></dl>
+      </li>
+      <li class="tag" data-parcel="Pizzas">
+        <img src="../media-8d6cee2033/parcel-Pizzas.webp" alt="" width="400" height="400" loading="lazy" decoding="async">
+        <h3>Quattro pizze</h3>
+        <dl><div><dt>Cosa fa</dt><dd>Fredde valgono meno</dd></div><div><dt>Come si tratta</dt><dd>Consegnale per prime</dd><dd>Tienile in piano</dd></div></dl>
+      </li>
+      <li class="tag" data-parcel="Egg">
+        <img src="../media-8d6cee2033/parcel-Egg.webp" alt="" width="400" height="400" loading="lazy" decoding="async">
+        <h3>Uovo di qualcosa</h3>
+        <dl><div><dt>Cosa fa</dt><dd>Se si scalda, si schiude</dd></div><div><dt>Come si tratta</dt><dd>Poco tempo in braccio</dd><dd>Mettilo al freddo</dd></div></dl>
+      </li>
+      <li class="tag" data-parcel="Rocket">
+        <img src="../media-8d6cee2033/parcel-Rocket.webp" alt="" width="400" height="400" loading="lazy" decoding="async">
+        <h3>Razzo del nipote</h3>
+        <dl><div><dt>Cosa fa</dt><dd>Se lo urti, parte a razzo</dd></div><div><dt>Come si tratta</dt><dd>Non premere il pulsante</dd><dd>Niente botte</dd></div></dl>
+      </li>
+      <li class="tag" data-parcel="Goose">
+        <img src="../media-8d6cee2033/parcel-Goose.webp" alt="" width="400" height="400" loading="lazy" decoding="async">
+        <h3>Oca</h3>
+        <dl><div><dt>Cosa fa</dt><dd>Per terra carica e stende tutti</dd></div><div><dt>Come si tratta</dt><dd>Tienila in braccio</dd><dd>Un pugno la fa scappare</dd></div></dl>
+      </li>
+      <li class="tag" data-parcel="Octopus">
+        <img src="../media-8d6cee2033/parcel-Octopus.webp" alt="" width="400" height="400" loading="lazy" decoding="async">
+        <h3>Il polpo del sindaco</h3>
+        <dl><div><dt>Cosa fa</dt><dd>Se si spaventa, spruzza inchiostro</dd></div><div><dt>Come si tratta</dt><dd>Niente botte, niente rumori</dd><dd>Lontano da chi guida</dd></div></dl>
+      </li>
+      <li class="tag" data-parcel="Superball">
+        <img src="../media-8d6cee2033/parcel-Superball.webp" alt="" width="400" height="400" loading="lazy" decoding="async">
+        <h3>Palla pazza</h3>
+        <dl><div><dt>Cosa fa</dt><dd>Rimbalza sempre più forte</dd></div><div><dt>Come si tratta</dt><dd>Non farla cadere</dd><dd>Lontana dai pacchi fragili</dd></div></dl>
+      </li>
+      <li class="tag" data-parcel="Mirror">
+        <img src="../media-8d6cee2033/parcel-Mirror.webp" alt="" width="400" height="400" loading="lazy" decoding="async">
+        <h3>Specchio antico</h3>
+        <dl><div><dt>Cosa fa</dt><dd>Chi lo porta va al contrario</dd></div><div><dt>Come si tratta</dt><dd>Muoviti piano</dd><dd>Fatti guidare da un amico</dd></div></dl>
+      </li>
+      <li class="tag" data-parcel="Chandelier">
+        <img src="../media-8d6cee2033/parcel-Chandelier.webp" alt="" width="400" height="400" loading="lazy" decoding="async">
+        <h3>Lampadario del teatro</h3>
+        <dl><div><dt>Cosa fa</dt><dd>Dondola, e le gocce si rompono</dd></div><div><dt>Come si tratta</dt><dd>Cammina piano</dd><dd>Non girarti di scatto</dd></div></dl>
+      </li>
+      <li class="tag" data-parcel="Slime">
+        <img src="../media-8d6cee2033/parcel-Slime.webp" alt="" width="400" height="400" loading="lazy" decoding="async">
+        <h3>Gelatina viva</h3>
+        <dl><div><dt>Cosa fa</dt><dd>Si appiccica a muri e mani</dd></div><div><dt>Come si tratta</dt><dd>Lanciala per staccarla</dd></div></dl>
+      </li>
+    </ul>
+    <p class="more note">E altri 52.</p>
+  </div>
+  <div class="turn" hidden><button type="button" class="btn small cream round" data-step="-1" aria-label="Pacco precedente" aria-controls="tags"><span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3v18L4 12z"/></svg></span></button><p aria-hidden="true">Trascinalo per girarlo</p><button type="button" class="btn small cream round" data-step="1" aria-label="Pacco successivo" aria-controls="tags"><span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v18l12-9z"/></svg></span></button></div></div>
+</section>
+
+<section class="scene" id="trouble" data-scene="trouble" data-photo="../media-8d6cee2033/trouble.webp" data-photo-tall="../media-8d6cee2033/trouble-tall.webp">
+  <picture class="photo"><source media="(max-width: 760px)" srcset="../media-8d6cee2033/trouble-tall.webp" width="900" height="1000"><img src="../media-8d6cee2033/trouble.webp" alt="Il camion coricato su un fianco in una nuvola di fumo tondo, con i corrieri ruzzolati a terra" width="1600" height="900" loading="lazy" decoding="async"></picture>
+  <div class="hold"><div class="panel"><h2 class="sign "><span>Qualcosa va sempre storto</span></h2><p class="note">Meno botte, più stelle.</p></div></div>
+</section>
+
+<section class="scene" id="friends" data-scene="friends" data-photo="../media-8d6cee2033/friends.webp" data-photo-tall="../media-8d6cee2033/friends-tall.webp">
+  <picture class="photo"><source media="(max-width: 760px)" srcset="../media-8d6cee2033/friends-tall.webp" width="900" height="1000"><img src="../media-8d6cee2033/friends.webp" alt="I corrieri ballano di notte sotto una palla da discoteca" width="1600" height="900" loading="lazy" decoding="async"></picture>
+  <div class="hold"><div class="panel"><h2 class="sign "><span>Porta i tuoi amici</span></h2>
+    <ul class="facts"><li>Da 1 a 6 giocatori</li><li>Voce in gioco</li><li>Online con Steam</li><li>Gamepad, anche sullo stesso PC</li></ul>
+    <button type="button" class="btn teal" data-dance hidden><span>Balla</span></button></div></div>
+</section>
+
+<section class="flat watch" id="watch">
+  <h2 class="sign "><span>Guardalo in azione</span></h2>
+  <div class="board"><video id="trailer" src="../media-8d6cee2033/trailer-en.mp4" poster="../media-8d6cee2033/trailer.webp" preload="none" controls playsinline width="1280" height="720" aria-label="Trailer di DELIVER IT!"></video>
+    <button type="button" class="btn red play" data-play hidden><span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>Guarda il trailer</span></button></div>
+  <ul class="clips">
+    <li><figure><video src="../media-8d6cee2033/loading.mp4" data-small="../media-8d6cee2033/loading-s.mp4" poster="../media-8d6cee2033/loading.webp" preload="none" muted loop playsinline controls width="640" height="360" aria-label="Si carica"></video><figcaption>Si carica</figcaption></figure></li>
+    <li><figure><video src="../media-8d6cee2033/chase.mp4" data-small="../media-8d6cee2033/chase-s.mp4" poster="../media-8d6cee2033/chase.webp" preload="none" muted loop playsinline controls width="640" height="360" aria-label="Inseguiti dalla polizia"></video><figcaption>Inseguiti dalla polizia</figcaption></figure></li>
+    <li><figure><video src="../media-8d6cee2033/do-not-open.mp4" data-small="../media-8d6cee2033/do-not-open-s.mp4" poster="../media-8d6cee2033/do-not-open.webp" preload="none" muted loop playsinline controls width="640" height="360" aria-label="Non aprire"></video><figcaption>Non aprire</figcaption></figure></li>
+    <li><figure><video src="../media-8d6cee2033/into-the-sea.mp4" data-small="../media-8d6cee2033/into-the-sea-s.mp4" poster="../media-8d6cee2033/into-the-sea.webp" preload="none" muted loop playsinline controls width="640" height="360" aria-label="In mare"></video><figcaption>In mare</figcaption></figure></li>
+    <li><figure><video src="../media-8d6cee2033/snow-icecream.mp4" data-small="../media-8d6cee2033/snow-icecream-s.mp4" poster="../media-8d6cee2033/snow-icecream.webp" preload="none" muted loop playsinline controls width="640" height="360" aria-label="Gelati sotto la neve"></video><figcaption>Gelati sotto la neve</figcaption></figure></li>
+    <li><figure><video src="../media-8d6cee2033/night-rig.mp4" data-small="../media-8d6cee2033/night-rig-s.mp4" poster="../media-8d6cee2033/night-rig.webp" preload="none" muted loop playsinline controls width="640" height="360" aria-label="Si guida di notte"></video><figcaption>Si guida di notte</figcaption></figure></li>
+  </ul>
+</section>
+
+
+<section class="scene" id="get" data-scene="get" data-photo="../media-8d6cee2033/get.webp" data-photo-tall="../media-8d6cee2033/get-tall.webp">
+  <picture class="photo"><source media="(max-width: 760px)" srcset="../media-8d6cee2033/get-tall.webp" width="900" height="1000"><img src="../media-8d6cee2033/get.webp" alt="Una grande scatola di cartone davanti a una casa, i corrieri e il cliente esultano" width="1600" height="900" loading="lazy" decoding="async"></picture>
+  <div class="hold"><div class="panel">
+    <h2 class="sign "><span>Scarica la beta</span></h2>
+    <div class="before">
+      <div class="buttons"><button type="button" class="btn red" data-share hidden><span>Mandami il link</span></button><a class="btn red" data-download href="../files/DeliverIt-Beta-0.9.19.zip" download><span>Scarica la beta</span></a></div>
+      <p class="small-print">Windows 10 e 11 · 248 MB · versione 0.9.19</p>
+      <div class="send only-phone"><p>Si gioca su PC Windows.</p><p class="address"><span id="address">deliverit.cripsum.com/it</span> <button type="button" class="link" data-copy="#address" data-full="https://deliverit.cripsum.com/it/">Copia il link</button></p><p><a data-anyway href="../files/DeliverIt-Beta-0.9.19.zip" download>Scaricala qui lo stesso</a></p></div>
+    </div>
+    <div class="after" hidden tabindex="-1"><p>Il download è partito. Intanto:</p><ol><li>Estrai tutta la cartella dallo zip.</li><li>Apri Steam ed entra, per giocare online.</li><li>Apri DeliverIt.exe.</li><li>Tutti devono avere la stessa versione del gioco.</li></ol><p><a data-again href="../files/DeliverIt-Beta-0.9.19.zip" download>Non è partito? Riprova</a></p></div>
+  </div></div>
+</section>
+</main>
+
+<section class="flat install" id="install">
+  <div class="clipboard"><h2 class="sign "><span>Come si installa</span></h2><ol><li>Estrai tutta la cartella dallo zip.</li><li>Apri Steam ed entra, per giocare online.</li><li>Apri DeliverIt.exe.</li><li>Tutti devono avere la stessa versione del gioco.</li></ol></div>
+  <div class="aside">
+    <div class="warning"><h3>Se Windows ti ferma</h3><p>Windows può dire «PC protetto da Windows»: il gioco non è ancora firmato. Premi Ulteriori informazioni, poi Esegui comunque.</p></div>
+    <div class="hash"><h3>SHA-256 del file</h3><p><code id="hash">c29e9a841d4d353bd9fc1d7c938a1cf8b8370b708d770f2ace6f46c1f379f5dd</code></p><button type="button" class="btn small cream" data-copy="#hash" hidden><span>Copia</span></button></div>
+  </div>
+</section>
+
+<section class="flat makers" id="makers">
+  <h2 class="sign "><span>Chi l'ha fatto</span></h2>
+  <ul>
+    <li><a href="https://bio.cripsum.com/cripsum" rel="noopener"><img src="https://cripsum.com/includes/get_pfp.php?id=13&amp;size=256" alt="" width="220" height="220" loading="lazy" decoding="async"><b>cripsum</b><i>Developer</i><span class="link">Vedi il profilo</span></a></li>
+    <li><a href="https://bio.cripsum.com/mychy" rel="noopener"><img src="https://cripsum.com/includes/get_pfp.php?id=127&amp;size=256" alt="" width="220" height="220" loading="lazy" decoding="async"><b>mychy</b><i>Game designer</i><span class="link">Vedi il profilo</span></a></li>
+  </ul>
+</section>
+
+<footer class="foot">
+  <img src="../assets/ohpy-games-Ua_tAFJs.svg" alt="OHPY Games" width="220" height="99" loading="lazy">
+  <p>Un gioco di OHPY Games</p>
+  <ul><li><a href="https://discord.gg/XdheJHVURw" rel="noopener">Discord</a></li><li><a href="https://www.tiktok.com/@ohpygames" rel="noopener">TikTok</a></li><li><a href="https://www.youtube.com/@OHPYGames" rel="noopener">YouTube</a></li><li><a href="https://cripsum.com/">cripsum.com</a></li><li><a href="../" hreflang="en" lang="en">English</a></li></ul>
+  <p class="credits">Suoni: NOX SOUND, FilmCow, Shapeforms Audio, Cosy UI, Interface SFX Pack, 400 Sounds Pack.</p>
+</footer>
+
+<div class="ticket" data-for="en" lang="en" hidden><a href="../" hreflang="en">Read in English</a><button type="button" class="link" aria-label="Close">×</button></div>
+<p class="said" role="status" aria-live="polite" data-copied="Copiato" data-fail="Tieni premuto l'indirizzo per copiarlo"></p>
+</body>
+</html>

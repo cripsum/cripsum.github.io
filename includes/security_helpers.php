@@ -147,6 +147,7 @@ function cripsum_reserved_names(): array
         // Cartelle e file del sito
         'api', 'assets', 'audio', 'auth', 'config', 'css', 'data', 'db', 'en', 'fonts', 'img', 'includes', 'it', 'js',
         'mc', 'migrations', 'scripts', 'secure', 'uploads', 'user', 'vid', 'presence-bot',
+        'deliverit', 'deliverit-src', 'ohpygames',
         'index', '404', 'aura', 'discord', 'logout', 'maintenance', 'manifest', 'robots',
         'sitemap', 'favicon', 'sw', 'status', 'uwu', 'www', 'oauth', 'developers',
         // Pagine del sito

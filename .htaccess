@@ -19,6 +19,8 @@ RewriteEngine On
 # Never expose application secrets, local diagnostics, or browser-executable
 # content uploaded by users.
 RewriteRule ^(?:config|secure|migrations|scripts)(?:/|$) - [F,L,NC]
+# Sorgenti della pagina di DELIVER IT!: quella pubblica e' la cartella deliverit/.
+RewriteRule ^deliverit-src(?:/|$) - [F,L,NC]
 RewriteRule ^(?:scratch)(?:/|$) - [F,L,NC]
 # The (?:/|$) tail matters: with "\.php$" alone these files still ran when
 # requested as file.php/anything (PATH_INFO).

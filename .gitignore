@@ -26,3 +26,8 @@ scratch/esports/
 /secure/api/
 /.agents
 /.impeccable
+# Pagina di DELIVER IT!: gli zip del gioco si caricano a mano da hPanel (GitHub si ferma a 100 MB).
+/deliverit/files/
+/deliverit*/**/*.zip
+# Le parti che si rifanno da sole (node_modules, materials, build) sono in deliverit-src/.gitignore.
+/deliverit-src/node_modules/
