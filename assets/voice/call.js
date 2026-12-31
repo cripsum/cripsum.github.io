@@ -8,6 +8,10 @@
  *
  * Le altre pagine aperte sanno della chiamata da `BroadcastChannel`: mostrano
  * la barra piccola con microfono, riapri e chiudi (assets/voice/voice.js).
+ *
+ * Chiudere questa finestra non chiude la chiamata: la riprende una pagina del
+ * sito, che carica questo stesso file in un riquadro invisibile (`?dock=1`).
+ * Vedi «Chi porta la chiamata», in fondo.
  */
 (() => {
     'use strict';
@@ -23,7 +27,6 @@
         vw_connecting: { it: 'Mi collego', en: 'Connecting' },
         vw_ringing: { it: 'Sto chiamando', en: 'Calling' },
         vw_inside: { it: '{n} in chiamata', en: '{n} in the call' },
-        vw_of: { it: '{n} su {max}', en: '{n} of {max}' },
         vw_you: { it: 'Tu', en: 'You' },
         vw_mic_on: { it: 'Accendi il microfono', en: 'Turn the microphone on' },
         vw_mic_off: { it: 'Spegni il microfono', en: 'Turn the microphone off' },
@@ -35,6 +38,9 @@
         vw_declined: { it: 'Chiamata rifiutata', en: 'Call declined' },
         vw_closed: { it: 'Lo staff ha chiuso la voce globale.', en: 'The staff closed the global voice.' },
         vw_removed: { it: 'Non sei più nella chiamata.', en: 'You are no longer in the call.' },
+        vw_moved: { it: 'La chiamata continua in un\'altra finestra.', en: 'The call goes on in another window.' },
+        vw_min: { it: 'Torna al sito, resti in chiamata', en: 'Back to the site, you stay in the call' },
+        vw_note_sound_dock: { it: 'Tocca la pagina per sentire l\'audio.', en: 'Tap the page to hear the sound.' },
         vw_elsewhere: { it: 'Sei entrato da un altro dispositivo.', en: 'You joined from another device.' },
         vw_lost: { it: 'La linea è caduta.', en: 'The line dropped.' },
         vw_down: { it: 'Voce non disponibile.', en: 'Voice is not available.' },
@@ -84,6 +90,7 @@
     const touch = window.matchMedia('(pointer: coarse)').matches;
     const isGlobal = C.kind === 'global';
     const isPrivate = C.kind === 'private';
+    const DOCK = !!C.dock; // nessuna finestra: la chiamata la porta una pagina del sito
 
     // ── Preferenze (di questo dispositivo) ─────────────────────────────────
 
@@ -110,14 +117,24 @@
         call: Number(C.call) || 0,
         since: 0,            // inizio, sull'orologio di questo browser
         mic: false,          // il mio microfono si sente
+        want: false,         // come lo voglio: finché `opening` è vero il microfono non è ancora partito
+        opening: false,
+        resumed: null,       // la chiamata com'era, se la si riprende da un'altra pagina
+        bye: false,          // riattaccato mentre ci si collegava
         micBusy: false,
+        wish: false,
         leaving: false,
         settings: false,
         hidden: new Set()    // chi ho bloccato, o mi ha bloccato
     };
     let room = null;
+    let ctx = null;          // AudioContext: suoni brevi e misura del volume
     let turn = 0;            // aumenta a ogni ingresso: le risposte di quello prima si buttano
     const faces = new Map(); // identità → pezzi già disegnati
+    const seats = new Map(); // identità → da quando c'è
+    const leaving = new Map(); // identità → uscita da confermare: può essere solo un cambio di pagina
+    const away = new Map();    // identità → la persona com'era, finché l'uscita non è confermata
+    const calm = new Map();    // identità → fino a quando non mostrarla a microfono spento: è appena rientrata
 
     // ── Impalcatura ────────────────────────────────────────────────────────
 
@@ -127,10 +144,11 @@
         note: h('div', { class: 'vw__note', role: 'status', hidden: true }),
         body: h('main', { class: 'vw__people' }),
         foot: h('footer', { class: 'vw__foot' }),
-        sounds: h('div', { hidden: true })
+        sounds: h('div', { hidden: true }),
+        min: h('button', { type: 'button', class: 'vw__min', title: t('vw_min'), 'aria-label': t('vw_min'), hidden: true, onClick: minimise }, icon('fa-solid fa-down-left-and-up-right-to-center'))
     };
     ui.title.textContent = C.title || t('vw_ended');
-    root.append(h('header', { class: 'vw__head' }, ui.title, ui.sub), ui.note, ui.body, ui.foot, ui.sounds);
+    root.append(h('header', { class: 'vw__head' }, h('div', null, ui.title, ui.sub), ui.min), ui.note, ui.body, ui.foot, ui.sounds);
 
     const micIcon = icon('fa-solid fa-microphone-slash');
     const micBtn = h('button', { type: 'button', class: 'vk' }, micIcon);
@@ -149,7 +167,7 @@
         if (state.phase === 'start') return void (ui.sub.textContent = t('vw_connecting'));
         if (state.phase === 'ringing') return void (ui.sub.textContent = t('vw_ringing'));
         const n = room ? visiblePeople().length : 0;
-        ui.sub.textContent = isGlobal ? t('vw_of', { n, max: C.max })
+        ui.sub.textContent = isGlobal ? t('vw_inside', { n })
             : (isPrivate ? clock(elapsed()) : t('vw_inside', { n }) + ' · ' + clock(elapsed()));
     }
     setInterval(() => {
@@ -171,6 +189,7 @@
             ui.note.append(icon(top.icon), h('span', null, top.text));
             if (top.label) ui.note.append(h('button', { type: 'button', class: 'vw__btn', onClick: top.onClick }, top.label));
         }
+        if (DOCK) tell(); // qui non lo vede nessuno: lo mostra la barra piccola
     }
 
     // ── Persone ────────────────────────────────────────────────────────────
@@ -197,19 +216,23 @@
 
     function visiblePeople() {
         if (!room) return [];
-        const others = [...room.remoteParticipants.values()].filter((p) => !state.hidden.has(uid(p)));
-        others.sort((a, b) => (Number(a.joinedAt) || 0) - (Number(b.joinedAt) || 0));
+        // Chi sta passando da una pagina all'altra resta al suo posto finché non è rientrato.
+        const moving = [...away.entries()].filter(([who]) => leaving.has(who) && !room.remoteParticipants.has(who)).map(([, p]) => p);
+        const others = [...room.remoteParticipants.values(), ...moving].filter((p) => !state.hidden.has(uid(p)));
+        // Chi cambia pagina rientra con una connessione nuova: tiene il posto che aveva.
+        others.forEach((p) => seats.has(p.identity) || seats.set(p.identity, Number(p.joinedAt) || Date.now()));
+        others.sort((a, b) => seats.get(a.identity) - seats.get(b.identity));
         return [...others, room.localParticipant];
     }
 
-    /** Con le cornici le foto sono un po' più piccole: i cerchi di chi parla, che passano fuori, non devono toccarsi. */
+    /** Con le cornici, che escono dalla foto del 20%, le foto sono un po' più piccole. */
     function sizeFor(n, framed) {
-        const base = framed ? (n <= 2 ? 116 : n <= 4 ? 100 : n <= 6 ? 84 : n <= 12 ? 66 : 54)
-            : (n <= 2 ? 132 : n <= 4 ? 108 : n <= 6 ? 92 : n <= 12 ? 70 : 58);
+        const base = framed ? (n <= 2 ? 116 : n <= 4 ? 100 : n <= 6 ? 84 : n <= 12 ? 66 : n <= 24 ? 54 : 46)
+            : (n <= 2 ? 132 : n <= 4 ? 108 : n <= 6 ? 92 : n <= 12 ? 70 : n <= 24 ? 58 : 48);
         return window.innerWidth >= 760 ? Math.round(base * 1.25) : base;
     }
 
-    /** Una persona: foto con la sua cornice, cerchio di chi parla, segno del microfono spento, nome col suo stile. */
+    /** Una persona: foto con la sua cornice, nome col suo stile e, in un angolo, il segno di chi parla o del microfono spento. */
     function buildFace(who, size) {
         const photo = h('span', { class: 'vp__photo' }, h('img', { src: K.avatarUrl(who.id), alt: '' }));
         const framed = !!(Cosm && who.cosm && who.cosm.f);
@@ -218,7 +241,8 @@
             photo.insertAdjacentHTML('beforeend', Cosm.frame(who.cosm.f, size <= 96 ? 'm' : 'l'));
         }
         const mute = h('span', { class: 'vp__mute', hidden: true }, icon('fa-solid fa-microphone-slash'));
-        photo.append(h('span', { class: 'vp__on' }), mute);
+        const bars = [h('i'), h('i'), h('i')];
+        photo.append(h('span', { class: 'vp__talk' }, bars), mute);
 
         const name = h('span', { class: 'vp__name' });
         if (Cosm && who.cosm && who.cosm.n) name.innerHTML = Cosm.name(who.name, who.cosm.n, { lite: true });
@@ -228,11 +252,11 @@
             ? h('div', { class: 'vp' }, photo, name)
             : h('button', { type: 'button', class: 'vp', 'aria-label': who.name, onClick: (event) => openPerson(who.id, event.currentTarget) }, photo, name);
         el.classList.toggle('is-framed', framed);
-        return { el, mute, lod: size <= 96 ? 'm' : 'l' };
+        return { el, mute, bars, talk: false, lod: size <= 96 ? 'm' : 'l' };
     }
 
     function paintPeople() {
-        if (state.phase === 'over' || state.settings) return;
+        if (state.phase === 'over' || state.settings || DOCK) return;
 
         // Prima che l'altro risponda c'è solo la sua foto.
         if (isPrivate && state.phase !== 'live') {
@@ -247,7 +271,6 @@
         const people = visiblePeople();
         const size = sizeFor(people.length, people.some((p) => (person(p).cosm || {}).f));
         ui.body.style.setProperty('--s', size + 'px');
-        const speaking = new Set(room.activeSpeakers.map((p) => p.identity));
         const wanted = [];
         people.forEach((participant) => {
             const who = person(participant);
@@ -258,10 +281,10 @@
             }
             const quiet = !who.mine && prefs.vol[who.id] === 0;
             const open = who.mine ? state.mic : participant.isMicrophoneEnabled;
-            face.mute.hidden = open;
+            const passing = !who.mine && (!room.remoteParticipants.has(participant.identity) || calm.get(participant.identity) > Date.now());
+            if (open || !passing) face.mute.hidden = open;
             face.el.style.setProperty('--s', size + 'px');
             face.el.classList.toggle('is-quiet', quiet);
-            face.el.classList.toggle('is-on', open && speaking.has(participant.identity));
             wanted.push(face.el);
         });
         [...faces.keys()].forEach((key) => {
@@ -272,12 +295,86 @@
         paintSub();
     }
 
-    function paintSpeakers() {
-        if (state.phase !== 'live' || !room) return;
-        const speaking = new Set(room.activeSpeakers.map((p) => p.identity));
+    // ── Chi parla ──────────────────────────────────────────────────────────
+    //
+    // Il volume si misura qui, fotogramma per fotogramma, sullo stesso suono che
+    // esce dalle casse: il segno si accende insieme alla voce. LiveKit direbbe chi
+    // parla con mezzo secondo di ritardo: serve solo se il browser non lascia misurare.
+
+    // Una barra per tono: da che fetta a che fetta (circa 94 Hz l'una), e fra quali valori si muove una voce normale.
+    const BANDS = [[1, 4, 110, 240], [4, 12, 90, 235], [12, 36, 45, 200]];
+    const TALK_DB = -50;    // da qui in su è voce, sotto è il fondo della stanza
+    const TALK_HOLD = 240;  // fra una parola e l'altra il segno resta acceso
+    const ears = new Map(); // identità → misuratore del suo suono
+    let hearing = 0;
+
+    function audio() {
+        ctx = ctx || new AudioContext();
+        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+        return ctx;
+    }
+
+    /** Il misuratore di una persona: si rifà se il suo suono è cambiato (microfono riacceso, linea nuova). */
+    function earFor(identity, track) {
+        const old = ears.get(identity);
+        if (old && old.track === track) return old;
+        deafen(identity);
+        if (!track || track.readyState !== 'live') return null;
+        const analyser = audio().createAnalyser();
+        analyser.fftSize = 512;
+        analyser.smoothingTimeConstant = 0.35;
+        analyser.minDecibels = -75;
+        analyser.maxDecibels = -28;
+        const source = ctx.createMediaStreamSource(new MediaStream([track]));
+        source.connect(analyser);
+        const ear = { track, source, analyser, wave: new Float32Array(analyser.fftSize), tones: new Uint8Array(analyser.frequencyBinCount), until: 0 };
+        ears.set(identity, ear);
+        return ear;
+    }
+
+    function deafen(identity) {
+        const ear = ears.get(identity);
+        if (ear) ear.source.disconnect();
+        ears.delete(identity);
+    }
+
+    function hear() {
+        hearing = requestAnimationFrame(hear);
+        if (state.phase !== 'live' || !room || state.settings) return;
+        const now = performance.now();
+        const mine = room.localParticipant.identity;
         faces.forEach((face, identity) => {
-            face.el.classList.toggle('is-on', speaking.has(identity) && face.mute.hidden);
+            let talk = false;
+            const participant = identity === mine ? room.localParticipant : room.remoteParticipants.get(identity);
+            if (participant && face.mute.hidden) {
+                let ear = null;
+                try {
+                    const pub = participant.getTrackPublication(LK.Track.Source.Microphone);
+                    ear = earFor(identity, pub && pub.track ? pub.track.mediaStreamTrack : null);
+                } catch (_) {
+                    /* questo browser non lascia misurare: vale quello che dice LiveKit */
+                }
+                if (ear && ctx.state === 'running') {
+                    ear.analyser.getFloatTimeDomainData(ear.wave);
+                    let sum = 0;
+                    for (let i = 0; i < ear.wave.length; i += 1) sum += ear.wave[i] * ear.wave[i];
+                    if (10 * Math.log10(sum / ear.wave.length + 1e-12) > TALK_DB) ear.until = now + TALK_HOLD;
+                    talk = now < ear.until;
+                    if (talk) {
+                        ear.analyser.getByteFrequencyData(ear.tones);
+                        BANDS.forEach(([from, to, low, high], i) => {
+                            const level = (Math.max(...ear.tones.subarray(from, to)) - low) / (high - low);
+                            face.bars[i].style.transform = 'scaleY(' + (0.25 + 0.75 * Math.min(1, Math.max(0, level))).toFixed(2) + ')';
+                        });
+                    }
+                } else talk = participant.isSpeaking;
+            }
+            if (talk !== face.talk) {
+                face.talk = talk;
+                face.el.classList.toggle('is-on', talk);
+            }
         });
+        ears.forEach((_, identity) => faces.has(identity) || deafen(identity));
     }
 
     // ── Comandi in basso ───────────────────────────────────────────────────
@@ -328,8 +425,10 @@
             } catch (error) {
                 const old = track;
                 sent.then(() => live.localParticipant.unpublishTrack(old), () => old.stop()); // se arriva tardi, il doppione se ne va
-                if (attempt >= 3 || mine !== turn || state.phase === 'over' || old.mediaStreamTrack.readyState !== 'live') throw error;
+                if (attempt >= 5 || mine !== turn || state.phase === 'over' || old.mediaStreamTrack.readyState !== 'live') throw error;
                 track = new LK.LocalAudioTrack(old.mediaStreamTrack.clone(), capture());
+                // Il browser rifiuta se in quell'istante sta entrando qualcun altro: riprovare subito fallirebbe ancora.
+                await wait(300 * 2 ** attempt);
                 for (let i = 0; i < 40 && live.state !== LK.ConnectionState.Connected; i += 1) await wait(250);
             } finally {
                 waiting = false;
@@ -339,6 +438,45 @@
     }
 
     const micTrack = () => room && room.localParticipant.getTrackPublication(LK.Track.Source.Microphone);
+
+    /**
+     * Un microfono solo. Se la linea cade due volte di fila LiveKit può rimetterne su uno mentre ne parte
+     * un altro: il secondo resterebbe acceso anche dopo averlo spento.
+     */
+    function oneMic() {
+        if (!room) return;
+        const me = room.localParticipant;
+        const mics = [...me.trackPublications.values()].filter((pub) => pub.source === LK.Track.Source.Microphone && pub.track);
+        mics.slice(0, -1).forEach((pub) => me.unpublishTrack(pub.track));
+        const last = mics[mics.length - 1];
+        if (last && !state.mic && !state.micBusy && !state.opening && !last.isMuted) last.track.mute();
+    }
+
+    /** Acceso ma non parte niente (succede dopo certe cadute di linea): lo si rimette su da capo. */
+    const flow = { sent: -1, still: 0 };
+    async function checkMic() {
+        const live = room;
+        if (!live || state.phase !== 'live' || !state.mic || state.micBusy || state.opening || live.state !== LK.ConnectionState.Connected) {
+            flow.still = 0;
+            return;
+        }
+        const pub = micTrack();
+        let sent = 0;
+        try {
+            // Anche in silenzio parte qualche pacchetto al secondo.
+            if (pub && pub.track && pub.track.sender) (await pub.track.sender.getStats()).forEach((row) => row.type === 'outbound-rtp' && (sent += row.packetsSent || 0));
+        } catch (_) {
+            return;
+        }
+        flow.still = sent && sent !== flow.sent ? 0 : flow.still + 1;
+        flow.sent = sent;
+        if (flow.still < 2 || room !== live || !state.mic || state.micBusy) return;
+        flow.still = 0;
+        if (pub && pub.track) await live.localParticipant.unpublishTrack(pub.track);
+        if (room !== live || !state.mic || state.micBusy) return;
+        setMic(true, true);
+    }
+    setInterval(checkMic, 4000);
 
     function micProblem(error) {
         const name = error && error.name;
@@ -356,9 +494,13 @@
         });
     }
 
-    async function setMic(on) {
-        if (!room || state.phase === 'over' || state.micBusy || on === state.mic) return;
+    /** `again`: rimetterlo su, anche se risulta già acceso. */
+    async function setMic(on, again) {
+        if (!room || state.phase === 'over') return;
+        state.wish = on; // detto mentre il microfono sta ancora cambiando: vale appena ha finito
+        if (state.micBusy || (on === state.mic && !again)) return;
         state.micBusy = true;
+        let ok = false;
         try {
             const live = room;
             const pub = micTrack();
@@ -366,6 +508,7 @@
             else await live.localParticipant.setMicrophoneEnabled(on);
             if (room !== live) return;
             state.mic = on;
+            ok = true;
             note('mic', null);
             if (on) note('staff', null);
         } catch (error) {
@@ -374,11 +517,13 @@
         } finally {
             state.micBusy = false;
         }
+        oneMic();
         paintFoot();
         paintPeople();
         tell();
         // «Premi per parlare»: il tasto può essere stato lasciato mentre il microfono partiva.
         if (prefs.ptt && state.mic !== held) setMic(held);
+        else if (!prefs.ptt && ok && state.wish !== state.mic) setMic(state.wish);
     }
 
     let held = false;
@@ -388,7 +533,7 @@
         setMic(on);
     };
     micBtn.addEventListener('click', () => {
-        if (!prefs.ptt) setMic(!state.mic);
+        if (!prefs.ptt && !state.opening) setMic(!state.mic);
     });
     micBtn.addEventListener('pointerdown', (event) => {
         if (!prefs.ptt) return;
@@ -412,12 +557,10 @@
 
     // ── Suoni ──────────────────────────────────────────────────────────────
 
-    let ctx = null;
     /** Note brevi, disegnate dal browser: [[frequenza, inizio, durata], ...]. */
     function play(notesList, volume) {
         try {
-            ctx = ctx || new AudioContext();
-            if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+            audio();
             notesList.forEach(([frequency, start, length]) => {
                 const osc = ctx.createOscillator();
                 const gain = ctx.createGain();
@@ -454,13 +597,21 @@
 
     async function enter() {
         const mine = ++turn;
+        const before = claim(); // la chiamata che si sta riprendendo da un'altra pagina, se c'è
         state.phase = 'start';
         state.leaving = false;
         state.mic = false;
         state.since = 0;
+        state.want = before ? !!before.mic : !isGlobal;
+        state.opening = true;
+        state.resumed = before;
+        state.bye = false;
+        if (before) state.call = Number(before.call) || state.call;
         notes.clear();
         faces.clear();
+        seats.clear();
         note('line', null);
+        tell();
         K.clear(ui.body);
         paintSub();
         paintFoot();
@@ -469,8 +620,9 @@
         if (!LK || !LK.isBrowserSupported()) return over(t('vw_old'));
 
         // Il permesso del microfono si chiede subito, mentre ci si collega. Nella voce globale
-        // si entra a microfono spento: lì lo chiede il primo clic sul microfono.
-        const wantMic = !isGlobal;
+        // si entra a microfono spento: lì lo chiede il primo clic sul microfono. Chi riprende la
+        // chiamata lo ritrova com'era.
+        const wantMic = state.want || !!(before && before.had && prefs.ptt);
         const track = wantMic ? LK.createLocalAudioTrack(capture()).catch((error) => error) : null;
         const dropTrack = () => track && track.then((value) => value.stop && value.stop());
 
@@ -488,7 +640,7 @@
 
         state.call = Number(pass.call.id) || 0;
         state.hidden = new Set((pass.hidden || []).map(Number));
-        if (isPrivate) {
+        if (isPrivate && !DOCK) {
             // Ricaricare la pagina riporta in questa chiamata, non ne fa partire un'altra.
             history.replaceState(null, '', '?c=' + C.id + '&k=' + state.call);
         }
@@ -498,7 +650,12 @@
             audioOutput: prefs.out ? { deviceId: prefs.out } : undefined,
             // 32 kbit bastano per la voce. Con tante persone la copia di riserva (red) raddoppierebbe
             // quello che esce dal portatile: nella voce globale si lascia stare.
-            publishDefaults: { audioPreset: { maxBitrate: 32000 }, dtx: true, red: !isGlobal }
+            publishDefaults: { audioPreset: { maxBitrate: 32000 }, dtx: true, red: !isGlobal },
+            // Chiudere la pagina non è riattaccare: se ne occupa «pagehide», qui sotto.
+            disconnectOnPageLeave: false,
+            // Due connessioni, una per parlare e una per ascoltare: con una sola, chi accende il microfono
+            // mentre entra un'altra persona a volte resta muto.
+            singlePeerConnection: false
         });
         listen(live, mine);
 
@@ -519,10 +676,12 @@
         const waiting = isPrivate && pass.call.status === 'ringing' && !live.remoteParticipants.size;
         if (waiting) {
             state.phase = 'ringing';
+            const left = before && before.until ? before.until - Date.now() : Number(pass.call.ring || 45) * 1000;
+            state.until = Date.now() + Math.max(1000, left);
             ringTone(true);
             ringTimer = setTimeout(() => {
                 if (state.phase === 'ringing') over(t('vw_no_answer'), 'vw_again');
-            }, Number(pass.call.ring || 45) * 1000);
+            }, Math.max(1000, left));
         } else {
             state.phase = 'live';
             state.since = Number(pass.call.since) ? Math.min(Date.now(), began) : Date.now();
@@ -532,21 +691,36 @@
         paintFoot();
         paintPeople();
         tell();
+        ui.min.hidden = !canMove;
+        cancelAnimationFrame(hearing);
+        if (!DOCK) hear();
 
-        if (!track) return;
+        if (state.bye) return hangUp();
+
+        if (!track) {
+            state.opening = false;
+            if (state.want) setMic(true);
+            return;
+        }
         const ready = await track;
         if (mine !== turn || state.phase === 'over') return ready.stop && ready.stop();
-        if (!ready.stop) return micProblem(ready);
+        if (!ready.stop) {
+            state.opening = false;
+            micProblem(ready);
+            return tell();
+        }
         try {
             await publish(live, ready, mine);
             if (mine !== turn) return ready.stop();
             state.mic = true;
-            if (prefs.ptt) await setMic(false);
+            state.opening = false;
+            if (prefs.ptt || !state.want) await setMic(false);
         } catch (error) {
             ready.stop();
             if (mine !== turn) return;
             micProblem(error);
         }
+        state.opening = false;
         paintFoot();
         paintPeople();
         tell();
@@ -559,6 +733,13 @@
             .filter((p) => !state.hidden.has(uid(p))).map((p) => ({ participantIdentity: p.identity, allowAll: true })));
         room.remoteParticipants.forEach((p) => {
             if (state.hidden.has(uid(p))) p.trackPublications.forEach((pub) => pub.setSubscribed(false));
+        });
+    }
+
+    function hush(which) {
+        [...ui.sounds.children].filter(which).forEach((el) => {
+            el.srcObject = null;
+            el.remove();
         });
     }
 
@@ -577,32 +758,58 @@
                 state.since = Date.now();
                 paintFoot();
             }
-            if (!isGlobal && !state.hidden.has(uid(p))) beepIn();
+            const back = leaving.get(p.identity);
+            clearTimeout(back);
+            leaving.delete(p.identity);
+            away.delete(p.identity);
+            if (back) {
+                calm.set(p.identity, Date.now() + 1500);
+                setTimeout(() => mine === turn && paintPeople(), 1600);
+            }
+            if (!back && !isGlobal && !state.hidden.has(uid(p))) beepIn();
             paintPeople();
             tell();
         });
-        on(E.ParticipantDisconnected, (p) => {
-            faces.delete(p.identity);
-            ui.sounds.querySelectorAll('[data-sid="' + p.sid + '"]').forEach((el) => el.remove());
+        on(E.ParticipantDisconnected, (p, reason) => {
+            hush((el) => el.dataset.sid === p.sid);
+            // Un'altra sua pagina ha preso il posto di questa: sta rientrando, gli si dà più tempo.
+            const moving = reason === LK.DisconnectReason.DUPLICATE_IDENTITY || reason === LK.DisconnectReason.SIGNAL_CLOSE;
             if (isPrivate) {
                 // Ha chiuso: il sito cancella la stanza e lo dice «Disconnected». Se invece ha solo
-                // perso la linea, qui torna entro pochi secondi.
-                paintPeople();
+                // perso la linea, o cambiato pagina, qui torna entro pochi secondi.
+                const grace = moving ? 9000 : 5000;
+                clearTimeout(leaving.get(p.identity));
+                away.set(p.identity, p);
+                leaving.set(p.identity, setTimeout(() => {
+                    leaving.delete(p.identity);
+                    if (mine === turn) paintPeople();
+                }, grace));
                 setTimeout(() => {
                     if (mine === turn && state.phase === 'live' && !live.remoteParticipants.size) over(t('vw_ended'), 'vw_again', true);
-                }, 5000);
+                }, grace);
                 return;
             }
-            if (!isGlobal && !state.hidden.has(uid(p))) beepOut();
-            paintPeople();
-            tell();
+            // Chi passa da una pagina all'altra esce e rientra subito: si aspetta un attimo prima di dirlo.
+            clearTimeout(leaving.get(p.identity));
+            away.set(p.identity, p);
+            leaving.set(p.identity, setTimeout(() => {
+                if (mine !== turn) return;
+                leaving.delete(p.identity);
+                seats.delete(p.identity);
+                if (!isGlobal && !state.hidden.has(uid(p))) beepOut();
+                paintPeople();
+                tell();
+            }, moving ? 8000 : 1200));
         });
         on(E.TrackPublished, (pub, p) => {
             if (state.hidden.has(uid(p))) pub.setSubscribed(false);
         });
         on(E.TrackSubscribed, (track, pub, p) => {
             if (track.kind !== 'audio') return;
+            // Un suono solo a testa: chi rientra da un'altra pagina ne porta uno nuovo, quello vecchio è muto.
+            hush((el) => el.dataset.who === p.identity);
             const sound = track.attach();
+            sound.dataset.who = p.identity;
             sound.dataset.sid = p.sid; // chi si ricollega ha la stessa identità ma un sid nuovo
             ui.sounds.append(sound);
             const volume = prefs.vol[uid(p)];
@@ -623,7 +830,7 @@
             paintPeople();
         });
         [E.TrackUnmuted, E.TrackUnpublished].forEach((event) => on(event, paintPeople));
-        on(E.ActiveSpeakersChanged, paintSpeakers);
+        on(E.LocalTrackPublished, () => setTimeout(oneMic, 0));
 
         const line = () => note('line', { icon: 'fa-solid fa-rotate', text: t('vw_note_reconnect') });
         on(E.Reconnecting, line);
@@ -635,12 +842,11 @@
             setTimeout(() => {
                 const pub = micTrack();
                 if (mine !== turn || !state.mic || state.micBusy || (pub && pub.track)) return;
-                state.mic = false;
-                setMic(true);
+                setMic(true, true);
             }, 2500);
         });
         on(E.AudioPlaybackStatusChanged, () => note('sound', live.canPlaybackAudio ? null : {
-            icon: 'fa-solid fa-volume-xmark', text: t('vw_note_sound'), label: t('vw_note_sound_on'), onClick: () => live.startAudio()
+            icon: 'fa-solid fa-volume-xmark', text: t(DOCK ? 'vw_note_sound_dock' : 'vw_note_sound'), label: t('vw_note_sound_on'), onClick: () => live.startAudio()
         }));
         on(E.Disconnected, (reason) => {
             // In entrata non è una linea caduta: ci pensa chi aspetta connect(), con «Voce non disponibile».
@@ -651,6 +857,8 @@
     /** Chiusa da fuori: perché? */
     async function dropped(reason) {
         const R = LK.DisconnectReason;
+        // L'ha ripresa un'altra pagina di questo browser: qui si sparisce in silenzio.
+        if (!owned) return quit();
         if (reason === R.DUPLICATE_IDENTITY) return over(t('vw_elsewhere'));
         if (reason === R.PARTICIPANT_REMOVED) return over(t('vw_removed'), 'vw_back');
         if (reason === R.ROOM_DELETED || reason === R.ROOM_CLOSED) {
@@ -658,13 +866,14 @@
             if (!isPrivate) return over(t('vw_ended'), '', true);
             const waiting = state.phase === 'ringing';
             const id = state.call;
-            over(t('vw_ended'), 'vw_again', !waiting);
+            if (DOCK && waiting) ringTone(false); // senza schermata si dice solo com'è finita
+            else over(t('vw_ended'), 'vw_again', !waiting);
             if (waiting) {
                 try {
                     const data = await K.api('/api/voice/call.php', { body: { action: 'state', call: id } });
                     over(t(data.call.status === 'declined' ? 'vw_declined' : 'vw_no_answer'), 'vw_again');
                 } catch (_) {
-                    /* resta «Chiamata finita» */
+                    if (DOCK) over(t('vw_ended'), 'vw_again');
                 }
             }
             return;
@@ -680,6 +889,12 @@
         clearTimeout(ringTimer);
         ringTone(false);
         closeMeter();
+        cancelAnimationFrame(hearing);
+        [...ears.keys()].forEach(deafen);
+        leaving.forEach((timer) => clearTimeout(timer));
+        leaving.clear();
+        away.clear();
+        ui.min.hidden = true;
         const old = room;
         room = null;
         if (old) old.disconnect();
@@ -697,6 +912,11 @@
         }
         state.phase = 'over';
         state.settings = false;
+        if (DOCK) {
+            const ending = auto ? null : { text: message, label: action ? t(action) : '', call: action === 'vw_again' ? 0 : state.call };
+            tell(ending);
+            return gone(ending);
+        }
         note('line', null);
         ui.title.textContent = C.title || 'Cripsum™';
         paintSub();
@@ -715,6 +935,7 @@
             }, action === 'vw_again' ? icon('fa-solid fa-phone') : null, t(action)) : null,
             h('button', { type: 'button', class: 'vw__btn is-big', onClick: closeWindow }, t('close'))));
         tell();
+        unlock();
         clearTimeout(closing);
         if (auto) closing = setTimeout(closeWindow, 5000);
     }
@@ -731,11 +952,31 @@
         stop();
         state.phase = 'over';
         tell();
+        if (DOCK) return gone();
         K.clear(ui.body);
         K.clear(ui.foot);
         ui.sub.textContent = t('vw_ended');
         // Un attimo perché il saluto a LiveKit parta prima che la finestra sparisca.
         setTimeout(closeWindow, 200);
+    }
+
+    /** Via la finestra, la chiamata resta: la riprende la pagina che c'è sotto. Se non ce n'è, si torna alla chat qui. */
+    function minimise() {
+        state.moving = true;
+        if (heirs) window.close();
+        setTimeout(() => {
+            window.location.href = C.back || '/';
+        }, heirs ? 250 : 0);
+    }
+
+    /** La chiamata è passata a un'altra pagina di questo browser: qui finisce senza dirlo a nessuno. */
+    function quit() {
+        if (state.phase === 'over') return;
+        stop();
+        state.phase = 'over';
+        if (DOCK) return gone();
+        window.close();
+        setTimeout(() => over(t('vw_moved')), 250);
     }
 
     // ── Una persona: volume, segnala, strumenti dello staff ────────────────
@@ -938,37 +1179,197 @@
         paintPeople();
     }
 
-    // ── Le altre pagine del sito ───────────────────────────────────────────
+    // ── Chi porta la chiamata ──────────────────────────────────────────────
+    //
+    // Una pagina sola per volta: questa finestra, o una pagina del sito che
+    // tiene questo file in un riquadro invisibile. Se la passano con un
+    // lucchetto del browser («cripsum.voce»): chi si chiude lo lascia, la prima
+    // pagina in attesa lo prende e rientra con la stessa identità. LiveKit vede
+    // il doppione, chiude quello vecchio, e per gli altri non è uscito nessuno.
+    //
+    // Com'è la chiamata sta in localStorage, sotto lo stesso nome: chi la porta
+    // lo riscrive ogni pochi secondi, chi riattacca lo cancella. Un cookie dice
+    // solo «c'è una chiamata, quale» ai profili, che stanno su bio.cripsum.com.
 
     const MARK = 'cripsum.voce';
+    const ME = Math.random().toString(36).slice(2);
+    const FRESH = 20000; // più vecchio di così, la chiamata è finita male e non si riprende
     const bus = 'BroadcastChannel' in window ? new BroadcastChannel(MARK) : null;
+    const canMove = !!(bus && navigator.locks);
+    let owned = false;   // la porto io
+    let heirs = false;   // c'è una pagina pronta a riprenderla
+    let release = null;  // apre il lucchetto
 
-    /** Racconta la chiamata alle altre schede: loro mostrano la barra piccola. */
-    function tell() {
-        const on = state.phase === 'ringing' || state.phase === 'live';
+    /** La pagina che mi tiene dentro: su bio.cripsum.com è un altro sito e non sente `bus`, le si parla a mano. */
+    const host = (() => {
+        if (!DOCK || window.parent === window) return null;
         try {
-            if (on) localStorage.setItem(MARK, String(Date.now()));
+            if (window.parent.location.origin === window.location.origin) return { origin: window.location.origin, far: false };
+        } catch (_) {
+            /* un altro sito: chi è lo dice la pagina di provenienza */
+        }
+        try {
+            const from = new URL(document.referrer);
+            return /(^|\.)cripsum\.com$/.test(from.hostname) ? { origin: from.origin, far: true } : null;
+        } catch (_) {
+            return null;
+        }
+    })();
+    const up = (data) => host && window.parent.postMessage({ voce: data }, host.origin);
+
+    function read() {
+        try {
+            const record = JSON.parse(localStorage.getItem(MARK) || 'null');
+            return record && record.by ? record : null;
+        } catch (_) {
+            return null;
+        }
+    }
+    const fresh = () => {
+        const record = read();
+        return record && record.me === C.me.id && Date.now() - record.at < FRESH ? record : null;
+    };
+    const mineIs = (r) => r.kind === C.kind && Number(r.id) === Number(C.id) && (!isPrivate || !Number(C.call) || Number(r.call) === Number(C.call) || Number(r.call) === state.call);
+
+    function write(record) {
+        try {
+            if (record) localStorage.setItem(MARK, JSON.stringify(record));
             else localStorage.removeItem(MARK);
         } catch (_) {
             /* senza memoria la barra compare solo nelle pagine già aperte */
         }
-        if (!bus) return;
-        bus.postMessage(on ? {
-            t: 'state', kind: C.kind, id: C.id, title: C.title, phase: state.phase, since: isGlobal ? 0 : state.since, mic: state.mic, ptt: !!prefs.ptt,
-            face: isPrivate ? { id: C.peer.id, f: C.peer.c && C.peer.c.f } : null, img: C.avatar || ''
-        } : { t: 'end' });
+        const shared = /(^|\.)cripsum\.com$/.test(window.location.hostname) ? ';domain=.cripsum.com' : '';
+        const what = record ? [record.kind, Number(record.id) || 0, Number(record.call) || 0].join('-') : '';
+        document.cookie = 'cripsum_voce=' + what + ';path=/;max-age=' + (record ? 30 : 0) + ';samesite=lax' + shared + (window.location.protocol === 'https:' ? ';secure' : '');
+    }
+
+    const isOn = () => state.phase === 'ringing' || state.phase === 'live' || (state.phase === 'start' && !!state.resumed);
+
+    function describe() {
+        const pub = micTrack();
+        const then = state.phase === 'start' ? state.resumed : null; // mentre ci si ricollega vale com'era
+        const top = DOCK ? NOTE_ORDER.map((key) => notes.get(key)).find(Boolean) : null;
+        return {
+            t: 'state', by: ME, me: C.me.id, kind: C.kind, id: C.id, call: state.call, title: C.title, phase: then ? then.phase : state.phase, since: then ? then.since : (isGlobal ? 0 : state.since),
+            until: then ? then.until : (state.phase === 'ringing' ? state.until : 0), mic: state.opening ? state.want : state.mic, ptt: !!prefs.ptt, had: !!(pub && pub.track), dock: DOCK,
+            note: top ? top.text : '', mute: notes.has('sound'), face: isPrivate ? { id: C.peer.id, f: C.peer.c && C.peer.c.f } : null, img: C.avatar || ''
+        };
+    }
+
+    /** Racconta la chiamata alle altre schede: loro mostrano la barra piccola. `ending`: com'è finita, se va detto. */
+    function tell(ending) {
+        if (!owned || (state.phase === 'start' && !state.resumed)) return;
+        const data = isOn() ? describe() : Object.assign({ t: 'end', kind: C.kind, id: C.id }, ending || {});
+        if (isOn()) {
+            write(Object.assign({ at: Date.now() }, data));
+        } else {
+            const record = read();
+            if (!record || record.by === ME) write(null);
+            owned = false;
+        }
+        // Com'è finita lo dice solo la pagina che portava la chiamata (gone), non tutte le schede.
+        if (bus) bus.postMessage(isOn() ? data : { t: 'end', kind: C.kind, id: C.id });
+        up(data);
+    }
+
+    /** Da adesso la porto io. Restituisce la chiamata com'era, se la sto riprendendo. */
+    function claim() {
+        const record = fresh();
+        const same = record && mineIs(record);
+        owned = true;
+        if (same) write(Object.assign({}, record, { by: ME, at: Date.now() }));
+        else if (record) write(null);
+        if (bus) bus.postMessage({ t: 'taken', by: ME, kind: C.kind, id: C.id });
+        if (canMove && !DOCK && !release) {
+            navigator.locks.request(MARK, { steal: true }, () => new Promise((done) => (release = done))).catch(() => (release = null));
+        }
+        return same ? record : null;
+    }
+
+    /** Un attimo dopo: le altre pagine devono già sapere che la chiamata è finita. */
+    function unlock() {
+        const open = release;
+        release = null;
+        if (open) setTimeout(open, 400);
+    }
+
+    let finished = null;
+    /** Senza finestra: ho finito, la pagina può togliere il riquadro. */
+    function gone(ending) {
+        if (finished) finished();
+        finished = null;
+        if (host && !host.far) up(Object.assign({ t: 'gone', kind: C.kind, id: C.id }, ending || {}));
+    }
+
+    function command(data) {
+        if (data.heir) heirs = true; // una pagina si è appena messa in fila: da adesso mi posso chiudere
+        if (data.t === 'taken' && data.by !== ME) {
+            if (state.phase === 'over') return;
+            owned = false;
+            if (data.kind !== C.kind || Number(data.id) !== Number(C.id) || state.phase === 'start') return quit();
+            // La stessa chiamata: mi chiude LiveKit appena l'altra pagina è entrata. Se non ci riesce, faccio da solo.
+            setTimeout(() => owned || quit(), 12000);
+        } else if (!owned) {
+            return;
+        } else if (data.t === 'hi') tell();
+        else if (data.t === 'mic') {
+            if (!state.opening) return void setMic(!state.mic);
+            state.want = !state.want;
+            tell();
+        } else if (data.t === 'hold') hold(prefs.ptt && !!data.on);
+        else if (data.t === 'sound') room && room.startAudio().catch(() => {});
+        else if (data.t === 'leave' && state.phase !== 'over') {
+            // Prima si rientra, poi si esce: LiveKit altrimenti terrebbe dentro ancora per un po' la connessione di prima.
+            if (state.phase === 'start') state.bye = true;
+            else hangUp();
+        } else if (data.t === 'focus' && !DOCK) window.focus();
+        else if (data.t === 'drop' && state.phase !== 'over') {
+            // Qui sta per aprirsi un'altra chiamata: questa finisce, la finestra serve ancora.
+            stop();
+            state.phase = 'over';
+            tell();
+            if (DOCK) gone();
+        }
     }
     if (bus) {
         bus.onmessage = (event) => {
-            const command = event.data && event.data.t;
-            if (command === 'hi') tell();
-            else if (command === 'mic') setMic(!state.mic);
-            else if (command === 'leave' && state.phase !== 'over') hangUp();
-            else if (command === 'focus') window.focus();
+            const data = event.data || {};
+            command(data);
+            if (host && host.far && (data.t === 'state' || data.t === 'end')) up(data);
         };
     }
+    if (host && host.far) {
+        window.addEventListener('message', (event) => {
+            const data = event.source === window.parent && event.origin === host.origin && event.data && event.data.voce;
+            if (!data) return;
+            if (owned) command(data);
+            else if (bus) bus.postMessage(data);
+        });
+    }
+
+    async function beat() {
+        if (owned && isOn()) {
+            const record = read();
+            if (record && record.by !== ME) command({ t: 'taken', by: record.by, kind: record.kind, id: record.id });
+            else write(Object.assign({ at: Date.now() }, describe()));
+        }
+        if (canMove && !DOCK) heirs = ((await navigator.locks.query()).pending || []).some((lock) => lock.name === MARK);
+    }
+    setInterval(beat, 4000);
+    if (canMove && !DOCK) [600, 1500, 2800].forEach((ms) => setTimeout(beat, ms));
+
     window.addEventListener('pagehide', () => {
-        if (state.phase === 'over' || state.phase === 'start') return;
+        if (state.phase === 'over') return;
+        if (canMove && (DOCK || heirs || state.moving)) {
+            // Niente saluti a LiveKit: fra un momento rientra un'altra pagina al posto mio. Se non
+            // arriva nessuno la connessione cade da sola dopo qualche secondo.
+            const record = read();
+            if (owned && record && record.by === ME) write(Object.assign({}, isOn() ? describe() : record, { at: Date.now() }));
+            turn += 1;
+            state.phase = 'over';
+            return;
+        }
+        if (state.phase === 'start') return;
         state.phase = 'over';
         tell();
         if (room) room.disconnect();
@@ -977,10 +1378,42 @@
         if (event.persisted) window.location.reload();
     });
     window.addEventListener('resize', paintPeople, { passive: true });
+    window.addEventListener('pointerdown', () => ctx && audio(), { passive: true }); // l'audio era fermo in attesa di un gesto
 
     // ── Avvio ──────────────────────────────────────────────────────────────
 
-    if (C.error) {
+    /** Su un profilo il lucchetto lo aspetta il riquadro: la pagina intorno è di un altro sito e non lo vede. */
+    async function waitTurn() {
+        for (;;) {
+            let other = null;
+            await navigator.locks.request(MARK, async () => {
+                await wait(150);
+                const record = fresh();
+                if (record && !mineIs(record)) other = record;
+                else if (record) await new Promise((done) => { finished = done; enter(); });
+            }).catch(() => {});
+            const record = other || fresh();
+            if (!record) return up({ t: 'gone' });
+            if (!mineIs(record)) {
+                const key = record.kind === 'global' ? 'globale=1' : (record.kind === 'group' ? 'g=' + Number(record.id) : 'c=' + Number(record.id) + '&k=' + Number(record.call));
+                return window.location.replace('?' + key + '&dock=1');
+            }
+        }
+    }
+
+    if (DOCK) {
+        // Riprende solo una chiamata già cominciata in questo browser: aprire questo indirizzo dentro
+        // a un'altra pagina non fa entrare nessuno in nessuna stanza.
+        const record = canMove && host && C.me ? fresh() : null;
+        if (C.error || !record || !mineIs(record)) {
+            if (host) up({ t: 'gone', text: record && C.error ? C.error : '' });
+        } else if (host.far) {
+            bus.postMessage({ t: 'hi', heir: true });
+            waitTurn();
+        } else {
+            enter();
+        }
+    } else if (C.error) {
         ui.title.textContent = C.title || 'Cripsum™';
         over(C.error);
     } else {

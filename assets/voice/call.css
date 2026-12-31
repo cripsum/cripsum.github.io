@@ -1,8 +1,8 @@
 /*
  * La finestra della chiamata (includes/voice_page.php, call.js).
  *
- * Si anima solo l'opacità: con venti persone e le cornici accese è l'unica
- * cosa che un computer modesto regge senza scatti.
+ * Si animano solo opacità e scala: con tante persone e le cornici accese è
+ * quello che un computer modesto regge senza scatti.
  */
 
 .vw-page {
@@ -32,9 +32,37 @@
 
 .vw__head {
     display: flex;
-    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
     padding: 20px 22px 6px;
     min-height: 64px;
+}
+
+.vw__head > div {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.vw__min {
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    margin: -4px -8px 0 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--nx-text-2);
+    font-size: 1rem;
+    cursor: pointer;
+}
+
+.vw__min:hover {
+    background: var(--nx-surface-2);
+    color: var(--nx-text);
 }
 
 .vw__head strong {
@@ -125,6 +153,7 @@
 
 .vp {
     --s: 132px;
+    --b: clamp(20px, calc(var(--s) * 0.22), 28px);
     position: relative;
     display: flex;
     flex-direction: column;
@@ -159,44 +188,50 @@ button.vp {
 }
 
 /*
- * Chi parla: un cerchio verde attorno alla foto. Con una cornice dello Shop
- * Godos addosso (che esce dalla foto del 20%) il cerchio passa fuori dalla
- * cornice e sopra a tutto, così si vede sempre.
+ * L'angolo della foto dice com'è il microfono: spento, o tre barre verdi che
+ * seguono la voce mentre si parla (l'altezza la dà call.js). Sta sopra alla
+ * cornice dello Shop Godos, che così resta tutta visibile.
  */
-.vp__on {
-    position: absolute;
-    z-index: 3;
-    inset: -7px;
-    border: 3px solid var(--nx-ok);
-    border-radius: 50%;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.12s linear;
-}
-
-.vp.is-framed .vp__on {
-    inset: calc(-22% - 3px);
-    box-shadow: 0 0 0 2px var(--nx-bg), inset 0 0 0 2px var(--nx-bg);
-}
-
-.vp.is-on .vp__on {
-    opacity: 1;
-}
-
+.vp__talk,
 .vp__mute {
     position: absolute;
     z-index: 4;
-    right: -4px;
-    bottom: -4px;
-    display: grid;
-    place-items: center;
-    width: 30px;
-    height: 30px;
-    border: 3px solid var(--nx-bg);
+    right: -2px;
+    bottom: -2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--b);
+    height: var(--b);
     border-radius: 50%;
+    box-shadow: 0 0 0 3px var(--nx-bg);
+}
+
+.vp__mute {
     background: var(--nx-surface-3);
     color: var(--nx-text);
-    font-size: 0.68rem;
+    font-size: calc(var(--b) * 0.42);
+}
+
+.vp__talk {
+    gap: calc(var(--b) * 0.09);
+    background: var(--nx-ok);
+    opacity: 0;
+    transition: opacity 0.16s linear;
+}
+
+.vp__talk i {
+    width: calc(var(--b) * 0.12);
+    height: calc(var(--b) * 0.58);
+    border-radius: 99px;
+    background: #06220d;
+    transform: scaleY(0.4);
+}
+
+/* Si accende di colpo, insieme alla voce; a sfumare è solo la fine. */
+.vp.is-on .vp__talk {
+    opacity: 1;
+    transition: none;
 }
 
 .vp__name {
@@ -228,6 +263,7 @@ button.vp {
 
 .vp:focus-visible,
 .vk:focus-visible,
+.vw__min:focus-visible,
 .vw__btn:focus-visible,
 .vs__pick:focus-visible {
     outline: 2px solid var(--nx-text);
@@ -280,7 +316,8 @@ button.vp {
     color: #fff;
 }
 
-.vk:focus-visible {
+.vk:focus-visible,
+.vw__min:focus-visible {
     border-radius: 50%;
 }
 
@@ -454,7 +491,7 @@ button.vp {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .vp__on,
+    .vp__talk,
     .vp__photo {
         transition: none;
     }

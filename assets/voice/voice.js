@@ -3,6 +3,9 @@
  * chiamando, la barra piccola mentre si è in chiamata, le strisce «chi c'è» e
  * l'apertura della finestra (assets/voice/call.js).
  *
+ * Se quella finestra si chiude, o se si cambia pagina, la chiamata va avanti
+ * qui: vedi «La chiamata senza finestra».
+ *
  * Le chat lo caricano con la pagina; sulle altre lo carica assets/rt/rt.js
  * solo quando serve: squilla qualcosa, o c'è una chiamata aperta.
  */
@@ -19,12 +22,12 @@
         it: {
             calling: 'Ti sta chiamando', answer: 'Rispondi', decline: 'Rifiuta', join: 'Entra', inside: 'Sei dentro', open: 'Apri la chiamata',
             down: 'Voce non disponibile', micOn: 'Accendi il microfono', micOff: 'Spegni il microfono', end: 'Chiudi la chiamata', ringing: 'Sto chiamando',
-            lost: 'Non riesco a riaprirla da qui: cerca la finestra della chiamata.'
+            hold: 'Tieni premuto per parlare', close: 'Chiudi'
         },
         en: {
             calling: 'Is calling you', answer: 'Answer', decline: 'Decline', join: 'Join', inside: 'You are in', open: 'Open the call',
             down: 'Voice is not available', micOn: 'Turn the microphone on', micOff: 'Turn the microphone off', end: 'End the call', ringing: 'Calling',
-            lost: 'It cannot be reopened from here: look for the call window.'
+            hold: 'Hold to talk', close: 'Close'
         }
     }[lang];
     const NAME = 'cripsum-voce';
@@ -120,7 +123,7 @@
 
     // ── La finestra ────────────────────────────────────────────────────────
 
-    let live = null; // la chiamata aperta in questo browser, come la racconta la sua finestra
+    let live = null; // la chiamata aperta in questo browser, come la racconta chi la porta
     let ref = null;
 
     function urlFor(call) {
@@ -134,7 +137,10 @@
 
     /** Va chiamata dentro a un clic, altrimenti il browser blocca la finestra. */
     function open(call) {
-        if (same(live, call) && focus()) return;
+        const on = same(live, call);
+        if (on && !live.dock && focus()) return;
+        if (on) call = live; // la stessa chiamata: la finestra nuova la prende da chi la porta adesso
+        else if (live) send({ t: 'drop' });
         const w = 420;
         const height = Math.min(680, window.screen.availHeight - 80);
         const left = Math.max(0, Math.round((window.screenX || 0) + window.outerWidth - w - 40));
@@ -146,7 +152,8 @@
 
     /** Riporta davanti la finestra già aperta. Da una scheda che non l'ha aperta il browser può non permetterlo. */
     function focus() {
-        if (bus) bus.postMessage({ t: 'focus' });
+        send({ t: 'focus' });
+        if (FAR) return false;
         try {
             if (!ref || ref.closed) ref = window.open('', NAME, 'popup=yes,width=420,height=640');
             if (ref && ref.location.pathname.endsWith('/chiamata')) {
@@ -160,6 +167,117 @@
         ref = null;
         return false;
     }
+
+    // ── La chiamata senza finestra ─────────────────────────────────────────
+    //
+    // Chi porta la chiamata tiene un lucchetto del browser, tutte le altre pagine
+    // sono in fila. Quando si libera (finestra chiusa, pagina cambiata) la prima
+    // della fila carica la stessa chiamata in un riquadro invisibile. Così si
+    // chiude la finestra, si gira per il sito e si continua a parlare.
+    //
+    // Su bio.cripsum.com il lucchetto di cripsum.com non si vede: il riquadro si
+    // carica subito e in fila ci si mette lui.
+
+    const FAR = !!cfg.home;
+    const TOP = window.top === window; // le pagine dentro ad altre pagine (anteprime) non portano chiamate
+    const canCarry = TOP && !!navigator.locks && 'BroadcastChannel' in window;
+    const bus = !FAR && 'BroadcastChannel' in window ? new BroadcastChannel(MARK) : null;
+    let frame = null;
+    let frameDone = null;
+    let frameTimer = null;
+    let queued = false;
+    let told = false;    // chi porta la chiamata si è fatto sentire
+    let leaving = false; // ho riattaccato e sto aspettando che lo faccia lui
+    const later = [];    // comandi dati mentre la chiamata passava da una pagina all'altra
+
+    /** Un comando dalla barra. Se la chiamata sta ancora arrivando qui aspetta, invece di perdersi. */
+    function order(data) {
+        if (told) return send(data);
+        later.push(data);
+    }
+
+    function send(data) {
+        if (bus) bus.postMessage(data);
+        else if (frame && frame.contentWindow) frame.contentWindow.postMessage({ voce: data }, cfg.home);
+    }
+
+    /** La chiamata in corso come l'ha scritta chi la porta, se è di chi è entrato ora e non è più vecchia di `age` secondi. */
+    function record(age) {
+        try {
+            const data = JSON.parse(localStorage.getItem(MARK) || 'null');
+            return data && data.by && Number(data.me) === Number(nav.userId) && Date.now() - data.at < age * 1000 ? data : null;
+        } catch (_) {
+            return null;
+        }
+    }
+
+    function dropFrame() {
+        clearTimeout(frameTimer);
+        if (frame) frame.remove();
+        frame = null;
+        const done = frameDone;
+        frameDone = null;
+        if (done) done();
+    }
+
+    /** Carica la chiamata nel riquadro invisibile. La promessa si risolve quando ha finito. */
+    function carry(url) {
+        dropFrame();
+        told = false;
+        frame = document.createElement('iframe');
+        frame.allow = 'microphone; autoplay';
+        frame.title = T.inside;
+        frame.tabIndex = -1;
+        frame.setAttribute('aria-hidden', 'true');
+        // Non display:none (alcuni browser lì fermano l'audio), e in linea: i fogli dei profili toccano i figli di body.
+        frame.style.cssText = 'position:fixed!important;left:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none;z-index:-1';
+        frame.src = url + '&dock=1';
+        document.body.append(frame);
+        frameTimer = setTimeout(() => {
+            dropFrame();
+            heard({ t: 'end' });
+        }, 25000);
+        return new Promise((done) => (frameDone = done));
+    }
+
+    /** In fila per la chiamata. `now`: chi la portava non dà più segni di vita, la si prende subito. */
+    async function queue(now) {
+        if (!canCarry || FAR || (queued && !now)) return;
+        queued = true;
+        bus.postMessage({ t: 'queue', heir: true });
+        let mine = false;
+        await navigator.locks.request(MARK, now ? { steal: true } : {}, async () => {
+            await new Promise((ok) => setTimeout(ok, 120)); // chi ha riattaccato ha appena cancellato la chiamata
+            const call = record(now ? 60 : 20);
+            if (call) {
+                mine = true;
+                await carry(urlFor(call));
+            } else if (live && !record(20)) heard({ t: 'end' });
+        }).catch(() => {});
+        queued = false;
+        // Ripresa da una finestra: di nuovo in fila, dietro a lei.
+        if (live && (mine || record(20))) setTimeout(queue, 200);
+    }
+
+    // Di solito a liberare il lucchetto è il browser. Se invece chi portava la chiamata si è solo
+    // bloccato (una scheda messa a dormire dal telefono), la riprende la pagina che si sta guardando.
+    setInterval(() => {
+        if (!live || frame || document.hidden || !canCarry || FAR) return;
+        const call = record(60);
+        if (!call) heard({ t: 'end' });
+        else if (Date.now() - call.at > 11000) queue(true);
+    }, 4000);
+
+    window.addEventListener('message', (event) => {
+        if (!frame || event.source !== frame.contentWindow || event.origin !== (FAR ? cfg.home : window.location.origin)) return;
+        const data = event.data && event.data.voce;
+        if (!data) return;
+        clearTimeout(frameTimer);
+        if (data.t !== 'gone') return void (FAR && heard(data));
+        dropFrame();
+        if (data.text) heard(Object.assign({}, data, { t: 'end' }));
+        else if (live && (FAR || !record(20))) heard({ t: 'end' });
+    });
 
     // ── In basso a destra ──────────────────────────────────────────────────
 
@@ -316,8 +434,10 @@
         place(card);
     }
 
-    // ── Barra piccola: sei in chiamata in un'altra finestra ────────────────
+    // ── Barra piccola: sei in chiamata ─────────────────────────────────────
 
+    let ended = null; // com'è finita, se va detto: resta qualche secondo al posto della barra
+    let endTimer = null;
     let mini = null;
     let miniTimer = null;
     let onChange = new Set();
@@ -328,20 +448,83 @@
         return s >= 3600 ? Math.floor(s / 3600) + ':' + two(Math.floor(s / 60) % 60) + ':' + two(s % 60) : two(Math.floor(s / 60)) + ':' + two(s % 60);
     };
 
+    /** `node` al posto della barra di prima, o nessuna barra. */
+    function setMini(node) {
+        if (!live) miniTick = null;
+        if (mini && node) mini.replaceWith(node);
+        else if (mini) mini.remove();
+        mini = node;
+        lift();
+    }
+
+    /** Il tasto del microfono. Con «premi per parlare» si tiene premuto. */
+    function micButton() {
+        const node = button('vc-ic', '', () => {
+            if (!live || live.ptt) return;
+            order({ t: 'mic' });
+            live = Object.assign({}, live, { mic: !live.mic }); // si vede subito; poi vale quello che dice chi porta la chiamata
+            clearInterval(miniTimer);
+            freshenMini();
+        }, icon('fa-microphone'));
+        node.addEventListener('contextmenu', (event) => live && live.ptt && event.preventDefault());
+        node.addEventListener('pointerdown', (event) => {
+            if (!live || !live.ptt) return;
+            event.preventDefault();
+            send({ t: 'hold', on: true });
+            // Sulla pagina, non sul tasto: mentre si parla la barra si ridisegna.
+            const up = () => {
+                ['pointerup', 'pointercancel', 'blur'].forEach((name) => window.removeEventListener(name, up));
+                send({ t: 'hold', on: false });
+            };
+            ['pointerup', 'pointercancel', 'blur'].forEach((name) => window.addEventListener(name, up));
+        });
+        return node;
+    }
+
+    let miniMic = null;
+    let miniTick = null;
+    let miniSig = '';
+    /** Quello che cambia di continuo si aggiorna sul posto: rifare la barra farebbe perdere il clic di chi la sta premendo. */
+    function freshenMini() {
+        miniTick();
+        if (live.since) miniTimer = setInterval(miniTick, 1000);
+        if (!miniMic) return lift();
+        const label = live.ptt ? T.hold : (live.mic ? T.micOff : T.micOn);
+        miniMic.className = 'vc-ic' + (live.ptt ? (live.mic ? ' is-live' : '') : (live.mic ? '' : ' is-off'));
+        miniMic.title = label;
+        miniMic.setAttribute('aria-label', label);
+        miniMic.firstChild.className = 'fa-solid ' + (live.mic ? 'fa-microphone' : 'fa-microphone-slash');
+        lift();
+    }
+
     function paintMini() {
         clearInterval(miniTimer);
-        if (!live) {
-            if (mini) mini.remove();
-            mini = null;
-            lift();
-            return;
+        clearTimeout(endTimer);
+        if (!live && ended) {
+            const call = ended;
+            const close = () => {
+                ended = null;
+                if (!live) setMini(null);
+            };
+            endTimer = setTimeout(close, 12000);
+            const text = el('span', 'vc-mini__txt');
+            text.textContent = call.text;
+            return setMini(el('div', 'vc-mini is-end', text,
+                call.label ? button('vc-btn', '', () => {
+                    close();
+                    open(call);
+                }, call.label) : null,
+                button('vc-ic', T.close, close, icon('fa-xmark'))));
         }
+        if (!live) return setMini(null);
+        ended = null;
+        const signature = JSON.stringify([live.kind, live.id, live.title, live.face, live.img, live.ptt, live.dock, live.note]);
+        if (mini && miniTick && signature === miniSig) return freshenMini();
+        miniSig = signature;
         const time = el('time');
-        const tick = () => {
+        miniTick = () => {
             time.textContent = live.phase === 'ringing' ? T.ringing : (live.since ? clock(live.since) : '');
         };
-        tick();
-        if (live.since) miniTimer = setInterval(tick, 1000);
 
         let face;
         if (live.face) face = photo(live.face.id, live.face.f);
@@ -354,34 +537,73 @@
 
         const title = el('strong');
         title.textContent = live.title || '';
-        const next = el('div', 'vc-mini', face, el('span', 'vc-mini__txt', title, time),
-            live.ptt ? null : button('vc-ic' + (live.mic ? '' : ' is-off'), live.mic ? T.micOff : T.micOn, () => bus.postMessage({ t: 'mic' }), icon(live.mic ? 'fa-microphone' : 'fa-microphone-slash')),
-            button('vc-ic', T.open, () => {
-                if (!focus() && window.ChatKit) window.ChatKit.toast(T.lost);
-            }, icon('fa-up-right-from-square')),
-            button('vc-ic is-end', T.end, () => bus.postMessage({ t: 'leave' }), icon('fa-phone-slash')));
-        if (mini) mini.replaceWith(next);
-        mini = next;
-        lift();
+        let note = null;
+        if (live.note) {
+            note = el('p', 'vc-mini__note');
+            note.textContent = live.note;
+        }
+        // Con la finestra aperta «premi per parlare» sta lì, con la barra spaziatrice.
+        miniMic = live.ptt && !live.dock ? null : micButton();
+        freshenMini();
+        setMini(el('div', 'vc-mini' + (note ? ' has-note' : ''), note, face, el('span', 'vc-mini__txt', title, time),
+            miniMic,
+            button('vc-ic', T.open, () => open(live), icon('fa-up-right-from-square')),
+            button('vc-ic is-end', T.end, hangUp, icon('fa-phone-slash'))));
     }
 
-    const bus = 'BroadcastChannel' in window ? new BroadcastChannel(MARK) : null;
-    if (bus) {
-        bus.onmessage = (event) => {
-            const data = event.data || {};
-            if (data.t === 'state') {
-                live = data;
-                if (ringing && data.kind === 'private' && same(data, { kind: 'private', id: ringing.chat })) stopRing();
-            } else if (data.t === 'end') live = null;
-            else return;
-            paintMini();
-            onChange.forEach((fn) => fn(live));
-        };
-        bus.postMessage({ t: 'hi' });
-        window.addEventListener('pageshow', (event) => {
-            if (event.persisted) bus.postMessage({ t: 'hi' });
-        });
+    function hangUp() {
+        order({ t: 'leave' });
+        leaving = true;
+        setTimeout(() => (leaving = false), 8000);
+        setMini(null);
     }
+
+    /** Notizie da chi porta la chiamata. */
+    function heard(data) {
+        if (data.t === 'state') {
+            told = true;
+            later.splice(0).forEach(send);
+            live = data;
+            if (leaving) return;
+            if (ringing && data.kind === 'private' && same(data, { kind: 'private', id: ringing.chat })) stopRing();
+            queue();
+        } else if (data.t === 'end') {
+            later.length = 0;
+            leaving = false;
+            if (!live && !data.text) return;
+            ended = data.text ? { text: data.text, label: data.label || '', kind: data.kind, id: data.id, call: data.call || 0 } : null;
+            live = null;
+        } else return;
+        paintMini();
+        onChange.forEach((fn) => fn(live));
+    }
+
+    /** All'apertura della pagina la barra c'è da subito, com'era in quella di prima. */
+    function begin() {
+        if (!TOP) return;
+        if (FAR) {
+            const [kind, id, call] = ((/(?:^|; )cripsum_voce=([a-z]+-\d+-\d+)/.exec(document.cookie) || [])[1] || '').split('-');
+            if (kind && canCarry && !frame) carry(urlFor({ kind, id, call }));
+            return;
+        }
+        live = record(20);
+        if (live) {
+            paintMini();
+            queue();
+            // Nelle chat la riga di scrittura nasce dopo la barra: appena c'è, la barra le va sopra.
+            [150, 500, 1200, 2500].forEach((ms) => setTimeout(() => mini && lift(), ms));
+        }
+        send({ t: 'hi' });
+    }
+    if (bus) bus.onmessage = (event) => heard(event.data || {});
+    // Un gesto qualsiasi basta al browser per far ripartire l'audio.
+    ['pointerdown', 'keydown'].forEach((name) => window.addEventListener(name, () => live && live.dock && live.mute && send({ t: 'sound' }), { capture: true, passive: true }));
+    window.addEventListener('pageshow', (event) => {
+        if (!event.persisted) return;
+        dropFrame();
+        begin();
+    });
+    begin();
 
     // ── Striscia «chi c'è», nelle chat ─────────────────────────────────────
 

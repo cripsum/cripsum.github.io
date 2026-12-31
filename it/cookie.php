@@ -5,7 +5,7 @@ require_once '../config/database.php';
 require_once '../includes/functions.php';
 checkBan($mysqli);
 
-$lastUpdated = '21 dicembre 2026';
+$lastUpdated = '30 dicembre 2026';
 ?>
 <!DOCTYPE html>
 <html lang="it"<?= cripsum_theme_html_attr() ?>>
@@ -90,6 +90,11 @@ $lastUpdated = '21 dicembre 2026';
                                     <td><code>cripsum_consent</code></td>
                                     <td>Ricorda le tue scelte su statistiche e contenuti esterni</td>
                                     <td>6 mesi</td>
+                                </tr>
+                                <tr>
+                                    <td><code>cripsum_voce</code></td>
+                                    <td>Solo durante una chiamata vocale: la fa continuare quando passi da una pagina all'altra</td>
+                                    <td>30 secondi dopo la fine della chiamata, al massimo</td>
                                 </tr>
                                 <tr>
                                     <td>Cookie degli achievement e delle pagine</td>

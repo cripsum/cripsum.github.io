@@ -25,7 +25,6 @@ require_once __DIR__ . '/chat_groups.php';
 if (!defined('VOICE_RING')) {
     define('VOICE_RING', 45);              // secondi di squillo
     define('VOICE_GROUP_MAX', 10);
-    define('VOICE_GLOBAL_MAX', 20);
     define('VOICE_GLOBAL_ROOM', 'globale');
     define('VOICE_GLOBAL_AGE', 86400);     // età minima dell'account per la voce globale
     define('VOICE_OUT', 600);              // chi viene fatto uscire dallo staff aspetta dieci minuti
@@ -718,11 +717,7 @@ if (!function_exists('voice_ready')) {
             throw new ChatError($refusal, 403);
         }
         voice_global_sync($mysqli, 60);
-        $people = rt_read('g')['voice']['p'] ?? [];
-        if (count($people) >= VOICE_GLOBAL_MAX && !isset($people[(string)$userId])) {
-            throw new ChatError(rt_t('La voce globale è al completo: 20 persone.', 'The global voice is full: 20 people.'), 409);
-        }
-        return voice_pass($mysqli, $userId, VOICE_GLOBAL_ROOM, ['id' => 0, 'kind' => 'global', 'status' => 'active', 'since' => 0, 'max' => VOICE_GLOBAL_MAX]);
+        return voice_pass($mysqli, $userId, VOICE_GLOBAL_ROOM, ['id' => 0, 'kind' => 'global', 'status' => 'active', 'since' => 0]);
     }
 
     /** Cambia l'elenco di chi è nella voce globale; chi guarda la chat lo riceve al giro dopo. */
@@ -858,7 +853,8 @@ if (!function_exists('voice_ready')) {
         $room = (string)($data['room']['name'] ?? '');
         $sid = (string)($data['participant']['sid'] ?? '');
         $userId = preg_match('/^u(\d+)$/', (string)($data['participant']['identity'] ?? ''), $m) ? (int)$m[1] : 0;
-        // Chi perde la linea e si ricollega esce ed entra di nuovo con la stessa identità: la chiamata continua.
+        // Chi perde la linea, o passa a un'altra pagina, rientra con la stessa identità e LiveKit chiude il
+        // doppione: la persona non è mai uscita.
         $back = ($data['participant']['disconnectReason'] ?? '') === 'DUPLICATE_IDENTITY';
         $joined = $event === 'participant_joined';
         $left = in_array($event, ['participant_left', 'participant_connection_aborted'], true);
@@ -876,15 +872,13 @@ if (!function_exists('voice_ready')) {
         if ($room === VOICE_GLOBAL_ROOM) {
             $key = (string)$userId;
             if ($joined) {
-                $others = rt_read('g')['voice']['p'] ?? [];
-                unset($others[$key]);
-                if (count($others) >= VOICE_GLOBAL_MAX || voice_global_refusal($mysqli, $userId) !== '') {
+                if (voice_global_refusal($mysqli, $userId) !== '') {
                     $out();
                     return;
                 }
                 $entry = voice_global_entry($mysqli, $userId, $sid);
                 voice_global_people(static fn(array $people): array => array_diff_key($people, [$key => 1]) + [$key => $entry]);
-            } elseif ($left) {
+            } elseif ($left && !$back) {
                 voice_global_people(static function (array $people) use ($key, $sid): array {
                     if (($people[$key]['s'] ?? '') === $sid) {
                         unset($people[$key]);
@@ -940,7 +934,7 @@ if (!function_exists('voice_ready')) {
             voice_group_signal($mysqli, $call['chat_id']);
         } elseif ($event === 'room_finished') {
             voice_end_group($mysqli, $call);
-        } elseif ($left && voice_member_out($mysqli, $call['id'], $userId, $sid)) {
+        } elseif ($left && !$back && voice_member_out($mysqli, $call['id'], $userId, $sid)) {
             // Rimasta vuota: la chiude LiveKit fra qualche secondo, così chi perde la linea può rientrare.
             voice_group_signal($mysqli, $call['chat_id']);
         }

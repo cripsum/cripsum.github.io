@@ -54,9 +54,13 @@ RewriteRule ^uploads/candidature(?:/|$) - [F,L,NC]
   Header always set X-Content-Type-Options "nosniff"
   Header always set X-Frame-Options "SAMEORIGIN"
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
-  Header always set Permissions-Policy "camera=(), geolocation=(), microphone=(self)"
+  # Il microfono serve alle chiamate; anche sui profili (bio.cripsum.com), che portano la chiamata di cripsum.com.
+  Header always set Permissions-Policy "camera=(), geolocation=(), microphone=(self \"https://cripsum.com\")"
   Header always set Strict-Transport-Security "max-age=31536000"
   Header always set Content-Security-Policy "base-uri 'self'; object-src 'none'; frame-ancestors 'self'; upgrade-insecure-requests"
+  # Solo la pagina della chiamata si puo' mettere dentro a un profilo: cosi' continua mentre lo si guarda.
+  SetEnvIf Request_URI "^/(it|en)/chiamata(\.php)?$" CRIPSUM_VOCE
+  Header always set Content-Security-Policy "base-uri 'self'; object-src 'none'; frame-ancestors 'self' https://bio.cripsum.com https://bio-prova.cripsum.com; upgrade-insecure-requests" env=CRIPSUM_VOCE
 </IfModule>
 
 # Manutenzione di emergenza. La manutenzione normale si accende dal pannello admin

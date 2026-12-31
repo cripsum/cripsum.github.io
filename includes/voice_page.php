@@ -7,8 +7,12 @@
  *   ?g=<gruppo>                         di gruppo
  *   ?globale=1                          la voce globale
  *
- * Sta in una finestra sua (su telefono in una scheda) così girare per il sito
- * non fa cadere la chiamata. Qui si preparano solo nomi e foto: a decidere chi
+ *   &dock=1                             la stessa chiamata senza finestra
+ *
+ * Sta in una finestra sua (su telefono in una scheda). Se la si chiude, una
+ * pagina del sito aperta riprende la chiamata caricando questa stessa pagina
+ * con dock=1 in un riquadro invisibile: niente da vedere, solo l'audio
+ * (assets/voice/voice.js). Qui si preparano solo nomi e foto: a decidere chi
  * può entrare è api/voice/call.php, quando la pagina lo chiede.
  *
  * Si aspetta $lang già impostata da chi include.
@@ -27,21 +31,22 @@ $lang = (isset($lang) && $lang === 'en') ? 'en' : 'it';
 
 checkBan($mysqli);
 
-if (!isLoggedIn()) {
+$dock = !empty($_GET['dock']);
+if (!isLoggedIn() && !$dock) {
     $_SESSION['redirect_after_login'] = $_SERVER['REQUEST_URI'];
     header('Location: accedi');
     exit();
 }
 
-$userId = (int)$_SESSION['user_id'];
+$userId = (int)($_SESSION['user_id'] ?? 0);
 $say = static fn(string $it, string $en): string => $lang === 'en' ? $en : $it;
 $conversationId = (int)($_GET['c'] ?? 0);
 $groupId = (int)($_GET['g'] ?? 0);
 
-$config = ['kind' => '', 'id' => 0, 'call' => (int)($_GET['k'] ?? 0), 'title' => '', 'back' => "/$lang/chat", 'error' => ''];
+$config = ['kind' => '', 'id' => 0, 'call' => (int)($_GET['k'] ?? 0), 'title' => '', 'back' => "/$lang/chat", 'dock' => $dock, 'error' => ''];
 
 try {
-    if (!voice_ready($mysqli)) {
+    if ($userId <= 0 || !voice_ready($mysqli)) {
         throw new ChatError($say('Voce non disponibile.', 'Voice is not available.'), 503);
     }
     $people = [];
@@ -67,7 +72,6 @@ try {
     }
     $me = $people[$userId] ?? (voice_people($mysqli, [$userId])[$userId] ?? ['n' => '', 'u' => '', 'c' => null]);
     $config['me'] = ['id' => $userId] + $me + ['staff' => chat_is_mod(), 'owner' => chat_current_role() === 'owner'];
-    $config['max'] = $config['kind'] === 'global' ? VOICE_GLOBAL_MAX : VOICE_GROUP_MAX;
 } catch (ChatError $e) {
     http_response_code($e->status);
     $config['error'] = $e->getMessage();
@@ -87,6 +91,7 @@ header('Cache-Control: no-store');
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#0a0a0b">
     <meta name="csrf-token" content="<?= $e(csrf_token()) ?>">
+    <?php if (!$dock): ?>
     <link rel="icon" href="/img/Susremaster.png" type="image/png">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.2.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css?family=Poppins" rel="stylesheet">
@@ -94,6 +99,7 @@ header('Cache-Control: no-store');
     <link rel="stylesheet" href="<?= $e(cripsum_asset('/assets/cosmetics/cosmetics.css')) ?>">
     <?php cripsum_theme_head(); ?>
     <link rel="stylesheet" href="<?= $e(cripsum_asset('/assets/voice/call.css')) ?>">
+    <?php endif; ?>
 </head>
 
 <body class="vw-page">
@@ -102,7 +108,7 @@ header('Cache-Control: no-store');
     <?php if ($config['error'] === ''): ?>
         <script src="<?= $e(cripsum_asset('/assets/voice/vendor/livekit-client.umd.js')) ?>"></script>
     <?php endif; ?>
-    <script src="<?= $e(cripsum_asset('/assets/cosmetics/cosmetics.js')) ?>"></script>
+    <?php if (!$dock): ?><script src="<?= $e(cripsum_asset('/assets/cosmetics/cosmetics.js')) ?>"></script><?php endif; ?>
     <script src="<?= $e(cripsum_asset('/assets/chat/kit.js')) ?>"></script>
     <script src="<?= $e(cripsum_asset('/assets/voice/call.js')) ?>"></script>
 </body>

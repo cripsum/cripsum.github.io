@@ -457,7 +457,8 @@
     //
     // Riquadro, suoneria e barra piccola stanno in assets/voice/voice.js: si
     // carica solo se squilla qualcosa o se c'è una chiamata aperta in questo
-    // browser (lo dice la sua finestra, in localStorage).
+    // browser. Lo dice chi la porta, ogni pochi secondi: in localStorage, e con
+    // un cookie perché lo sappiano anche i profili, che stanno su bio.cripsum.com.
 
     let ringUntil = 0;
     let voiceLoad = null;
@@ -505,14 +506,17 @@
         }
     }
 
-    window.addEventListener('storage', (event) => {
-        if (event.key === 'cripsum.voce' && event.newValue) voice().catch(() => {});
-    });
-    try {
-        // Al massimo dodici ore: se il browser si è chiuso di colpo il segno resta, e non deve valere per sempre.
-        if (Date.now() - (Number(localStorage.getItem('cripsum.voce')) || 0) < 43200000) voice().catch(() => {});
-    } catch (_) {
-        /* senza memoria condivisa la barra piccola non compare */
+    // Le pagine mostrate dentro ad altre (anteprime dei profili) non c'entrano.
+    if (nav.voice && window.top === window) {
+        window.addEventListener('storage', (event) => {
+            if (event.key === 'cripsum.voce' && event.newValue) voice().catch(() => {});
+        });
+        try {
+            const record = nav.voice.home ? null : JSON.parse(localStorage.getItem('cripsum.voce') || 'null');
+            if (nav.voice.home ? /(?:^|; )cripsum_voce=/.test(document.cookie) : record && Date.now() - record.at < 60000) voice().catch(() => {});
+        } catch (_) {
+            /* senza memoria condivisa la barra piccola non compare */
+        }
     }
 
     const TOAST_SEEN = 'cripsum.rt.seen.' + userId;
