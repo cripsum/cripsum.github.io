@@ -24,7 +24,7 @@
 
 .bh-me__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
 
-.bh-welcome { margin-bottom: 24px !important; }
+.bh-welcome { margin-bottom: 24px !important; overflow-wrap: anywhere; }
 
 .bh-dash {
     display: grid;
@@ -33,7 +33,9 @@
     align-items: start;
 }
 
-.bh-dash__main { display: grid; gap: 40px; align-content: start; min-width: 0; }
+/* minmax(0, 1fr) e non la colonna automatica: quella si allarga quanto il testo piu' lungo
+   su una riga sola (gli indirizzi della vetrina) e da telefono la pagina esce dallo schermo. */
+.bh-dash__main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; align-content: start; min-width: 0; }
 
 .bh-dash h2 { margin-bottom: 16px !important; font-size: 1.25rem; font-weight: 600; letter-spacing: -0.01em; }
 .bh-dash h3 { font-size: 0.9375rem; font-weight: 600; }
@@ -52,7 +54,7 @@
 .bd-stats__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-bottom: 16px; }
 .bh-dash .bd-stats__head h2 { margin: 0 !important; font-size: 1.625rem; letter-spacing: -0.02em; }
 
-.bd-range { display: grid; gap: 12px; }
+.bd-range { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .bd-range[hidden] { display: none; }
 .bd-off { padding: 0; }
 
@@ -170,7 +172,7 @@
 .bd-range > section, .bd-grid section { min-width: 0; padding: 20px 22px 22px; }
 .bd-range section h3 { margin-bottom: 14px !important; }
 
-.bd-list { display: grid; gap: 14px; }
+.bd-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .bd-list li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 6px 12px; align-items: center; }
 
 .bd-list__ico {
@@ -282,7 +284,7 @@
 /* ── La colonna di destra ───────────────────────────────────── */
 
 /* Accompagna lo scorrimento: piu' alta dello schermo si ferma sul suo fondo, se ci sta tutta in cima. */
-.bh-side { position: sticky; bottom: 24px; display: grid; gap: 14px; align-content: start; align-self: end; min-width: 0; }
+.bh-side { position: sticky; bottom: 24px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; align-self: end; min-width: 0; }
 @media (min-height: 1160px) { .bh-side { top: 110px; bottom: auto; align-self: start; } }
 .bh-side .bh-phone { width: 236px; margin: 0 auto 10px; border-radius: 40px; }
 .bh-side .bh-phone__screen { border-radius: 32px; }
@@ -337,7 +339,7 @@ a.bh-row:hover { background: var(--nx-surface-2); }
 /* «Vuoi anche bio.cripsum.com/nome?» */
 .bh-claim-card { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-bottom: 24px; }
 .bh-claim-card > div { flex: 1; min-width: 220px; }
-.bh-claim-card strong { display: block; font-weight: 600; }
+.bh-claim-card strong { display: block; font-weight: 600; overflow-wrap: anywhere; }
 .bh-claim-card span { color: var(--nx-text-2); font-size: 0.875rem; }
 
 /* Il QR della pagina. */
