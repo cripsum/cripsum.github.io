@@ -112,6 +112,7 @@
                 panel_publish: 'Pannello pubblicato', panel_update: 'Pannello aggiornato',
                 menu_publish: 'Menu pubblicato', menu_update: 'Menu aggiornato',
                 verify_publish: 'Messaggio di verifica pubblicato', verify_update: 'Messaggio di verifica aggiornato',
+                voice_publish: 'Dashboard delle stanze pubblicata', voice_update: 'Dashboard delle stanze aggiornata',
                 ticket_close: 'Ticket chiuso', ticket_reopen: 'Ticket riaperto', ticket_assign: 'Ticket assegnato', ticket_reply: 'Risposta a un ticket',
                 giveaway_start: 'Giveaway iniziato', giveaway_end: 'Giveaway concluso', giveaway_reroll: 'Nuova estrazione', giveaway_cancel: 'Giveaway annullato',
                 application_accepted: 'Candidatura accettata', application_rejected: 'Candidatura rifiutata',
@@ -121,6 +122,7 @@
             today: 'oggi',
             yesterday: 'ieri',
             idsHint: 'Un ID per riga.',
+            off_why: { platform_key: 'manca la chiave', platform_home: 'solo nel server di Cripsum' },
         },
         en: {
             loading: 'Loading…',
@@ -215,6 +217,7 @@
                 panel_publish: 'Panel posted', panel_update: 'Panel updated',
                 menu_publish: 'Menu posted', menu_update: 'Menu updated',
                 verify_publish: 'Verification message posted', verify_update: 'Verification message updated',
+                voice_publish: 'Voice dashboard posted', voice_update: 'Voice dashboard updated',
                 ticket_close: 'Ticket closed', ticket_reopen: 'Ticket reopened', ticket_assign: 'Ticket assigned', ticket_reply: 'Ticket reply',
                 giveaway_start: 'Giveaway started', giveaway_end: 'Giveaway ended', giveaway_reroll: 'Winners redrawn', giveaway_cancel: 'Giveaway cancelled',
                 application_accepted: 'Application accepted', application_rejected: 'Application rejected',
@@ -224,6 +227,7 @@
             today: 'today',
             yesterday: 'yesterday',
             idsHint: 'One ID per line.',
+            off_why: { platform_key: 'key missing', platform_home: 'Cripsum server only' },
         }
     };
 
@@ -248,6 +252,9 @@
             duplicate: 'Ci sono due voci uguali.',
             role_both: 'Questo ruolo è sia fra quelli da dare sia fra quelli da togliere.',
             verify_autorole: 'Chi entra riceve già questo ruolo: toglilo dai «Ruoli dati all\'ingresso» nei Messaggi, o la verifica non serve.',
+            role_silent: 'Questo ruolo non si può menzionare: cambialo nelle sue impostazioni su Discord, o dai a Poppy «Menziona @everyone, @here e tutti i ruoli».',
+            platform_key: 'A Poppy manca la chiave di questo social: per ora non si può seguire.',
+            platform_home: 'Questo social si può seguire solo nel server di Cripsum.',
             'bot_cannot:view': 'Poppy non vede questo canale.',
             'bot_cannot:send': 'Poppy non può scrivere in questo canale.',
             'bot_cannot:embed': 'In questo canale a Poppy manca «Incorpora link».',
@@ -269,6 +276,7 @@
             'bot_permission:manage_messages': 'A Poppy manca il permesso «Gestisci messaggi».',
             'bot_permission:manage_threads': 'A Poppy manca il permesso «Gestisci thread».',
             'bot_permission:manage_roles': 'A Poppy manca il permesso «Gestisci ruoli».',
+            'bot_permission:voice_status': 'A Poppy manca il permesso «Imposta stato del canale vocale».',
             'bot_permission:view_audit_log': 'A Poppy manca il permesso «Visualizza registro di controllo»: i log non possono dire chi ha fatto una cosa.',
         },
         en: {
@@ -286,6 +294,11 @@
             color: 'Write the colour like this: #5865f2.',
             user: 'One of these is not a Discord ID.',
             duplicate: 'Two entries are the same.',
+            role_both: 'This role is both given and removed.',
+            verify_autorole: 'New members already get this role: remove it from "Roles given on join" in Messages, or verification does nothing.',
+            role_silent: 'This role can\'t be mentioned: change it in its settings on Discord, or give Poppy "Mention @everyone, @here and All Roles".',
+            platform_key: 'Poppy is missing the key for this platform: it can\'t be followed for now.',
+            platform_home: 'This platform can only be followed in the Cripsum server.',
             'bot_cannot:view': 'Poppy can\'t see this channel.',
             'bot_cannot:send': 'Poppy can\'t write in this channel.',
             'bot_cannot:embed': 'Poppy is missing "Embed Links" in this channel.',
@@ -307,6 +320,7 @@
             'bot_permission:manage_messages': 'Poppy is missing the "Manage Messages" permission.',
             'bot_permission:manage_threads': 'Poppy is missing the "Manage Threads" permission.',
             'bot_permission:manage_roles': 'Poppy is missing the "Manage Roles" permission.',
+            'bot_permission:voice_status': 'Poppy is missing the "Set Voice Channel Status" permission.',
             'bot_permission:view_audit_log': 'Poppy is missing the "View Audit Log" permission: the logs can\'t say who did something.',
         }
     }[LANG];
@@ -596,7 +610,11 @@
 
             case 'choice':
                 return `<select class="nx-input nx-select${invalid}" ${attrs} aria-label="${label}">${Object.entries(spec.options)
-                    .map(([option, text]) => `<option value="${esc(option)}"${String(option) === String(value) ? ' selected' : ''}>${esc(tr(text))}</option>`)
+                    .map(([option, text]) => {
+                        const selected = String(option) === String(value);
+                        const off = spec.off?.[option];
+                        return `<option value="${esc(option)}"${selected ? ' selected' : ''}${off && !selected ? ' disabled' : ''}>${esc(tr(text))}${off ? ` (${esc(S.off_why[off])})` : ''}</option>`;
+                    })
                     .join('')}</select>`;
 
             case 'color':
@@ -670,11 +688,19 @@
         const removeButton = index => `<button class="nx-icon-btn" type="button" data-list-remove="${index}" data-m="${esc(moduleId)}" data-p="${esc(path)}" aria-label="${esc(S.remove)}"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button>`;
 
         const rows = items.map((item, index) => {
-            const fields = Object.entries(spec.item)
-                .map(([key, field]) => (field.type === 'list'
+            const shown = Object.entries(spec.item).filter(([, field]) => !field.when || field.when[1].includes(item?.[field.when[0]]));
+            const draw = ([key, field]) => {
+                // Dove le voci possono essere tante, la spiegazione di un campo
+                // si scrive una volta sola: nella prima.
+                const clean = (compact || spec.pairs) && index > 0 ? { ...field, hint: null } : field;
+                return field.type === 'list'
                     ? listField(moduleId, `${path}.${index}.${key}`, field, item?.[key], true)
-                    : formField(moduleId, `${path}.${index}.${key}`, field, item?.[key])))
-                .join('');
+                    : formField(moduleId, `${path}.${index}.${key}`, clean, item?.[key]);
+            };
+            // «pairs»: i campi corti vanno a due a due, il testo lungo sotto.
+            const fields = spec.pairs
+                ? `<div class="bp-form__pair">${shown.filter(([, field]) => !field.multiline).map(draw).join('')}</div>${shown.filter(([, field]) => field.multiline).map(draw).join('')}`
+                : shown.map(draw).join('');
 
             return compact
                 ? `<div class="bp-item">${fields}${removeButton(index)}</div>`
@@ -1301,6 +1327,13 @@
             pair?.querySelectorAll('input').forEach(input => {
                 if (input !== target && /^#[0-9a-f]{6}$/i.test(target.value)) input.value = target.value;
             });
+        }
+
+        // Da questa scelta dipende se un altro campo c'e'.
+        const siblings = fieldSpecAt(target.dataset.m, target.dataset.p.replace(/\.\d+\.[^.]+$/, ''))?.item || {};
+        if (Object.values(siblings).some(field => field.when?.[0] === target.dataset.p.split('.').pop())) {
+            renderSection();
+            root.querySelector(`[data-p="${target.dataset.p}"]`)?.focus();
         }
 
         sections[state.section]?.onChange?.(target);

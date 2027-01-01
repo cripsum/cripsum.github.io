@@ -415,7 +415,7 @@ function botpanel_settings(mysqli $mysqli, string $guildId): array
 
         $settings[(string)$row['module']] = [
             'enabled' => (int)$row['enabled'] === 1,
-            'config' => is_array($config) ? $config : [],
+            'config' => botpanel_upgrade_config((string)$row['module'], is_array($config) ? $config : []),
             'version' => (int)$row['version'],
         ];
     }

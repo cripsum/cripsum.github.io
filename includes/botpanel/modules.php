@@ -19,15 +19,17 @@ declare(strict_types=1);
  *   channel  kinds, need       un canale del server; `need` e' cio' che il bot
  *                              deve poterci fare (send, embed, private_threads…)
  *   roles    max, assign       ruoli del server; con `assign` sono ruoli che il
- *                              bot dara' a qualcuno, e valgono regole piu' strette
+ *            mention           bot dara' a qualcuno, e valgono regole piu' strette;
+ *                              con `mention` ruoli che il bot dovra' avvisare
  *   users    max               ID di utenti Discord
  *   list     max, item         elenco di oggetti, ognuno con i suoi campi
  *
  * `group` e' la famiglia sotto cui il modulo compare nel pannello: safety,
  * community o tools.
  *
- * Su qualsiasi campo: `required` (obbligatorio quando il modulo e' acceso) e
- * `home` (esiste solo nel server di Cripsum).
+ * Su qualsiasi campo: `required` (obbligatorio quando il modulo e' acceso),
+ * `home` (esiste solo nel server di Cripsum) e, dentro un elenco, `when`
+ * ([altro campo, valori]: c'e' solo se quello ha uno di quei valori).
  */
 
 /**
@@ -1175,35 +1177,194 @@ function botpanel_modules(): array
             'ready' => true,
             'name' => botpanel_t('Stanze vocali', 'Voice rooms'),
             'lead' => botpanel_t(
-                'Chi entra nel canale d\'ingresso si ritrova in una stanza vocale tutta sua, che sparisce quando resta vuota.',
-                'Whoever joins the entry channel lands in a voice room of their own, which disappears once it is empty.'
+                'Chi entra in un canale d\'ingresso si ritrova in una stanza vocale tutta sua, con una dashboard per gestirla. Sparisce quando resta vuota.',
+                'Whoever joins an entry channel lands in a voice room of their own, with a dashboard to run it. It disappears once it is empty.'
+            ),
+            'sections' => [
+                'rooms' => botpanel_t('Le stanze', 'The rooms'),
+                'owners' => botpanel_t('Cosa può cambiare chi ha la stanza', 'What room owners can change'),
+            ],
+            'fields' => [
+                'panel_in_room' => [
+                    'type' => 'bool',
+                    'section' => 'rooms',
+                    'default' => true,
+                    'label' => botpanel_t('Dashboard nella chat di ogni stanza', 'Dashboard in every room\'s chat'),
+                ],
+                'remember' => [
+                    'type' => 'bool',
+                    'section' => 'rooms',
+                    'default' => true,
+                    'label' => botpanel_t('Ricorda le scelte di ognuno', 'Remember everyone\'s choices'),
+                    'hint' => botpanel_t('La prossima stanza nasce con lo stesso nome, posti e permessi.', 'The next room starts with the same name, seats and permissions.'),
+                ],
+                'owner_left' => [
+                    'type' => 'choice',
+                    'section' => 'rooms',
+                    'default' => 'claim',
+                    'options' => [
+                        'claim' => botpanel_t('La prende chi preme «Claim»', 'Whoever presses "Claim" takes it'),
+                        'auto' => botpanel_t('Passa da sola a chi c\'è da più tempo', 'It goes to whoever has been there longest'),
+                    ],
+                    'label' => botpanel_t('Se chi ha la stanza esce', 'When the owner leaves'),
+                ],
+                'empty_minutes' => [
+                    'type' => 'int',
+                    'section' => 'rooms',
+                    'min' => 0,
+                    'max' => 60,
+                    'default' => 0,
+                    'label' => botpanel_t('Minuti prima di cancellare una stanza vuota', 'Minutes before an empty room is deleted'),
+                ],
+                'can_name' => ['type' => 'bool', 'section' => 'owners', 'default' => true, 'label' => botpanel_t('Il nome', 'The name')],
+                'can_status' => ['type' => 'bool', 'section' => 'owners', 'default' => true, 'label' => botpanel_t('Lo stato', 'The status')],
+                'can_limit' => ['type' => 'bool', 'section' => 'owners', 'default' => true, 'label' => botpanel_t('I posti', 'The seats')],
+                'can_privacy' => ['type' => 'bool', 'section' => 'owners', 'default' => true, 'label' => botpanel_t('Chiuderla e nasconderla', 'Locking and hiding it')],
+                'can_people' => ['type' => 'bool', 'section' => 'owners', 'default' => true, 'label' => botpanel_t('Chi può entrare, chi bloccare, chi cacciare', 'Who to let in, block or kick')],
+                'can_permissions' => ['type' => 'bool', 'section' => 'owners', 'default' => true, 'label' => botpanel_t('Voce, video, suoni, attività e chat degli altri', 'Everyone else\'s voice, video, sounds, activities and chat')],
+                'can_quality' => ['type' => 'bool', 'section' => 'owners', 'default' => true, 'label' => botpanel_t('Qualità e regione', 'Quality and region')],
+                'can_transfer' => ['type' => 'bool', 'section' => 'owners', 'default' => true, 'label' => botpanel_t('Passarla a un\'altra persona', 'Handing it over')],
+                'hubs' => [
+                    'type' => 'list',
+                    'max' => 10,
+                    'keyed' => true,
+                    'label' => botpanel_t('Canali d\'ingresso', 'Entry channels'),
+                    'add' => botpanel_t('Aggiungi canale', 'Add channel'),
+                    'item' => [
+                        'channel_id' => [
+                            'type' => 'channel',
+                            'kinds' => ['voice'],
+                            'need' => ['manage_channel', 'move_members'],
+                            'required' => true,
+                            'label' => botpanel_t('Canale vocale', 'Voice channel'),
+                            'hint' => botpanel_t('Le stanze prendono i suoi permessi.', 'Rooms take its permissions.'),
+                        ],
+                        'name' => [
+                            'type' => 'text',
+                            'max' => 60,
+                            'default' => '{user}\'s room',
+                            'label' => botpanel_t('Nome delle stanze', 'Room name'),
+                            'hint' => botpanel_t('{user} è chi la apre, {number} il numero della stanza.', '{user} is whoever opens it, {number} the room number.'),
+                        ],
+                        'start' => [
+                            'type' => 'choice',
+                            'default' => 'open',
+                            'options' => [
+                                'open' => botpanel_t('Aperte', 'Open'),
+                                'locked' => botpanel_t('Chiuse', 'Locked'),
+                                'hidden' => botpanel_t('Nascoste', 'Hidden'),
+                            ],
+                            'label' => botpanel_t('Nascono', 'They start'),
+                        ],
+                        'user_limit' => [
+                            'type' => 'int',
+                            'min' => 0,
+                            'max' => 99,
+                            'default' => 0,
+                            'label' => botpanel_t('Posti', 'Seats'),
+                            'hint' => botpanel_t('0 = senza limite.', '0 = no limit.'),
+                        ],
+                        'category_id' => [
+                            'type' => 'channel',
+                            'kinds' => ['category'],
+                            'need' => ['manage_channel'],
+                            'label' => botpanel_t('Categoria', 'Category'),
+                            'hint' => botpanel_t('Vuota = quella del canale.', 'Empty = the channel\'s own.'),
+                        ],
+                    ],
+                ],
+            ],
+        ],
+
+        'social' => [
+            'icon' => 'fa-bullhorn',
+            'group' => 'tools',
+            'toggle' => true,
+            'default_enabled' => false,
+            'ready' => true,
+            'name' => botpanel_t('Avvisi social', 'Social alerts'),
+            'lead' => botpanel_t(
+                'Quando un account che segui pubblica qualcosa o va in diretta, Poppy lo scrive nel canale che scegli.',
+                'When an account you follow posts something or goes live, Poppy writes it in the channel you pick.'
             ),
             'fields' => [
-                'hub_channel_id' => [
-                    'type' => 'channel',
-                    'kinds' => ['voice'],
-                    'need' => ['manage_channel', 'move_members'],
-                    'required' => true,
-                    'label' => botpanel_t('Canale d\'ingresso', 'Entry channel'),
-                    'hint' => botpanel_t(
-                        'Un canale vocale che serve solo da porta: le stanze nascono nella sua stessa categoria, con gli stessi permessi.',
-                        'A voice channel that only works as a door: rooms are created in its category, with the same permissions.'
-                    ),
-                ],
-                'name' => [
-                    'type' => 'text',
-                    'max' => 60,
-                    'default' => '{user}\'s room',
-                    'label' => botpanel_t('Nome delle stanze', 'Room name'),
-                    'hint' => botpanel_t('{user} diventa il nome di chi la apre.', '{user} becomes the name of whoever opens it.'),
-                ],
-                'user_limit' => [
-                    'type' => 'int',
-                    'min' => 0,
-                    'max' => 99,
-                    'default' => 0,
-                    'label' => botpanel_t('Posti per stanza', 'Seats per room'),
-                    'hint' => botpanel_t('0 = senza limite. Chi apre la stanza può cambiarlo.', '0 = no limit. Whoever opens the room can change it.'),
+                'feeds' => [
+                    'type' => 'list',
+                    'max' => 25,
+                    'keyed' => true,
+                    'pairs' => true,
+                    'label' => botpanel_t('Account', 'Accounts'),
+                    'add' => botpanel_t('Aggiungi account', 'Add account'),
+                    'item' => [
+                        // Gli stessi nomi di presence-bot/src/social/sources/index.js.
+                        'platform' => [
+                            'type' => 'choice',
+                            'default' => 'youtube',
+                            'options' => [
+                                'youtube' => botpanel_t('YouTube', 'YouTube'),
+                                'tiktok' => botpanel_t('TikTok', 'TikTok'),
+                                'x' => botpanel_t('X', 'X'),
+                                'instagram' => botpanel_t('Instagram', 'Instagram'),
+                                'twitch' => botpanel_t('Twitch', 'Twitch'),
+                                'kick' => botpanel_t('Kick', 'Kick'),
+                                'bluesky' => botpanel_t('Bluesky', 'Bluesky'),
+                                'mastodon' => botpanel_t('Mastodon', 'Mastodon'),
+                                'rss' => botpanel_t('Un sito (RSS)', 'A website (RSS)'),
+                            ],
+                            'label' => botpanel_t('Social', 'Platform'),
+                        ],
+                        'account' => [
+                            'type' => 'text',
+                            'max' => 200,
+                            'required' => true,
+                            'label' => botpanel_t('Account', 'Account'),
+                            'hint' => botpanel_t('Il @nome o il link.', 'The @name or the link.'),
+                        ],
+                        'what' => [
+                            'type' => 'choice',
+                            'default' => 'all',
+                            'options' => [
+                                'all' => botpanel_t('Video e Short', 'Videos and Shorts'),
+                                'videos' => botpanel_t('Solo i video', 'Videos only'),
+                                'shorts' => botpanel_t('Solo gli Short', 'Shorts only'),
+                            ],
+                            'when' => ['platform', ['youtube']],
+                            'label' => botpanel_t('Cosa avvisare', 'What to post'),
+                        ],
+                        'channel_id' => [
+                            'type' => 'channel',
+                            'kinds' => $channelText,
+                            'need' => ['send', 'embed'],
+                            'required' => true,
+                            'label' => botpanel_t('Scrivi in', 'Post in'),
+                        ],
+                        'role_ids' => [
+                            'type' => 'roles',
+                            'max' => 1,
+                            'mention' => true,
+                            'label' => botpanel_t('Ruolo da avvisare', 'Role to ping'),
+                        ],
+                        'look' => [
+                            'type' => 'choice',
+                            'default' => 'link',
+                            'options' => [
+                                'link' => botpanel_t('Il link, con l\'anteprima di Discord', 'The link, with Discord\'s own preview'),
+                                'card' => botpanel_t('Una scheda di Poppy', 'A card by Poppy'),
+                            ],
+                            'label' => botpanel_t('Aspetto', 'Look'),
+                        ],
+                        'text' => [
+                            'type' => 'text',
+                            'max' => 500,
+                            'multiline' => true,
+                            'default' => "**{name}** {action}\n{url}",
+                            'label' => botpanel_t('Messaggio', 'Message'),
+                            'hint' => botpanel_t(
+                                '{name} è l\'account, {title} il titolo, {url} il link, {platform} il social. {action} dice cosa ha fatto, in inglese.',
+                                '{name} is the account, {title} the title, {url} the link, {platform} the platform. {action} says what it did.'
+                            ),
+                        ],
+                    ],
                 ],
             ],
         ],
@@ -1614,6 +1775,12 @@ function botpanel_validate_fields(array $fields, $input, array $ctx, array &$err
             continue;
         }
 
+        // Un campo che qui non si vede non si controlla e non si salva.
+        if (isset($spec['when']) && !in_array($out[$spec['when'][0]] ?? null, $spec['when'][1], true)) {
+            $out[$key] = botpanel_field_default($spec);
+            continue;
+        }
+
         $required = !empty($spec['required']) && !empty($ctx['enabled']);
 
         switch ($spec['type']) {
@@ -1769,6 +1936,12 @@ function botpanel_validate_fields(array $fields, $input, array $ctx, array &$err
                         }
                     }
 
+                    // Una menzione che non avvisa nessuno e' peggio di nessuna menzione.
+                    if (!empty($spec['mention']) && empty($role['mentionable']) && empty($ctx['can_mention']) && empty($ctx['lenient'])) {
+                        $errors[$at] = 'role_silent';
+                        break 2;
+                    }
+
                     $ids[$id] = true;
                 }
                 if (count($ids) > (int)$spec['max']) {
@@ -1856,6 +2029,8 @@ function botpanel_validate_module(string $module, $input, array $ctx): array
     }
 
     $errors = [];
+    // Anche qui: il registro puo' riportare indietro impostazioni di anni fa.
+    $input = botpanel_upgrade_config($module, is_array($input) ? $input : []);
     $config = botpanel_validate_fields($definition['fields'], $input, $ctx, $errors);
 
     // Controlli che riguardano piu' campi insieme.
@@ -2002,7 +2177,64 @@ function botpanel_cross_checks(string $module, array $config, array $ctx): array
         }
     }
 
+    if ($module === 'voice') {
+        if ($enabled && $config['hubs'] === []) {
+            $errors['hubs'] = 'required';
+        }
+        $hubs = array_filter(array_column($config['hubs'], 'channel_id'));
+        if (count($hubs) !== count(array_unique($hubs))) {
+            $errors['hubs'] = 'duplicate';
+        }
+    }
+
+    if ($module === 'social' && empty($ctx['lenient'])) {
+        $seen = [];
+        foreach ($config['feeds'] as $index => $feed) {
+            // X, Instagram e Twitch vogliono una chiave, e le prime due valgono
+            // solo nel server di chi la paga: lo dice il bot, che le ha.
+            if (is_array($ctx['social_platforms']) && !in_array($feed['platform'], $ctx['social_platforms'], true)) {
+                $errors['feeds.' . $index . '.platform'] = botpanel_platform_off($feed['platform'], !empty($ctx['is_home']));
+            }
+            // Lo stesso account in due canali va bene, due volte nello stesso no.
+            $same = $feed['platform'] . '|' . mb_strtolower(ltrim($feed['account'], '@')) . '|' . $feed['channel_id'] . '|' . $feed['what'];
+            if ($feed['account'] !== '' && isset($seen[$same])) {
+                $errors['feeds.' . $index . '.account'] = 'duplicate';
+            }
+            $seen[$same] = true;
+        }
+    }
+
     return $errors;
+}
+
+/** Perche' un social che il bot non sa leggere qui non si puo' scegliere. */
+function botpanel_platform_off(string $platform, bool $isHome): string
+{
+    return !$isHome && in_array($platform, ['x', 'instagram'], true) ? 'platform_home' : 'platform_key';
+}
+
+/**
+ * Impostazioni salvate prima che un modulo cambiasse forma, nella forma di
+ * adesso. Il bot sa leggere anche le vecchie: qui serve al pannello, che se no
+ * mostrerebbe un elenco vuoto.
+ *
+ * @param array<string, mixed> $config
+ * @return array<string, mixed>
+ */
+function botpanel_upgrade_config(string $module, array $config): array
+{
+    // Fino al 2027 le stanze vocali avevano un canale d'ingresso solo.
+    if ($module === 'voice' && !isset($config['hubs']) && !empty($config['hub_channel_id'])) {
+        $config['hubs'] = [[
+            'id' => 'main00',
+            'channel_id' => (string)$config['hub_channel_id'],
+            'name' => (string)($config['name'] ?? '{user}\'s room'),
+            'user_limit' => (int)($config['user_limit'] ?? 0),
+        ]];
+        unset($config['hub_channel_id'], $config['name'], $config['user_limit']);
+    }
+
+    return $config;
 }
 
 /**
@@ -2035,5 +2267,9 @@ function botpanel_validation_context(array $meta, array $access, bool $enabled, 
         'is_home' => !empty($access['is_home']),
         'enabled' => $enabled,
         'lenient' => $lenient,
+        // Con questo permesso il bot avvisa anche i ruoli non menzionabili.
+        'can_mention' => !empty($meta['bot']['permissions']['mention_roles']),
+        // null: un bot di prima, che non lo dice ancora.
+        'social_platforms' => is_array($meta['social_platforms'] ?? null) ? $meta['social_platforms'] : null,
     ];
 }

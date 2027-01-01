@@ -29,6 +29,7 @@
                 no_roles: 'Il menu non ha ruoli validi.',
                 no_forms: 'Aggiungi almeno un modulo con delle domande.',
                 no_base_role: 'Poppy non può dare il ruolo di base: controlla che stia sotto il suo e che non abbia permessi di moderazione.',
+                no_hubs: 'Aggiungi almeno un canale d\'ingresso.',
                 menu_not_found: 'Salva il menu prima di pubblicarlo.',
                 ticket_not_found: 'Questo ticket non c\'è più su Discord.',
                 member_not_found: 'Quella persona non è più nel server.',
@@ -63,6 +64,7 @@
                 no_roles: 'The menu has no valid roles.',
                 no_forms: 'Add at least one form with questions.',
                 no_base_role: 'Poppy can\'t give the base role: check that it sits below its own and has no moderation permissions.',
+                no_hubs: 'Add at least one entry channel.',
                 menu_not_found: 'Save the menu before posting it.',
                 ticket_not_found: 'This ticket is not on Discord anymore.',
                 member_not_found: 'That person is not in the server anymore.',
@@ -978,68 +980,204 @@
         }
     };
 
-    /* ── Verifica ─────────────────────────────────────────── */
+    /* ── Un messaggio solo: verifica e stanze vocali ──────── */
 
-    const TV = { it: { title: 'Messaggio su Discord' }, en: { title: 'Message on Discord' } }[LANG];
+    /**
+     * La pagina di un modulo che su Discord ha un messaggio: le impostazioni, e
+     * sotto il canale in cui pubblicarlo.
+     */
+    function postSection(moduleId, title, fields) {
+        return {
+            post: undefined,
+            channel: null,
 
-    sections.verify = {
-        post: undefined,
-        channel: null,
+            render() {
+                const ready = moduleReady(moduleId);
+                const channel = this.channel ?? this.post?.channel_id ?? '';
+
+                return `${P.moduleHead(moduleId)}
+                    ${fields(P.moduleFields(moduleId))}
+                    <section>
+                        <h2 class="bp-h">${esc(title)}</h2>
+                        <div class="bp-bar" style="margin-top:1rem">
+                            <select class="nx-input nx-select" style="width:14rem" data-post-channel aria-label="${esc(C.publishIn)}">${P.channelOptions({ need: ['send', 'embed'] }, channel)}</select>
+                            <button class="nx-btn nx-btn--soft nx-btn--sm" type="button" data-post-publish${ready ? '' : ' disabled'}>${esc(this.post && this.post.channel_id === channel ? C.update : C.publish)}</button>
+                            ${this.post?.url ? `<a class="nx-btn nx-btn--outline nx-btn--sm bp-always" href="${esc(this.post.url)}" target="_blank" rel="noopener">${esc(C.openDiscord)}</a>` : ''}
+                            ${ready ? '' : `<span class="nx-field__hint">${esc(C.saveFirst)}</span>`}
+                        </div>
+                    </section>`;
+            },
+
+            async load() {
+                this.loading = true;
+                const response = await api(`${moduleId}.php?guild=${state.guildId}`);
+                this.loading = false;
+
+                this.post = response.ok ? (response.post || null) : null;
+                if (state.section === moduleId) P.renderSection();
+            },
+
+            mount() {
+                if (this.guild !== state.guildId) {
+                    this.guild = state.guildId;
+                    this.post = undefined;
+                    this.channel = null;
+                }
+
+                if (this.post === undefined && !this.loading) this.load();
+            },
+
+            onChange(target) {
+                if (!target.matches('[data-post-channel]')) return false;
+
+                this.channel = target.value;
+                P.renderSection();
+                return true;
+            },
+
+            async onClick(target) {
+                const button = target.closest('[data-post-publish]');
+                if (!button || button.disabled) return;
+
+                const response = await act(button, `${moduleId}.php`, { channel_id: this.channel ?? this.post?.channel_id ?? '' });
+                if (!response.ok) return;
+
+                P.toast(response.updated ? C.updated : C.published);
+                return this.load();
+            }
+        };
+    }
+
+    sections.verify = postSection('verify', it ? 'Messaggio su Discord' : 'Message on Discord',
+        ({ single, lists }) => `<section class="bp-settings">${single}</section>${lists}`);
+
+    sections.voice = postSection('voice', it ? 'Dashboard in un canale' : 'Dashboard in a channel',
+        ({ sections: groups, lists }) => `${lists}${groups}`);
+
+    /* ── Avvisi social ────────────────────────────────────── */
+
+    const TW = {
+        it: {
+            followed: 'Account seguiti',
+            test: 'Prova',
+            tested: 'Mandato l\'ultimo post, senza avvisare nessuno.',
+            waiting: 'Poppy lo sta cercando…',
+            noPosts: 'Ancora niente da avvisare.',
+            last: when => `Ultimo: ${when}`,
+        },
+        en: {
+            followed: 'Followed accounts',
+            test: 'Test',
+            tested: 'Sent the latest post, without pinging anyone.',
+            waiting: 'Poppy is looking for it…',
+            noPosts: 'Nothing to announce yet.',
+            last: when => `Latest: ${when}`,
+        }
+    }[LANG];
+
+    /** Perche' un account non si legge. */
+    const TROUBLE = {
+        it: {
+            bad_account: 'Non è un account di questo social: controlla il nome o il link.',
+            not_found: 'Account non trovato: controlla il nome.',
+            private: 'L\'account è privato, o chiede di non essere mostrato fuori.',
+            bad_feed: 'A questo indirizzo non c\'è un feed RSS.',
+            unsafe: 'Questo indirizzo non si può usare.',
+            refused: 'Il social in questo momento non risponde a Poppy. Riprova da solo.',
+            unreachable: 'Il social in questo momento non risponde. Poppy riprova da solo.',
+            budget: 'Per oggi Poppy ha letto abbastanza post di X: ricomincia domani.',
+            key_refused: 'Il social non accetta la chiave di Poppy: è scaduta, o il credito è finito.',
+            no_key: P.ERRORS.platform_key,
+            home_only: P.ERRORS.platform_home,
+            not_ready: 'Poppy lo sta ancora cercando: riprova fra un minuto.',
+            feed_not_found: 'Salva le modifiche prima.',
+            missing_permissions: 'Poppy non riesce a scrivere lì: controlla i suoi permessi in quel canale.',
+        },
+        en: {
+            bad_account: 'This isn\'t an account on this platform: check the name or the link.',
+            not_found: 'Account not found: check the name.',
+            private: 'The account is private, or asks not to be shown elsewhere.',
+            bad_feed: 'There is no RSS feed at this address.',
+            unsafe: 'This address can\'t be used.',
+            refused: 'The platform isn\'t answering Poppy right now. It retries on its own.',
+            unreachable: 'The platform isn\'t answering right now. Poppy retries on its own.',
+            budget: 'Poppy has read enough X posts for today: it starts again tomorrow.',
+            key_refused: 'The platform doesn\'t accept Poppy\'s key: it expired, or the credit ran out.',
+            no_key: P.ERRORS.platform_key,
+            home_only: P.ERRORS.platform_home,
+            not_ready: 'Poppy is still looking for it: try again in a minute.',
+            feed_not_found: 'Save your changes first.',
+            missing_permissions: 'Poppy can\'t write there: check its permissions in that channel.',
+        }
+    }[LANG];
+    Object.assign(C.failed, { ...TROUBLE, not_found: C.failed.not_found, refused: C.failed.refused });
+
+    const ICONS = {
+        youtube: 'fa-brands fa-youtube', tiktok: 'fa-brands fa-tiktok', x: 'fa-brands fa-x-twitter', instagram: 'fa-brands fa-instagram', twitch: 'fa-brands fa-twitch',
+        kick: 'fa-solid fa-tower-broadcast', bluesky: 'fa-brands fa-bluesky', mastodon: 'fa-brands fa-mastodon', rss: 'fa-solid fa-rss'
+    };
+    const LOOK_AGAIN_MS = 8000;
+
+    sections.social = {
+        feeds: null,
+
+        row(feed) {
+            const label = P.tr(state.data.modules.social.fields.feeds.item.platform.options[feed.platform]) || feed.platform;
+            const title = feed.url ? `<a href="${esc(feed.url)}" target="_blank" rel="noopener noreferrer">${esc(feed.name || feed.account)}</a>` : esc(feed.name || feed.account);
+            const last = feed.last_at ? esc(TW.last(P.formatWhen(feed.last_at))) : esc(TW.noPosts);
+            const meta = feed.error ? esc(TROUBLE[feed.error] || TROUBLE.unreachable)
+                : !feed.checked ? esc(TW.waiting)
+                    : feed.last_url ? `<a href="${esc(feed.last_url)}" target="_blank" rel="noopener noreferrer">${last}</a>` : last;
+
+            return `<li class="bp-row">
+                <span class="bp-row__icon${feed.error ? ' bp-row__icon--danger' : ''}" title="${esc(label)}"><i class="${ICONS[feed.platform] || ICONS.rss}" aria-hidden="true"></i></span>
+                <div><p class="bp-row__title">${title}</p><p class="bp-row__meta">${meta}</p></div>
+                <div class="bp-row__side"><button class="nx-btn nx-btn--outline nx-btn--sm" type="button" data-feed-test="${esc(feed.id)}"${moduleReady('social') ? '' : ' disabled'}>${esc(TW.test)}</button></div>
+            </li>`;
+        },
 
         render() {
-            const { single, lists } = P.moduleFields('verify');
-            const ready = moduleReady('verify');
-            const channel = this.channel ?? this.post?.channel_id ?? '';
-
-            return `${P.moduleHead('verify')}
-                <section class="bp-settings">${single}</section>
-                ${lists}
-                <section>
-                    <h2 class="bp-h">${esc(TV.title)}</h2>
-                    <div class="bp-bar" style="margin-top:1rem">
-                        <select class="nx-input nx-select" style="width:14rem" data-vf-channel aria-label="${esc(C.publishIn)}">${P.channelOptions({ need: ['send', 'embed'] }, channel)}</select>
-                        <button class="nx-btn nx-btn--soft nx-btn--sm" type="button" data-vf-publish${ready ? '' : ' disabled'}>${esc(this.post && this.post.channel_id === channel ? C.update : C.publish)}</button>
-                        ${this.post?.url ? `<a class="nx-btn nx-btn--outline nx-btn--sm bp-always" href="${esc(this.post.url)}" target="_blank" rel="noopener">${esc(C.openDiscord)}</a>` : ''}
-                        ${ready ? '' : `<span class="nx-field__hint">${esc(C.saveFirst)}</span>`}
-                    </div>
-                </section>`;
+            const feeds = this.feeds || [];
+            return `${P.moduleHead('social')}
+                ${feeds.length ? `<section>
+                    <h2 class="bp-h">${esc(TW.followed)} <small>${feeds.length}</small></h2>
+                    <ul class="bp-rows">${feeds.map(feed => this.row(feed)).join('')}</ul>
+                </section>` : ''}
+                ${P.moduleFields('social').lists}`;
         },
 
         async load() {
             this.loading = true;
-            const response = await api(`verify.php?guild=${state.guildId}`);
+            const guild = state.guildId;
+            const response = await api(`social.php?guild=${guild}`);
             this.loading = false;
+            if (guild !== state.guildId) return;
 
-            this.post = response.ok ? (response.post || null) : null;
-            if (state.section === 'verify') P.renderSection();
+            this.feeds = response.ok ? response.feeds : [];
+            // Chi sta scrivendo in un campo non se lo vede ridisegnare sotto le dita.
+            if (state.section === 'social' && !P.draftOf('social')?.dirty) P.renderSection();
+
+            // Un account appena aggiunto: si torna a vedere se Poppy l'ha trovato.
+            clearTimeout(this.timer);
+            if (this.looks-- > 0 && this.feeds.some(feed => !feed.checked && !feed.error)) this.timer = setTimeout(() => state.section === 'social' && this.load(), LOOK_AGAIN_MS);
         },
 
         mount() {
-            if (this.guild !== state.guildId) {
-                this.guild = state.guildId;
-                this.post = undefined;
-                this.channel = null;
-            }
-
-            if (this.post === undefined && !this.loading) this.load();
-        },
-
-        onChange(target) {
-            if (!target.matches('[data-vf-channel]')) return false;
-
-            this.channel = target.value;
-            P.renderSection();
-            return true;
+            // Cambiato server, o appena salvato: lo stato di prima non vale piu'.
+            const version = `${state.guildId}:${state.data.modules.social.version}`;
+            if (this.version === version || this.loading) return;
+            if (!this.version?.startsWith(`${state.guildId}:`)) this.feeds = null;
+            this.version = version;
+            this.looks = 10;
+            this.load();
         },
 
         async onClick(target) {
-            const button = target.closest('[data-vf-publish]');
+            const button = target.closest('[data-feed-test]');
             if (!button || button.disabled) return;
 
-            const response = await act(button, 'verify.php', { channel_id: this.channel ?? this.post?.channel_id ?? '' });
-            if (!response.ok) return;
-
-            P.toast(response.updated ? C.updated : C.published);
+            const response = await act(button, 'social.php', { feed_id: button.dataset.feedTest });
+            if (response.ok) P.toast(TW.tested);
             return this.load();
         }
     };

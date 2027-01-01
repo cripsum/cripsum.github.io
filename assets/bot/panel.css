@@ -377,6 +377,7 @@ html[data-theme="next"] .bp-form__pair {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1rem;
+    align-items: start;
 }
 
 html[data-theme="next"] .bp-form__pair--short {
@@ -1092,12 +1093,13 @@ html[data-theme="next"] .bp-swatch::-webkit-color-swatch {
     border: 0;
 }
 
-/* Le voci di un elenco semplice (le soglie): i campi in fila. */
+/* Le voci di un elenco semplice (le soglie): i campi in fila, allineati in
+   alto, cosi' una spiegazione o un errore sotto uno non sposta gli altri. */
 html[data-theme="next"] .bp-item {
     display: flex;
     flex-wrap: wrap;
     gap: 0.6rem;
-    align-items: flex-end;
+    align-items: flex-start;
     padding: 0.9rem 0;
     border-bottom: 1px solid var(--nx-line);
 }
@@ -1112,7 +1114,7 @@ html[data-theme="next"] .bp-item > .nx-field {
 
 html[data-theme="next"] .bp-item > .nx-icon-btn {
     flex: none;
-    margin-bottom: 0.25rem;
+    margin-top: 1.95rem;
 }
 
 html[data-theme="next"] .bp-item--block {

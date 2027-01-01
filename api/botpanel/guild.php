@@ -65,13 +65,22 @@ foreach (botpanel_modules() as $id => $definition) {
     }
 }
 
+// I social che qui non si possono seguire restano nel menu, spenti e col motivo.
+if (isset($modules['social']) && is_array($meta['social_platforms'] ?? null)) {
+    $platform = &$modules['social']['fields']['feeds']['item']['platform'];
+    foreach (array_diff(array_keys($platform['options']), $meta['social_platforms']) as $id) {
+        $platform['off'][$id] = botpanel_platform_off($id, $isHome);
+    }
+    unset($platform);
+}
+
 // Permessi del bot sull'intero server di cui un modulo acceso non puo' fare a meno.
 $botPermissions = (array)($meta['bot']['permissions'] ?? []);
 $needs = [
     'moderation' => ['moderate', 'kick', 'ban'],
     'restricted' => ['manage_messages'],
     'tickets' => ['manage_threads'],
-    'voice' => ['manage_channels', 'move_members'],
+    'voice' => ['manage_channels', 'move_members', 'manage_roles'],
     'roles' => ['manage_roles'],
     'verify' => ['manage_roles'],
     'automod' => ['manage_messages'],
@@ -92,6 +101,10 @@ if (($configOf('automod')['raid'] ?? '') === 'kick') {
 }
 if (!empty($configOf('levels')['rewards'])) {
     $needs['levels'] = ['manage_roles'];
+}
+// Un bot di prima non dice se ha questo permesso: in quel caso si tace.
+if (($configOf('voice')['can_status'] ?? false) && array_key_exists('voice_status', $botPermissions)) {
+    $needs['voice'][] = 'voice_status';
 }
 if (!empty($configOf('birthdays')['role_ids'])) {
     $needs['birthdays'] = ['manage_roles'];
