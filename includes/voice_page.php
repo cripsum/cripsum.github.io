@@ -79,6 +79,7 @@ try {
 
 $e = static fn(?string $value): string => htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
 $title = $config['title'] !== '' ? $config['title'] : $say('Chiamata', 'Call');
+$config['mic'] = ['worklet' => cripsum_asset('/assets/voice/mic-worklet.js'), 'wasm' => cripsum_asset('/assets/voice/vendor/rnnoise.wasm')];
 header('Cache-Control: no-store');
 ?>
 <!DOCTYPE html>
@@ -111,6 +112,10 @@ header('Cache-Control: no-store');
     <?php endif; ?>
     <?php if (!$dock): ?><script src="<?= $e(cripsum_asset('/assets/cosmetics/cosmetics.js')) ?>"></script><?php endif; ?>
     <script src="<?= $e(cripsum_asset('/assets/chat/kit.js')) ?>"></script>
+    <?php if ($config['error'] === ''): ?>
+        <script src="<?= $e(cripsum_asset('/assets/voice/mic.js')) ?>"></script>
+        <?php if (!$dock): ?><script src="<?= $e(cripsum_asset('/assets/voice/video.js')) ?>"></script><?php endif; ?>
+    <?php endif; ?>
     <script src="<?= $e(cripsum_asset('/assets/voice/call.js')) ?>"></script>
 </body>
 

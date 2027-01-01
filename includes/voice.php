@@ -1,8 +1,8 @@
 <?php
 /**
- * Chiamate vocali: private, di gruppo e voce globale.
+ * Chiamate: private, di gruppo e voce globale, con webcam e schermo condiviso.
  *
- * L'audio non passa da qui. Il motore è LiveKit, su un server nostro: il
+ * Audio e video non passano da qui. Il motore è LiveKit, su un server nostro: il
  * sito decide chi può entrare e firma un permesso che scade, il browser si
  * collega con quello, e LiveKit avvisa il sito quando qualcuno entra o esce
  * (api/voice/hook.php). Nessun controllo continuo, da nessuna delle due parti.
@@ -24,7 +24,8 @@ require_once __DIR__ . '/chat_groups.php';
 
 if (!defined('VOICE_RING')) {
     define('VOICE_RING', 45);              // secondi di squillo
-    define('VOICE_GROUP_MAX', 10);
+    define('VOICE_GROUP_MAX', 25);
+    define('VOICE_SOURCES', ['microphone', 'camera', 'screen_share', 'screen_share_audio']);
     define('VOICE_CARD_KEYS', ['f', 'n', 'ti', 'b', 'k']); // i cosmetici della card: cornice, nome, titolo, badge, tema
     define('VOICE_GLOBAL_ROOM', 'globale');
     define('VOICE_GLOBAL_AGE', 86400);     // età minima dell'account per la voce globale
@@ -205,6 +206,30 @@ if (!function_exists('voice_ready')) {
         });
     }
 
+    /** Sta mostrando lo schermo? Vale per la connessione `$sid`: chi rientra riparte da zero. */
+    function voice_set_live(int $userId, string $room, string $sid, bool $on): void
+    {
+        rt_update('u:' . $userId, static function (array $data) use ($room, $sid, $on): ?array {
+            if (($data['voice']['sid'] ?? '') !== $sid || ($data['voice']['room'] ?? '') !== $room || !empty($data['voice']['live']) === $on) {
+                return null;
+            }
+            $data['voice']['live'] = $on ? 1 : 0;
+            return $data;
+        });
+    }
+
+    function voice_is_live(int $userId, string $room): bool
+    {
+        $voice = rt_read('u:' . $userId)['voice'] ?? [];
+        return ($voice['room'] ?? '') === $room && !empty($voice['live']);
+    }
+
+    /** Lo stesso, da una riga di ListParticipants. */
+    function voice_row_live(array $row): bool
+    {
+        return in_array('SCREEN_SHARE', array_column($row['tracks'] ?? [], 'source'), true);
+    }
+
     /** Fa uscire una persona dalla chiamata in cui è. Con `$room`, solo se è quella. */
     function voice_drop(int $userId, ?string $room = null): void
     {
@@ -216,9 +241,34 @@ if (!function_exists('voice_ready')) {
     }
 
     /**
-     * Il permesso per entrare in una stanza: solo il microfono, solo quella
-     * stanza. Nome e cosmetici viaggiano dentro il permesso firmato, così
-     * nessuno può presentarsi come un altro.
+     * Cosa può mandare una persona in una stanza. Nella voce globale webcam e schermo ci sono solo
+     * se lo staff li ha accesi, e non per chi se li è visti fermare da poco.
+     */
+    function voice_sources(mysqli $mysqli, int $userId, string $room): array
+    {
+        if ($room !== VOICE_GLOBAL_ROOM) {
+            return VOICE_SOURCES;
+        }
+        require_once __DIR__ . '/chat_global.php';
+        gc_restore_settings($mysqli);
+        $stopped = (int)(rt_read('g')['voice']['nov'][(string)$userId] ?? 0) > time();
+        return gc_settings()['video'] && !$stopped ? VOICE_SOURCES : ['microphone'];
+    }
+
+    /** Cambia quello che una persona può mandare mentre è dentro: LiveKit ferma da sé quello che non può più. */
+    function voice_allow(int $userId, string $room, array $sources): array
+    {
+        return ['room' => $room, 'identity' => 'u' . $userId, 'permission' => [
+            'can_subscribe' => true, 'can_publish' => true, 'can_publish_data' => true,
+            'can_publish_sources' => array_map('strtoupper', $sources),
+        ]];
+    }
+
+    /**
+     * Il permesso per entrare in una stanza, solo quella. Nome e cosmetici
+     * viaggiano dentro il permesso firmato, così nessuno può presentarsi come un
+     * altro. I messaggi fra i browser dicono solo chi guarda una stream e chi
+     * ha le cuffie spente (call.js).
      */
     function voice_pass(mysqli $mysqli, int $userId, string $room, array $call): array
     {
@@ -238,7 +288,7 @@ if (!function_exists('voice_ready')) {
                 'exp' => time() + VOICE_TOKEN_TTL,
                 'video' => [
                     'room' => $room, 'roomJoin' => true, 'canSubscribe' => true,
-                    'canPublish' => true, 'canPublishSources' => ['microphone'], 'canPublishData' => false, 'canUpdateOwnMetadata' => false,
+                    'canPublish' => true, 'canPublishSources' => voice_sources($mysqli, $userId, $room), 'canPublishData' => true, 'canUpdateOwnMetadata' => false,
                 ],
             ]),
             'call' => $call,
@@ -593,7 +643,7 @@ if (!function_exists('voice_ready')) {
 
         $inside = voice_inside($mysqli, $call['id']);
         if (count($inside) >= VOICE_GROUP_MAX && !in_array($userId, $inside, true)) {
-            throw new ChatError(rt_t('La chiamata è al completo: 10 persone.', 'The call is full: 10 people.'), 409);
+            throw new ChatError(rt_t('La chiamata è al completo: ' . VOICE_GROUP_MAX . ' persone.', 'The call is full: ' . VOICE_GROUP_MAX . ' people.'), 409);
         }
         return voice_pass($mysqli, $userId, voice_room($call), voice_call_view($call) + ['max' => VOICE_GROUP_MAX]);
     }
@@ -622,7 +672,9 @@ if (!function_exists('voice_ready')) {
                 $shown[$id] = $people[$id];
             }
         }
-        return ['id' => $call['id'], 'by' => $people[$call['created_by']]['n'] ?? '', 'at' => $call['created_ts'], 'n' => count($ids), 'p' => voice_faces($shown)];
+        $room = voice_room($call);
+        $live = count(array_filter($ids, static fn(int $id): bool => voice_is_live($id, $room)));
+        return ['id' => $call['id'], 'by' => $people[$call['created_by']]['n'] ?? '', 'at' => $call['created_ts'], 'n' => count($ids), 'l' => $live, 'p' => voice_faces($shown)];
     }
 
     function voice_group_signal(mysqli $mysqli, int $chatId): void
@@ -728,7 +780,9 @@ if (!function_exists('voice_ready')) {
             $voice = isset($data['voice']) && is_array($data['voice']) ? $data['voice'] : [];
             $people = $change($voice['p'] ?? []);
             $voice['chk'] = time();
-            $voice['out'] = array_filter($voice['out'] ?? [], static fn($until) => (int)$until > time());
+            foreach (['out', 'nov'] as $list) {
+                $voice[$list] = array_filter($voice[$list] ?? [], static fn($until) => (int)$until > time());
+            }
             $voice['p'] = $people;
             $data['voice'] = $voice;
             return $data;
@@ -757,9 +811,13 @@ if (!function_exists('voice_ready')) {
             if (preg_match('/^u(\d+)$/', (string)($row['identity'] ?? ''), $m)) {
                 $live[$m[1]] = $voice['p'][$m[1]] ?? voice_global_entry($mysqli, (int)$m[1], (string)$row['sid']);
                 $live[$m[1]]['s'] = (string)$row['sid'];
+                unset($live[$m[1]]['l']);
+                if (voice_row_live($row)) {
+                    $live[$m[1]]['l'] = 1;
+                }
             }
         }
-        if (array_keys($live) != array_keys($voice['p'])) {
+        if (array_keys($live) != array_keys($voice['p']) || array_column($live, 'l') != array_column($voice['p'], 'l')) {
             voice_global_people(static fn(): array => $live); // server della voce spento: nessuno è in voce
         }
     }
@@ -806,6 +864,34 @@ if (!function_exists('voice_ready')) {
         gc_log($mysqli, (int)$admin['id'], 'chat_voice_kick', $targetId, ['minutes' => (int)(VOICE_OUT / 60)]);
     }
 
+    /** Ferma webcam e schermo di una persona: per dieci minuti può solo parlare, anche se esce e rientra. */
+    function voice_staff_video(mysqli $mysqli, array $admin, int $targetId): void
+    {
+        voice_staff_target($mysqli, $admin, $targetId);
+        rt_update('g', static function (array $data) use ($targetId): array {
+            $data['voice']['nov'][(string)$targetId] = time() + VOICE_OUT;
+            return $data;
+        });
+        if (voice_api('UpdateParticipant', voice_allow($targetId, VOICE_GLOBAL_ROOM, ['microphone']), VOICE_GLOBAL_ROOM) === null) {
+            throw new ChatError(rt_t('Voce non disponibile.', 'Voice is not available.'), 503);
+        }
+        gc_log($mysqli, (int)$admin['id'], 'chat_voice_video_stop', $targetId, ['minutes' => (int)(VOICE_OUT / 60)]);
+    }
+
+    /** Accende o spegne webcam e schermo nella voce globale, anche per chi è già dentro. */
+    function voice_staff_video_open(mysqli $mysqli, int $adminId, bool $on): void
+    {
+        gc_save_setting($mysqli, 'video', $on ? '1' : '0', $adminId);
+        rt_push_global(null, static function (array $data) use ($on): array {
+            $data['settings']['video'] = $on ? 1 : 0;
+            return $data;
+        });
+        foreach (array_keys(rt_read('g')['voice']['p'] ?? []) as $userId) {
+            voice_later('UpdateParticipant', voice_allow((int)$userId, VOICE_GLOBAL_ROOM, voice_sources($mysqli, (int)$userId, VOICE_GLOBAL_ROOM)), VOICE_GLOBAL_ROOM);
+        }
+        gc_log($mysqli, $adminId, $on ? 'chat_voice_video_on' : 'chat_voice_video_off', null, []);
+    }
+
     /** Chiudere la voce globale fa uscire tutti. */
     function voice_staff_open(mysqli $mysqli, int $adminId, bool $on): void
     {
@@ -844,9 +930,28 @@ if (!function_exists('voice_ready')) {
 
     // ── Avvisi di LiveKit ──────────────────────────────────────────────────
 
+    /** Il segno LIVE nella striscia della chat: nelle private non c'è una striscia, lo si vede in chiamata. */
+    function voice_hook_live(mysqli $mysqli, string $room, int $userId, string $sid, bool $on): void
+    {
+        if ($room === VOICE_GLOBAL_ROOM) {
+            $key = (string)$userId;
+            voice_global_people(static function (array $people) use ($key, $sid, $on): array {
+                if (($people[$key]['s'] ?? '') === $sid) {
+                    unset($people[$key]['l']);
+                    $people[$key] += $on ? ['l' => 1] : [];
+                }
+                return $people;
+            });
+        } elseif (preg_match('/^g-(\d+)$/', $room, $m) && ($call = voice_call_by_id($mysqli, (int)$m[1])) && $call['open']) {
+            voice_set_live($userId, $room, $sid, $on);
+            voice_group_signal($mysqli, $call['chat_id']);
+        }
+    }
+
     /**
-     * Qualcuno è entrato, qualcuno è uscito, una stanza si è chiusa. È l'unico
-     * posto che sa chi c'è, e ricontrolla i permessi a ogni ingresso.
+     * Qualcuno è entrato, qualcuno è uscito, ha cominciato o smesso di mostrare
+     * lo schermo, una stanza si è chiusa. È l'unico posto che sa chi c'è, e
+     * ricontrolla i permessi a ogni ingresso.
      */
     function voice_hook(mysqli $mysqli, array $data): void
     {
@@ -858,6 +963,12 @@ if (!function_exists('voice_ready')) {
         // doppione: la persona non è mai uscita.
         $back = ($data['participant']['disconnectReason'] ?? '') === 'DUPLICATE_IDENTITY';
         $joined = $event === 'participant_joined';
+        if (in_array($event, ['track_published', 'track_unpublished'], true)) {
+            if ($userId > 0 && ($data['track']['source'] ?? '') === 'SCREEN_SHARE') {
+                voice_hook_live($mysqli, $room, $userId, $sid, $event === 'track_published');
+            }
+            return;
+        }
         $left = in_array($event, ['participant_left', 'participant_connection_aborted'], true);
         if (!($joined || $left) || $userId > 0) {
             if ($joined) {

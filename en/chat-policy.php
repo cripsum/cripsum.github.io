@@ -97,7 +97,7 @@ checkBan($mysqli);
 
             <article class="static-card static-reveal">
                 <h2>Calls and global voice</h2>
-                <p>The same rules apply when you speak. No music or noise to disturb others, no shouting, and do not record people without their permission. In the global voice the staff can turn your microphone off or remove you; people muted in the global chat cannot join. To report someone, tap them in the call and choose «Report».</p>
+                <p>When you speak, use your webcam or share your screen, the same rules as for messages and pictures apply. No music or noise to disturb others, no shouting, and do not record people without their permission. Before sharing your screen, close anything private, yours or someone else's. In the global voice the staff can turn your microphone off, stop your webcam and screen or remove you; people muted in the global chat cannot join. To report someone, tap them in the call and choose «Report».</p>
             </article>
 
             <article class="static-card static-reveal">

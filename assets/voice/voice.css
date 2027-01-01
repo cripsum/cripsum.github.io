@@ -275,6 +275,17 @@
     color: #fff;
 }
 
+/* Qualcuno mostra lo schermo. */
+.vc-live {
+    flex: 0 0 auto;
+    align-self: center;
+    padding: 0 9px;
+    border-radius: 99px;
+    background: var(--nx-danger, #ff453a);
+    color: #fff;
+    font: 700 0.68rem/20px var(--nx-font, inherit);
+}
+
 /* ── Striscia nelle chat ── */
 
 .vc-strip {

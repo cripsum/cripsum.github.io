@@ -82,6 +82,7 @@
         gc_suspended: { it: 'Sei mutato nella chat globale fino al {time}. Puoi leggere, non scrivere.', en: 'You are muted in the global chat until {time}. You can read, not write.' },
         gc_unmuted: { it: 'Puoi di nuovo scrivere nella chat globale.', en: 'You can write in the global chat again.' },
         gc_voice: { it: 'Voce globale', en: 'Global voice' },
+        gc_voice_video: { it: 'Webcam e schermo in voce globale', en: 'Webcam and screen in the global voice' },
         gc_voice_one: { it: '1 persona', en: '1 person' },
         gc_voice_n: { it: '{n} persone', en: '{n} people' },
         gc_mod_media: { it: 'Foto, video e file', en: 'Photos, videos and files' },
@@ -397,7 +398,7 @@
             icon: 'fa-headphones',
             title: t('gc_voice'),
             text: voice.n ? (voice.n === 1 ? t('gc_voice_one') : t('gc_voice_n', { n: voice.n })) : '',
-            people: voice.p || [], count: voice.n, call: { kind: 'global', id: 0 }
+            people: voice.p || [], count: voice.n, live: voice.l, call: { kind: 'global', id: 0 }
         } : null);
     }
     if (Voice) Voice.onChange(paintVoice);
@@ -1001,8 +1002,15 @@
             if (!await moderate({ action: 'voice', on: voice.checked })) voice.checked = !voice.checked;
         });
 
+        const video = h('input', { type: 'checkbox' });
+        const videoField = h('label', { class: 'ck-switch', hidden: true }, h('span', null, t('gc_voice_video')), video, h('i'));
+        video.addEventListener('change', async () => {
+            if (!await moderate({ action: 'voice_video', on: video.checked })) video.checked = !video.checked;
+        });
+
         const body = h('div', { class: 'gc-mod' },
             voiceField,
+            videoField,
             h('div', { class: 'ck-field' }, h('label', { class: 'ck-label' }, t('gc_mod_slow')), slow, h('small', { class: 'ck-hint' }, t('gc_mod_slow_hint'))),
             cfg.mediaAvailable
                 ? h('div', { class: 'ck-field' }, h('label', { class: 'ck-label' }, t('gc_mod_media')), media, h('small', { class: 'ck-hint' }, t('gc_mod_media_hint')))
@@ -1021,7 +1029,8 @@
             if (![...slow.options].some((o) => Number(o.value) === current)) slow.appendChild(h('option', { value: String(current) }, t('gc_mod_seconds', { n: current })));
             slow.value = String(current);
             media.value = data.settings?.media === false ? '0' : '1';
-            voiceField.hidden = !data.voice_available;
+            voiceField.hidden = videoField.hidden = !data.voice_available;
+            video.checked = !!data.settings?.video;
             voice.checked = data.settings?.voice !== false;
             if (data.discord?.available) {
                 discordField.hidden = false;

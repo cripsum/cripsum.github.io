@@ -1,6 +1,7 @@
 /*
- * La finestra della chiamata (includes/voice_page.php, call.js): una card a
- * persona, con i cosmetici dello Shop Godos. Le misure (--vp-w, --vp-h, --vp-a)
+ * La finestra della chiamata (includes/voice_page.php, call.js, video.js): una
+ * card a persona, con i cosmetici dello Shop Godos, e un riquadro per ogni
+ * schermo condiviso. Le misure (--vp-w, --vp-h, --vp-a)
  * le dà call.js.
  */
 
@@ -211,6 +212,45 @@
     padding-bottom: 14px;
 }
 
+/* La webcam riempie la card; con un tema resta un bordo tutto attorno. */
+.vp > .vp__cam {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    object-fit: cover;
+    background: var(--nx-surface-2);
+}
+
+.vp.cosm-k > .vp__cam {
+    inset: 9px;
+    width: calc(100% - 18px);
+    height: calc(100% - 18px);
+    border-radius: 14px;
+}
+
+.vp.cosm-k.is-small > .vp__cam {
+    inset: 6px;
+    width: calc(100% - 12px);
+    height: calc(100% - 12px);
+    border-radius: 12px;
+}
+
+.vp__cam.is-mirror {
+    transform: scaleX(-1);
+}
+
+.vp.has-cam > .vp__in {
+    display: none;
+}
+
+.vp.cosm-k.has-cam:not(.is-small) > .vp__tag {
+    left: 17px;
+    bottom: 17px;
+}
+
 .vp__photo {
     position: relative;
     flex: 0 0 auto;
@@ -287,6 +327,10 @@
     font-size: 0.76rem;
 }
 
+.vp__tag > .vp__weak {
+    color: #ffb340;
+}
+
 .vp__talk {
     flex: 0 0 auto;
     display: none;
@@ -357,6 +401,154 @@
     }
 }
 
+/* ── Uno schermo condiviso ── */
+
+.vp.is-live {
+    overflow: hidden;
+    background: #000;
+}
+
+.vp.is-live > video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+/* In grande il video sta sopra la barra, non dietro: in fondo allo schermo di un gioco ci sono le cose che servono. */
+.vp.is-live.is-stage:not(:fullscreen) > video {
+    height: calc(100% - var(--vl-h, 54px));
+}
+
+.vl__note {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    margin: 0;
+    padding: 20px 28px 60px;
+    background: #000;
+    text-align: center;
+}
+
+.vp.is-live > .vl {
+    position: absolute;
+    inset: auto 0 0;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 54px;
+    padding: 0 12px 0 16px;
+    background: rgb(10 10 11 / 0.84);
+    font-size: 0.9rem;
+    pointer-events: none;
+    transition: opacity 0.16s linear;
+}
+
+.vl__live {
+    flex: 0 0 auto;
+    padding: 0 12px;
+    border-radius: var(--nx-pill);
+    background: var(--nx-danger);
+    color: #fff;
+    font-size: 0.76rem;
+    font-weight: 700;
+    line-height: 28px;
+}
+
+.vl__name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.vl__tools {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    pointer-events: auto;
+}
+
+.vl__pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 28px;
+    padding: 0 12px;
+    border-radius: var(--nx-pill);
+    background: var(--nx-surface-3);
+    font-size: 0.78rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.vl__btn {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--nx-text);
+    font-size: 0.95rem;
+    cursor: pointer;
+}
+
+.vl__btn:hover {
+    background: var(--nx-surface-3);
+}
+
+.vl .vl__range {
+    width: 104px;
+    margin: 0 4px 0 -4px;
+}
+
+/* Da piccolo restano LIVE e il nome, sulla stessa targhetta delle persone. */
+.vp.is-live:not(.is-stage, :fullscreen) > .vl {
+    inset: auto auto 8px 8px;
+    gap: 8px;
+    max-width: calc(100% - 16px);
+    height: 28px;
+    padding: 0 11px 0 4px;
+    border-radius: var(--nx-pill);
+    font-size: 0.78rem;
+}
+
+.vp.is-live:not(.is-stage, :fullscreen) .vl__live {
+    padding: 0 9px;
+    font-size: 0.68rem;
+    line-height: 20px;
+}
+
+.vp.is-live:not(.is-stage, :fullscreen) .vl__tools {
+    display: none;
+}
+
+.vp.is-live:fullscreen {
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+}
+
+.vp.is-live:fullscreen > .vp__hit {
+    display: none;
+}
+
+.vp.is-live.is-idle:fullscreen {
+    cursor: none;
+}
+
+.vp.is-live.is-idle:fullscreen > .vl {
+    opacity: 0;
+}
+
 .vp.is-quiet .vp__photo {
     opacity: 0.55;
 }
@@ -412,6 +604,9 @@
 }
 
 .vp__more:focus-visible,
+.vl__btn:focus-visible,
+.vq__set button:focus-visible,
+.vq__flip:focus-visible,
 .vk:focus-visible,
 .vk__pick:focus-visible,
 .vw__min:focus-visible,
@@ -657,8 +852,140 @@
     background: var(--nx-ok);
 }
 
-.vs .ck-switch {
+.vs__level i.is-on.is-low {
+    background: var(--nx-text-2);
+}
+
+/* La soglia sta sulla riga del livello: quello che non la raggiunge non parte. */
+.vs__gate {
+    display: block;
+    width: 100%;
+    margin-top: 6px !important;
+}
+
+.vs .ck-switch,
+.vq .ck-switch {
     padding: 0;
+}
+
+/* ── Prima di partire: schermo e webcam ── */
+
+.vq {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.vq__set {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 14px;
+    background: var(--nx-surface-2);
+}
+
+.vq__set button {
+    flex: 1;
+    min-width: 0;
+    height: 40px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 11px;
+    background: none;
+    color: var(--nx-text-2);
+    font: 500 0.86rem/1 var(--nx-font);
+    cursor: pointer;
+}
+
+.vq__set button:hover {
+    color: var(--nx-text);
+}
+
+.vq__set button[aria-checked="true"] {
+    background: var(--nx-paper);
+    color: var(--nx-paper-ink);
+}
+
+.vq__set button:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+
+.vq__need {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0;
+    padding: 12px 18px;
+    border-radius: 14px;
+    background: var(--nx-surface-2);
+    font-size: 0.86rem;
+}
+
+.vq__need i {
+    color: var(--nx-text-2);
+}
+
+/* Gli avvisi passano sopra ai tasti della chiamata, non davanti. */
+.vw ~ .ck-toast,
+body:has(.vw) .ck-toast {
+    bottom: calc(104px + env(safe-area-inset-bottom));
+}
+
+/* Le finestre di scelta stanno fuori da .vw: «hidden» va ripetuto. */
+.vq [hidden] {
+    display: none !important;
+}
+
+.vq__box {
+    position: relative;
+    flex: 0 0 auto;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    max-height: max(110px, 100vh - 540px);
+    border-radius: 16px;
+    background: #000;
+    overflow: hidden;
+}
+
+.vq__view {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scaleX(-1);
+}
+
+.vq__view.is-back {
+    transform: none;
+}
+
+.vq__problem {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    margin: 0;
+    padding: 20px 28px;
+    background: var(--nx-surface-2);
+    font-size: 0.88rem;
+    text-align: center;
+}
+
+.vq__flip {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgb(10 10 11 / 0.84);
+    color: var(--nx-text);
+    cursor: pointer;
 }
 
 /* ── Menu: una persona, i dispositivi ── */
@@ -682,10 +1009,49 @@
     text-align: center;
 }
 
+.vm__percent {
+    flex: 0 0 auto;
+    width: 44px;
+    color: var(--nx-text-2);
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.vm__line {
+    display: grid;
+    gap: 10px;
+    min-width: 250px;
+    padding: 8px 12px 12px;
+}
+
+.vm__line p {
+    display: flex;
+    justify-content: space-between;
+    gap: 24px;
+    margin: 0;
+    font-size: 0.88rem;
+}
+
+.vm__line span {
+    color: var(--nx-text-2);
+}
+
+.vm__line b {
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
 .vm__volume input {
-    --v: 100%;
     flex: 1;
     min-width: 150px;
+}
+
+.vm__volume input,
+.vl__range,
+.vs__gate {
+    --v: 100%;
     height: 24px;
     margin: 0;
     background: none;
@@ -693,19 +1059,19 @@
     cursor: pointer;
 }
 
-.vm__volume input::-webkit-slider-runnable-track {
+:is(.vm__volume input, .vl__range, .vs__gate)::-webkit-slider-runnable-track {
     height: 4px;
     border-radius: 4px;
     background: linear-gradient(90deg, var(--nx-text) var(--v), var(--nx-surface-3) var(--v));
 }
 
-.vm__volume input::-moz-range-track {
+:is(.vm__volume input, .vl__range, .vs__gate)::-moz-range-track {
     height: 4px;
     border-radius: 4px;
     background: linear-gradient(90deg, var(--nx-text) var(--v), var(--nx-surface-3) var(--v));
 }
 
-.vm__volume input::-webkit-slider-thumb {
+:is(.vm__volume input, .vl__range, .vs__gate)::-webkit-slider-thumb {
     width: 16px;
     height: 16px;
     margin-top: -6px;
@@ -714,7 +1080,7 @@
     appearance: none;
 }
 
-.vm__volume input::-moz-range-thumb {
+:is(.vm__volume input, .vl__range, .vs__gate)::-moz-range-thumb {
     width: 16px;
     height: 16px;
     border: 0;
@@ -764,6 +1130,51 @@
     .vk.is-end {
         margin-left: 4px;
     }
+
+    .vl .is-wide {
+        display: none;
+    }
+
+    .vp.is-live {
+        --vl-h: 46px;
+    }
+
+    .vp.is-live.is-stage > .vl {
+        height: 46px;
+        padding: 0 6px 0 10px;
+    }
+
+    .vl__live {
+        line-height: 26px;
+    }
+}
+
+/* Finestra stretta, non un telefono: con la webcam i comandi sono tanti. */
+@media (max-width: 480px) {
+    .vw__foot {
+        gap: 7px;
+    }
+
+    .vk2 .vk__pick {
+        width: 30px;
+    }
+
+    .vk {
+        width: 48px;
+        height: 48px;
+    }
+
+    .vk.is-end,
+    .vk.is-end:hover {
+        width: 62px;
+    }
+}
+
+/* Più stretta ancora: microfono e webcam si scelgono dalle loro schermate. */
+@media (max-width: 400px) {
+    .vk2 .vk__pick {
+        display: none;
+    }
 }
 
 @media (max-height: 520px) {
@@ -779,7 +1190,8 @@
 
 @media (prefers-reduced-motion: reduce) {
     .vp > .vp__ln,
-    .vp > .vp__more {
+    .vp > .vp__more,
+    .vp.is-live > .vl {
         transition: none;
     }
 }

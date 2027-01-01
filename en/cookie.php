@@ -93,7 +93,7 @@ $lastUpdated = 'December 30, 2026';
                                 </tr>
                                 <tr>
                                     <td><code>cripsum_voce</code></td>
-                                    <td>Only during a voice call: keeps it going when you move from one page to another</td>
+                                    <td>Only during a call: keeps it going when you move from one page to another</td>
                                     <td>At most 30 seconds after the call ends</td>
                                 </tr>
                                 <tr>

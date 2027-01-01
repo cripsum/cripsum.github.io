@@ -476,6 +476,7 @@ if (!function_exists('gc_fetch')) {
             'slow' => max(0, min(GC_SLOW_MAX, (int)($settings['slow'] ?? (int)MESSAGE_TIMEOUT))),
             'media' => !isset($settings['media']) || (bool)$settings['media'],
             'voice' => !isset($settings['voice']) || (bool)$settings['voice'],
+            'video' => !empty($settings['video']), // webcam e schermo nella voce globale: spenti finché lo staff non li accende
             'pinned' => $settings['pinned'] ?? null,
         ];
     }
@@ -488,7 +489,7 @@ if (!function_exists('gc_fetch')) {
     function gc_restore_settings(mysqli $mysqli): void
     {
         $settings = rt_read('g')['settings'] ?? [];
-        if ((isset($settings['slow']) && isset($settings['media']) && isset($settings['voice'])) || !rt_has_table($mysqli, 'chat_global_settings')) {
+        if ((isset($settings['slow']) && isset($settings['media']) && isset($settings['voice']) && isset($settings['video'])) || !rt_has_table($mysqli, 'chat_global_settings')) {
             return;
         }
         $saved = [];
@@ -500,6 +501,7 @@ if (!function_exists('gc_fetch')) {
             $data['settings']['slow'] = (int)($data['settings']['slow'] ?? $saved['slow'] ?? (int)MESSAGE_TIMEOUT);
             $data['settings']['media'] = (int)($data['settings']['media'] ?? $saved['media'] ?? 1);
             $data['settings']['voice'] = (int)($data['settings']['voice'] ?? $saved['voice'] ?? 1);
+            $data['settings']['video'] = (int)($data['settings']['video'] ?? $saved['video'] ?? 0);
             return $data;
         });
     }

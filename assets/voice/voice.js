@@ -189,6 +189,7 @@
     let frameDone = null;
     let frameTimer = null;
     let queued = false;
+    let seated = false;  // il riquadro è partito e la chiamata la porta lui
     let told = false;    // chi porta la chiamata si è fatto sentire
     let leaving = false; // ho riattaccato e sto aspettando che lo faccia lui
     const later = [];    // comandi dati mentre la chiamata passava da una pagina all'altra
@@ -223,11 +224,13 @@
         if (done) done();
     }
 
-    /** Carica la chiamata nel riquadro invisibile. La promessa si risolve quando ha finito. */
-    function carry(url) {
+    /** Carica la chiamata nel riquadro invisibile. La promessa si risolve quando ha finito. `from`: chi la portava. */
+    function carry(url, from) {
         dropFrame();
         told = false;
+        seated = false;
         frame = document.createElement('iframe');
+        frame.name = from || '';
         frame.allow = 'microphone; autoplay';
         frame.title = T.inside;
         frame.tabIndex = -1;
@@ -249,14 +252,21 @@
         queued = true;
         bus.postMessage({ t: 'queue', heir: true });
         let mine = false;
+        let lost = false;
         await navigator.locks.request(MARK, now ? { steal: true } : {}, async () => {
             await new Promise((ok) => setTimeout(ok, 120)); // chi ha riattaccato ha appena cancellato la chiamata
+            if (lost) return;
             const call = record(now ? 60 : 20);
             if (call) {
                 mine = true;
-                await carry(urlFor(call));
+                await carry(urlFor(call), call.by);
             } else if (live && !record(20)) heard({ t: 'end' });
-        }).catch(() => {});
+        }).catch(() => {
+            // L'ha presa una finestra. Se era solo stata ricaricata (F5) il riquadro non è ancora partito:
+            // va tolto adesso, altrimenti arriva dopo di lei e le porta via la chiamata.
+            lost = true;
+            if (frame && !seated) dropFrame();
+        });
         queued = false;
         // Ripresa da una finestra: di nuovo in fila, dietro a lei.
         if (live && (mine || record(20))) setTimeout(queue, 200);
@@ -264,11 +274,20 @@
 
     // Di solito a liberare il lucchetto è il browser. Se invece chi portava la chiamata si è solo
     // bloccato (una scheda messa a dormire dal telefono), la riprende la pagina che si sta guardando.
+    // Prima glielo si chiede: se si era fermato tutto il computer, chi la porta è vivo e risponde.
+    let asking = false;
     setInterval(() => {
-        if (!live || frame || document.hidden || !canCarry || FAR) return;
+        if (!live || frame || asking || document.hidden || !canCarry || FAR) return;
         const call = record(60);
-        if (!call) heard({ t: 'end' });
-        else if (Date.now() - call.at > 11000) queue(true);
+        if (!call) return void heard({ t: 'end' });
+        if (Date.now() - call.at < 10000) return;
+        asking = true;
+        send({ t: 'hi' });
+        setTimeout(() => {
+            asking = false;
+            const now = record(60);
+            if (live && !frame && now && now.at === call.at) queue(true);
+        }, 2500);
     }, 4000);
 
     window.addEventListener('message', (event) => {
@@ -276,6 +295,7 @@
         const data = event.data && event.data.voce;
         if (!data) return;
         clearTimeout(frameTimer);
+        seated = true;
         if (data.t !== 'gone') return void (FAR && heard(data));
         dropFrame();
         if (data.text) heard(Object.assign({}, data, { t: 'end' }));
@@ -521,7 +541,7 @@
         }
         if (!live) return setMini(null);
         ended = null;
-        const signature = JSON.stringify([live.kind, live.id, live.title, live.face, live.img, live.ptt, live.dock, live.note]);
+        const signature = JSON.stringify([live.kind, live.id, live.title, live.face, live.img, live.ptt, live.dock, live.note, !!live.live]);
         if (mini && miniTick && signature === miniSig) return freshenMini();
         miniSig = signature;
         const time = el('time');
@@ -548,7 +568,7 @@
         // Con la finestra aperta «premi per parlare» sta lì, con la barra spaziatrice.
         miniMic = live.ptt && !live.dock ? null : micButton();
         freshenMini();
-        setMini(el('div', 'vc-mini' + (note ? ' has-note' : ''), note, face, el('span', 'vc-mini__txt', title, time),
+        setMini(el('div', 'vc-mini' + (note ? ' has-note' : ''), note, face, el('span', 'vc-mini__txt', title, live.live ? el('b', 'vc-live', 'LIVE') : null, time),
             miniMic,
             button('vc-ic', T.open, () => open(live), icon('fa-up-right-from-square')),
             button('vc-ic is-end', T.end, hangUp, icon('fa-phone-slash'))));
@@ -612,7 +632,7 @@
 
     /**
      * Riempie `host` con la striscia di una stanza.
-     * data: { icon, title, text, people: [{i, n, f}], count, call: {kind, id} }
+     * data: { icon, title, text, people: [{i, n, f}], count, live: quanti mostrano lo schermo, call: {kind, id} }
      */
     function strip(host, data) {
         const signature = data ? JSON.stringify([data, same(live, data.call)]) : '';
@@ -634,7 +654,7 @@
         const inside = same(live, data.call);
         const enter = button('vc-btn is-main', '', () => open(data.call), inside ? T.open : T.join);
         host.className = 'vc-strip';
-        host.replaceChildren(icon(data.icon), el('div', 'vc-strip__txt', title, data.text ? text : null), data.count ? faces : '', enter);
+        host.replaceChildren(icon(data.icon), el('div', 'vc-strip__txt', title, data.text ? text : null), data.live ? el('b', 'vc-live', 'LIVE') : '', data.count ? faces : '', enter);
 
         available().then((ok) => {
             if (ok || inside || !enter.isConnected) return;

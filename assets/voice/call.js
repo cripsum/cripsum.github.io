@@ -1,9 +1,9 @@
 /**
  * Cripsum™ — la finestra della chiamata (includes/voice_page.php).
  *
- * L'audio va dal browser al server della voce e viceversa, con la libreria di LiveKit
- * (vendor/livekit-client.umd.js): il sito dà solo il permesso per entrare
- * (api/voice/call.php). Nessun controllo a tempo verso il sito: chi entra, chi
+ * Audio e video vanno dal browser al server della voce e viceversa, con la libreria di
+ * LiveKit (vendor/livekit-client.umd.js): il sito dà solo il permesso per entrare
+ * (api/voice/call.php). Webcam e schermo stanno in video.js, la pulizia del microfono in mic.js. Nessun controllo a tempo verso il sito: chi entra, chi
  * esce, chi parla e chi è muto arrivano da LiveKit.
  *
  * Le altre pagine aperte sanno della chiamata da `BroadcastChannel`: mostrano
@@ -69,7 +69,26 @@
         vw_level: { it: 'Livello', en: 'Level' },
         vw_out: { it: 'Uscita', en: 'Output' },
         vw_default: { it: 'Predefinito', en: 'Default' },
-        vw_noise: { it: 'Riduci i rumori di fondo', en: 'Reduce background noise' },
+        vw_noise: { it: 'Riduzione dei rumori', en: 'Noise reduction' },
+        vw_noise_off: { it: 'No', en: 'Off' },
+        vw_noise_on: { it: 'Normale', en: 'Normal' },
+        vw_noise_strong: { it: 'Forte', en: 'Strong' },
+        vw_gate: { it: 'Soglia automatica', en: 'Automatic threshold' },
+        vw_gate_level: { it: 'Soglia del microfono', en: 'Microphone threshold' },
+        vw_line: { it: 'Connessione', en: 'Connection' },
+        vw_line_ms: { it: 'Ritardo', en: 'Delay' },
+        vw_line_lost: { it: 'Pacchetti persi', en: 'Lost packets' },
+        vw_line_up: { it: 'In uscita', en: 'Sending' },
+        vw_line_down: { it: 'In arrivo', en: 'Receiving' },
+        vw_line_cpu: { it: 'frenato dal computer', en: 'held back by the computer' },
+        vw_line_bandwidth: { it: 'frenato dalla linea', en: 'held back by the line' },
+        vw_weak: { it: 'Linea debole', en: 'Weak line' },
+        vw_leave_share: { it: 'Tornare al sito?', en: 'Back to the site?' },
+        vw_leave_share_text: { it: 'La condivisione dello schermo si ferma. La voce continua.', en: 'Screen sharing stops. The voice goes on.' },
+        vw_leave_share_go: { it: 'Ferma e torna', en: 'Stop and go back' },
+        vw_staff_video: { it: 'Ferma webcam e schermo', en: 'Stop webcam and screen' },
+        vw_staff_video_done: { it: '{name} non può mandare video per 10 minuti.', en: '{name} cannot send video for 10 minutes.' },
+        vw_video_stopped: { it: 'Lo staff ha fermato webcam e schermo.', en: 'The staff stopped webcam and screen.' },
         vw_echo: { it: 'Elimina l\'eco', en: 'Remove echo' },
         vw_ptt_label: { it: 'Premi per parlare (barra spaziatrice)', en: 'Push to talk (space bar)' },
         vw_ptt_touch: { it: 'Premi per parlare', en: 'Push to talk' },
@@ -103,13 +122,15 @@
     // ── Preferenze (di questo dispositivo) ─────────────────────────────────
 
     const PREFS = 'cripsum.voice';
-    const prefs = Object.assign({ in: '', out: '', noise: true, echo: true, ptt: false, vol: {} }, (() => {
+    const prefs = Object.assign({ in: '', out: '', noise: 'on', gate: null, echo: true, ptt: false, vol: {}, volLive: {} }, (() => {
         try {
             return JSON.parse(localStorage.getItem(PREFS) || '{}');
         } catch (_) {
             return {};
         }
     })());
+    if (!['off', 'on', 'strong'].includes(prefs.noise)) prefs.noise = prefs.noise === false ? 'off' : 'on'; // prima era un sì o no
+    if (typeof prefs.gate !== 'number') prefs.gate = null;
     const savePrefs = () => {
         try {
             localStorage.setItem(PREFS, JSON.stringify(prefs));
@@ -136,17 +157,31 @@
         deaf: false,         // cuffie spente: non sento nessuno
         micBack: false,      // com'era il microfono prima di spegnerle
         view: 'grid',        // grid | big
-        big: '',             // chi è in grande
+        big: '',             // cosa è in grande: una persona, o lo schermo che mostra (chiave di tilesOf)
+        auto: '',            // messo in grande da sé: uno schermo appena partito
         hidden: new Set()    // chi ho bloccato, o mi ha bloccato
     };
     let room = null;
     let ctx = null;          // AudioContext: suoni brevi e misura del volume
     let turn = 0;            // aumenta a ogni ingresso: le risposte di quello prima si buttano
-    const faces = new Map(); // identità → pezzi già disegnati
+    const faces = new Map(); // identità → pezzi già disegnati; gli schermi stanno sotto «identità:live»
+    const shown = new Set(); // gli schermi già visti partire: in grande ci vanno da soli una volta
+    const said = new Map();  // identità → quello che ha detto il suo browser: chi sta guardando, cuffie spente
     const seats = new Map(); // identità → da quando c'è
     const leaving = new Map(); // identità → uscita da confermare: può essere solo un cambio di pagina
     const away = new Map();    // identità → la persona com'era, finché l'uscita non è confermata
     const calm = new Map();    // identità → fino a quando non mostrarla a microfono spento: è appena rientrata
+    // Webcam e schermo stanno solo nella finestra: una pagina del sito che porta la chiamata ha la voce e basta.
+    const video = !DOCK && LK && window.CallVideo ? window.CallVideo({
+        room: () => room, touch, lang, prefs, savePrefs,
+        changed: () => {
+            paintFoot();
+            paintPeople();
+            tell();
+        },
+        volume: (id) => (prefs.volLive[id] === undefined ? 1 : prefs.volLive[id]),
+        setVolume: (id, value) => setVolume(id, value, true)
+    }) : null;
 
     // ── Impalcatura ────────────────────────────────────────────────────────
 
@@ -170,14 +205,21 @@
             paintPeople();
         }
     }, icon(name));
+    const lineBtn = h('button', { type: 'button', class: 'vw__view vw__line', title: t('vw_line'), 'aria-label': t('vw_line'), 'aria-haspopup': 'menu', hidden: true, onClick: openLine }, icon('fa-solid fa-signal'));
     const gridBtn = viewBtn('grid', 'vw_grid', 'fa-solid fa-table-cells-large');
     const bigBtn = viewBtn('big', 'vw_big', 'fa-regular fa-square');
     ui.views.append(gridBtn, bigBtn);
-    root.append(h('header', { class: 'vw__head' }, h('div', null, ui.title, ui.sub), ui.views, ui.min), ui.note, ui.body, ui.foot, ui.sounds);
+    root.append(h('header', { class: 'vw__head' }, h('div', null, ui.title, ui.sub), ui.views, lineBtn, ui.min), ui.note, ui.body, ui.foot, ui.sounds);
 
     const micIcon = icon('fa-solid fa-microphone-slash');
     const micBtn = h('button', { type: 'button', class: 'vk' }, micIcon);
     const pickBtn = h('button', { type: 'button', class: 'vk__pick', title: t('vw_pick'), 'aria-label': t('vw_pick'), 'aria-haspopup': 'menu', onClick: () => pickDevices(pickBtn) }, icon('fa-solid fa-chevron-up'));
+    const camIcon = icon('fa-solid fa-video-slash');
+    const camBtn = h('button', { type: 'button', class: 'vk', onClick: () => (video.camOn() ? video.stopCam() : video.askCam()) }, camIcon);
+    const camPick = video ? h('button', { type: 'button', class: 'vk__pick', title: t('vw_cam_pick'), 'aria-label': t('vw_cam_pick'), 'aria-haspopup': 'menu', onClick: () => video.pickCam(camPick) }, icon('fa-solid fa-chevron-up')) : null;
+    const shareBtn = h('button', { type: 'button', class: 'vk', onClick: () => video.shareButton(shareBtn) }, icon('fa-solid fa-display'));
+    const micSet = touch ? micBtn : h('div', { class: 'vk2' }, micBtn, pickBtn);
+    const camSet = touch || !camPick ? camBtn : h('div', { class: 'vk2' }, camBtn, camPick);
     const deafBtn = h('button', { type: 'button', class: 'vk is-ears', onClick: () => setDeaf(!state.deaf) }, icon('fa-solid fa-headphones'));
     const gearBtn = h('button', { type: 'button', class: 'vk', title: t('vw_audio'), 'aria-label': t('vw_audio'), onClick: openSettings }, icon('fa-solid fa-sliders'));
     const endBtn = h('button', { type: 'button', class: 'vk is-end', title: t('vw_leave'), 'aria-label': t('vw_leave'), onClick: () => hangUp() }, icon('fa-solid fa-phone-slash'));
@@ -251,6 +293,22 @@
         others.sort((a, b) => seats.get(a.identity) - seats.get(b.identity));
         return [...others, room.localParticipant];
     }
+
+    const S = LK ? LK.Track.Source : {};
+    const pubOf = (participant, source) => participant.getTrackPublication && participant.getTrackPublication(source);
+    /** Sta mandando questo video? Il mio c'è quando c'è la traccia, quello degli altri quando l'hanno pubblicato. */
+    const sends = (participant, source) => {
+        const pub = pubOf(participant, source);
+        return pub && !pub.isMuted && (participant !== room.localParticipant || pub.track) ? pub : null;
+    };
+    const liveKey = (participant) => participant.identity + ':live';
+    const livePeople = () => visiblePeople().filter((p) => sends(p, S.ScreenShare));
+
+    /** I riquadri, in ordine: prima gli schermi, poi le persone. */
+    const tilesOf = (people) => [
+        ...people.filter((p) => sends(p, S.ScreenShare)).map((p) => ({ key: liveKey(p), p, live: true })),
+        ...people.map((p) => ({ key: p.identity, p, live: false }))
+    ];
 
     /** Con la finestra stretta (telefono) le card sono alte, altrimenti 16:9. */
     const slim = window.matchMedia('(max-width: 679px)');
@@ -335,6 +393,14 @@
      * La card di una persona, con quello che ha addosso dallo Shop Godos: tema, cornice, nome,
      * titolo e badge. In basso il nome, e il segno di chi parla o del microfono spento.
      */
+    function nameOf(who, className) {
+        const cosm = (Cosm && who.cosm) || {};
+        const name = h('span', { class: className });
+        if (cosm.n) name.innerHTML = Cosm.name(who.name, cosm.n, { lite: true });
+        else name.textContent = who.name;
+        return name;
+    }
+
     function buildFace(who, identity, lod, many) {
         const cosm = (Cosm && who.cosm) || {};
         const el = h('div', { class: 'vp' });
@@ -357,16 +423,17 @@
         const mute = h('i', { class: 'vp__mute fa-solid fa-microphone-slash', hidden: true });
         const deaf = h('i', { class: 'vp__deaf fa-solid fa-headphones', hidden: true });
         const quiet = h('i', { class: 'vp__quiet fa-solid fa-volume-xmark', hidden: true });
+        const weak = h('i', { class: 'vp__weak fa-solid fa-signal', title: t('vw_weak'), hidden: true });
         const bars = [h('i'), h('i'), h('i')];
-        const name = h('span', { class: 'vp__name' });
-        if (cosm.n) name.innerHTML = Cosm.name(who.name, cosm.n, { lite: true });
-        else name.textContent = who.name;
+        const name = nameOf(who, 'vp__name');
+        const cam = h('video', { class: 'vp__cam', hidden: true });
+        cam.muted = cam.autoplay = cam.playsInline = true;
         const badges = h('span', { class: 'vp__badges' });
         if (cosm.b && cosm.b.length) badges.innerHTML = Cosm.badges(cosm.b, lang);
 
         const hit = h('button', { type: 'button', class: 'vp__hit', onClick: () => enlarge(identity) });
-        el.append(h('span', { class: 'vp__in' }, photo, cosm.ti ? title : null), hit, h('i', { class: 'vp__ln' }),
-            h('span', { class: 'vp__tag' }, h('span', { class: 'vp__talk' }, bars), mute, deaf, quiet, name, badges.childNodes.length ? badges : null));
+        el.append(h('span', { class: 'vp__in' }, photo, cosm.ti ? title : null), cam, hit, h('i', { class: 'vp__ln' }),
+            h('span', { class: 'vp__tag' }, h('span', { class: 'vp__talk' }, bars), mute, deaf, quiet, weak, name, badges.childNodes.length ? badges : null));
         if (!who.mine && who.id) {
             el.append(h('button', {
                 type: 'button', class: 'vp__more', title: t('vw_more', { name: who.name }), 'aria-label': t('vw_more', { name: who.name }), 'aria-haspopup': 'menu',
@@ -377,7 +444,12 @@
                 openPerson(who.id, { x: event.clientX, y: event.clientY });
             });
         }
-        const face = { el, photo, hit, mute, deaf, quiet, bars, name: who.name, frame: cosm.f || null, talk: false, lod: '' };
+        let flip = null;
+        if (who.mine && touch && video) {
+            flip = h('button', { type: 'button', class: 'vp__more', title: t('vw_cam_flip'), 'aria-label': t('vw_cam_flip'), hidden: true, onClick: video.flip }, icon('fa-solid fa-camera-rotate'));
+            el.append(flip);
+        }
+        const face = { el, photo, hit, mute, deaf, quiet, weak, cam, flip, bars, name: who.name, frame: cosm.f || null, talk: false, lod: '' };
         frameOn(face, lod);
         if (watcher) watcher.observe(el);
         return face;
@@ -394,6 +466,11 @@
     }
 
     function sizeFace(face, w, hh) {
+        if (face.live) {
+            face.el.style.setProperty('--vp-w', w + 'px');
+            face.el.style.setProperty('--vp-h', hh + 'px');
+            return;
+        }
         const photo = Math.round(Math.min(w * 0.44, hh * 0.45, 180));
         face.el.style.setProperty('--vp-w', w + 'px');
         face.el.style.setProperty('--vp-h', hh + 'px');
@@ -403,18 +480,20 @@
         frameOn(face, lodFor(photo));
     }
 
-    /** Clic su una card: va in grande, le altre di lato (sotto, su telefono). Di nuovo: torna la griglia. */
-    function enlarge(identity) {
-        if (!room || visiblePeople().length < 2) return;
-        const same = state.view === 'big' && state.big === identity;
+    /** Clic su un riquadro: va in grande, gli altri di lato (sotto, su telefono). Di nuovo: torna la griglia. */
+    function enlarge(key) {
+        if (!room || tilesOf(visiblePeople()).length < 2) return;
+        const same = state.view === 'big' && state.big === key;
         state.view = same ? 'grid' : 'big';
-        state.big = same ? '' : identity;
+        state.big = same ? '' : key;
+        state.auto = '';
         paintPeople();
     }
 
-    function paintViews(people) {
-        const on = state.phase === 'live' && !state.settings && people > 1;
-        ui.views.hidden = !on;
+    function paintViews(tiles) {
+        const on = state.phase === 'live' && !state.settings;
+        lineBtn.hidden = !on;
+        ui.views.hidden = !on || tiles < 2;
         gridBtn.setAttribute('aria-pressed', String(state.view !== 'big'));
         bigBtn.setAttribute('aria-pressed', String(state.view === 'big'));
     }
@@ -447,54 +526,124 @@
         if (!room) return;
 
         const people = visiblePeople();
-        if (people.length < 2) state.view = 'grid';
-        const big = state.view === 'big' ? people.find((p) => p.identity === state.big) || people[0] : null;
-        state.big = big ? big.identity : '';
+        const tiles = tilesOf(people);
+        const me = room.localParticipant;
+        // Uno schermo appena partito va in grande da solo, se non si sta già guardando altro; finito, torna tutto com'era.
+        tiles.filter((tile) => tile.live && tile.p !== me && !shown.has(tile.key)).forEach((tile) => {
+            shown.add(tile.key);
+            if (state.view === 'big') return;
+            state.view = 'big';
+            state.big = state.auto = tile.key;
+        });
+        shown.forEach((key) => tiles.some((tile) => tile.key === key) || shown.delete(key));
+        const gone = state.view === 'big' && !tiles.some((tile) => tile.key === state.big);
+        if (tiles.length < 2 || (gone && state.big.endsWith(':live'))) state.view = 'grid';
+        const big = state.view === 'big' ? tiles.find((tile) => tile.key === state.big) || tiles[0] : null;
+        state.big = big ? big.key : '';
         const narrow = slim.matches;
-        const sizeOf = big ? null : gridFor(people.length, W, H);
+        const sizeOf = big ? null : gridFor(tiles.length, W, H);
         const wanted = [];
-        people.forEach((participant, i) => {
-            const who = person(participant);
-            let face = faces.get(participant.identity);
-            if (!face) {
-                face = buildFace(who, participant.identity, 'm', people.length > 12);
-                faces.set(participant.identity, face);
-            }
-            const open = who.mine ? state.mic : participant.isMicrophoneEnabled;
-            const passing = !who.mine && (!room.remoteParticipants.has(participant.identity) || calm.get(participant.identity) > Date.now());
-            if (open || !passing) face.mute.hidden = open;
-            face.deaf.hidden = !(who.mine && state.deaf);
-            face.quiet.hidden = who.mine || prefs.vol[who.id] !== 0;
-            face.el.classList.toggle('is-quiet', !face.quiet.hidden);
-            face.hit.hidden = people.length < 2;
-            face.hit.setAttribute('aria-label', participant === big ? t('vw_grid') : t('vw_card_big', { name: who.name }));
-
+        const place = (face, tile, i) => {
+            face.hit.hidden = tiles.length < 2;
+            face.hit.setAttribute('aria-label', tile === big ? t('vw_grid') : t('vw_card_big', { name: tile.live ? (tile.p === me ? t('vw_live_mine') : t('vw_live_of', { name: face.name })) : face.name }));
+            face.el.classList.toggle('is-stage', tile === big);
             if (!big) {
                 const size = sizeOf(i);
                 sizeFace(face, size.w, size.h);
-            } else if (participant === big) {
-                if (narrow) sizeFace(face, W, Math.round(Math.min(W * 9 / 16, H * 0.55)));
+            } else if (tile === big) {
+                if (narrow) sizeFace(face, W, Math.round(Math.min(W * 9 / 16 + (tile.live ? 46 : 0), H * 0.55))); // 46: la barra, sotto al video
                 else sizeFace(face, W - SIDE - 14, H);
             } else if (narrow) {
                 const w = Math.floor((W - 10) / 2);
                 sizeFace(face, w, Math.round(w * 0.72));
             } else sizeFace(face, SIDE, Math.round(SIDE * 9 / 16));
-            if (participant !== big) wanted.push(face.el);
+            if (tile !== big) wanted.push(face.el);
+        };
+        tiles.forEach((tile, i) => {
+            const participant = tile.p;
+            const who = person(participant);
+            let face = faces.get(tile.key);
+            if (tile.live) {
+                if (!face) {
+                    who.label = nameOf(who, '');
+                    face = video.buildLive(who, () => enlarge(tile.key));
+                    faces.set(tile.key, face);
+                }
+                face.paint({ pub: pubOf(participant, S.ScreenShare), sound: pubOf(participant, S.ScreenShareAudio), viewers: viewersOf(participant.identity) });
+                return place(face, tile, i);
+            }
+            if (!face) {
+                face = buildFace(who, participant.identity, 'm', people.length > 12);
+                faces.set(participant.identity, face);
+            }
+            const webcam = video && sends(participant, S.Camera);
+            const camTrack = (webcam && webcam.track) || null;
+            video.plug(face.cam, camTrack);
+            face.cam.hidden = !camTrack;
+            face.cam.classList.toggle('is-mirror', who.mine && video.mirrored());
+            face.el.classList.toggle('has-cam', !!camTrack);
+            if (face.flip) face.flip.hidden = !camTrack;
+            face.weak.hidden = ![LK.ConnectionQuality.Poor, LK.ConnectionQuality.Lost].includes(participant.connectionQuality);
+            const open = who.mine ? state.mic : participant.isMicrophoneEnabled;
+            const passing = !who.mine && (!room.remoteParticipants.has(participant.identity) || calm.get(participant.identity) > Date.now());
+            if (open || !passing) face.mute.hidden = open;
+            face.deaf.hidden = !(who.mine ? state.deaf : (said.get(participant.identity) || {}).d);
+            face.quiet.hidden = who.mine || prefs.vol[who.id] !== 0;
+            face.el.classList.toggle('is-quiet', !face.quiet.hidden);
+            place(face, tile, i);
         });
         [...faces].forEach(([key, face]) => {
-            if (people.some((p) => p.identity === key)) return;
+            if (tiles.some((tile) => tile.key === key)) return;
             if (watcher) watcher.unobserve(face.el);
+            if (face.live || face.cam) video.plug(face.live ? face.video : face.cam, null);
             faces.delete(key);
         });
         ui.body.classList.toggle('is-big', !!big);
         ui.body.classList.toggle('is-many', people.length > 9);
         if (big) {
             fill(ui.side, wanted);
-            fill(ui.body, [faces.get(big.identity).el, ui.side]);
+            fill(ui.body, [faces.get(big.key).el, ui.side]);
         } else fill(ui.body, wanted);
         if (Cosm) Cosm.observe(ui.body);
-        paintViews(people.length);
+        paintViews(tiles.length);
         paintSub();
+        video.awake(tiles.some((tile) => tile.live) || people.some((p) => sends(p, S.Camera)));
+        say();
+    }
+
+    // ── Quello che i browser si dicono fra loro ────────────────────────────
+    //
+    // Due cose sole, che il server della voce non sa: chi sta guardando quale
+    // schermo, e chi ha le cuffie spente. Si mandano quando cambiano, e a chi entra.
+
+    const TOPIC = 'cripsum';
+    let lastSaid = '';
+
+    function viewersOf(identity) {
+        const others = [...room.remoteParticipants.keys()].filter((who) => ((said.get(who) || {}).g || []).includes(identity)).length;
+        return others + (identity === room.localParticipant.identity ? 0 : 1);
+    }
+
+    /** `to`: solo a chi è appena entrato. */
+    function say(to) {
+        if (!room || state.phase !== 'live' || room.state !== LK.ConnectionState.Connected) return;
+        const g = DOCK || state.settings ? [] : livePeople().filter((p) => p !== room.localParticipant).map((p) => p.identity);
+        const text = JSON.stringify({ g, d: state.deaf ? 1 : 0 });
+        if (!to && text === lastSaid) return;
+        if (!to) lastSaid = text;
+        if (!room.remoteParticipants.size) return;
+        room.localParticipant.publishData(new TextEncoder().encode(text), { reliable: true, topic: TOPIC, destinationIdentities: to ? [to] : undefined }).catch(() => {});
+    }
+
+    function hearSaid(payload, participant) {
+        try {
+            const data = payload.length < 2000 ? JSON.parse(new TextDecoder().decode(payload)) : null;
+            if (!data || !Array.isArray(data.g)) return;
+            said.set(participant.identity, { g: data.g.slice(0, 50).map(String), d: !!data.d });
+            paintPeople();
+        } catch (_) {
+            /* non è un messaggio nostro */
+        }
     }
 
     // ── Chi parla ──────────────────────────────────────────────────────────
@@ -511,7 +660,11 @@
     let hearing = 0;
 
     function audio() {
-        ctx = ctx || new AudioContext();
+        if (!ctx) {
+            ctx = new AudioContext();
+            if (prefs.out && ctx.setSinkId) ctx.setSinkId(prefs.out).catch(() => {});
+            ctx.addEventListener('statechange', () => applySound());
+        }
         if (ctx.state === 'suspended') ctx.resume().catch(() => {});
         return ctx;
     }
@@ -546,6 +699,7 @@
         const now = performance.now();
         const mine = room.localParticipant.identity;
         faces.forEach((face, identity) => {
+            if (face.live) return;
             let talk = false;
             const participant = identity === mine ? room.localParticipant : room.remoteParticipants.get(identity);
             if (participant && face.mute.hidden) {
@@ -599,19 +753,70 @@
         deafBtn.classList.toggle('is-off', state.deaf);
         deafBtn.disabled = micBtn.disabled;
         // Con le impostazioni aperte in basso c'è «Fatto»: deve restare lì.
-        if (!micBtn.isConnected && !state.settings) ui.foot.replaceChildren(touch ? micBtn : h('div', { class: 'vk2' }, micBtn, pickBtn), deafBtn, gearBtn, endBtn);
+        if (state.settings || DOCK) return;
+        const can = !!video && state.phase === 'live' && video.allowed();
+        const on = can && video.camOn();
+        const camText = t(on ? 'vw_cam_off' : 'vw_cam_on');
+        camBtn.title = camText + (touch ? '' : ' (V)');
+        camBtn.setAttribute('aria-label', camText);
+        camBtn.setAttribute('aria-pressed', String(on));
+        camIcon.className = 'fa-solid ' + (on ? 'fa-video' : 'fa-video-slash');
+        const sharing = can && video.sharing();
+        shareBtn.classList.toggle('is-live', sharing);
+        shareBtn.title = t(sharing ? 'vw_share_on' : 'vw_share');
+        shareBtn.setAttribute('aria-label', shareBtn.title);
+        shareBtn.setAttribute('aria-pressed', String(sharing));
+        fill(ui.foot, [micSet, can && video.canCam ? camSet : null, can && video.canShare ? shareBtn : null, deafBtn, gearBtn, endBtn].filter(Boolean));
     }
 
     // ── Cuffie: non sento nessuno, e nessuno mi sente ──────────────────────
 
-    const applyDeaf = () => [...ui.sounds.children].forEach((el) => (el.muted = state.deaf));
+    // Il volume di una persona, e quello dello schermo che mostra, a parte. Oltre il 100% un <audio>
+    // non ci arriva: il suono passa da un amplificatore del browser e l'elemento tace. Su iPhone è
+    // così per ogni volume: lì un <audio> non si lascia regolare.
+
+    const boosts = new Map(); // <audio> → amplificatore
+    const fixedVolume = (() => {
+        const probe = document.createElement('audio');
+        probe.volume = 0.5;
+        return probe.volume !== 0.5;
+    })();
+    const volumeOf = (el) => {
+        const value = (el.dataset.kind === 'live' ? prefs.volLive : prefs.vol)[Number(el.dataset.who.slice(1))];
+        return value === undefined ? 1 : value;
+    };
+
+    function unboost(el) {
+        const boost = boosts.get(el);
+        if (!boost) return;
+        boost.source.disconnect();
+        boost.gain.disconnect();
+        boosts.delete(el);
+    }
+
+    function applyVolume(el) {
+        const volume = volumeOf(el);
+        if (volume > 1 || (fixedVolume && volume > 0 && volume < 1)) {
+            if (!boosts.has(el) && el.srcObject && audio().state === 'running') {
+                const source = ctx.createMediaStreamSource(el.srcObject);
+                const gain = ctx.createGain();
+                source.connect(gain).connect(ctx.destination);
+                boosts.set(el, { source, gain });
+            }
+        } else unboost(el);
+        const boost = boosts.get(el);
+        if (boost) boost.gain.gain.value = state.deaf ? 0 : volume;
+        el.volume = Math.min(1, volume);
+        el.muted = state.deaf || volume === 0 || !!boost;
+    }
+    const applySound = () => [...ui.sounds.children].forEach(applyVolume);
     /** La libreria, quando fa ripartire l'audio, toglie il muto a tutti. */
-    const soundOn = () => (room ? room.startAudio().catch(() => {}).then(applyDeaf) : null);
+    const soundOn = () => (room ? room.startAudio().catch(() => {}).then(applySound) : null);
 
     function setDeaf(on) {
         if (!room || state.phase === 'over' || state.deaf === on) return;
         state.deaf = on;
-        applyDeaf();
+        applySound();
         if (on) {
             state.micBack = state.opening ? state.want : state.mic;
             if (state.opening) state.want = false;
@@ -630,9 +835,34 @@
     const capture = () => ({
         deviceId: prefs.in || undefined,
         echoCancellation: !!prefs.echo,
-        noiseSuppression: !!prefs.noise,
+        noiseSuppression: prefs.noise === 'on' || (prefs.noise === 'strong' && !cleaning),
         autoGainControl: true
     });
+
+    /** Rumori «Forte» e soglia li fa mic.js: se il browser non può, resta la sua riduzione normale. */
+    let cleaning = false;
+    const wantsCleaning = () => prefs.noise === 'strong' || prefs.gate !== null;
+    const cleanTune = () => ({ strong: prefs.noise === 'strong', gate: prefs.gate });
+    async function beforeMic() {
+        cleaning = wantsCleaning() && !!window.CallMic && await window.CallMic.ready();
+        if (wantsCleaning() && !cleaning && window.CallMic) window.CallMic.whenReady(() => useMic().catch(() => {}));
+    }
+
+    /** Mette, cambia o toglie la pulizia su una traccia del microfono. */
+    async function clean(track) {
+        const now = track.getProcessor && track.getProcessor();
+        if (!cleaning) return now ? track.stopProcessor() : undefined;
+        if (now) return now.tune(cleanTune());
+        track.setAudioContext(window.CallMic.context());
+        return track.setProcessor(new window.CallMic.Cleaner(cleanTune())).catch(() => (cleaning = false));
+    }
+
+    async function openMic() {
+        await beforeMic();
+        const track = await LK.createLocalAudioTrack(capture());
+        await clean(track);
+        return track;
+    }
     const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
     /**
@@ -656,8 +886,11 @@
             } catch (error) {
                 const old = track;
                 sent.then(() => live.localParticipant.unpublishTrack(old), () => old.stop()); // se arriva tardi, il doppione se ne va
-                if (attempt >= 5 || mine !== turn || state.phase === 'over' || old.mediaStreamTrack.readyState !== 'live') throw error;
-                track = new LK.LocalAudioTrack(old.mediaStreamTrack.clone(), capture());
+                const cleaner = old.getProcessor && old.getProcessor();
+                const voice = cleaner ? cleaner.source : old.mediaStreamTrack; // il microfono vero, non quello già ripulito
+                if (attempt >= 5 || mine !== turn || state.phase === 'over' || voice.readyState !== 'live') throw error;
+                track = new LK.LocalAudioTrack(voice.clone(), capture());
+                await clean(track);
                 // Il browser rifiuta se in quell'istante sta entrando qualcun altro: riprovare subito fallirebbe ancora.
                 await wait(300 * 2 ** attempt);
                 for (let i = 0; i < 40 && live.state !== LK.ConnectionState.Connected; i += 1) await wait(250);
@@ -730,7 +963,7 @@
         if (!room || state.phase === 'over') return;
         if (on && state.deaf) { // riaccendere il microfono riaccende anche le cuffie
             state.deaf = false;
-            applyDeaf();
+            applySound();
         }
         state.wish = on; // detto mentre il microfono sta ancora cambiando: vale appena ha finito
         if (state.micBusy || (on === state.mic && !again)) return;
@@ -739,7 +972,7 @@
         try {
             const live = room;
             const pub = micTrack();
-            if (on && !(pub && pub.track)) await publish(live, await LK.createLocalAudioTrack(capture()), turn);
+            if (on && !(pub && pub.track)) await publish(live, await openMic(), turn);
             else await live.localParticipant.setMicrophoneEnabled(on);
             if (room !== live) return;
             state.mic = on;
@@ -790,12 +1023,14 @@
     });
     window.addEventListener('blur', () => prefs.ptt && hold(false));
 
-    // M microfono, D cuffie, F schermo intero.
+    // M microfono, V webcam, D cuffie, F schermo intero (di quello che si sta guardando, se è uno schermo).
     window.addEventListener('keydown', (event) => {
         if (DOCK || event.repeat || event.ctrlKey || event.metaKey || event.altKey || typing(event) || document.querySelector('.ck-dialog, .ck-menu') || !room || state.settings) return;
         const key = event.key.toLowerCase();
         if (key === 'm' && !prefs.ptt && !state.opening) setMic(!state.mic);
         else if (key === 'd') setDeaf(!state.deaf);
+        else if (key === 'v' && camBtn.isConnected) camBtn.click();
+        else if (key === 'f' && faces.get(state.big) && faces.get(state.big).live) video.fullScreen(faces.get(state.big));
         else if (key === 'f') (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
     });
 
@@ -852,11 +1087,15 @@
         state.deaf = !!(before && before.deaf);
         state.micBack = !!(before && before.micBack);
         state.view = 'grid';
+        state.big = state.auto = '';
         state.bye = false;
         if (before) state.call = Number(before.call) || state.call;
         notes.clear();
         faces.clear();
         seats.clear();
+        shown.clear();
+        said.clear();
+        lastSaid = '';
         note('line', null);
         tell();
         K.clear(ui.body);
@@ -870,7 +1109,7 @@
         // si entra a microfono spento: lì lo chiede il primo clic sul microfono. Chi riprende la
         // chiamata lo ritrova com'era.
         const wantMic = state.want || !!(before && before.had && prefs.ptt);
-        const track = wantMic ? LK.createLocalAudioTrack(capture()).catch((error) => error) : null;
+        const track = wantMic ? openMic().catch((error) => error) : null;
         const dropTrack = () => track && track.then((value) => value.stop && value.stop());
 
         let pass;
@@ -895,9 +1134,12 @@
         const live = room = new LK.Room({
             audioCaptureDefaults: capture(),
             audioOutput: prefs.out ? { deviceId: prefs.out } : undefined,
-            // 32 kbit bastano per la voce. Con tante persone la copia di riserva (red) raddoppierebbe
-            // quello che esce dal server: nella voce globale si lascia stare.
-            publishDefaults: { audioPreset: { maxBitrate: 32000 }, dtx: true, red: !isGlobal },
+            // Voce piena, e una copia di riserva di ogni pacchetto (red): se se ne perde uno non si sente.
+            // In silenzio (dtx) non parte quasi niente, quindi in tanti pesa solo chi parla.
+            publishDefaults: { audioPreset: { maxBitrate: isPrivate ? 64000 : 48000 }, dtx: true, red: true },
+            // Ognuno riceve la copia grande quanto il suo riquadro; quello che nessuno guarda non parte nemmeno.
+            adaptiveStream: { pixelDensity: touch ? 1.5 : 'screen' },
+            dynacast: true,
             // Chiudere la pagina non è riattaccare: se ne occupa «pagehide», qui sotto.
             disconnectOnPageLeave: false,
             // Due connessioni, una per parlare e una per ascoltare: con una sola, chi accende il microfono
@@ -934,10 +1176,12 @@
             state.since = Number(pass.call.since) ? Math.min(Date.now(), began) : Date.now();
         }
         applyHidden();
+        voiceOnly();
         paintSub();
         paintFoot();
         paintPeople();
         tell();
+        say();
         ui.min.hidden = !canMove;
         cancelAnimationFrame(hearing);
         if (!DOCK) hear();
@@ -983,8 +1227,15 @@
         });
     }
 
+    /** Senza finestra non si vede niente: video e suono degli schermi non si scaricano. */
+    function voiceOnly() {
+        if (!DOCK || !room) return;
+        room.remoteParticipants.forEach((p) => p.trackPublications.forEach((pub) => pub.source !== S.Microphone && pub.setSubscribed(false)));
+    }
+
     function hush(which) {
         [...ui.sounds.children].filter(which).forEach((el) => {
+            unboost(el);
             el.srcObject = null;
             el.remove();
         });
@@ -1014,6 +1265,7 @@
                 setTimeout(() => mine === turn && paintPeople(), 1600);
             }
             if (!back && !isGlobal && !state.hidden.has(uid(p))) beepIn();
+            setTimeout(() => mine === turn && say(p.identity), 900); // appena entrato non ascolta ancora
             paintPeople();
             tell();
         });
@@ -1049,27 +1301,36 @@
             }, moving ? 8000 : 1200));
         });
         on(E.TrackPublished, (pub, p) => {
-            if (state.hidden.has(uid(p))) pub.setSubscribed(false);
+            if (state.hidden.has(uid(p)) || (DOCK && pub.source !== S.Microphone)) pub.setSubscribed(false);
+            if (pub.kind !== 'video') return;
+            paintPeople();
+            tell();
         });
         on(E.TrackSubscribed, (track, pub, p) => {
-            if (track.kind !== 'audio') return;
-            // Un suono solo a testa: chi rientra da un'altra pagina ne porta uno nuovo, quello vecchio è muto.
-            hush((el) => el.dataset.who === p.identity);
+            if (track.kind !== 'audio') return paintPeople();
+            // Un suono solo a testa, più quello dello schermo: chi rientra da un'altra pagina ne porta uno nuovo, quello vecchio è muto.
+            const kind = pub.source === S.ScreenShareAudio ? 'live' : 'voice';
+            hush((el) => el.dataset.who === p.identity && el.dataset.kind === kind);
             const sound = track.attach();
             sound.dataset.who = p.identity;
-            sound.muted = state.deaf;
+            sound.dataset.kind = kind;
             sound.dataset.sid = p.sid; // chi si ricollega ha la stessa identità ma un sid nuovo
+            sound.dataset.track = pub.trackSid;
             ui.sounds.append(sound);
-            const volume = prefs.vol[uid(p)];
-            if (volume !== undefined) p.setVolume(volume);
+            applyVolume(sound);
             paintPeople();
         });
-        on(E.TrackUnsubscribed, (track) => {
-            track.detach().forEach((el) => el.remove());
+        on(E.TrackUnsubscribed, (track, pub) => {
+            track.detach();
+            hush((el) => el.dataset.track === pub.trackSid);
             paintPeople();
+        });
+        on(E.TrackSubscriptionFailed, (sid, p) => {
+            const face = faces.get(liveKey(p));
+            if (face && (pubOf(p, S.ScreenShare) || {}).trackSid === sid) face.unable();
         });
         on(E.TrackMuted, (pub, p) => {
-            if (p === live.localParticipant && state.mic && !state.micBusy) {
+            if (p === live.localParticipant && pub.source === S.Microphone && state.mic && !state.micBusy) {
                 state.mic = false;
                 note('staff', { icon: 'fa-solid fa-microphone-slash', text: t('vw_note_staff') });
                 paintFoot();
@@ -1077,7 +1338,30 @@
             }
             paintPeople();
         });
-        [E.TrackUnmuted, E.TrackUnpublished].forEach((event) => on(event, paintPeople));
+        [E.TrackUnmuted, E.ConnectionQualityChanged, E.VideoTrackDimensionsChanged].filter(Boolean).forEach((event) => on(event, paintPeople));
+        on(E.TrackUnpublished, () => {
+            paintPeople();
+            tell();
+        });
+        on(E.DataReceived, (payload, p, kind, topic) => p && topic === TOPIC && hearSaid(payload, p));
+        // Lo staff può togliere o dare webcam e schermo a chi è già dentro.
+        on(E.ParticipantPermissionsChanged, (old, p) => {
+            if (!video || p !== live.localParticipant) return;
+            if (!video.allowed() && (video.camOn() || video.sharing())) {
+                video.stopCam();
+                video.stopShare();
+                K.toast(t('vw_video_stopped'), 'error');
+            }
+            paintFoot();
+        });
+        if (video) {
+            [E.LocalTrackPublished, E.LocalTrackUnpublished].forEach((event) => on(event, (pub) => {
+                if (pub.source === S.Microphone) return;
+                paintFoot();
+                paintPeople();
+                tell();
+            }));
+        }
         on(E.LocalTrackPublished, () => setTimeout(oneMic, 0));
 
         const line = () => note('line', { icon: 'fa-solid fa-rotate', text: t('vw_note_reconnect') });
@@ -1086,6 +1370,8 @@
         on(E.Reconnected, () => {
             note('line', null);
             paintPeople();
+            lastSaid = '';
+            say();
             // Il microfono deve essere tornato insieme alla linea.
             setTimeout(() => {
                 const pub = micTrack();
@@ -1139,14 +1425,16 @@
         closeMeter();
         cancelAnimationFrame(hearing);
         [...ears.keys()].forEach(deafen);
+        hush(() => true);
+        if (video) video.awake(false);
+        if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
         leaving.forEach((timer) => clearTimeout(timer));
         leaving.clear();
         away.clear();
-        ui.min.hidden = true;
+        ui.min.hidden = lineBtn.hidden = ui.views.hidden = true;
         const old = room;
         room = null;
         if (old) old.disconnect();
-        ui.sounds.replaceChildren();
     }
 
     let closing = null;
@@ -1209,7 +1497,12 @@
     }
 
     /** Via la finestra, la chiamata resta: la riprende la pagina che c'è sotto. Se non ce n'è, si torna alla chat qui. */
-    function minimise() {
+    async function minimise() {
+        if (video && video.sharing()) {
+            if (!await K.confirm({ title: t('vw_leave_share'), text: t('vw_leave_share_text'), confirmLabel: t('vw_leave_share_go') })) return;
+            await video.stopShare();
+        }
+        if (state.phase === 'over') return;
         state.moving = true;
         if (heirs) window.close();
         setTimeout(() => {
@@ -1231,12 +1524,13 @@
 
     const participantOf = (id) => room && [...room.remoteParticipants.values()].find((p) => uid(p) === id);
 
-    function setVolume(id, value) {
-        if (value === 1) delete prefs.vol[id];
-        else prefs.vol[id] = value;
+    /** `live`: il volume dello schermo che mostra, non della sua voce. */
+    function setVolume(id, value, live) {
+        const table = live ? prefs.volLive : prefs.vol;
+        if (value === 1) delete table[id];
+        else table[id] = value;
         savePrefs();
-        const participant = participantOf(id);
-        if (participant) participant.setVolume(value);
+        applySound();
         paintPeople();
     }
 
@@ -1245,22 +1539,29 @@
         if (!participant) return;
         const who = person(participant);
         const volume = prefs.vol[id] === undefined ? 1 : prefs.vol[id];
-        const range = h('input', { type: 'range', min: '0', max: '100', step: '1', 'aria-label': t('vw_volume', { name: who.name }) });
+        const range = h('input', { type: 'range', min: '0', max: '200', step: '1', 'aria-label': t('vw_volume', { name: who.name }) });
+        const percent = h('span', { class: 'vm__percent' });
+        const show = () => {
+            range.style.setProperty('--v', Number(range.value) / 2 + '%');
+            percent.textContent = range.value + '%';
+        };
         range.value = String(Math.round(volume * 100));
-        range.style.setProperty('--v', range.value + '%');
+        show();
         range.addEventListener('input', () => {
-            range.style.setProperty('--v', range.value + '%');
+            if (Math.abs(Number(range.value) - 100) < 5) range.value = '100'; // a metà si ferma sul volume normale
+            show();
             setVolume(id, Number(range.value) / 100);
         });
 
         const staff = isGlobal && C.me.staff;
         K.menu(anchor, [
-            { node: h('div', { class: 'vm__volume' }, icon('fa-solid fa-volume-high'), range) },
+            { node: h('div', { class: 'vm__volume' }, icon('fa-solid fa-volume-high'), range, percent) },
             { label: t(volume === 0 ? 'vw_unsilence' : 'vw_silence'), icon: 'fa-solid ' + (volume === 0 ? 'fa-volume-high' : 'fa-volume-xmark'), onSelect: () => setVolume(id, volume === 0 ? 1 : 0) },
             who.username ? { label: t('vw_profile'), icon: 'fa-regular fa-user', onSelect: () => window.open('/u/' + encodeURIComponent(who.username), '_blank', 'noopener') } : null,
             { label: t('vw_report'), icon: 'fa-regular fa-flag', onSelect: () => report(who) },
             staff ? { divider: true } : null,
             staff ? { label: t('vw_staff_mute'), icon: 'fa-solid fa-microphone-slash', disabled: !participant.isMicrophoneEnabled, onSelect: () => moderate({ action: 'voice_mute', user_id: id }, t('vw_done_mute', { name: who.name })) } : null,
+            staff && (sends(participant, S.Camera) || sends(participant, S.ScreenShare)) ? { label: t('vw_staff_video'), icon: 'fa-solid fa-video-slash', onSelect: () => moderate({ action: 'voice_stop', user_id: id }, t('vw_staff_video_done', { name: who.name })) } : null,
             staff ? { label: t('vw_staff_kick'), icon: 'fa-solid fa-arrow-right-from-bracket', danger: true, onSelect: () => moderate({ action: 'voice_kick', user_id: id }, t('vw_staff_kick_done', { name: who.name })) } : null,
             staff ? { label: t('vw_staff_timeout'), icon: 'fa-regular fa-clock', danger: true, onSelect: () => openTimeout(id, who, anchor) } : null
         ], { header: who.name, sheet: touch });
@@ -1302,30 +1603,46 @@
         if (!meter) return;
         cancelAnimationFrame(meter.frame);
         meter.stream.getTracks().forEach((track) => track.stop());
+        if (meter.cleaner) meter.cleaner.destroy();
         meter.context.close().catch(() => {});
         meter = null;
     }
 
+    /** Dai dB alla riga del livello, da 0 a 1, e ritorno: la soglia si regola sulla stessa scala. */
+    const levelOf = (db) => (db + 60) / 50;
+    const gateAt = (level) => level * 50 - 60;
+
     async function openMeter(bars) {
         closeMeter();
         try {
+            await beforeMic();
             const stream = await navigator.mediaDevices.getUserMedia({ audio: Object.assign(capture(), { deviceId: prefs.in ? { exact: prefs.in } : undefined }) });
             if (!state.settings) return stream.getTracks().forEach((track) => track.stop());
             const context = new AudioContext();
             const analyser = context.createAnalyser();
             analyser.fftSize = 512;
-            context.createMediaStreamSource(stream).connect(analyser);
+            // Si misura quello che partirebbe davvero: già senza rumori, prima della soglia.
+            let cleaner = null;
+            if (cleaning && prefs.noise === 'strong') {
+                cleaner = new window.CallMic.Cleaner({ strong: true, gate: null });
+                await cleaner.init({ track: stream.getAudioTracks()[0] });
+            }
+            context.createMediaStreamSource(cleaner ? new MediaStream([cleaner.processedTrack]) : stream).connect(analyser);
             const data = new Float32Array(analyser.fftSize);
-            meter = { stream, context, frame: 0 };
-            let shown = 0;
+            meter = { stream, context, cleaner, frame: 0 };
+            let peak = 0;
             const tick = () => {
                 if (!meter || meter.context !== context) return;
                 analyser.getFloatTimeDomainData(data);
                 let sum = 0;
                 for (let i = 0; i < data.length; i += 1) sum += data[i] * data[i];
                 const db = 20 * Math.log10(Math.sqrt(sum / data.length) + 1e-6);
-                shown = Math.max(shown - 0.02, Math.min(1, Math.max(0, (db + 60) / 50)));
-                bars.forEach((bar, i) => bar.classList.toggle('is-on', i < Math.round(shown * bars.length)));
+                peak = Math.max(peak - 0.02, Math.min(1, Math.max(0, levelOf(db))));
+                const closed = prefs.gate !== null && peak < levelOf(prefs.gate);
+                bars.forEach((bar, i) => {
+                    bar.classList.toggle('is-on', i < Math.round(peak * bars.length));
+                    bar.classList.toggle('is-low', closed);
+                });
                 meter.frame = requestAnimationFrame(tick);
             };
             tick();
@@ -1343,10 +1660,17 @@
     }
 
     const canPickOut = !!(LK && LK.supportsAudioOutputSelection && LK.supportsAudioOutputSelection());
-    const useOut = (id) => room && room.switchActiveDevice('audiooutput', id || 'default');
+    const useOut = (id) => {
+        if (ctx && ctx.setSinkId) ctx.setSinkId(id || '').catch(() => {}); // suoni brevi e volumi oltre il 100%
+        return room && room.switchActiveDevice('audiooutput', id || 'default');
+    };
     const useMic = async () => {
+        await beforeMic();
         const pub = micTrack();
-        if (pub && pub.track) await pub.track.restartTrack(capture());
+        if (!pub || !pub.track) return;
+        if (!cleaning) await clean(pub.track);
+        await pub.track.restartTrack(capture());
+        await clean(pub.track);
     };
 
     /** La tendina accanto al microfono: si cambia dispositivo senza aprire le impostazioni. */
@@ -1426,21 +1750,110 @@
             return h('label', { class: 'ck-switch' }, h('span', null, label), box, h('i'));
         };
 
-        ui.views.hidden = true;
+        const noise = video.pieces(t('vw_noise'), ['off', 'on', 'strong'].map((key) => [key, t('vw_noise_' + key)]), prefs.noise, async (value) => {
+            prefs.noise = value;
+            savePrefs();
+            try {
+                await restart();
+            } catch (error) {
+                micProblem(error);
+            }
+        });
+        // La soglia: automatica, o a mano sulla stessa riga del livello.
+        const gate = h('input', { type: 'range', min: '0', max: '100', step: '1', class: 'vs__gate', 'aria-label': t('vw_gate_level') });
+        const auto = h('input', { type: 'checkbox' });
+        auto.checked = prefs.gate === null;
+        gate.hidden = auto.checked;
+        gate.value = String(Math.round(levelOf(prefs.gate === null ? -45 : prefs.gate) * 100));
+        const setGate = async (fresh) => {
+            gate.style.setProperty('--v', gate.value + '%');
+            prefs.gate = auto.checked ? null : gateAt(Number(gate.value) / 100);
+            savePrefs();
+            if (fresh) await useMic().catch(micProblem);
+            else if (micTrack() && micTrack().track) await clean(micTrack().track);
+        };
+        gate.style.setProperty('--v', gate.value + '%');
+        gate.addEventListener('input', () => setGate(false));
+        auto.addEventListener('change', () => {
+            gate.hidden = auto.checked;
+            setGate(true);
+        });
+
+        ui.views.hidden = lineBtn.hidden = true;
         ui.body.className = 'vs';
         ui.body.replaceChildren(...[
             h('div', null, h('span', { class: 'vs__label' }, t('vw_mic')), mic.button),
-            h('div', null, h('span', { class: 'vs__label' }, t('vw_level')), h('div', { class: 'vs__level', 'aria-hidden': 'true' }, bars)),
+            h('div', null, h('span', { class: 'vs__label' }, t('vw_level')), h('div', { class: 'vs__level', 'aria-hidden': 'true' }, bars), gate),
+            h('label', { class: 'ck-switch' }, h('span', null, t('vw_gate')), auto, h('i')),
             out ? h('div', null, h('span', { class: 'vs__label' }, t('vw_out')), out.button) : null,
-            toggle('noise', t('vw_noise'), restart),
+            noise.el,
             toggle('echo', t('vw_echo'), restart),
             toggle('ptt', t(touch ? 'vw_ptt_touch' : 'vw_ptt_label'), () => setMic(!prefs.ptt))
         ].filter(Boolean));
         ui.foot.replaceChildren(h('button', { type: 'button', class: 'vw__btn is-main is-big', onClick: closeSettings }, t('vw_done')));
+        say(); // qui non si vede più nessuno schermo
         openMeter(bars).then(() => {
             mic.paint();
             if (out) out.paint();
         });
+    }
+
+    // ── Connessione: ritardo, pacchetti persi, quanto passa ────────────────
+
+    /** I contatori di adesso, dalle due connessioni con il server: una manda, una riceve. */
+    async function lineNow() {
+        const now = { at: Date.now(), ms: 0, up: 0, down: 0, got: 0, lost: 0, upLost: 0 };
+        const pipes = room && room.engine && room.engine.pcManager;
+        for (const pipe of pipes ? [pipes.publisher, pipes.subscriber] : []) {
+            const rows = pipe ? await pipe.getStats() : null;
+            if (!rows) continue;
+            rows.forEach((row) => {
+                if (row.type === 'candidate-pair' && row.nominated && row.state === 'succeeded') {
+                    now.ms = Math.max(now.ms, Math.round((row.currentRoundTripTime || 0) * 1000));
+                    now.up += row.bytesSent || 0;
+                    now.down += row.bytesReceived || 0;
+                } else if (row.type === 'inbound-rtp') {
+                    now.got += row.packetsReceived || 0;
+                    now.lost += Math.max(0, row.packetsLost || 0);
+                } else if (row.type === 'remote-inbound-rtp') now.upLost = Math.max(now.upLost, row.fractionLost || 0);
+            });
+        }
+        return now;
+    }
+
+    function openLine() {
+        const rows = ['ms', 'lost', 'up', 'down', 'share'].map((key) => {
+            const value = h('b', null, '–');
+            return { key, value, el: h('p', { hidden: key === 'share' }, h('span', null, t(key === 'share' ? 'vw_live_mine' : 'vw_line_' + key)), value) };
+        });
+        const put = (key, text) => (rows.find((row) => row.key === key).value.textContent = text);
+        const box = h('div', { class: 'vm__line' }, rows.map((row) => row.el));
+        const speed = (bytes, ms) => (bytes * 8 / ms / 1000).toLocaleString(lang, { maximumFractionDigits: bytes * 8 / ms < 950 ? 2 : 1 }) + ' Mbit/s';
+        let before = null;
+        const look = async () => {
+            try {
+                const now = await lineNow();
+                put('ms', now.ms ? now.ms + ' ms' : '–');
+                if (before) {
+                    const span = Math.max(1, now.at - before.at);
+                    const all = now.got - before.got + now.lost - before.lost;
+                    put('lost', (Math.max(all > 0 ? (now.lost - before.lost) / all : 0, now.upLost) * 100).toLocaleString(lang, { maximumFractionDigits: 1 }) + '%');
+                    put('up', speed(Math.max(0, now.up - before.up), span));
+                    put('down', speed(Math.max(0, now.down - before.down), span));
+                }
+                before = now;
+                const mine = video && await video.report();
+                rows[4].el.hidden = !mine || !mine.text;
+                if (mine) put('share', mine.text + (['cpu', 'bandwidth'].includes(mine.why) ? ', ' + t('vw_line_' + mine.why) : ''));
+            } catch (_) {
+                /* la linea è caduta proprio adesso: si riprova al giro dopo */
+            }
+            await wait(before && before.again ? 2000 : 1000);
+            if (before) before.again = true;
+            if (box.isConnected && room) look();
+        };
+        K.menu(lineBtn, [{ node: box }], { header: t('vw_line'), sheet: touch, alignRight: true });
+        look();
     }
 
     function closeSettings() {
@@ -1527,6 +1940,7 @@
         return {
             t: 'state', by: ME, me: C.me.id, kind: C.kind, id: C.id, call: state.call, title: C.title, phase: then ? then.phase : state.phase, since: then ? then.since : (isGlobal ? 0 : state.since),
             until: then ? then.until : (state.phase === 'ringing' ? state.until : 0), mic: state.opening ? state.want : state.mic, ptt: !!prefs.ptt, had: !!(pub && pub.track), dock: DOCK, deaf: state.deaf, micBack: state.micBack,
+            live: room ? livePeople().length : 0,
             note: top ? top.text : '', mute: notes.has('sound'), face: isPrivate ? { id: C.peer.id, f: C.peer.c && C.peer.c.f } : null, img: C.avatar || ''
         };
     }
@@ -1633,8 +2047,16 @@
     setInterval(beat, 4000);
     if (canMove && !DOCK) [600, 1500, 2800].forEach((ms) => setTimeout(beat, ms));
 
+    // Chiudere la finestra ferma lo schermo condiviso: il browser chiede conferma.
+    window.addEventListener('beforeunload', (event) => {
+        if (state.phase !== 'live' || !video || !video.sharing()) return;
+        event.preventDefault();
+        event.returnValue = '';
+    });
     window.addEventListener('pagehide', () => {
         if (state.phase === 'over') return;
+        // La voce passa a un'altra pagina, il video no: si toglie subito, senza lasciare agli altri un'immagine ferma.
+        if (video && room) [S.Camera, S.ScreenShareAudio, S.ScreenShare].forEach((source) => sends(room.localParticipant, source) && room.localParticipant.unpublishTrack(pubOf(room.localParticipant, source).track));
         if (canMove && (DOCK || heirs || state.moving)) {
             // Niente saluti a LiveKit: fra un momento rientra un'altra pagina al posto mio. Se non
             // arriva nessuno la connessione cade da sola dopo qualche secondo.
@@ -1682,7 +2104,8 @@
         // Riprende solo una chiamata già cominciata in questo browser: aprire questo indirizzo dentro
         // a un'altra pagina non fa entrare nessuno in nessuna stanza.
         const record = canMove && host && C.me ? fresh() : null;
-        if (C.error || !record || !mineIs(record)) {
+        // window.name: chi la portava quando la pagina mi ha caricato. Se intanto l'ha presa un altro, resta a lui.
+        if (C.error || !record || !mineIs(record) || (!host.far && window.name && record.by !== window.name)) {
             if (host) up({ t: 'gone', text: record && C.error ? C.error : '' });
         } else if (host.far) {
             bus.postMessage({ t: 'hi', heir: true });

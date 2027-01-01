@@ -9,6 +9,8 @@
  *   media      { on }                 accende o spegne l'invio di file
  *   discord    { on }                 riprende o mette in pausa il collegamento con Discord
  *   voice      { on }                 apre o chiude la voce globale
+ *   voice_video{ on }                 accende o spegne webcam e schermo nella voce globale
+ *   voice_stop { user_id }            ferma webcam e schermo di una persona per dieci minuti
  *   voice_mute { user_id }            spegne il microfono a una persona in voce
  *   voice_kick { user_id }            la fa uscire dalla voce per dieci minuti
  *   timeout    { user_id, minutes, reason }   mute dalla chat globale (0 = toglie)
@@ -79,6 +81,8 @@ chat_run(static function () use ($mysqli, $chatUser): void {
             send_success(['discord' => dcb_status($mysqli)]);
             // no break
         case 'voice':
+        case 'voice_video':
+        case 'voice_stop':
         case 'voice_mute':
         case 'voice_kick':
             if (!voice_ready($mysqli)) {
@@ -86,6 +90,10 @@ chat_run(static function () use ($mysqli, $chatUser): void {
             }
             if ($action === 'voice') {
                 voice_staff_open($mysqli, $adminId, !empty($input['on']));
+            } elseif ($action === 'voice_video') {
+                voice_staff_video_open($mysqli, $adminId, !empty($input['on']));
+            } elseif ($action === 'voice_stop') {
+                voice_staff_video($mysqli, $chatUser, (int)($input['user_id'] ?? 0));
             } elseif ($action === 'voice_mute') {
                 voice_staff_mute($mysqli, $chatUser, (int)($input['user_id'] ?? 0));
             } else {

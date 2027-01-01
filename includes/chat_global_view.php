@@ -116,15 +116,17 @@ if (!function_exists('gc_view')) {
 
         // Voce globale: quanti sono e le prime facce. Ci pensa includes/voice.php.
         $voice = [];
+        $live = 0;
         foreach (($stamp['voice']['p'] ?? []) as $id => $row) {
             if (!isset($hiddenMap[(int)$id])) {
+                $live += empty($row['l']) ? 0 : 1;
                 $face = ['i' => (int)$id, 'n' => (string)($row['n'] ?? '')];
                 $voice[] = isset($row['f']) ? $face + ['f' => $row['f']] : $face;
             }
         }
 
         return [
-            'voice' => ['on' => !isset($settings['voice']) || (bool)$settings['voice'], 'n' => count($voice), 'p' => array_slice($voice, 0, 4)],
+            'voice' => ['on' => !isset($settings['voice']) || (bool)$settings['voice'], 'n' => count($voice), 'l' => $live, 'p' => array_slice($voice, 0, 4)],
             'typing' => array_slice($typing, 0, 4),
             'present' => array_slice($present, 0, 80),
             'present_count' => count($present),

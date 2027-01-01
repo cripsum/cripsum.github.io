@@ -93,7 +93,7 @@ $lastUpdated = '30 dicembre 2026';
                                 </tr>
                                 <tr>
                                     <td><code>cripsum_voce</code></td>
-                                    <td>Solo durante una chiamata vocale: la fa continuare quando passi da una pagina all'altra</td>
+                                    <td>Solo durante una chiamata: la fa continuare quando passi da una pagina all'altra</td>
                                     <td>30 secondi dopo la fine della chiamata, al massimo</td>
                                 </tr>
                                 <tr>

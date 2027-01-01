@@ -101,7 +101,7 @@ checkBan($mysqli);
 
             <article class="static-card static-reveal">
                 <h2>Chiamate e voce globale</h2>
-                <p>A voce valgono le stesse regole. Niente musica o rumori per disturbare, niente urla, e non registrare gli altri senza il loro permesso. Nella voce globale lo staff può spegnerti il microfono o farti uscire; chi è mutato nella chat globale non può entrare. Per segnalare qualcuno, toccalo nella chiamata e scegli «Segnala».</p>
+                <p>A voce, in webcam e con lo schermo condiviso valgono le stesse regole dei messaggi e delle immagini. Niente musica o rumori per disturbare, niente urla, e non registrare gli altri senza il loro permesso. Prima di mostrare lo schermo chiudi quello che è privato, tuo o di altri. Nella voce globale lo staff può spegnerti il microfono, fermare webcam e schermo o farti uscire; chi è mutato nella chat globale non può entrare. Per segnalare qualcuno, toccalo nella chiamata e scegli «Segnala».</p>
             </article>
 
             <article class="static-card static-reveal">

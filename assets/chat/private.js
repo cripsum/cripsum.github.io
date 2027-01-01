@@ -904,7 +904,7 @@
             icon: 'fa-phone',
             title: t('pc_call_live'),
             text: t('pc_call_by', { name: live.by, length: callLength(Math.max(60, Date.now() / 1000 - live.at)) }),
-            people: live.p, count: live.n, call: { kind: 'group', id: chat.id }
+            people: live.p, count: live.n, live: live.l, call: { kind: 'group', id: chat.id }
         } : null);
     }
     if (Voice) {
