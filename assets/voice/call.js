@@ -89,6 +89,7 @@
         vw_staff_video: { it: 'Ferma webcam e schermo', en: 'Stop webcam and screen' },
         vw_staff_video_done: { it: '{name} non può mandare video per 10 minuti.', en: '{name} cannot send video for 10 minutes.' },
         vw_video_stopped: { it: 'Lo staff ha fermato webcam e schermo.', en: 'The staff stopped webcam and screen.' },
+        vw_cues: { it: 'Suoni della chiamata', en: 'Call sounds' },
         vw_echo: { it: 'Elimina l\'eco', en: 'Remove echo' },
         vw_ptt_label: { it: 'Premi per parlare (barra spaziatrice)', en: 'Push to talk (space bar)' },
         vw_ptt_touch: { it: 'Premi per parlare', en: 'Push to talk' },
@@ -122,7 +123,7 @@
     // ── Preferenze (di questo dispositivo) ─────────────────────────────────
 
     const PREFS = 'cripsum.voice';
-    const prefs = Object.assign({ in: '', out: '', noise: 'on', gate: null, echo: true, ptt: false, vol: {}, volLive: {} }, (() => {
+    const prefs = Object.assign({ in: '', out: '', noise: 'on', gate: null, echo: true, ptt: false, cues: true, vol: {}, volLive: {} }, (() => {
         try {
             return JSON.parse(localStorage.getItem(PREFS) || '{}');
         } catch (_) {
@@ -613,8 +614,9 @@
 
     // ── Quello che i browser si dicono fra loro ────────────────────────────
     //
-    // Due cose sole, che il server della voce non sa: chi sta guardando quale
-    // schermo, e chi ha le cuffie spente. Si mandano quando cambiano, e a chi entra.
+    // Poche cose, che il server della voce non sa: chi sta guardando quale schermo,
+    // chi ha le cuffie spente, chi usa «premi per parlare» (il suo microfono non deve
+    // suonare a ogni frase). Si mandano quando cambiano, e a chi entra.
 
     const TOPIC = 'cripsum';
     let lastSaid = '';
@@ -628,7 +630,7 @@
     function say(to) {
         if (!room || state.phase !== 'live' || room.state !== LK.ConnectionState.Connected) return;
         const g = DOCK || state.settings ? [] : livePeople().filter((p) => p !== room.localParticipant).map((p) => p.identity);
-        const text = JSON.stringify({ g, d: state.deaf ? 1 : 0 });
+        const text = JSON.stringify({ g, d: state.deaf ? 1 : 0, p: prefs.ptt ? 1 : 0 });
         if (!to && text === lastSaid) return;
         if (!to) lastSaid = text;
         if (!room.remoteParticipants.size) return;
@@ -639,7 +641,7 @@
         try {
             const data = payload.length < 2000 ? JSON.parse(new TextDecoder().decode(payload)) : null;
             if (!data || !Array.isArray(data.g)) return;
-            said.set(participant.identity, { g: data.g.slice(0, 50).map(String), d: !!data.d });
+            said.set(participant.identity, { g: data.g.slice(0, 50).map(String), d: !!data.d, p: !!data.p });
             paintPeople();
         } catch (_) {
             /* non è un messaggio nostro */
@@ -817,13 +819,14 @@
         if (!room || state.phase === 'over' || state.deaf === on) return;
         state.deaf = on;
         applySound();
+        cue(on ? 'deafOn' : 'deafOff');
         if (on) {
             state.micBack = state.opening ? state.want : state.mic;
             if (state.opening) state.want = false;
-            else setMic(false);
+            else setMic(false, false, true);
         } else if (state.micBack && !prefs.ptt) {
             if (state.opening) state.want = true;
-            else setMic(true);
+            else setMic(true, false, true);
         }
         paintFoot();
         paintPeople();
@@ -958,8 +961,8 @@
         });
     }
 
-    /** `again`: rimetterlo su, anche se risulta già acceso. */
-    async function setMic(on, again) {
+    /** `again`: rimetterlo su, anche se risulta già acceso. `quiet`: senza suono. */
+    async function setMic(on, again, quiet) {
         if (!room || state.phase === 'over') return;
         if (on && state.deaf) { // riaccendere il microfono riaccende anche le cuffie
             state.deaf = false;
@@ -985,13 +988,14 @@
         } finally {
             state.micBusy = false;
         }
+        if (ok && !again && !quiet && !prefs.ptt) cue(on ? 'micOn' : 'micOff');
         oneMic();
         paintFoot();
         paintPeople();
         tell();
         // «Premi per parlare»: il tasto può essere stato lasciato mentre il microfono partiva.
         if (prefs.ptt && state.mic !== held) setMic(held);
-        else if (!prefs.ptt && ok && state.wish !== state.mic) setMic(state.wish);
+        else if (!prefs.ptt && ok && state.wish !== state.mic) setMic(state.wish, false, quiet);
     }
 
     let held = false;
@@ -1036,35 +1040,81 @@
 
     // ── Suoni ──────────────────────────────────────────────────────────────
 
-    /** Note brevi, disegnate dal browser: [[frequenza, inizio, durata], ...]. */
-    function play(notesList, volume) {
+    /** Adesso o niente: se il browser tiene fermo l'audio, un suono che arriva in ritardo confonde. */
+    function play(name, volume) {
         try {
-            audio();
-            notesList.forEach(([frequency, start, length]) => {
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
-                const at = ctx.currentTime + start;
-                osc.frequency.value = frequency;
-                gain.gain.setValueAtTime(0, at);
-                gain.gain.linearRampToValueAtTime(volume, at + 0.02);
-                gain.gain.setValueAtTime(volume, at + Math.max(0.03, length - 0.05));
-                gain.gain.linearRampToValueAtTime(0, at + length);
-                osc.connect(gain).connect(ctx.destination);
-                osc.start(at);
-                osc.stop(at + length + 0.02);
-            });
+            const asked = Date.now();
+            const draw = () => window.CallSounds.play(ctx, name, volume);
+            if (audio().state === 'running') draw();
+            else ctx.resume().then(() => Date.now() - asked < 600 && draw()).catch(() => {});
         } catch (_) {
             /* il browser non lascia suonare: la chiamata va avanti lo stesso */
         }
     }
-    const beepIn = () => play([[520, 0, 0.09], [780, 0.1, 0.12]], 0.05);
-    const beepOut = () => play([[520, 0, 0.09], [390, 0.1, 0.12]], 0.05);
+
+    const played = new Map(); // suono → quando: in tre entrati insieme si sente una volta
+    function cue(name, volume) {
+        if (!prefs.cues || Date.now() - (played.get(name) || 0) < 150) return;
+        played.set(name, Date.now());
+        play(name, volume);
+    }
+
+    // Quello che fanno gli altri si ricava guardando com'erano un attimo prima, non dai singoli eventi:
+    // cambiare schermo, ricaricare la pagina o una linea che salta spengono e riaccendono tutto.
+
+    const FEW = 8;           // in di più, microfoni e webcam degli altri non si sentono: sarebbe un continuo
+    const noted = new Map(); // identità → com'era: schermo, webcam, microfono
+    let noting = null;
+    let calmUntil = 0;       // appena tornata la linea si prende nota e basta
+
+    const steady = () => !!room && room.state === LK.ConnectionState.Connected && Date.now() >= calmUntil;
+    /** Un suono per quello che fa un altro. Con le cuffie spente non si sente niente. */
+    const cueOther = (name, volume) => !state.deaf && steady() && cue(name, volume);
+
+    function noteSounds() {
+        clearTimeout(noting);
+        noting = setTimeout(checkSounds, 40);
+    }
+
+    function checkSounds() {
+        clearTimeout(noting);
+        if (!room || state.phase !== 'live') return;
+        const now = Date.now();
+        const people = visiblePeople();
+        let pending = false;
+        people.forEach((p) => {
+            const me = p === room.localParticipant;
+            if (!me && !room.remoteParticipants.has(p.identity)) return; // sta cambiando pagina: vale com'era
+            const is = { live: !!sends(p, S.ScreenShare), cam: !!sends(p, S.Camera), mic: !!p.isMicrophoneEnabled };
+            const was = noted.get(p.identity);
+            if (!was) return void noted.set(p.identity, Object.assign(is, { settled: now + 4000, off: {} }));
+            (me ? ['live', 'cam'] : ['live', 'cam', 'mic']).forEach((key) => { // il mio microfono suona da setMic
+                if (is[key] === was[key]) return void delete was.off[key];
+                // Sparito, non spento: può essere un cambio. Si aspetta un attimo prima di dirlo.
+                const swapping = !is[key] && (me ? video && video.busy() : key !== 'mic' || !pubOf(p, S.Microphone));
+                if (swapping) {
+                    was.off[key] = was.off[key] || now;
+                    if (me || now - was.off[key] < 700) return void (pending = true);
+                }
+                delete was.off[key];
+                was[key] = is[key];
+                const name = key + (is[key] ? 'On' : 'Off');
+                if (me) return void (steady() && cue(name));
+                if (key === 'live') return void cueOther(name);
+                // Chi è appena entrato accende il microfono da sé.
+                const silent = key === 'mic' && (now < was.settled || (said.get(p.identity) || {}).p);
+                if (people.length <= FEW && !silent) cueOther(name, 0.6);
+            });
+        });
+        if (pending) noting = setTimeout(checkSounds, 200);
+    }
+
     let tone = null;
     function ringTone(on) {
         clearInterval(tone);
         tone = null;
         if (on) {
-            const ring = () => play([[425, 0, 1]], 0.045);
+            const ring = () => play('ring');
             ring();
             tone = setInterval(ring, 4000);
         }
@@ -1093,6 +1143,7 @@
         notes.clear();
         faces.clear();
         seats.clear();
+        noted.clear();
         shown.clear();
         said.clear();
         lastSaid = '';
@@ -1182,6 +1233,8 @@
         paintPeople();
         tell();
         say();
+        checkSounds(); // chi c'è già, e com'è messo
+        if (!before && !waiting) cue('join');
         ui.min.hidden = !canMove;
         cancelAnimationFrame(hearing);
         if (!DOCK) hear();
@@ -1264,7 +1317,9 @@
                 calm.set(p.identity, Date.now() + 1500);
                 setTimeout(() => mine === turn && paintPeople(), 1600);
             }
-            if (!back && !isGlobal && !state.hidden.has(uid(p))) beepIn();
+            if (!back && !state.hidden.has(uid(p))) cueOther('join');
+            if (noted.has(p.identity)) noted.get(p.identity).settled = Date.now() + 4000;
+            noteSounds();
             setTimeout(() => mine === turn && say(p.identity), 900); // appena entrato non ascolta ancora
             paintPeople();
             tell();
@@ -1295,13 +1350,15 @@
                 if (mine !== turn) return;
                 leaving.delete(p.identity);
                 seats.delete(p.identity);
-                if (!isGlobal && !state.hidden.has(uid(p))) beepOut();
+                noted.delete(p.identity);
+                if (!state.hidden.has(uid(p))) cueOther('leave');
                 paintPeople();
                 tell();
             }, moving ? 8000 : 1200));
         });
         on(E.TrackPublished, (pub, p) => {
             if (state.hidden.has(uid(p)) || (DOCK && pub.source !== S.Microphone)) pub.setSubscribed(false);
+            noteSounds();
             if (pub.kind !== 'video') return;
             paintPeople();
             tell();
@@ -1332,14 +1389,18 @@
         on(E.TrackMuted, (pub, p) => {
             if (p === live.localParticipant && pub.source === S.Microphone && state.mic && !state.micBusy) {
                 state.mic = false;
+                cue('micOff');
                 note('staff', { icon: 'fa-solid fa-microphone-slash', text: t('vw_note_staff') });
                 paintFoot();
                 tell();
             }
+            noteSounds();
             paintPeople();
         });
+        on(E.TrackUnmuted, noteSounds);
         [E.TrackUnmuted, E.ConnectionQualityChanged, E.VideoTrackDimensionsChanged].filter(Boolean).forEach((event) => on(event, paintPeople));
         on(E.TrackUnpublished, () => {
+            noteSounds();
             paintPeople();
             tell();
         });
@@ -1357,6 +1418,7 @@
         if (video) {
             [E.LocalTrackPublished, E.LocalTrackUnpublished].forEach((event) => on(event, (pub) => {
                 if (pub.source === S.Microphone) return;
+                noteSounds();
                 paintFoot();
                 paintPeople();
                 tell();
@@ -1368,6 +1430,7 @@
         on(E.Reconnecting, line);
         on(E.SignalReconnecting, line);
         on(E.Reconnected, () => {
+            calmUntil = Date.now() + 2500;
             note('line', null);
             paintPeople();
             lastSaid = '';
@@ -1443,8 +1506,9 @@
     function over(message, action, auto) {
         const lasted = state.phase === 'live' && isPrivate ? elapsed() : 0;
         if (state.phase !== 'over') {
+            const inside = state.phase !== 'start';
             stop();
-            if (auto) beepOut();
+            if (inside) cue('leave');
         }
         state.phase = 'over';
         state.settings = false;
@@ -1486,14 +1550,15 @@
 
     function hangUp() {
         stop();
+        cue('leave');
         state.phase = 'over';
         tell();
         if (DOCK) return gone();
         K.clear(ui.body);
         K.clear(ui.foot);
         ui.sub.textContent = t('vw_ended');
-        // Un attimo perché il saluto a LiveKit parta prima che la finestra sparisca.
-        setTimeout(closeWindow, 200);
+        // Un attimo perché il saluto a LiveKit parta, e il suono finisca, prima che la finestra sparisca.
+        setTimeout(closeWindow, 360);
     }
 
     /** Via la finestra, la chiamata resta: la riprende la pagina che c'è sotto. Se non ce n'è, si torna alla chat qui. */
@@ -1788,7 +1853,11 @@
             out ? h('div', null, h('span', { class: 'vs__label' }, t('vw_out')), out.button) : null,
             noise.el,
             toggle('echo', t('vw_echo'), restart),
-            toggle('ptt', t(touch ? 'vw_ptt_touch' : 'vw_ptt_label'), () => setMic(!prefs.ptt))
+            toggle('ptt', t(touch ? 'vw_ptt_touch' : 'vw_ptt_label'), () => {
+                say();
+                return setMic(!prefs.ptt);
+            }),
+            toggle('cues', t('vw_cues'), () => cue('join'))
         ].filter(Boolean));
         ui.foot.replaceChildren(h('button', { type: 'button', class: 'vw__btn is-main is-big', onClick: closeSettings }, t('vw_done')));
         say(); // qui non si vede più nessuno schermo
@@ -1886,6 +1955,7 @@
     const canMove = !!(bus && navigator.locks);
     let owned = false;   // la porto io
     let heirs = false;   // c'è una pagina pronta a riprenderla
+    let heirAt = 0;      // quando l'ha detto l'ultima
     let release = null;  // apre il lucchetto
 
     /** La pagina che mi tiene dentro: su bio.cripsum.com è un altro sito e non sente `bus`, le si parla a mano. */
@@ -1991,7 +2061,10 @@
     }
 
     function command(data) {
-        if (data.heir) heirs = true; // una pagina si è appena messa in fila: da adesso mi posso chiudere
+        if (data.heir) { // una pagina si è appena messa in fila: da adesso mi posso chiudere
+            heirs = true;
+            heirAt = Date.now();
+        }
         if (data.t === 'taken' && data.by !== ME) {
             if (state.phase === 'over') return;
             owned = false;
@@ -2042,7 +2115,8 @@
             if (record && record.by !== ME) command({ t: 'taken', by: record.by, kind: record.kind, id: record.id });
             else write(Object.assign({ at: Date.now() }, describe()));
         }
-        if (canMove && !DOCK) heirs = ((await navigator.locks.query()).pending || []).some((lock) => lock.name === MARK);
+        // Su un computer lento il browser la mette in fila anche due secondi dopo che l'ha detto: intanto vale la sua parola.
+        if (canMove && !DOCK) heirs = ((await navigator.locks.query()).pending || []).some((lock) => lock.name === MARK) || Date.now() - heirAt < 6000;
     }
     setInterval(beat, 4000);
     if (canMove && !DOCK) [600, 1500, 2800].forEach((ms) => setTimeout(beat, ms));

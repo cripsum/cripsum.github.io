@@ -215,10 +215,13 @@
         }
     }
 
-    function dropFrame() {
+    /** `ms`: la chiamata è finita, ma il riquadro resta ancora un attimo per il suono d'uscita. */
+    function dropFrame(ms) {
         clearTimeout(frameTimer);
-        if (frame) frame.remove();
+        const old = frame;
         frame = null;
+        if (old && ms) setTimeout(() => old.remove(), ms);
+        else if (old) old.remove();
         const done = frameDone;
         frameDone = null;
         if (done) done();
@@ -297,7 +300,7 @@
         clearTimeout(frameTimer);
         seated = true;
         if (data.t !== 'gone') return void (FAR && heard(data));
-        dropFrame();
+        dropFrame(450);
         if (data.text) heard(Object.assign({}, data, { t: 'end' }));
         else if (live && (FAR || !record(20))) heard({ t: 'end' });
     });

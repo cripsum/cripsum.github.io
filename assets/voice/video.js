@@ -516,6 +516,7 @@ window.CallVideo = (deps) => {
         S, allowed, canShare, canCam, pieces, plug, buildLive, fullScreen, awake, report,
         shareButton, stopShare, stopCam, askCam, pickCam, flip,
         sharing: () => !!mine(S.ScreenShare), camOn: () => !!mine(S.Camera),
+        busy: () => starting, // sta partendo, o cambiando, lo schermo condiviso
         mirrored: () => !(touch && cam.back)
     };
 };

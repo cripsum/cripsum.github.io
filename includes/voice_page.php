@@ -116,6 +116,7 @@ header('Cache-Control: no-store');
         <script src="<?= $e(cripsum_asset('/assets/voice/mic.js')) ?>"></script>
         <?php if (!$dock): ?><script src="<?= $e(cripsum_asset('/assets/voice/video.js')) ?>"></script><?php endif; ?>
     <?php endif; ?>
+    <script src="<?= $e(cripsum_asset('/assets/voice/sounds.js')) ?>"></script>
     <script src="<?= $e(cripsum_asset('/assets/voice/call.js')) ?>"></script>
 </body>
 
