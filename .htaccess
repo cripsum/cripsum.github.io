@@ -172,6 +172,9 @@ RewriteRule ^(it|en)/download/([a-z0-9-]{1,80})/?$ $1/download.php?item=$2 [L,QS
 RewriteRule ^(it|en)/ohpy/([a-z0-9-]{1,40})/([a-z0-9-]{1,60})/?$ $1/ohpy.php?division=$2&player=$3 [L,QSA]
 RewriteRule ^(it|en)/ohpy/([a-z0-9-]{1,60})/?$ $1/ohpy.php?division=$2 [L,QSA]
 
+# /bot senza lingua: bot.php sceglie fra /it/bot e /en/bot.
+RewriteRule ^bot/?$ bot.php [L]
+
 # Pannello del bot: /it/bot/<id del server> e /it/bot/<id del server>/<sezione>.
 # La pagina e' sempre la stessa; chi puo' vedere quel server lo decidono gli
 # endpoint di api/botpanel, non l'indirizzo.

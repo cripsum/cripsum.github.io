@@ -81,7 +81,7 @@ html[data-theme="next"] .bp-head__side {
 
 html[data-theme="next"] .bp-layout {
     display: grid;
-    grid-template-columns: 13.5rem minmax(0, 1fr);
+    grid-template-columns: 14.5rem minmax(0, 1fr);
     gap: 3.5rem;
     align-items: start;
 }
@@ -90,7 +90,16 @@ html[data-theme="next"] .bp-nav {
     position: sticky;
     top: 6.5rem;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 0.15rem;
+    /* Le voci sono piu' dello schermo: il menu scorre da solo. */
+    max-height: calc(100dvh - 8rem);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--nx-line) transparent;
+    /* Posto per il contorno di chi si muove con la tastiera. */
+    margin: -5px;
+    padding: 5px;
 }
 
 html[data-theme="next"] .bp-nav__group {
@@ -762,6 +771,7 @@ html[data-theme="next"] .bp-savebar__actions {
         position: static;
         display: flex;
         gap: 0.25rem;
+        max-height: none;
         margin: 0 -16px;
         padding: 0 16px;
         overflow-x: auto;

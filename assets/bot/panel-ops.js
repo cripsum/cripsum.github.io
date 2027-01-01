@@ -28,6 +28,7 @@
                 no_categories: 'Aggiungi almeno una categoria.',
                 no_roles: 'Il menu non ha ruoli validi.',
                 no_forms: 'Aggiungi almeno un modulo con delle domande.',
+                no_base_role: 'Poppy non può dare il ruolo di base: controlla che stia sotto il suo e che non abbia permessi di moderazione.',
                 menu_not_found: 'Salva il menu prima di pubblicarlo.',
                 ticket_not_found: 'Questo ticket non c\'è più su Discord.',
                 member_not_found: 'Quella persona non è più nel server.',
@@ -61,6 +62,7 @@
                 no_categories: 'Add at least one category.',
                 no_roles: 'The menu has no valid roles.',
                 no_forms: 'Add at least one form with questions.',
+                no_base_role: 'Poppy can\'t give the base role: check that it sits below its own and has no moderation permissions.',
                 menu_not_found: 'Save the menu before posting it.',
                 ticket_not_found: 'This ticket is not on Discord anymore.',
                 member_not_found: 'That person is not in the server anymore.',
@@ -972,6 +974,72 @@
 
             P.toast(response.updated ? C.updated : C.published);
             this.posts = null;
+            return this.load();
+        }
+    };
+
+    /* ── Verifica ─────────────────────────────────────────── */
+
+    const TV = { it: { title: 'Messaggio su Discord' }, en: { title: 'Message on Discord' } }[LANG];
+
+    sections.verify = {
+        post: undefined,
+        channel: null,
+
+        render() {
+            const { single, lists } = P.moduleFields('verify');
+            const ready = moduleReady('verify');
+            const channel = this.channel ?? this.post?.channel_id ?? '';
+
+            return `${P.moduleHead('verify')}
+                <section class="bp-settings">${single}</section>
+                ${lists}
+                <section>
+                    <h2 class="bp-h">${esc(TV.title)}</h2>
+                    <div class="bp-bar" style="margin-top:1rem">
+                        <select class="nx-input nx-select" style="width:14rem" data-vf-channel aria-label="${esc(C.publishIn)}">${P.channelOptions({ need: ['send', 'embed'] }, channel)}</select>
+                        <button class="nx-btn nx-btn--soft nx-btn--sm" type="button" data-vf-publish${ready ? '' : ' disabled'}>${esc(this.post && this.post.channel_id === channel ? C.update : C.publish)}</button>
+                        ${this.post?.url ? `<a class="nx-btn nx-btn--outline nx-btn--sm bp-always" href="${esc(this.post.url)}" target="_blank" rel="noopener">${esc(C.openDiscord)}</a>` : ''}
+                        ${ready ? '' : `<span class="nx-field__hint">${esc(C.saveFirst)}</span>`}
+                    </div>
+                </section>`;
+        },
+
+        async load() {
+            this.loading = true;
+            const response = await api(`verify.php?guild=${state.guildId}`);
+            this.loading = false;
+
+            this.post = response.ok ? (response.post || null) : null;
+            if (state.section === 'verify') P.renderSection();
+        },
+
+        mount() {
+            if (this.guild !== state.guildId) {
+                this.guild = state.guildId;
+                this.post = undefined;
+                this.channel = null;
+            }
+
+            if (this.post === undefined && !this.loading) this.load();
+        },
+
+        onChange(target) {
+            if (!target.matches('[data-vf-channel]')) return false;
+
+            this.channel = target.value;
+            P.renderSection();
+            return true;
+        },
+
+        async onClick(target) {
+            const button = target.closest('[data-vf-publish]');
+            if (!button || button.disabled) return;
+
+            const response = await act(button, 'verify.php', { channel_id: this.channel ?? this.post?.channel_id ?? '' });
+            if (!response.ok) return;
+
+            P.toast(response.updated ? C.updated : C.published);
             return this.load();
         }
     };

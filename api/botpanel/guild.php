@@ -34,6 +34,7 @@ foreach (botpanel_modules() as $id => $definition) {
     $modules[$id] = [
         'id' => $id,
         'icon' => $definition['icon'],
+        'group' => $definition['group'] ?? '',
         'toggle' => !empty($definition['toggle']),
         'name' => $definition['name'],
         'lead' => $definition['lead'],
@@ -70,7 +71,28 @@ $needs = [
     'tickets' => ['manage_threads'],
     'voice' => ['manage_channels', 'move_members'],
     'roles' => ['manage_roles'],
+    'verify' => ['manage_roles'],
+    'automod' => ['manage_messages'],
 ];
+
+// Questi servono solo se e' stata fatta una certa scelta.
+$configOf = static fn(string $id): array => (array)($modules[$id]['config'] ?? []);
+
+if (!empty($configOf('verify')['kick_hours'])) {
+    $needs['verify'][] = 'kick';
+}
+if (in_array('timeout', array_intersect_key($configOf('automod'), array_flip(['scam', 'invites', 'links', 'words', 'spam', 'mentions', 'caps', 'raid'])), true)) {
+    $needs['automod'][] = 'moderate';
+}
+if (($configOf('automod')['raid'] ?? '') === 'kick') {
+    $needs['automod'][] = 'kick';
+}
+if (!empty($configOf('levels')['rewards'])) {
+    $needs['levels'] = ['manage_roles'];
+}
+if (!empty($configOf('birthdays')['role_ids'])) {
+    $needs['birthdays'] = ['manage_roles'];
+}
 
 foreach ($needs as $id => $permissions) {
     if (empty($modules[$id]['enabled'])) {
@@ -89,6 +111,13 @@ if (!empty($modules['messages']['enabled'])
     && empty($botPermissions['manage_roles'])
 ) {
     $problems[] = ['module' => 'messages', 'path' => 'autorole_ids', 'code' => 'bot_permission:manage_roles'];
+}
+
+// Se chi entra riceve gia' il ruolo di base, la verifica non chiude niente.
+if (!empty($modules['verify']['enabled']) && !empty($modules['messages']['enabled'])
+    && array_intersect($configOf('verify')['base_role_ids'] ?? [], $configOf('messages')['autorole_ids'] ?? []) !== []
+) {
+    $problems[] = ['module' => 'verify', 'path' => 'base_role_ids', 'code' => 'verify_autorole'];
 }
 
 botpanel_json([

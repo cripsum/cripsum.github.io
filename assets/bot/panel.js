@@ -49,6 +49,7 @@
             changeServer: 'Cambia server',
             overview: 'Panoramica',
             modules: 'Moduli',
+            groups: { safety: 'Sicurezza', community: 'Comunità', tools: 'Strumenti' },
             server: 'Server',
             off: 'spento',
             registry: 'Registro',
@@ -104,6 +105,13 @@
                 save: 'Impostazioni salvate', restore: 'Ripristinate le impostazioni di prima', copy: 'Copiate da un altro server',
                 template_save: 'Messaggio salvato', template_delete: 'Messaggio cancellato', template_publish: 'Messaggio pubblicato',
                 discord_template_save: 'Messaggio salvato', discord_template_delete: 'Messaggio cancellato',
+                panel_publish: 'Pannello pubblicato', panel_update: 'Pannello aggiornato',
+                menu_publish: 'Menu pubblicato', menu_update: 'Menu aggiornato',
+                verify_publish: 'Messaggio di verifica pubblicato', verify_update: 'Messaggio di verifica aggiornato',
+                ticket_close: 'Ticket chiuso', ticket_reopen: 'Ticket riaperto', ticket_assign: 'Ticket assegnato', ticket_reply: 'Risposta a un ticket',
+                giveaway_start: 'Giveaway iniziato', giveaway_end: 'Giveaway concluso', giveaway_reroll: 'Nuova estrazione', giveaway_cancel: 'Giveaway annullato',
+                application_accepted: 'Candidatura accettata', application_rejected: 'Candidatura rifiutata',
+                schedule_add: 'Messaggio programmato', schedule_delete: 'Messaggio programmato tolto',
             },
             sources: { panel: 'Pannello', discord: 'Discord', system: 'Automatico', owner: 'Cripsum' },
             today: 'oggi',
@@ -140,6 +148,7 @@
             changeServer: 'Change server',
             overview: 'Overview',
             modules: 'Modules',
+            groups: { safety: 'Safety', community: 'Community', tools: 'Tools' },
             server: 'Server',
             off: 'off',
             registry: 'Log of changes',
@@ -195,6 +204,13 @@
                 save: 'Settings saved', restore: 'Previous settings restored', copy: 'Copied from another server',
                 template_save: 'Message saved', template_delete: 'Message deleted', template_publish: 'Message published',
                 discord_template_save: 'Message saved', discord_template_delete: 'Message deleted',
+                panel_publish: 'Panel posted', panel_update: 'Panel updated',
+                menu_publish: 'Menu posted', menu_update: 'Menu updated',
+                verify_publish: 'Verification message posted', verify_update: 'Verification message updated',
+                ticket_close: 'Ticket closed', ticket_reopen: 'Ticket reopened', ticket_assign: 'Ticket assigned', ticket_reply: 'Ticket reply',
+                giveaway_start: 'Giveaway started', giveaway_end: 'Giveaway ended', giveaway_reroll: 'Winners redrawn', giveaway_cancel: 'Giveaway cancelled',
+                application_accepted: 'Application accepted', application_rejected: 'Application rejected',
+                schedule_add: 'Message scheduled', schedule_delete: 'Scheduled message removed',
             },
             sources: { panel: 'Panel', discord: 'Discord', system: 'Automatic', owner: 'Cripsum' },
             today: 'today',
@@ -222,6 +238,8 @@
             color: 'Il colore va scritto così: #5865f2.',
             user: 'Uno di questi non è un ID Discord.',
             duplicate: 'Ci sono due voci uguali.',
+            role_both: 'Questo ruolo è sia fra quelli da dare sia fra quelli da togliere.',
+            verify_autorole: 'Chi entra riceve già questo ruolo: toglilo dai «Ruoli dati all\'ingresso» nei Messaggi, o la verifica non serve.',
             'bot_cannot:view': 'Poppy non vede questo canale.',
             'bot_cannot:send': 'Poppy non può scrivere in questo canale.',
             'bot_cannot:embed': 'In questo canale a Poppy manca «Incorpora link».',
@@ -232,6 +250,9 @@
             'bot_cannot:manage_threads': 'In questo canale a Poppy manca «Gestisci thread».',
             'bot_cannot:manage_channel': 'In questo canale a Poppy manca «Gestisci canali».',
             'bot_cannot:move_members': 'In questo canale a Poppy manca «Sposta membri».',
+            'bot_cannot:react': 'In questo canale a Poppy manca «Aggiungi reazioni» o «Leggi la cronologia dei messaggi».',
+            'bot_cannot:public_threads': 'In questo canale a Poppy manca «Crea thread pubblici».',
+            'bot_cannot:connect': 'Poppy non può entrare in questo canale: gli manca «Connettiti».',
             'bot_permission:manage_channels': 'A Poppy manca il permesso «Gestisci canali».',
             'bot_permission:move_members': 'A Poppy manca il permesso «Sposta membri».',
             'bot_permission:moderate': 'A Poppy manca il permesso «Metti in timeout i membri».',
@@ -266,6 +287,9 @@
             'bot_cannot:manage_threads': 'Poppy is missing "Manage Threads" in this channel.',
             'bot_cannot:manage_channel': 'Poppy is missing "Manage Channels" in this channel.',
             'bot_cannot:move_members': 'Poppy is missing "Move Members" in this channel.',
+            'bot_cannot:react': 'Poppy is missing "Add Reactions" or "Read Message History" in this channel.',
+            'bot_cannot:public_threads': 'Poppy is missing "Create Public Threads" in this channel.',
+            'bot_cannot:connect': 'Poppy can\'t join this channel: it is missing "Connect".',
             'bot_permission:manage_channels': 'Poppy is missing the "Manage Channels" permission.',
             'bot_permission:move_members': 'Poppy is missing the "Move Members" permission.',
             'bot_permission:moderate': 'Poppy is missing the "Timeout Members" permission.',
@@ -567,7 +591,7 @@
         </div>`;
     }
 
-    const SIMPLE = ['int', 'choice', 'text', 'color', 'bool'];
+    const SIMPLE = ['int', 'choice', 'text', 'color', 'bool', 'channel'];
 
     function defaultItem(itemSpec) {
         const item = {};
@@ -732,19 +756,30 @@
 
     const sections = {};
 
+    /** I moduli con l'interruttore, famiglia per famiglia. */
+    function moduleGroups() {
+        const list = Object.values(state.data.modules).filter(module => module.toggle);
+
+        return Object.entries(S.groups)
+            .map(([id, label]) => ({ label, modules: list.filter(module => module.group === id) }))
+            .filter(group => group.modules.length);
+    }
+
     function navItems() {
         const modules = Object.values(state.data.modules);
         const item = (id, icon, label, offNote = '') => `<a href="${BASE}/${state.guildId}/${id}" data-nav="${id}"${state.section === id ? ' class="is-active" aria-current="page"' : ''}><i class="fa-solid ${esc(icon)}" aria-hidden="true"></i>${esc(label)}${offNote}</a>`;
 
         return [
             item('panoramica', 'fa-house', S.overview),
-            `<p class="bp-nav__group">${esc(S.modules)}</p>`,
-            ...modules.filter(module => module.toggle).map(module => item(
-                module.id,
-                module.icon,
-                tr(module.name),
-                current(module.id).enabled ? '' : `<span class="bp-nav__off">${esc(S.off)}</span>`
-            )),
+            ...moduleGroups().flatMap(group => [
+                `<p class="bp-nav__group">${esc(group.label)}</p>`,
+                ...group.modules.map(module => item(
+                    module.id,
+                    module.icon,
+                    tr(module.name),
+                    current(module.id).enabled ? '' : `<span class="bp-nav__off">${esc(S.off)}</span>`
+                ))
+            ]),
             `<p class="bp-nav__group">${esc(S.server)}</p>`,
             ...modules.filter(module => !module.toggle).map(module => item(module.id, module.icon, tr(module.name))),
             item('registro', 'fa-list-check', S.registry),
@@ -829,7 +864,6 @@
     sections.panoramica = {
         render() {
             const { modules, problems, guild } = state.data;
-            const list = Object.values(modules).filter(module => module.toggle);
             const fresh = !guild.is_home && !Object.values(modules).some(module => module.configured);
 
             const problemRows = problems.map(problem => {
@@ -852,14 +886,14 @@
                     </li>`).join('')}</ol>
             </section>` : '';
 
-            const moduleRows = list.map(module => `<li class="bp-row">
+            const moduleRow = module => `<li class="bp-row">
                 <span class="bp-row__icon"><i class="fa-solid ${esc(module.icon)}" aria-hidden="true"></i></span>
                 <div><p class="bp-row__title">${esc(tr(module.name))}</p><p class="bp-row__meta">${esc(tr(module.lead))}</p></div>
                 <div class="bp-row__side">
                     <label class="nx-switch"><input type="checkbox" data-module-toggle="${esc(module.id)}" data-now${current(module.id).enabled ? ' checked' : ''} aria-label="${esc(tr(module.name))}"><i></i></label>
                     <a class="nx-icon-btn" href="${BASE}/${state.guildId}/${esc(module.id)}" data-nav="${esc(module.id)}" aria-label="${esc(S.open)} ${esc(tr(module.name))}"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>
                 </div>
-            </li>`).join('');
+            </li>`;
 
             const others = (state.session?.guilds || []).filter(other => other.id !== state.guildId);
             const copy = others.length && canSave() ? `<section>
@@ -876,7 +910,7 @@
                     <h2 class="bp-h">${esc(S.toFix)} <small>${problems.length || ''}</small></h2>
                     ${problems.length ? `<ul class="bp-rows">${problemRows}</ul>` : `<p class="bp-empty">${esc(S.allGood)}</p>`}
                 </section>
-                <section><h2 class="bp-h">${esc(S.modules)}</h2><ul class="bp-rows">${moduleRows}</ul></section>
+                ${moduleGroups().map(group => `<section><h2 class="bp-h">${esc(group.label)}</h2><ul class="bp-rows">${group.modules.map(moduleRow).join('')}</ul></section>`).join('')}
                 ${copy}`;
         }
     };
@@ -981,6 +1015,28 @@
         }
     };
 
+    /**
+     * Il menu viene ridisegnato con tutta la pagina: resta dov'era, e la voce
+     * aperta si vede sempre. Si muove solo lui, non la pagina.
+     */
+    function keepNav([left, top]) {
+        const nav = root.querySelector('.bp-nav');
+        const active = nav?.querySelector('.is-active');
+        if (!active) return;
+
+        nav.scrollLeft = left;
+        nav.scrollTop = top;
+
+        const box = nav.getBoundingClientRect();
+        const item = active.getBoundingClientRect();
+        const room = 48;
+
+        if (item.left < box.left) nav.scrollLeft -= box.left - item.left + room;
+        else if (item.right > box.right) nav.scrollLeft += item.right - box.right + room;
+        if (item.top < box.top) nav.scrollTop -= box.top - item.top + room;
+        else if (item.bottom > box.bottom) nav.scrollTop += item.bottom - box.bottom + room;
+    }
+
     function renderSection() {
         if (!sections[state.section]) {
             const module = state.data.modules[state.section];
@@ -989,7 +1045,11 @@
         }
 
         const section = sections[state.section];
+        const before = root.querySelector('.bp-nav');
+        const scrolled = before ? [before.scrollLeft, before.scrollTop] : [0, 0];
+
         root.innerHTML = shell(section.render());
+        keepNav(scrolled);
         syncSavebar();
         section.mount?.();
     }

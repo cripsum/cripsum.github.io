@@ -23,6 +23,9 @@ declare(strict_types=1);
  *   users    max               ID di utenti Discord
  *   list     max, item         elenco di oggetti, ognuno con i suoi campi
  *
+ * `group` e' la famiglia sotto cui il modulo compare nel pannello: safety,
+ * community o tools.
+ *
  * Su qualsiasi campo: `required` (obbligatorio quando il modulo e' acceso) e
  * `home` (esiste solo nel server di Cripsum).
  */
@@ -76,6 +79,7 @@ function botpanel_modules(): array
 
         'moderation' => [
             'icon' => 'fa-shield-halved',
+            'group' => 'safety',
             'toggle' => true,
             'default_enabled' => true,
             'ready' => true,
@@ -163,8 +167,314 @@ function botpanel_modules(): array
             ],
         ],
 
+        'verify' => [
+            'icon' => 'fa-user-check',
+            'group' => 'safety',
+            'toggle' => true,
+            'default_enabled' => false,
+            'ready' => true,
+            'name' => botpanel_t('Verifica', 'Verification'),
+            'lead' => botpanel_t('Un messaggio con un pulsante: chi lo preme riceve il ruolo di base, e Poppy gli dà o toglie gli altri che scegli.', 'A message with a button: whoever presses it gets the base role, and Poppy gives or takes the others you pick.'),
+            'fields' => [
+                'base_role_ids' => [
+                    'type' => 'roles',
+                    'max' => 1,
+                    'assign' => true,
+                    'required' => true,
+                    'label' => botpanel_t('Ruolo di base', 'Base role'),
+                    'hint' => botpanel_t('Chi ce l\'ha è verificato.', 'Whoever has it is verified.'),
+                ],
+                'add_role_ids' => [
+                    'type' => 'roles',
+                    'max' => 5,
+                    'assign' => true,
+                    'label' => botpanel_t('Altri ruoli da dare', 'Other roles to give'),
+                ],
+                'remove_role_ids' => [
+                    'type' => 'roles',
+                    'max' => 5,
+                    'assign' => true,
+                    'label' => botpanel_t('Ruoli da togliere', 'Roles to take away'),
+                ],
+                'waiting_role_ids' => [
+                    'type' => 'roles',
+                    'max' => 1,
+                    'assign' => true,
+                    'label' => botpanel_t('Ruolo di chi aspetta', 'Role while waiting'),
+                    'hint' => botpanel_t('Poppy lo dà a chi entra e lo toglie alla verifica.', 'Poppy gives it on join and takes it away on verification.'),
+                ],
+                'press_again' => [
+                    'type' => 'choice',
+                    'default' => 'keep',
+                    'options' => [
+                        'keep' => botpanel_t('Non succede niente', 'Nothing happens'),
+                        'undo' => botpanel_t('La verifica si annulla', 'The verification is undone'),
+                    ],
+                    'label' => botpanel_t('Chi preme di nuovo il pulsante', 'Pressing the button again'),
+                ],
+                'check' => [
+                    'type' => 'choice',
+                    'default' => 'button',
+                    'options' => [
+                        'button' => botpanel_t('Basta premere', 'Just press'),
+                        'emoji' => botpanel_t('Bisogna scegliere l\'emoji giusta', 'Pick the right emoji'),
+                    ],
+                    'label' => botpanel_t('Controllo contro i bot', 'Check against bots'),
+                ],
+                'min_account_days' => [
+                    'type' => 'choice',
+                    'default' => 0,
+                    'options' => [
+                        0 => botpanel_t('Nessuna', 'None'),
+                        1 => botpanel_t('1 giorno', '1 day'),
+                        3 => botpanel_t('3 giorni', '3 days'),
+                        7 => botpanel_t('Una settimana', 'A week'),
+                        30 => botpanel_t('Un mese', 'A month'),
+                    ],
+                    'label' => botpanel_t('Età minima dell\'account Discord', 'Minimum Discord account age'),
+                    'hint' => botpanel_t('Chi è più nuovo aspetta, o lo fa entrare lo staff con /verify.', 'Newer accounts wait, or the staff lets them in with /verify.'),
+                ],
+                'kick_hours' => [
+                    'type' => 'choice',
+                    'default' => 0,
+                    'options' => [
+                        0 => botpanel_t('Mai', 'Never'),
+                        24 => botpanel_t('Dopo un giorno', 'After a day'),
+                        72 => botpanel_t('Dopo 3 giorni', 'After 3 days'),
+                        168 => botpanel_t('Dopo una settimana', 'After a week'),
+                    ],
+                    'label' => botpanel_t('Espelli chi non si verifica', 'Kick whoever doesn\'t verify'),
+                    'hint' => botpanel_t('Solo chi ha il ruolo di chi aspetta e nessun altro.', 'Only members with the waiting role and no other.'),
+                ],
+                'welcome_after' => [
+                    'type' => 'bool',
+                    'default' => false,
+                    'label' => botpanel_t('Benvenuto dopo la verifica', 'Welcome after verification'),
+                    'hint' => botpanel_t('Il messaggio di benvenuto esce quando si verificano, non quando entrano.', 'The welcome message goes out when they verify, not when they join.'),
+                ],
+                'log_channel_id' => [
+                    'type' => 'channel',
+                    'kinds' => $channelText,
+                    'need' => ['send', 'embed'],
+                    'label' => botpanel_t('Canale dei log', 'Log channel'),
+                ],
+                'panel_title' => [
+                    'type' => 'text',
+                    'max' => 100,
+                    'default' => 'Verification',
+                    'label' => botpanel_t('Titolo del messaggio', 'Message title'),
+                ],
+                'panel_description' => [
+                    'type' => 'text',
+                    'max' => 2000,
+                    'multiline' => true,
+                    'default' => 'Press the button below to get access to the server.',
+                    'label' => botpanel_t('Testo del messaggio', 'Message text'),
+                ],
+                'panel_color' => [
+                    'type' => 'color',
+                    'default' => '#3ba55d',
+                    'label' => botpanel_t('Colore', 'Colour'),
+                ],
+                'button_label' => [
+                    'type' => 'text',
+                    'max' => 80,
+                    'default' => 'Verify',
+                    'label' => botpanel_t('Scritta del pulsante', 'Button label'),
+                ],
+                'button_emoji' => [
+                    'type' => 'text',
+                    'max' => 64,
+                    'default' => '✅',
+                    'label' => botpanel_t('Emoji del pulsante', 'Button emoji'),
+                ],
+            ],
+        ],
+
+        'automod' => [
+            'icon' => 'fa-shield',
+            'group' => 'safety',
+            'toggle' => true,
+            'default_enabled' => false,
+            'ready' => true,
+            'name' => botpanel_t('Protezione', 'Protection'),
+            'lead' => botpanel_t('Toglie da sola truffe, inviti, spam e parole vietate, e ferma gli ingressi in massa. Lo staff non viene mai toccato.', 'Removes scams, invites, spam and blocked words on its own, and stops mass joins. The staff is never touched.'),
+            'fields' => [
+                'scam' => [
+                    'type' => 'choice',
+                    'default' => 'timeout',
+                    'options' => [
+                        'off' => botpanel_t('Lascia stare', 'Leave it'),
+                        'delete' => botpanel_t('Cancella', 'Delete'),
+                        'warn' => botpanel_t('Cancella e dai un warn', 'Delete and warn'),
+                        'timeout' => botpanel_t('Cancella e metti in timeout', 'Delete and time out'),
+                    ],
+                    'label' => botpanel_t('Link truffa', 'Scam links'),
+                    'hint' => botpanel_t('Siti che imitano Discord o Steam, e i falsi regali.', 'Sites posing as Discord or Steam, and fake gifts.'),
+                ],
+                'invites' => [
+                    'type' => 'choice',
+                    'default' => 'delete',
+                    'options' => [
+                        'off' => botpanel_t('Lascia stare', 'Leave it'),
+                        'delete' => botpanel_t('Cancella', 'Delete'),
+                        'warn' => botpanel_t('Cancella e dai un warn', 'Delete and warn'),
+                        'timeout' => botpanel_t('Cancella e metti in timeout', 'Delete and time out'),
+                    ],
+                    'label' => botpanel_t('Inviti ad altri server', 'Invites to other servers'),
+                ],
+                'links' => [
+                    'type' => 'choice',
+                    'default' => 'off',
+                    'options' => [
+                        'off' => botpanel_t('Lascia stare', 'Leave it'),
+                        'delete' => botpanel_t('Cancella', 'Delete'),
+                        'warn' => botpanel_t('Cancella e dai un warn', 'Delete and warn'),
+                        'timeout' => botpanel_t('Cancella e metti in timeout', 'Delete and time out'),
+                    ],
+                    'label' => botpanel_t('Altri link', 'Other links'),
+                ],
+                'allowed_domains' => [
+                    'type' => 'text',
+                    'max' => 2000,
+                    'multiline' => true,
+                    'default' => "youtube.com\nyoutu.be\ntenor.com\ngiphy.com\nklipy.com\nspotify.com\ntwitch.tv\ntiktok.com\ninstagram.com\ncripsum.com",
+                    'label' => botpanel_t('Siti sempre ammessi', 'Sites always allowed'),
+                    'hint' => botpanel_t('Uno per riga.', 'One per line.'),
+                ],
+                'words' => [
+                    'type' => 'choice',
+                    'default' => 'off',
+                    'options' => [
+                        'off' => botpanel_t('Lascia stare', 'Leave it'),
+                        'delete' => botpanel_t('Cancella', 'Delete'),
+                        'warn' => botpanel_t('Cancella e dai un warn', 'Delete and warn'),
+                        'timeout' => botpanel_t('Cancella e metti in timeout', 'Delete and time out'),
+                    ],
+                    'label' => botpanel_t('Parole vietate', 'Blocked words'),
+                ],
+                'words_list' => [
+                    'type' => 'text',
+                    'max' => 3000,
+                    'multiline' => true,
+                    'label' => botpanel_t('Elenco delle parole', 'Word list'),
+                    'hint' => botpanel_t('Una per riga. Con *parola* si trova anche dentro un\'altra.', 'One per line. *word* also finds it inside another one.'),
+                ],
+                'spam' => [
+                    'type' => 'choice',
+                    'default' => 'timeout',
+                    'options' => [
+                        'off' => botpanel_t('Lascia stare', 'Leave it'),
+                        'delete' => botpanel_t('Cancella', 'Delete'),
+                        'warn' => botpanel_t('Cancella e dai un warn', 'Delete and warn'),
+                        'timeout' => botpanel_t('Cancella e metti in timeout', 'Delete and time out'),
+                    ],
+                    'label' => botpanel_t('Spam', 'Spam'),
+                    'hint' => botpanel_t('Troppi messaggi di fila, o lo stesso ripetuto.', 'Too many messages in a row, or the same one repeated.'),
+                ],
+                'spam_messages' => [
+                    'type' => 'int',
+                    'min' => 3,
+                    'max' => 20,
+                    'default' => 6,
+                    'label' => botpanel_t('Messaggi in 5 secondi', 'Messages in 5 seconds'),
+                ],
+                'mentions' => [
+                    'type' => 'choice',
+                    'default' => 'delete',
+                    'options' => [
+                        'off' => botpanel_t('Lascia stare', 'Leave it'),
+                        'delete' => botpanel_t('Cancella', 'Delete'),
+                        'warn' => botpanel_t('Cancella e dai un warn', 'Delete and warn'),
+                        'timeout' => botpanel_t('Cancella e metti in timeout', 'Delete and time out'),
+                    ],
+                    'label' => botpanel_t('Troppe menzioni', 'Too many mentions'),
+                ],
+                'mentions_max' => [
+                    'type' => 'int',
+                    'min' => 2,
+                    'max' => 30,
+                    'default' => 6,
+                    'label' => botpanel_t('Menzioni in un messaggio', 'Mentions in one message'),
+                ],
+                'caps' => [
+                    'type' => 'choice',
+                    'default' => 'off',
+                    'options' => [
+                        'off' => botpanel_t('Lascia stare', 'Leave it'),
+                        'delete' => botpanel_t('Cancella', 'Delete'),
+                        'warn' => botpanel_t('Cancella e dai un warn', 'Delete and warn'),
+                        'timeout' => botpanel_t('Cancella e metti in timeout', 'Delete and time out'),
+                    ],
+                    'label' => botpanel_t('Tutto maiuscolo', 'All caps'),
+                ],
+                'timeout_minutes' => [
+                    'type' => 'choice',
+                    'default' => 10,
+                    'options' => [
+                        5 => botpanel_t('5 minuti', '5 minutes'),
+                        10 => botpanel_t('10 minuti', '10 minutes'),
+                        60 => botpanel_t('1 ora', '1 hour'),
+                        1440 => botpanel_t('1 giorno', '1 day'),
+                    ],
+                    'label' => botpanel_t('Durata del timeout', 'Timeout length'),
+                ],
+                'raid' => [
+                    'type' => 'choice',
+                    'default' => 'alert',
+                    'options' => [
+                        'off' => botpanel_t('Non guardare', 'Don\'t watch'),
+                        'alert' => botpanel_t('Avvisa lo staff', 'Alert the staff'),
+                        'timeout' => botpanel_t('Avvisa e metti in timeout chi entra', 'Alert and time out whoever joins'),
+                        'kick' => botpanel_t('Avvisa ed espelli chi entra', 'Alert and kick whoever joins'),
+                    ],
+                    'label' => botpanel_t('Ingressi in massa', 'Mass joins'),
+                    'hint' => botpanel_t('Dura 10 minuti. Lo staff la comanda con /raid.', 'Lasts 10 minutes. The staff controls it with /raid.'),
+                ],
+                'raid_joins' => [
+                    'type' => 'int',
+                    'min' => 4,
+                    'max' => 60,
+                    'default' => 8,
+                    'label' => botpanel_t('Ingressi in un minuto', 'Joins in a minute'),
+                ],
+                'alert_role_ids' => [
+                    'type' => 'roles',
+                    'max' => 3,
+                    'label' => botpanel_t('Ruoli da avvisare', 'Roles to alert'),
+                ],
+                'exempt_role_ids' => [
+                    'type' => 'roles',
+                    'max' => 10,
+                    'label' => botpanel_t('Ruoli che non controlla', 'Roles it skips'),
+                ],
+                'log_channel_id' => [
+                    'type' => 'channel',
+                    'kinds' => $channelText,
+                    'need' => ['send', 'embed'],
+                    'label' => botpanel_t('Canale dei log', 'Log channel'),
+                    'hint' => botpanel_t('Vuoto: usa quello della moderazione.', 'Empty: uses the moderation one.'),
+                ],
+                'exempt_channels' => [
+                    'type' => 'list',
+                    'max' => 15,
+                    'label' => botpanel_t('Canali che non controlla', 'Channels it skips'),
+                    'add' => botpanel_t('Aggiungi canale', 'Add channel'),
+                    'item' => [
+                        'channel_id' => [
+                            'type' => 'channel',
+                            'kinds' => $channelText,
+                            'required' => true,
+                            'label' => botpanel_t('Canale', 'Channel'),
+                        ],
+                    ],
+                ],
+            ],
+        ],
+
         'messages' => [
             'icon' => 'fa-message',
+            'group' => 'community',
             'toggle' => true,
             'default_enabled' => false,
             'ready' => true,
@@ -187,8 +497,297 @@ function botpanel_modules(): array
             ],
         ],
 
+        'levels' => [
+            'icon' => 'fa-ranking-star',
+            'group' => 'community',
+            'toggle' => true,
+            'default_enabled' => false,
+            'ready' => true,
+            'name' => botpanel_t('Livelli', 'Levels'),
+            'lead' => botpanel_t('Chi scrive sale di livello e a certi livelli prende un ruolo.', 'Writing earns levels, and certain levels earn a role.'),
+            'fields' => [
+                'xp_speed' => [
+                    'type' => 'choice',
+                    'default' => 'normal',
+                    'options' => [
+                        'slow' => botpanel_t('Lenta', 'Slow'),
+                        'normal' => botpanel_t('Normale', 'Normal'),
+                        'fast' => botpanel_t('Veloce', 'Fast'),
+                    ],
+                    'label' => botpanel_t('Velocità', 'Speed'),
+                ],
+                'announce' => [
+                    'type' => 'choice',
+                    'default' => 'here',
+                    'options' => [
+                        'here' => botpanel_t('Dove si stava scrivendo', 'Where they were writing'),
+                        'channel' => botpanel_t('In un canale', 'In a channel'),
+                        'off' => botpanel_t('Da nessuna parte', 'Nowhere'),
+                    ],
+                    'label' => botpanel_t('Annuncia un nuovo livello', 'Announce a new level'),
+                ],
+                'announce_channel_id' => [
+                    'type' => 'channel',
+                    'kinds' => $channelText,
+                    'need' => ['send'],
+                    'label' => botpanel_t('Canale degli annunci', 'Announcement channel'),
+                ],
+                'announce_text' => [
+                    'type' => 'text',
+                    'max' => 500,
+                    'multiline' => true,
+                    'default' => 'GG {user}, you reached level **{level}**!',
+                    'label' => botpanel_t('Testo dell\'annuncio', 'Announcement text'),
+                    'hint' => botpanel_t('{user} è chi sale, {level} il livello.', '{user} is who levelled up, {level} the level.'),
+                ],
+                'keep_rewards' => [
+                    'type' => 'choice',
+                    'default' => 'all',
+                    'options' => [
+                        'all' => botpanel_t('Si tengono tutti', 'They keep them all'),
+                        'last' => botpanel_t('Resta solo il più alto', 'Only the highest stays'),
+                    ],
+                    'label' => botpanel_t('Ruoli dei livelli prima', 'Roles from earlier levels'),
+                ],
+                'ignored_role_ids' => [
+                    'type' => 'roles',
+                    'max' => 10,
+                    'label' => botpanel_t('Ruoli che non guadagnano', 'Roles that don\'t earn'),
+                ],
+                'rewards' => [
+                    'type' => 'list',
+                    'max' => 20,
+                    'label' => botpanel_t('Ruoli in premio', 'Role rewards'),
+                    'add' => botpanel_t('Aggiungi premio', 'Add reward'),
+                    'item' => [
+                        'level' => [
+                            'type' => 'int',
+                            'min' => 1,
+                            'max' => 500,
+                            'default' => 5,
+                            'label' => botpanel_t('Livello', 'Level'),
+                        ],
+                        'role_ids' => [
+                            'type' => 'roles',
+                            'max' => 1,
+                            'assign' => true,
+                            'label' => botpanel_t('Ruolo', 'Role'),
+                        ],
+                    ],
+                ],
+                'ignored_channels' => [
+                    'type' => 'list',
+                    'max' => 15,
+                    'label' => botpanel_t('Canali che non contano', 'Channels that don\'t count'),
+                    'add' => botpanel_t('Aggiungi canale', 'Add channel'),
+                    'item' => [
+                        'channel_id' => [
+                            'type' => 'channel',
+                            'kinds' => $channelText,
+                            'required' => true,
+                            'label' => botpanel_t('Canale', 'Channel'),
+                        ],
+                    ],
+                ],
+            ],
+        ],
+
+        'suggestions' => [
+            'icon' => 'fa-lightbulb',
+            'group' => 'community',
+            'toggle' => true,
+            'default_enabled' => false,
+            'ready' => true,
+            'name' => botpanel_t('Suggerimenti', 'Suggestions'),
+            'lead' => botpanel_t('Con /suggest chiunque propone un\'idea, gli altri la votano e lo staff risponde.', 'With /suggest anyone proposes an idea, others vote on it and the staff answers.'),
+            'fields' => [
+                'channel_id' => [
+                    'type' => 'channel',
+                    'kinds' => $channelText,
+                    'need' => ['send', 'embed', 'react'],
+                    'required' => true,
+                    'label' => botpanel_t('Canale', 'Channel'),
+                ],
+                'thread' => [
+                    'type' => 'bool',
+                    'default' => false,
+                    'label' => botpanel_t('Apri una discussione sotto ogni idea', 'Open a thread under each idea'),
+                ],
+                'cooldown_minutes' => [
+                    'type' => 'choice',
+                    'default' => 5,
+                    'options' => [
+                        0 => botpanel_t('Subito', 'Right away'),
+                        5 => botpanel_t('Dopo 5 minuti', 'After 5 minutes'),
+                        60 => botpanel_t('Dopo un\'ora', 'After an hour'),
+                        1440 => botpanel_t('Dopo un giorno', 'After a day'),
+                    ],
+                    'label' => botpanel_t('Se ne manda un\'altra', 'Sending another one'),
+                ],
+            ],
+        ],
+
+        'starboard' => [
+            'icon' => 'fa-star',
+            'group' => 'community',
+            'toggle' => true,
+            'default_enabled' => false,
+            'ready' => true,
+            'name' => botpanel_t('Bacheca', 'Starboard'),
+            'lead' => botpanel_t('I messaggi che prendono abbastanza stelle finiscono in un canale a parte.', 'Messages that get enough stars end up in a channel of their own.'),
+            'fields' => [
+                'channel_id' => [
+                    'type' => 'channel',
+                    'kinds' => $channelText,
+                    'need' => ['send', 'embed'],
+                    'required' => true,
+                    'label' => botpanel_t('Canale della bacheca', 'Starboard channel'),
+                    'hint' => botpanel_t('Un canale che non tutti vedono non ci finisce mai.', 'Messages from channels not everyone can see never end up here.'),
+                ],
+                'emoji' => [
+                    'type' => 'text',
+                    'max' => 64,
+                    'default' => '⭐',
+                    'label' => botpanel_t('Emoji', 'Emoji'),
+                ],
+                'threshold' => [
+                    'type' => 'int',
+                    'min' => 1,
+                    'max' => 50,
+                    'default' => 3,
+                    'label' => botpanel_t('Quante ne servono', 'How many it takes'),
+                ],
+                'self_star' => [
+                    'type' => 'bool',
+                    'default' => false,
+                    'label' => botpanel_t('Conta anche quella dell\'autore', 'Count the author\'s own'),
+                ],
+                'ignored_channels' => [
+                    'type' => 'list',
+                    'max' => 15,
+                    'label' => botpanel_t('Canali esclusi', 'Excluded channels'),
+                    'add' => botpanel_t('Aggiungi canale', 'Add channel'),
+                    'item' => [
+                        'channel_id' => [
+                            'type' => 'channel',
+                            'kinds' => $channelText,
+                            'required' => true,
+                            'label' => botpanel_t('Canale', 'Channel'),
+                        ],
+                    ],
+                ],
+            ],
+        ],
+
+        'birthdays' => [
+            'icon' => 'fa-cake-candles',
+            'group' => 'community',
+            'toggle' => true,
+            'default_enabled' => false,
+            'ready' => true,
+            'name' => botpanel_t('Compleanni', 'Birthdays'),
+            'lead' => botpanel_t('Ognuno scrive il suo giorno con /birthday e Poppy gli fa gli auguri. L\'anno non viene chiesto.', 'Everyone adds their day with /birthday and Poppy wishes them well. The year is never asked.'),
+            'fields' => [
+                'channel_id' => [
+                    'type' => 'channel',
+                    'kinds' => $channelText,
+                    'need' => ['send'],
+                    'required' => true,
+                    'label' => botpanel_t('Canale degli auguri', 'Birthday channel'),
+                ],
+                'text' => [
+                    'type' => 'text',
+                    'max' => 500,
+                    'multiline' => true,
+                    'default' => '🎂 Happy birthday {user}!',
+                    'label' => botpanel_t('Testo', 'Text'),
+                    'hint' => botpanel_t('{user} è chi compie gli anni.', '{user} is whose birthday it is.'),
+                ],
+                'role_ids' => [
+                    'type' => 'roles',
+                    'max' => 1,
+                    'assign' => true,
+                    'label' => botpanel_t('Ruolo per quel giorno', 'Role for the day'),
+                ],
+                'hour' => [
+                    'type' => 'int',
+                    'min' => 0,
+                    'max' => 23,
+                    'default' => 9,
+                    'label' => botpanel_t('A che ora', 'At what time'),
+                ],
+                'tz' => [
+                    'type' => 'choice',
+                    'default' => 'Europe/Rome',
+                    'options' => [
+                        'Europe/Rome' => botpanel_t('Roma', 'Rome'),
+                        'Europe/London' => botpanel_t('Londra', 'London'),
+                        'UTC' => botpanel_t('UTC', 'UTC'),
+                        'America/New_York' => botpanel_t('New York', 'New York'),
+                        'America/Los_Angeles' => botpanel_t('Los Angeles', 'Los Angeles'),
+                        'America/Sao_Paulo' => botpanel_t('San Paolo', 'São Paulo'),
+                        'Asia/Tokyo' => botpanel_t('Tokyo', 'Tokyo'),
+                        'Australia/Sydney' => botpanel_t('Sydney', 'Sydney'),
+                    ],
+                    'label' => botpanel_t('Fuso orario', 'Time zone'),
+                ],
+            ],
+        ],
+
+        'autoreply' => [
+            'icon' => 'fa-reply',
+            'group' => 'community',
+            'toggle' => true,
+            'default_enabled' => false,
+            'ready' => true,
+            'name' => botpanel_t('Auto-risposte', 'Auto replies'),
+            'lead' => botpanel_t('Quando qualcuno scrive una certa cosa, Poppy risponde.', 'When someone writes a certain thing, Poppy answers.'),
+            'fields' => [
+                'cooldown_seconds' => [
+                    'type' => 'int',
+                    'min' => 3,
+                    'max' => 600,
+                    'default' => 10,
+                    'label' => botpanel_t('Secondi prima di ripetersi', 'Seconds before repeating'),
+                ],
+                'replies' => [
+                    'type' => 'list',
+                    'max' => 30,
+                    'label' => botpanel_t('Risposte', 'Replies'),
+                    'add' => botpanel_t('Aggiungi risposta', 'Add reply'),
+                    'item' => [
+                        'trigger' => [
+                            'type' => 'text',
+                            'max' => 100,
+                            'required' => true,
+                            'label' => botpanel_t('Se qualcuno scrive', 'When someone writes'),
+                        ],
+                        'match' => [
+                            'type' => 'choice',
+                            'default' => 'contains',
+                            'options' => [
+                                'contains' => botpanel_t('In mezzo al messaggio', 'Anywhere in the message'),
+                                'starts' => botpanel_t('All\'inizio', 'At the start'),
+                                'exact' => botpanel_t('Solo quello', 'Only that'),
+                            ],
+                            'label' => botpanel_t('Dove', 'Where'),
+                        ],
+                        'text' => [
+                            'type' => 'text',
+                            'max' => 1500,
+                            'multiline' => true,
+                            'required' => true,
+                            'label' => botpanel_t('Poppy risponde', 'Poppy answers'),
+                            'hint' => botpanel_t('{user.display} è chi ha scritto, {server} il server, {membercount} i membri.', '{user.display} is who wrote, {server} the server, {membercount} the members.'),
+                        ],
+                    ],
+                ],
+            ],
+        ],
+
         'tickets' => [
             'icon' => 'fa-ticket',
+            'group' => 'tools',
             'toggle' => true,
             'default_enabled' => false,
             'ready' => true,
@@ -378,6 +977,7 @@ function botpanel_modules(): array
 
         'giveaway' => [
             'icon' => 'fa-gift',
+            'group' => 'community',
             'toggle' => true,
             'default_enabled' => false,
             'ready' => true,
@@ -415,6 +1015,7 @@ function botpanel_modules(): array
 
         'restricted' => [
             'icon' => 'fa-lock',
+            'group' => 'safety',
             'toggle' => true,
             'default_enabled' => false,
             'ready' => true,
@@ -465,6 +1066,7 @@ function botpanel_modules(): array
 
         'logs' => [
             'icon' => 'fa-clock-rotate-left',
+            'group' => 'safety',
             'toggle' => true,
             'default_enabled' => false,
             'ready' => true,
@@ -511,6 +1113,7 @@ function botpanel_modules(): array
 
         'voice' => [
             'icon' => 'fa-volume-high',
+            'group' => 'tools',
             'toggle' => true,
             'default_enabled' => false,
             'ready' => true,
@@ -551,6 +1154,7 @@ function botpanel_modules(): array
 
         'roles' => [
             'icon' => 'fa-hand-pointer',
+            'group' => 'community',
             'toggle' => true,
             'default_enabled' => false,
             'ready' => true,
@@ -629,6 +1233,7 @@ function botpanel_modules(): array
 
         'applications' => [
             'icon' => 'fa-file-signature',
+            'group' => 'tools',
             'toggle' => true,
             'default_enabled' => false,
             'ready' => true,
@@ -733,8 +1338,61 @@ function botpanel_modules(): array
             ],
         ],
 
+        'counters' => [
+            'icon' => 'fa-hashtag',
+            'group' => 'tools',
+            'toggle' => true,
+            'default_enabled' => false,
+            'ready' => true,
+            'name' => botpanel_t('Contatori', 'Counters'),
+            'lead' => botpanel_t('Canali vocali che nel nome dicono quanti siete. Si aggiornano ogni 10 minuti.', 'Voice channels whose name says how many you are. They update every 10 minutes.'),
+            'fields' => [
+                'counters' => [
+                    'type' => 'list',
+                    'max' => 5,
+                    'label' => botpanel_t('Contatori', 'Counters'),
+                    'add' => botpanel_t('Aggiungi contatore', 'Add counter'),
+                    'item' => [
+                        'channel_id' => [
+                            'type' => 'channel',
+                            'kinds' => ['voice'],
+                            'need' => ['manage_channel', 'connect'],
+                            'required' => true,
+                            'label' => botpanel_t('Canale vocale', 'Voice channel'),
+                            'hint' => botpanel_t('Il suo nome viene sostituito.', 'Its name gets replaced.'),
+                        ],
+                        'what' => [
+                            'type' => 'choice',
+                            'default' => 'members',
+                            'options' => [
+                                'members' => botpanel_t('Membri', 'Members'),
+                                'people' => botpanel_t('Persone, senza i bot', 'People, without bots'),
+                                'bots' => botpanel_t('Bot', 'Bots'),
+                                'boosts' => botpanel_t('Boost', 'Boosts'),
+                                'role' => botpanel_t('Chi ha un ruolo', 'Who has a role'),
+                            ],
+                            'label' => botpanel_t('Cosa conta', 'What it counts'),
+                        ],
+                        'role_ids' => [
+                            'type' => 'roles',
+                            'max' => 1,
+                            'label' => botpanel_t('Ruolo, se conta un ruolo', 'Role, when it counts one'),
+                        ],
+                        'text' => [
+                            'type' => 'text',
+                            'max' => 80,
+                            'default' => 'Members: {count}',
+                            'label' => botpanel_t('Nome del canale', 'Channel name'),
+                            'hint' => botpanel_t('{count} è il numero.', '{count} is the number.'),
+                        ],
+                    ],
+                ],
+            ],
+        ],
+
         'reports' => [
             'icon' => 'fa-flag',
+            'group' => 'safety',
             'toggle' => true,
             'default_enabled' => false,
             'ready' => true,
@@ -1022,6 +1680,9 @@ function botpanel_validate_fields(array $fields, $input, array $ctx, array &$err
                     $errors[$at] = 'too_many';
                     break;
                 }
+                if ($ids === [] && $required && empty($ctx['lenient'])) {
+                    $errors[$at] = 'required';
+                }
                 $out[$key] = array_map('strval', array_keys($ids));
                 break;
 
@@ -1151,7 +1812,86 @@ function botpanel_validate_module(string $module, $input, array $ctx): array
         }
     }
 
+    if ($errors === []) {
+        $errors = botpanel_cross_checks($module, $config, $ctx);
+    }
+
     return ['ok' => $errors === [], 'config' => $config, 'errors' => $errors];
+}
+
+/**
+ * Le scelte che prese da sole vanno bene e insieme no, per i moduli dalla
+ * verifica in poi.
+ *
+ * @param array<string, mixed> $config gia' pulito campo per campo
+ * @param array<string, mixed> $ctx
+ * @return array<string, string>
+ */
+function botpanel_cross_checks(string $module, array $config, array $ctx): array
+{
+    $enabled = !empty($ctx['enabled']) && empty($ctx['lenient']);
+    $errors = [];
+
+    if ($module === 'verify') {
+        $given = array_merge($config['base_role_ids'], $config['add_role_ids']);
+        // Un ruolo dato e tolto insieme: non si capisce cosa si voleva.
+        if (array_intersect($config['remove_role_ids'], $given) !== []) {
+            $errors['remove_role_ids'] = 'role_both';
+        }
+        if (array_intersect($config['waiting_role_ids'], $given) !== []) {
+            $errors['waiting_role_ids'] = 'role_both';
+        }
+        // Si espelle solo chi ha il ruolo d'attesa: senza, non si espelle nessuno.
+        if ($enabled && $config['kick_hours'] > 0 && $config['waiting_role_ids'] === []) {
+            $errors['waiting_role_ids'] = 'required';
+        }
+    }
+
+    if ($module === 'automod' && $enabled && $config['words'] !== 'off' && $config['words_list'] === '') {
+        $errors['words_list'] = 'required';
+    }
+
+    if ($module === 'levels') {
+        if ($enabled && $config['announce'] === 'channel' && $config['announce_channel_id'] === '') {
+            $errors['announce_channel_id'] = 'required';
+        }
+        foreach ($config['rewards'] as $index => $reward) {
+            if ($enabled && count($reward['role_ids']) !== 1) {
+                $errors['rewards.' . $index . '.role_ids'] = 'required';
+            }
+        }
+        $levels = array_column($config['rewards'], 'level');
+        if (count($levels) !== count(array_unique($levels))) {
+            $errors['rewards'] = 'duplicate';
+        }
+    }
+
+    if ($module === 'suggestions' && empty($ctx['lenient']) && $config['thread'] && $config['channel_id'] !== ''
+        && empty($ctx['channels'][$config['channel_id']]['bot']['public_threads'])
+    ) {
+        $errors['channel_id'] = 'bot_cannot:public_threads';
+    }
+
+    if ($module === 'autoreply') {
+        $triggers = array_map('mb_strtolower', array_column($config['replies'], 'trigger'));
+        if (count($triggers) !== count(array_unique($triggers))) {
+            $errors['replies'] = 'duplicate';
+        }
+    }
+
+    if ($module === 'counters') {
+        foreach ($config['counters'] as $index => $counter) {
+            if ($enabled && $counter['what'] === 'role' && count($counter['role_ids']) !== 1) {
+                $errors['counters.' . $index . '.role_ids'] = 'required';
+            }
+        }
+        $channels = array_filter(array_column($config['counters'], 'channel_id'));
+        if (count($channels) !== count(array_unique($channels))) {
+            $errors['counters'] = 'duplicate';
+        }
+    }
+
+    return $errors;
 }
 
 /**
