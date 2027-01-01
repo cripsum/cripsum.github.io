@@ -2,7 +2,7 @@
 /**
  * Chiamate vocali: private, di gruppo e voce globale.
  *
- * L'audio non passa da qui. Il motore è LiveKit, che gira sul portatile: il
+ * L'audio non passa da qui. Il motore è LiveKit, su un server nostro: il
  * sito decide chi può entrare e firma un permesso che scade, il browser si
  * collega con quello, e LiveKit avvisa il sito quando qualcuno entra o esce
  * (api/voice/hook.php). Nessun controllo continuo, da nessuna delle due parti.
@@ -25,6 +25,7 @@ require_once __DIR__ . '/chat_groups.php';
 if (!defined('VOICE_RING')) {
     define('VOICE_RING', 45);              // secondi di squillo
     define('VOICE_GROUP_MAX', 10);
+    define('VOICE_CARD_KEYS', ['f', 'n', 'ti', 'b', 'k']); // i cosmetici della card: cornice, nome, titolo, badge, tema
     define('VOICE_GLOBAL_ROOM', 'globale');
     define('VOICE_GLOBAL_AGE', 86400);     // età minima dell'account per la voce globale
     define('VOICE_OUT', 600);              // chi viene fatto uscire dallo staff aspetta dieci minuti
@@ -57,7 +58,7 @@ if (!function_exists('voice_ready')) {
             && rt_has_table($mysqli, 'voice_calls') && rt_has_table($mysqli, 'voice_call_members');
     }
 
-    /** L'indirizzo per i comandi e per sapere se il portatile è acceso. */
+    /** L'indirizzo per i comandi e per sapere se il server della voce è acceso. */
     function voice_http(): string
     {
         return voice_config() ? rtrim((string)preg_replace('~^ws~', 'http', (string)VOICE_URL), '/') : '';
@@ -99,7 +100,7 @@ if (!function_exists('voice_ready')) {
 
     /**
      * Un comando a LiveKit (ListParticipants, RemoveParticipant, ...).
-     * Null se il portatile non risponde, elenco vuoto se ha detto di no.
+     * Null se il server della voce non risponde, elenco vuoto se ha detto di no.
      */
     function voice_api(string $method, array $body, string $room, int $timeout = 4): ?array
     {
@@ -150,14 +151,14 @@ if (!function_exists('voice_ready')) {
     // ── Persone ────────────────────────────────────────────────────────────
 
     /** Nome, username e cosmetici (cornice e stile del nome): [id => ['n', 'u', 'c']]. */
-    function voice_people(mysqli $mysqli, array $ids): array
+    function voice_people(mysqli $mysqli, array $ids, array $keys = ['f', 'n']): array
     {
         $ids = array_values(array_unique(array_filter(array_map('intval', $ids))));
         if (!$ids) {
             return [];
         }
         require_once __DIR__ . '/cosmetics/public.php';
-        $cosm = cosm_public_renders($mysqli, $ids, ['f', 'n']);
+        $cosm = cosm_public_renders($mysqli, $ids, $keys);
         $marks = implode(',', array_fill(0, count($ids), '?'));
         $stmt = $mysqli->prepare("SELECT id, username, display_name FROM utenti WHERE id IN ($marks)");
         $stmt->bind_param(str_repeat('i', count($ids)), ...$ids);
@@ -226,7 +227,7 @@ if (!function_exists('voice_ready')) {
         if ($before !== '' && $before !== $room) {
             voice_later('RemoveParticipant', ['room' => $before, 'identity' => 'u' . $userId], $before);
         }
-        $me = voice_people($mysqli, [$userId])[$userId] ?? ['n' => '', 'u' => '', 'c' => null];
+        $me = voice_people($mysqli, [$userId], VOICE_CARD_KEYS)[$userId] ?? ['n' => '', 'u' => '', 'c' => null];
         $hidden = sc_hidden_ids($mysqli, $userId);
         return [
             'url' => (string)VOICE_URL,
@@ -309,7 +310,7 @@ if (!function_exists('voice_ready')) {
 
     /**
      * Chiede a LiveKit chi c'è davvero in una chiamata e corregge il database:
-     * serve solo se un avviso si è perso. Null se il portatile non risponde.
+     * serve solo se un avviso si è perso. Null se il server della voce non risponde.
      */
     function voice_sync_call(mysqli $mysqli, array $call): ?array
     {
@@ -759,7 +760,7 @@ if (!function_exists('voice_ready')) {
             }
         }
         if (array_keys($live) != array_keys($voice['p'])) {
-            voice_global_people(static fn(): array => $live); // portatile spento: nessuno è in voce
+            voice_global_people(static fn(): array => $live); // server della voce spento: nessuno è in voce
         }
     }
 

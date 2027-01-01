@@ -57,7 +57,9 @@ RewriteRule ^uploads/candidature(?:/|$) - [F,L,NC]
   Header always set X-Frame-Options "SAMEORIGIN"
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
   # Il microfono serve alle chiamate; anche sui profili (bio.cripsum.com), che portano la chiamata di cripsum.com.
-  Header always set Permissions-Policy "camera=(), geolocation=(), microphone=(self \"https://cripsum.com\")"
+  # Niente indirizzi fra virgolette: LiteSpeed le manda fuori con le barre e il browser butta via tutta la regola.
+  # Con * un riquadro di un altro sito non ottiene comunque niente, se non ha allow="microphone".
+  Header always set Permissions-Policy "camera=(), geolocation=(), microphone=*"
   Header always set Strict-Transport-Security "max-age=31536000"
   Header always set Content-Security-Policy "base-uri 'self'; object-src 'none'; frame-ancestors 'self'; upgrade-insecure-requests"
   # Solo la pagina della chiamata si puo' mettere dentro a un profilo: cosi' continua mentre lo si guarda.

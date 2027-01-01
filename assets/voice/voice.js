@@ -91,7 +91,7 @@
         return wrap;
     }
 
-    // ── Il portatile risponde? ─────────────────────────────────────────────
+    // ── Il server risponde? ─────────────────────────────────────────────
 
     let checked = { at: 0, ok: false, wait: null };
     /** Lo chiede il browser direttamente a LiveKit, al massimo una volta al minuto: al sito non costa niente. */
@@ -111,7 +111,7 @@
         return checked.wait;
     }
 
-    /** Il portatile era spento: glielo si richiede ogni minuto, a scheda visibile, finché il pulsante c'è. */
+    /** Il server della voce era spento: glielo si richiede ogni minuto, a scheda visibile, finché il pulsante c'è. */
     function whenBack(node, done) {
         const timer = setInterval(async () => {
             if (!node.isConnected) return clearInterval(timer);
@@ -135,14 +135,17 @@
 
     const same = (a, b) => !!a && !!b && a.kind === b.kind && Number(a.id || 0) === Number(b.id || 0);
 
+    const WIDTH = 1000; // la finestra della chiamata, se lo schermo la contiene
+    const HEIGHT = 680;
+
     /** Va chiamata dentro a un clic, altrimenti il browser blocca la finestra. */
     function open(call) {
         const on = same(live, call);
         if (on && !live.dock && focus()) return;
         if (on) call = live; // la stessa chiamata: la finestra nuova la prende da chi la porta adesso
         else if (live) send({ t: 'drop' });
-        const w = 420;
-        const height = Math.min(680, window.screen.availHeight - 80);
+        const w = Math.min(WIDTH, window.screen.availWidth - 80);
+        const height = Math.min(HEIGHT, window.screen.availHeight - 80);
         const left = Math.max(0, Math.round((window.screenX || 0) + window.outerWidth - w - 40));
         const top = Math.max(0, Math.round((window.screenY || 0) + 80));
         ref = window.open(urlFor(call), NAME, 'popup=yes,width=' + w + ',height=' + height + ',left=' + left + ',top=' + top);
@@ -155,7 +158,7 @@
         send({ t: 'focus' });
         if (FAR) return false;
         try {
-            if (!ref || ref.closed) ref = window.open('', NAME, 'popup=yes,width=420,height=640');
+            if (!ref || ref.closed) ref = window.open('', NAME, 'popup=yes,width=' + WIDTH + ',height=' + HEIGHT);
             if (ref && ref.location.pathname.endsWith('/chiamata')) {
                 ref.focus();
                 return true;

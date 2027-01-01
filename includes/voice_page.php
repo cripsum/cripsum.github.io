@@ -53,7 +53,7 @@ try {
     if ($conversationId > 0) {
         $pair = cc_pm_require($mysqli, $conversationId, $userId);
         $otherId = (int)$pair['other']['user_id'];
-        $people = voice_people($mysqli, [$userId, $otherId]);
+        $people = voice_people($mysqli, [$userId, $otherId], VOICE_CARD_KEYS);
         $other = $people[$otherId] ?? ['n' => '', 'u' => '', 'c' => null];
         $other['n'] = (string)(($pair['other']['nickname'] ?? '') ?: $other['n']);
         $config = ['kind' => 'private', 'id' => $conversationId, 'title' => $other['n'], 'peer' => ['id' => $otherId] + $other, 'back' => "/$lang/chat?c=$conversationId"] + $config;
@@ -70,7 +70,7 @@ try {
     } else {
         throw new ChatError($say('Questa chiamata non esiste.', 'This call does not exist.'), 404);
     }
-    $me = $people[$userId] ?? (voice_people($mysqli, [$userId])[$userId] ?? ['n' => '', 'u' => '', 'c' => null]);
+    $me = $people[$userId] ?? (voice_people($mysqli, [$userId], VOICE_CARD_KEYS)[$userId] ?? ['n' => '', 'u' => '', 'c' => null]);
     $config['me'] = ['id' => $userId] + $me + ['staff' => chat_is_mod(), 'owner' => chat_current_role() === 'owner'];
 } catch (ChatError $e) {
     http_response_code($e->status);
@@ -97,6 +97,7 @@ header('Cache-Control: no-store');
     <link href="https://fonts.googleapis.com/css?family=Poppins" rel="stylesheet">
     <link rel="stylesheet" href="<?= $e(cripsum_asset('/assets/chat/kit.css')) ?>">
     <link rel="stylesheet" href="<?= $e(cripsum_asset('/assets/cosmetics/cosmetics.css')) ?>">
+    <link rel="stylesheet" href="<?= $e(cripsum_asset('/assets/cosmetics/cosmetics-profile.css')) ?>">
     <?php cripsum_theme_head(); ?>
     <link rel="stylesheet" href="<?= $e(cripsum_asset('/assets/voice/call.css')) ?>">
     <?php endif; ?>

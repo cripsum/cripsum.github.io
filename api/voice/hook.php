@@ -1,6 +1,6 @@
 <?php
 /**
- * Avvisi di LiveKit, dal portatile: chi è entrato, chi è uscito, stanza chiusa.
+ * Avvisi di LiveKit, dal server della voce: chi è entrato, chi è uscito, stanza chiusa.
  *
  * Nessuna sessione: a garantire è la firma, fatta con la stessa chiave dei
  * permessi e calcolata anche sul contenuto (voice_hook_valid). Se qualcosa va

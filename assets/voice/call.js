@@ -1,7 +1,7 @@
 /**
  * Cripsum™ — la finestra della chiamata (includes/voice_page.php).
  *
- * L'audio va dal browser al portatile e viceversa, con la libreria di LiveKit
+ * L'audio va dal browser al server della voce e viceversa, con la libreria di LiveKit
  * (vendor/livekit-client.umd.js): il sito dà solo il permesso per entrare
  * (api/voice/call.php). Nessun controllo a tempo verso il sito: chi entra, chi
  * esce, chi parla e chi è muto arrivano da LiveKit.
@@ -32,6 +32,13 @@
         vw_mic_off: { it: 'Spegni il microfono', en: 'Turn the microphone off' },
         vw_ptt: { it: 'Tieni premuto per parlare', en: 'Hold to talk' },
         vw_audio: { it: 'Audio', en: 'Audio' },
+        vw_pick: { it: 'Scegli microfono e uscita', en: 'Choose microphone and output' },
+        vw_deaf_on: { it: 'Disattiva l\'audio', en: 'Deafen' },
+        vw_deaf_off: { it: 'Riattiva l\'audio', en: 'Undeafen' },
+        vw_grid: { it: 'Griglia', en: 'Grid' },
+        vw_big: { it: 'Una in grande', en: 'One large' },
+        vw_card_big: { it: 'Ingrandisci {name}', en: 'Enlarge {name}' },
+        vw_more: { it: 'Opzioni di {name}', en: 'Options for {name}' },
         vw_leave: { it: 'Esci dalla chiamata', en: 'Leave the call' },
         vw_ended: { it: 'Chiamata finita', en: 'Call ended' },
         vw_no_answer: { it: 'Nessuna risposta', en: 'No answer' },
@@ -88,6 +95,7 @@
     });
 
     const touch = window.matchMedia('(pointer: coarse)').matches;
+    const lang = (document.documentElement.lang || 'it').slice(0, 2) === 'en' ? 'en' : 'it';
     const isGlobal = C.kind === 'global';
     const isPrivate = C.kind === 'private';
     const DOCK = !!C.dock; // nessuna finestra: la chiamata la porta una pagina del sito
@@ -125,6 +133,10 @@
         wish: false,
         leaving: false,
         settings: false,
+        deaf: false,         // cuffie spente: non sento nessuno
+        micBack: false,      // com'era il microfono prima di spegnerle
+        view: 'grid',        // grid | big
+        big: '',             // chi è in grande
         hidden: new Set()    // chi ho bloccato, o mi ha bloccato
     };
     let room = null;
@@ -142,16 +154,31 @@
         title: h('strong'),
         sub: h('span'),
         note: h('div', { class: 'vw__note', role: 'status', hidden: true }),
+        views: h('span', { class: 'vw__views', hidden: true }),
         body: h('main', { class: 'vw__people' }),
+        side: h('div', { class: 'vw__side' }),
         foot: h('footer', { class: 'vw__foot' }),
         sounds: h('div', { hidden: true }),
-        min: h('button', { type: 'button', class: 'vw__min', title: t('vw_min'), 'aria-label': t('vw_min'), hidden: true, onClick: minimise }, icon('fa-solid fa-down-left-and-up-right-to-center'))
+        min: h('button', { type: 'button', class: 'vw__min', title: t('vw_min'), 'aria-label': t('vw_min'), hidden: true, onClick: minimise }, icon('fa-solid fa-chevron-down'))
     };
     ui.title.textContent = C.title || t('vw_ended');
-    root.append(h('header', { class: 'vw__head' }, h('div', null, ui.title, ui.sub), ui.min), ui.note, ui.body, ui.foot, ui.sounds);
+    const SIDE = 232; // larghezza delle card di lato, con una in grande
+    const viewBtn = (view, key, name) => h('button', {
+        type: 'button', class: 'vw__view', title: t(key), 'aria-label': t(key),
+        onClick: () => {
+            state.view = view;
+            paintPeople();
+        }
+    }, icon(name));
+    const gridBtn = viewBtn('grid', 'vw_grid', 'fa-solid fa-table-cells-large');
+    const bigBtn = viewBtn('big', 'vw_big', 'fa-regular fa-square');
+    ui.views.append(gridBtn, bigBtn);
+    root.append(h('header', { class: 'vw__head' }, h('div', null, ui.title, ui.sub), ui.views, ui.min), ui.note, ui.body, ui.foot, ui.sounds);
 
     const micIcon = icon('fa-solid fa-microphone-slash');
     const micBtn = h('button', { type: 'button', class: 'vk' }, micIcon);
+    const pickBtn = h('button', { type: 'button', class: 'vk__pick', title: t('vw_pick'), 'aria-label': t('vw_pick'), 'aria-haspopup': 'menu', onClick: () => pickDevices(pickBtn) }, icon('fa-solid fa-chevron-up'));
+    const deafBtn = h('button', { type: 'button', class: 'vk is-ears', onClick: () => setDeaf(!state.deaf) }, icon('fa-solid fa-headphones'));
     const gearBtn = h('button', { type: 'button', class: 'vk', title: t('vw_audio'), 'aria-label': t('vw_audio'), onClick: openSettings }, icon('fa-solid fa-sliders'));
     const endBtn = h('button', { type: 'button', class: 'vk is-end', title: t('vw_leave'), 'aria-label': t('vw_leave'), onClick: () => hangUp() }, icon('fa-solid fa-phone-slash'));
 
@@ -225,73 +252,248 @@
         return [...others, room.localParticipant];
     }
 
-    /** Con le cornici, che escono dalla foto del 20%, le foto sono un po' più piccole. */
-    function sizeFor(n, framed) {
-        const base = framed ? (n <= 2 ? 116 : n <= 4 ? 100 : n <= 6 ? 84 : n <= 12 ? 66 : n <= 24 ? 54 : 46)
-            : (n <= 2 ? 132 : n <= 4 ? 108 : n <= 6 ? 92 : n <= 12 ? 70 : n <= 24 ? 58 : 48);
-        return window.innerWidth >= 760 ? Math.round(base * 1.25) : base;
+    /** Con la finestra stretta (telefono) le card sono alte, altrimenti 16:9. */
+    const slim = window.matchMedia('(max-width: 679px)');
+
+    /** Quante colonne: quelle che danno le card più grandi. Se non ci stanno tutte si scorre. */
+    function gridFor(n, W, H) {
+        const narrow = slim.matches;
+        const gap = narrow ? 10 : 14;
+        let best = { area: 0 };
+        for (let cols = 1; cols <= n; cols += 1) {
+            const rows = Math.ceil(n / cols);
+            let w = (W - gap * (cols - 1)) / cols;
+            let hh = (H - gap * (rows - 1)) / rows;
+            if (narrow) hh = Math.min(hh, w * 1.25);
+            else {
+                w = Math.min(w, hh * 16 / 9);
+                hh = w * 9 / 16;
+            }
+            const area = Math.min(w, hh * 1.9) * hh;
+            if (hh > 0 && area > best.area) best = { area, cols, w, h: hh };
+        }
+        const least = narrow ? 104 : 168;
+        if (!best.cols || best.w < least || best.h < 92) {
+            const room2 = W - (touch ? 0 : 12); // la barra di scorrimento
+            const cols = Math.max(1, Math.floor((room2 + gap) / (least + gap)));
+            const w = (room2 - gap * (cols - 1)) / cols;
+            best = { cols, w, h: narrow ? w * 1.1 : w * 9 / 16, scroll: true };
+        }
+        // Su telefono l'ultima riga, se non è piena, si allarga.
+        const rest = narrow && !best.scroll ? n % best.cols : 0;
+        const wide = rest ? Math.floor((W - gap * (rest - 1)) / rest) : 0;
+        return (i) => ({ w: rest && i >= n - rest ? wide : Math.floor(best.w), h: Math.floor(best.h) });
     }
 
-    /** Una persona: foto con la sua cornice, nome col suo stile e, in un angolo, il segno di chi parla o del microfono spento. */
-    function buildFace(who, size) {
-        const photo = h('span', { class: 'vp__photo' }, h('img', { src: K.avatarUrl(who.id), alt: '' }));
-        const framed = !!(Cosm && who.cosm && who.cosm.f);
-        if (framed) {
-            photo.classList.add('cosm-host');
-            photo.insertAdjacentHTML('beforeend', Cosm.frame(who.cosm.f, size <= 96 ? 'm' : 'l'));
+    /** La tinta scura di chi non ha un tema: il colore più presente nella sua foto. */
+    const tints = new Map();
+    function tintOf(id) {
+        if (!tints.has(id)) {
+            tints.set(id, new Promise((done) => {
+                const img = new Image();
+                img.onerror = () => done('');
+                img.onload = () => {
+                    try {
+                        const side = 24;
+                        const canvas = document.createElement('canvas');
+                        canvas.width = canvas.height = side;
+                        const paint = canvas.getContext('2d', { willReadFrequently: true });
+                        paint.drawImage(img, 0, 0, side, side);
+                        const px = paint.getImageData(0, 0, side, side).data;
+                        let x = 0;
+                        let y = 0;
+                        let all = 0;
+                        for (let i = 0; i < px.length; i += 4) {
+                            const [r, g, b] = [px[i], px[i + 1], px[i + 2]];
+                            // La tinta come direzione: i grigi non spostano niente, due colori opposti si annullano.
+                            const force = px[i + 3] / 255;
+                            x += (r - (g + b) / 2) * force;
+                            y += (g - b) * 0.866 * force;
+                            all += Math.max(r, g, b) * force;
+                        }
+                        const hue = (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+                        const sat = Math.min(46, Math.hypot(x, y) / (all || 1) * 130);
+                        done('hsl(' + hue.toFixed(0) + ' ' + sat.toFixed(0) + '% 16%)');
+                    } catch (_) {
+                        done('');
+                    }
+                };
+                img.src = K.avatarUrl(id);
+            }));
         }
-        const mute = h('span', { class: 'vp__mute', hidden: true }, icon('fa-solid fa-microphone-slash'));
+        return tints.get(id);
+    }
+
+    // Le card fuori dalla parte visibile non si muovono.
+    const watcher = 'IntersectionObserver' in window ? new IntersectionObserver((entries) => {
+        entries.forEach((entry) => entry.target.toggleAttribute('data-off', !entry.isIntersecting));
+    }) : null;
+
+    const lodFor = (photo) => (photo <= 96 ? 'm' : 'l');
+
+    /**
+     * La card di una persona, con quello che ha addosso dallo Shop Godos: tema, cornice, nome,
+     * titolo e badge. In basso il nome, e il segno di chi parla o del microfono spento.
+     */
+    function buildFace(who, identity, lod, many) {
+        const cosm = (Cosm && who.cosm) || {};
+        const el = h('div', { class: 'vp' });
+
+        const theme = cosm.k ? Cosm.cardAttrs(cosm.k, true) : '';
+        if (theme) {
+            const probe = document.createElement('div');
+            probe.innerHTML = '<i' + theme + '></i>';
+            [...probe.firstChild.attributes].forEach((a) => el.setAttribute(a.name, a.value));
+            el.classList.add('cosm-k');
+            el.insertAdjacentHTML('afterbegin', Cosm.cardLayer(cosm.k, !many && !K.reducedMotion()));
+        } else if (who.id) {
+            tintOf(who.id).then((color) => color && el.style.setProperty('--vp-bg', color));
+        }
+
+        const photo = h('span', { class: 'vp__photo' }, h('img', { src: K.avatarUrl(who.id), alt: '' }));
+        const title = h('span', { class: 'vp__title' });
+        if (cosm.ti) title.innerHTML = Cosm.title(cosm.ti, lang);
+
+        const mute = h('i', { class: 'vp__mute fa-solid fa-microphone-slash', hidden: true });
+        const deaf = h('i', { class: 'vp__deaf fa-solid fa-headphones', hidden: true });
+        const quiet = h('i', { class: 'vp__quiet fa-solid fa-volume-xmark', hidden: true });
         const bars = [h('i'), h('i'), h('i')];
-        photo.append(h('span', { class: 'vp__talk' }, bars), mute);
-
         const name = h('span', { class: 'vp__name' });
-        if (Cosm && who.cosm && who.cosm.n) name.innerHTML = Cosm.name(who.name, who.cosm.n, { lite: true });
+        if (cosm.n) name.innerHTML = Cosm.name(who.name, cosm.n, { lite: true });
         else name.textContent = who.name;
+        const badges = h('span', { class: 'vp__badges' });
+        if (cosm.b && cosm.b.length) badges.innerHTML = Cosm.badges(cosm.b, lang);
 
-        const el = who.mine || !who.id
-            ? h('div', { class: 'vp' }, photo, name)
-            : h('button', { type: 'button', class: 'vp', 'aria-label': who.name, onClick: (event) => openPerson(who.id, event.currentTarget) }, photo, name);
-        el.classList.toggle('is-framed', framed);
-        return { el, mute, bars, talk: false, lod: size <= 96 ? 'm' : 'l' };
+        const hit = h('button', { type: 'button', class: 'vp__hit', onClick: () => enlarge(identity) });
+        el.append(h('span', { class: 'vp__in' }, photo, cosm.ti ? title : null), hit, h('i', { class: 'vp__ln' }),
+            h('span', { class: 'vp__tag' }, h('span', { class: 'vp__talk' }, bars), mute, deaf, quiet, name, badges.childNodes.length ? badges : null));
+        if (!who.mine && who.id) {
+            el.append(h('button', {
+                type: 'button', class: 'vp__more', title: t('vw_more', { name: who.name }), 'aria-label': t('vw_more', { name: who.name }), 'aria-haspopup': 'menu',
+                onClick: (event) => openPerson(who.id, event.currentTarget)
+            }, icon('fa-solid fa-ellipsis')));
+            el.addEventListener('contextmenu', (event) => {
+                event.preventDefault();
+                openPerson(who.id, { x: event.clientX, y: event.clientY });
+            });
+        }
+        const face = { el, photo, hit, mute, deaf, quiet, bars, name: who.name, frame: cosm.f || null, talk: false, lod: '' };
+        frameOn(face, lod);
+        if (watcher) watcher.observe(el);
+        return face;
+    }
+
+    /** La cornice ha due dettagli, per le foto piccole e per le grandi: cambia solo lei, la card resta. */
+    function frameOn(face, lod) {
+        if (!face.frame || face.lod === lod) return;
+        face.lod = lod;
+        const old = face.photo.querySelector('.cosm-f');
+        if (old) old.remove();
+        face.photo.classList.add('cosm-host');
+        face.photo.insertAdjacentHTML('beforeend', Cosm.frame(face.frame, lod));
+    }
+
+    function sizeFace(face, w, hh) {
+        const photo = Math.round(Math.min(w * 0.44, hh * 0.45, 180));
+        face.el.style.setProperty('--vp-w', w + 'px');
+        face.el.style.setProperty('--vp-h', hh + 'px');
+        face.el.style.setProperty('--vp-a', photo + 'px');
+        face.el.classList.toggle('is-small', w < 240 || hh < 200);
+        face.el.classList.toggle('is-tiny', w < 150);
+        frameOn(face, lodFor(photo));
+    }
+
+    /** Clic su una card: va in grande, le altre di lato (sotto, su telefono). Di nuovo: torna la griglia. */
+    function enlarge(identity) {
+        if (!room || visiblePeople().length < 2) return;
+        const same = state.view === 'big' && state.big === identity;
+        state.view = same ? 'grid' : 'big';
+        state.big = same ? '' : identity;
+        paintPeople();
+    }
+
+    function paintViews(people) {
+        const on = state.phase === 'live' && !state.settings && people > 1;
+        ui.views.hidden = !on;
+        gridBtn.setAttribute('aria-pressed', String(state.view !== 'big'));
+        bigBtn.setAttribute('aria-pressed', String(state.view === 'big'));
+    }
+
+    /** Si tocca il DOM solo se è cambiato chi c'è: i temi e le cornici animate non ripartono. */
+    function fill(box, list) {
+        if (list.length !== box.children.length || list.some((el, i) => box.children[i] !== el)) box.replaceChildren(...list);
     }
 
     function paintPeople() {
         if (state.phase === 'over' || state.settings || DOCK) return;
+        const W = ui.body.clientWidth;
+        const H = ui.body.clientHeight;
+        if (!W || !H) return;
 
-        // Prima che l'altro risponda c'è solo la sua foto.
+        // Prima che l'altro risponda c'è solo la sua card.
         if (isPrivate && state.phase !== 'live') {
-            K.clear(ui.body);
-            const only = buildFace({ id: C.peer.id, mine: true, name: C.peer.n, cosm: C.peer.c }, sizeFor(1));
-            only.el.style.setProperty('--s', sizeFor(1) + 'px');
-            ui.body.append(only.el);
-            return;
+            const key = 'squillo';
+            if (!faces.has(key)) {
+                faces.clear();
+                faces.set(key, buildFace({ id: C.peer.id, mine: true, name: C.peer.n, cosm: C.peer.c }, key, 'l'));
+            }
+            const only = faces.get(key);
+            const size = gridFor(1, W, H)(0);
+            sizeFace(only, size.w, size.h);
+            only.hit.hidden = true;
+            fill(ui.body, [only.el]);
+            return paintViews(1);
         }
         if (!room) return;
 
         const people = visiblePeople();
-        const size = sizeFor(people.length, people.some((p) => (person(p).cosm || {}).f));
-        ui.body.style.setProperty('--s', size + 'px');
+        if (people.length < 2) state.view = 'grid';
+        const big = state.view === 'big' ? people.find((p) => p.identity === state.big) || people[0] : null;
+        state.big = big ? big.identity : '';
+        const narrow = slim.matches;
+        const sizeOf = big ? null : gridFor(people.length, W, H);
         const wanted = [];
-        people.forEach((participant) => {
+        people.forEach((participant, i) => {
             const who = person(participant);
             let face = faces.get(participant.identity);
-            if (!face || face.lod !== (size <= 96 ? 'm' : 'l')) {
-                face = buildFace(who, size);
+            if (!face) {
+                face = buildFace(who, participant.identity, 'm', people.length > 12);
                 faces.set(participant.identity, face);
             }
-            const quiet = !who.mine && prefs.vol[who.id] === 0;
             const open = who.mine ? state.mic : participant.isMicrophoneEnabled;
             const passing = !who.mine && (!room.remoteParticipants.has(participant.identity) || calm.get(participant.identity) > Date.now());
             if (open || !passing) face.mute.hidden = open;
-            face.el.style.setProperty('--s', size + 'px');
-            face.el.classList.toggle('is-quiet', quiet);
-            wanted.push(face.el);
+            face.deaf.hidden = !(who.mine && state.deaf);
+            face.quiet.hidden = who.mine || prefs.vol[who.id] !== 0;
+            face.el.classList.toggle('is-quiet', !face.quiet.hidden);
+            face.hit.hidden = people.length < 2;
+            face.hit.setAttribute('aria-label', participant === big ? t('vw_grid') : t('vw_card_big', { name: who.name }));
+
+            if (!big) {
+                const size = sizeOf(i);
+                sizeFace(face, size.w, size.h);
+            } else if (participant === big) {
+                if (narrow) sizeFace(face, W, Math.round(Math.min(W * 9 / 16, H * 0.55)));
+                else sizeFace(face, W - SIDE - 14, H);
+            } else if (narrow) {
+                const w = Math.floor((W - 10) / 2);
+                sizeFace(face, w, Math.round(w * 0.72));
+            } else sizeFace(face, SIDE, Math.round(SIDE * 9 / 16));
+            if (participant !== big) wanted.push(face.el);
         });
-        [...faces.keys()].forEach((key) => {
-            if (!people.some((p) => p.identity === key)) faces.delete(key);
+        [...faces].forEach(([key, face]) => {
+            if (people.some((p) => p.identity === key)) return;
+            if (watcher) watcher.unobserve(face.el);
+            faces.delete(key);
         });
-        // Si tocca il DOM solo se è cambiato chi c'è: le cornici animate non ripartono.
-        if (wanted.length !== ui.body.children.length || wanted.some((el, i) => ui.body.children[i] !== el)) ui.body.replaceChildren(...wanted);
+        ui.body.classList.toggle('is-big', !!big);
+        ui.body.classList.toggle('is-many', people.length > 9);
+        if (big) {
+            fill(ui.side, wanted);
+            fill(ui.body, [faces.get(big.identity).el, ui.side]);
+        } else fill(ui.body, wanted);
+        if (Cosm) Cosm.observe(ui.body);
+        paintViews(people.length);
         paintSub();
     }
 
@@ -382,7 +584,7 @@
     function paintFoot() {
         if (state.phase === 'over') return void K.clear(ui.foot);
         const label = prefs.ptt ? t('vw_ptt') : t(state.mic ? 'vw_mic_off' : 'vw_mic_on');
-        micBtn.title = label;
+        micBtn.title = label + (prefs.ptt || touch ? '' : ' (M)');
         micBtn.setAttribute('aria-label', label);
         micBtn.setAttribute('aria-pressed', String(state.mic));
         micBtn.classList.toggle('is-off', !state.mic && !prefs.ptt);
@@ -390,8 +592,37 @@
         micBtn.disabled = !room || state.phase === 'start';
         // Si cambia solo la classe: togliere l'icona mentre la si preme farebbe perdere il clic.
         micIcon.className = 'fa-solid ' + (state.mic ? 'fa-microphone' : 'fa-microphone-slash');
+        const ears2 = t(state.deaf ? 'vw_deaf_off' : 'vw_deaf_on');
+        deafBtn.title = ears2 + (touch ? '' : ' (D)');
+        deafBtn.setAttribute('aria-label', ears2);
+        deafBtn.setAttribute('aria-pressed', String(state.deaf));
+        deafBtn.classList.toggle('is-off', state.deaf);
+        deafBtn.disabled = micBtn.disabled;
         // Con le impostazioni aperte in basso c'è «Fatto»: deve restare lì.
-        if (!micBtn.isConnected && !state.settings) ui.foot.replaceChildren(micBtn, gearBtn, endBtn);
+        if (!micBtn.isConnected && !state.settings) ui.foot.replaceChildren(touch ? micBtn : h('div', { class: 'vk2' }, micBtn, pickBtn), deafBtn, gearBtn, endBtn);
+    }
+
+    // ── Cuffie: non sento nessuno, e nessuno mi sente ──────────────────────
+
+    const applyDeaf = () => [...ui.sounds.children].forEach((el) => (el.muted = state.deaf));
+    /** La libreria, quando fa ripartire l'audio, toglie il muto a tutti. */
+    const soundOn = () => (room ? room.startAudio().catch(() => {}).then(applyDeaf) : null);
+
+    function setDeaf(on) {
+        if (!room || state.phase === 'over' || state.deaf === on) return;
+        state.deaf = on;
+        applyDeaf();
+        if (on) {
+            state.micBack = state.opening ? state.want : state.mic;
+            if (state.opening) state.want = false;
+            else setMic(false);
+        } else if (state.micBack && !prefs.ptt) {
+            if (state.opening) state.want = true;
+            else setMic(true);
+        }
+        paintFoot();
+        paintPeople();
+        tell();
     }
 
     // ── Microfono ──────────────────────────────────────────────────────────
@@ -497,6 +728,10 @@
     /** `again`: rimetterlo su, anche se risulta già acceso. */
     async function setMic(on, again) {
         if (!room || state.phase === 'over') return;
+        if (on && state.deaf) { // riaccendere il microfono riaccende anche le cuffie
+            state.deaf = false;
+            applyDeaf();
+        }
         state.wish = on; // detto mentre il microfono sta ancora cambiando: vale appena ha finito
         if (state.micBusy || (on === state.mic && !again)) return;
         state.micBusy = true;
@@ -555,6 +790,15 @@
     });
     window.addEventListener('blur', () => prefs.ptt && hold(false));
 
+    // M microfono, D cuffie, F schermo intero.
+    window.addEventListener('keydown', (event) => {
+        if (DOCK || event.repeat || event.ctrlKey || event.metaKey || event.altKey || typing(event) || document.querySelector('.ck-dialog, .ck-menu') || !room || state.settings) return;
+        const key = event.key.toLowerCase();
+        if (key === 'm' && !prefs.ptt && !state.opening) setMic(!state.mic);
+        else if (key === 'd') setDeaf(!state.deaf);
+        else if (key === 'f') (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
+    });
+
     // ── Suoni ──────────────────────────────────────────────────────────────
 
     /** Note brevi, disegnate dal browser: [[frequenza, inizio, durata], ...]. */
@@ -605,6 +849,9 @@
         state.want = before ? !!before.mic : !isGlobal;
         state.opening = true;
         state.resumed = before;
+        state.deaf = !!(before && before.deaf);
+        state.micBack = !!(before && before.micBack);
+        state.view = 'grid';
         state.bye = false;
         if (before) state.call = Number(before.call) || state.call;
         notes.clear();
@@ -649,7 +896,7 @@
             audioCaptureDefaults: capture(),
             audioOutput: prefs.out ? { deviceId: prefs.out } : undefined,
             // 32 kbit bastano per la voce. Con tante persone la copia di riserva (red) raddoppierebbe
-            // quello che esce dal portatile: nella voce globale si lascia stare.
+            // quello che esce dal server: nella voce globale si lascia stare.
             publishDefaults: { audioPreset: { maxBitrate: 32000 }, dtx: true, red: !isGlobal },
             // Chiudere la pagina non è riattaccare: se ne occupa «pagehide», qui sotto.
             disconnectOnPageLeave: false,
@@ -810,6 +1057,7 @@
             hush((el) => el.dataset.who === p.identity);
             const sound = track.attach();
             sound.dataset.who = p.identity;
+            sound.muted = state.deaf;
             sound.dataset.sid = p.sid; // chi si ricollega ha la stessa identità ma un sid nuovo
             ui.sounds.append(sound);
             const volume = prefs.vol[uid(p)];
@@ -846,7 +1094,7 @@
             }, 2500);
         });
         on(E.AudioPlaybackStatusChanged, () => note('sound', live.canPlaybackAudio ? null : {
-            icon: 'fa-solid fa-volume-xmark', text: t(DOCK ? 'vw_note_sound_dock' : 'vw_note_sound'), label: t('vw_note_sound_on'), onClick: () => live.startAudio()
+            icon: 'fa-solid fa-volume-xmark', text: t(DOCK ? 'vw_note_sound_dock' : 'vw_note_sound'), label: t('vw_note_sound_on'), onClick: soundOn
         }));
         on(E.Disconnected, (reason) => {
             // In entrata non è una linea caduta: ci pensa chi aspetta connect(), con «Voce non disponibile».
@@ -1094,6 +1342,34 @@
         }
     }
 
+    const canPickOut = !!(LK && LK.supportsAudioOutputSelection && LK.supportsAudioOutputSelection());
+    const useOut = (id) => room && room.switchActiveDevice('audiooutput', id || 'default');
+    const useMic = async () => {
+        const pub = micTrack();
+        if (pub && pub.track) await pub.track.restartTrack(capture());
+    };
+
+    /** La tendina accanto al microfono: si cambia dispositivo senza aprire le impostazioni. */
+    async function pickDevices(anchor) {
+        const [ins, outs] = await Promise.all([devices('audioinput'), canPickOut ? devices('audiooutput') : []]);
+        const group = (label, list, key, apply) => [
+            { node: h('div', { class: 'vm__label' }, label) },
+            ...[{ deviceId: '', label: t('vw_default') }, ...list].map((d) => ({
+                label: d.label, icon: (prefs[key] || '') === d.deviceId ? 'fa-solid fa-check' : '',
+                onSelect: async () => {
+                    prefs[key] = d.deviceId;
+                    savePrefs();
+                    try {
+                        await apply(d.deviceId);
+                    } catch (error) {
+                        micProblem(error);
+                    }
+                }
+            }))
+        ];
+        K.menu(anchor, [...group(t('vw_mic'), ins, 'in', useMic), canPickOut ? { divider: true } : null, ...(canPickOut ? group(t('vw_out'), outs, 'out', useOut) : [])], { sheet: touch });
+    }
+
     function openSettings() {
         if (state.phase === 'over') return;
         state.settings = true;
@@ -1130,13 +1406,11 @@
         };
 
         const restart = async () => {
-            const pub = micTrack();
-            if (pub && pub.track) await pub.track.restartTrack(capture());
+            await useMic();
             await openMeter(bars);
         };
         const mic = picker('audioinput', 'in', restart);
-        const out = LK.supportsAudioOutputSelection && LK.supportsAudioOutputSelection()
-            ? picker('audiooutput', 'out', (id) => room && room.switchActiveDevice('audiooutput', id || 'default')) : null;
+        const out = canPickOut ? picker('audiooutput', 'out', useOut) : null;
         const toggle = (key, label, apply) => {
             const box = h('input', { type: 'checkbox' });
             box.checked = !!prefs[key];
@@ -1152,6 +1426,7 @@
             return h('label', { class: 'ck-switch' }, h('span', null, label), box, h('i'));
         };
 
+        ui.views.hidden = true;
         ui.body.className = 'vs';
         ui.body.replaceChildren(...[
             h('div', null, h('span', { class: 'vs__label' }, t('vw_mic')), mic.button),
@@ -1251,7 +1526,7 @@
         const top = DOCK ? NOTE_ORDER.map((key) => notes.get(key)).find(Boolean) : null;
         return {
             t: 'state', by: ME, me: C.me.id, kind: C.kind, id: C.id, call: state.call, title: C.title, phase: then ? then.phase : state.phase, since: then ? then.since : (isGlobal ? 0 : state.since),
-            until: then ? then.until : (state.phase === 'ringing' ? state.until : 0), mic: state.opening ? state.want : state.mic, ptt: !!prefs.ptt, had: !!(pub && pub.track), dock: DOCK,
+            until: then ? then.until : (state.phase === 'ringing' ? state.until : 0), mic: state.opening ? state.want : state.mic, ptt: !!prefs.ptt, had: !!(pub && pub.track), dock: DOCK, deaf: state.deaf, micBack: state.micBack,
             note: top ? top.text : '', mute: notes.has('sound'), face: isPrivate ? { id: C.peer.id, f: C.peer.c && C.peer.c.f } : null, img: C.avatar || ''
         };
     }
@@ -1317,7 +1592,7 @@
             state.want = !state.want;
             tell();
         } else if (data.t === 'hold') hold(prefs.ptt && !!data.on);
-        else if (data.t === 'sound') room && room.startAudio().catch(() => {});
+        else if (data.t === 'sound') soundOn();
         else if (data.t === 'leave' && state.phase !== 'over') {
             // Prima si rientra, poi si esce: LiveKit altrimenti terrebbe dentro ancora per un po' la connessione di prima.
             if (state.phase === 'start') state.bye = true;
@@ -1377,7 +1652,9 @@
     window.addEventListener('pageshow', (event) => {
         if (event.persisted) window.location.reload();
     });
-    window.addEventListener('resize', paintPeople, { passive: true });
+    // Cambia la finestra, o compare un avviso sopra: le card si rifanno la misura.
+    if ('ResizeObserver' in window) new ResizeObserver(() => requestAnimationFrame(paintPeople)).observe(ui.body);
+    else window.addEventListener('resize', paintPeople, { passive: true });
     window.addEventListener('pointerdown', () => ctx && audio(), { passive: true }); // l'audio era fermo in attesa di un gesto
 
     // ── Avvio ──────────────────────────────────────────────────────────────

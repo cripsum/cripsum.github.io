@@ -5,7 +5,7 @@ require_once '../config/database.php';
 require_once '../includes/functions.php';
 checkBan($mysqli);
 
-$lastUpdated = '30 dicembre 2026';
+$lastUpdated = '1 gennaio 2027';
 ?>
 <!DOCTYPE html>
 <html lang="it"<?= cripsum_theme_html_attr() ?>>
@@ -259,7 +259,7 @@ $lastUpdated = '30 dicembre 2026';
                                 <tr>
                                     <td>Server del team</td>
                                     <td>Fa girare il bot Discord (presenza, ruoli, ticket, notifiche) e le chiamate vocali</td>
-                                    <td>Italia</td>
+                                    <td>Italia; per le chiamate anche Polonia (server OVHcloud)</td>
                                 </tr>
                                 <tr>
                                     <td>PayPal, Stripe</td>
