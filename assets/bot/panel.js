@@ -72,6 +72,10 @@
             expired: 'La sessione è scaduta: ricarica la pagina e riprova.',
             leave: 'Hai modifiche non salvate. Vuoi lasciarle perdere?',
             none: 'Nessuno',
+            logOff: 'Spento',
+            logMain: 'Canale principale',
+            logAll: 'Tutti insieme',
+            logMixed: 'Diversi fra loro',
             addRole: 'Aggiungi ruolo',
             remove: 'Togli',
             add: 'Aggiungi',
@@ -171,6 +175,10 @@
             expired: 'Your session expired: reload the page and try again.',
             leave: 'You have unsaved changes. Discard them?',
             none: 'None',
+            logOff: 'Off',
+            logMain: 'Main channel',
+            logAll: 'All at once',
+            logMixed: 'Different',
             addRole: 'Add role',
             remove: 'Remove',
             add: 'Add',
@@ -261,6 +269,7 @@
             'bot_permission:manage_messages': 'A Poppy manca il permesso «Gestisci messaggi».',
             'bot_permission:manage_threads': 'A Poppy manca il permesso «Gestisci thread».',
             'bot_permission:manage_roles': 'A Poppy manca il permesso «Gestisci ruoli».',
+            'bot_permission:view_audit_log': 'A Poppy manca il permesso «Visualizza registro di controllo»: i log non possono dire chi ha fatto una cosa.',
         },
         en: {
             required: 'This is required while the module is on.',
@@ -298,6 +307,7 @@
             'bot_permission:manage_messages': 'Poppy is missing the "Manage Messages" permission.',
             'bot_permission:manage_threads': 'Poppy is missing the "Manage Threads" permission.',
             'bot_permission:manage_roles': 'Poppy is missing the "Manage Roles" permission.',
+            'bot_permission:view_audit_log': 'Poppy is missing the "View Audit Log" permission: the logs can\'t say who did something.',
         }
     }[LANG];
 
@@ -464,7 +474,8 @@
         return code ? `<span class="bp-error">${esc(ERRORS[code] || code)}</span>` : '';
     }
 
-    function channelOptions(spec, value) {
+    /** I canali fra cui scegliere, senza la voce vuota. */
+    function channelList(spec, value) {
         const kinds = spec.kinds || ['text', 'announcement'];
         const need = spec.need || [];
 
@@ -477,7 +488,7 @@
                 // Un canale gia' scelto resta selezionabile anche se adesso
                 // manca un permesso: si deve poter vedere cosa e' salvato.
                 // Il cancelletto e' dei canali di testo: un vocale non lo ha.
-                const mark = channel.kind === 'voice' ? '' : '# ';
+                const mark = ['voice', 'category'].includes(channel.kind) ? '' : '# ';
 
                 return `<option value="${esc(channel.id)}"${channel.id === value ? ' selected' : ''}${missing && channel.id !== value ? ' disabled' : ''}>${mark}${esc(channel.name)}${esc(note)}</option>`;
             });
@@ -486,7 +497,43 @@
             ? `<option value="${esc(value)}" selected>${esc(ERRORS.channel)}</option>`
             : '';
 
-        return `<option value="">${esc(S.none)}</option>${gone}${options.join('')}`;
+        return gone + options.join('');
+    }
+
+    const channelOptions = (spec, value) => `<option value="">${esc(S.none)}</option>${channelList(spec, value)}`;
+
+    /** Un tipo di log: spento, nel canale principale o in un canale tutto suo. */
+    function logOptions(spec, value, first = '') {
+        const option = (id, text, chosen) => `<option value="${id}"${chosen ? ' selected' : ''}>${esc(text)}</option>`;
+
+        return first
+            + option('off', S.logOff, value === false)
+            + option('main', S.logMain, value === true)
+            + channelList(spec, typeof value === 'string' ? value : '');
+    }
+
+    const logTypes = (moduleId, section) => Object.entries(state.data.modules[moduleId].fields)
+        .filter(([, spec]) => spec.type === 'log' && spec.section === section);
+
+    /** La scelta che hanno in comune tutti i tipi di un gruppo, o undefined se sono diverse. */
+    function sharedRoute(moduleId, section) {
+        const config = current(moduleId).config;
+        const values = new Set(logTypes(moduleId, section).map(([key]) => config[key]));
+        return values.size === 1 ? [...values][0] : undefined;
+    }
+
+    /** La riga che cambia un gruppo intero in una volta. */
+    function logGroupRow(moduleId, section) {
+        const types = logTypes(moduleId, section);
+        // Il canale deve andare bene a tutti: si chiedono i permessi di chi ne vuole di piu'.
+        const need = [...new Set(types.flatMap(([, spec]) => spec.need || []))];
+        const shared = sharedRoute(moduleId, section);
+        const mixed = `<option value=""${shared === undefined ? ' selected' : ''} disabled hidden>${esc(S.logMixed)}</option>`;
+
+        return `<div class="bp-setting">
+            <div><p class="bp-setting__name">${esc(S.logAll)}</p></div>
+            <div class="bp-setting__control"><select class="nx-input nx-select" data-log-all="${esc(section)}" data-log-module="${esc(moduleId)}" aria-label="${esc(S.logAll)}">${logOptions({ ...types[0][1], need }, shared, mixed)}</select></div>
+        </div>`;
     }
 
     function roleChip(role, id, removable, path, moduleId) {
@@ -557,6 +604,9 @@
 
             case 'channel':
                 return `<select class="nx-input nx-select${invalid}" ${attrs} aria-label="${label}">${channelOptions(spec, value)}</select>`;
+
+            case 'log':
+                return `<select class="nx-input nx-select${invalid}" ${attrs} aria-label="${label}">${logOptions(spec, value)}</select>`;
 
             case 'roles':
                 return rolesControl(moduleId, path, spec, value);
@@ -664,15 +714,23 @@
         const config = current(moduleId).config;
         const entries = Object.entries(module.fields).filter(([key]) => !only || only.includes(key));
 
-        const single = entries.filter(([, spec]) => spec.type !== 'list')
-            .map(([key, spec]) => settingRow(moduleId, key, spec, config[key]))
-            .join('');
+        const row = ([key, spec]) => settingRow(moduleId, key, spec, config[key]);
+        const single = entries.filter(([, spec]) => spec.type !== 'list' && !spec.section).map(row).join('');
+
+        // I moduli con molte impostazioni le dividono in gruppi, ognuno col suo titolo.
+        const sections = Object.entries(module.sections || {}).map(([id, title]) => {
+            const inside = entries.filter(([, spec]) => spec.section === id);
+            return inside.length ? `<section>
+                <h3 class="bp-h">${esc(tr(title))}</h3>
+                <div class="bp-settings">${inside[0][1].type === 'log' ? logGroupRow(moduleId, id) : ''}${inside.map(row).join('')}</div>
+            </section>` : '';
+        }).join('');
 
         const lists = entries.filter(([, spec]) => spec.type === 'list')
             .map(([key, spec]) => listField(moduleId, key, spec, config[key]))
             .join('');
 
-        return { single, lists };
+        return { single, sections, lists };
     }
 
     /* ── Pagine di ingresso ───────────────────────────────── */
@@ -919,10 +977,11 @@
     function genericSection(moduleId) {
         return {
             render() {
-                const { single, lists } = moduleFields(moduleId);
+                const { single, sections: groups, lists } = moduleFields(moduleId);
 
                 return `${moduleHead(moduleId)}
                     ${single ? `<section class="bp-settings">${single}</section>` : ''}
+                    ${groups}
                     ${lists}`;
             }
         };
@@ -1199,6 +1258,8 @@
                 return target.checked;
             case 'int':
                 return target.value === '' ? '' : Number(target.value);
+            case 'log':
+                return { off: false, main: true }[target.value] ?? target.value;
             case 'users':
                 return target.value.split(/[\s,]+/).map(id => id.trim()).filter(Boolean);
             case 'choice': {
@@ -1226,6 +1287,14 @@
         setPath(draft.config, target.dataset.p, readControl(target));
         markDirty(target.dataset.m);
 
+        // La riga del gruppo segue i suoi tipi.
+        if (target.dataset.t === 'log') {
+            const { section } = fieldSpecAt(target.dataset.m, target.dataset.p);
+            const shared = sharedRoute(target.dataset.m, section);
+            const group = root.querySelector(`[data-log-all="${section}"]`);
+            if (group) group.value = shared === undefined ? '' : shared === true ? 'main' : shared === false ? 'off' : shared;
+        }
+
         // Il campione del colore e il suo codice restano allineati.
         if (target.dataset.t === 'color') {
             const pair = target.closest('.bp-color');
@@ -1245,6 +1314,15 @@
             const list = getPath(draft.config, target.dataset.p) || [];
             setPath(draft.config, target.dataset.p, [...list, target.value]);
             markDirty(target.dataset.m);
+            return renderSection();
+        }
+
+        if (target.matches('[data-log-all]') && target.value) {
+            const { logModule, logAll } = target.dataset;
+            const value = { off: false, main: true }[target.value] ?? target.value;
+            const draft = draftOf(logModule);
+            for (const [key] of logTypes(logModule, logAll)) draft.config[key] = value;
+            markDirty(logModule);
             return renderSection();
         }
 

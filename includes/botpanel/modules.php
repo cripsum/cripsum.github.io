@@ -45,6 +45,18 @@ function botpanel_modules(): array
 {
     $channelText = ['text', 'announcement'];
 
+    // Un tipo di log: spento, nel canale principale o in uno tutto suo. Chiavi e
+    // valori di partenza sono gli stessi di presence-bot/src/server-log/types.js.
+    // `$files`: il bot ci ricarica degli allegati, quindi li' deve poterlo fare.
+    $log = static fn(string $section, bool $on, string $it, string $en, bool $files = false): array => [
+        'type' => 'log',
+        'section' => $section,
+        'default' => $on,
+        'kinds' => $channelText,
+        'need' => $files ? ['send', 'embed', 'attach'] : ['send', 'embed'],
+        'label' => botpanel_t($it, $en),
+    ];
+
     return [
         'general' => [
             'icon' => 'fa-user-shield',
@@ -1072,41 +1084,85 @@ function botpanel_modules(): array
             'ready' => true,
             'name' => botpanel_t('Log del server', 'Server log'),
             'lead' => botpanel_t(
-                'Tiene traccia di quello che succede nel server in un canale che scegli tu.',
-                'Keeps track of what happens in the server, in a channel you choose.'
+                'Tiene traccia di quello che succede nel server, nei canali che scegli tu.',
+                'Keeps track of what happens in the server, in the channels you choose.'
             ),
+            'sections' => [
+                'messages' => botpanel_t('Messaggi', 'Messages'),
+                'members' => botpanel_t('Membri', 'Members'),
+                'moderation' => botpanel_t('Moderazione', 'Moderation'),
+                'voice' => botpanel_t('Canali vocali', 'Voice channels'),
+                'channels' => botpanel_t('Canali e discussioni', 'Channels and threads'),
+                'server' => botpanel_t('Ruoli e server', 'Roles and server'),
+            ],
             'fields' => [
                 'channel_id' => [
                     'type' => 'channel',
                     'kinds' => $channelText,
-                    'need' => ['send', 'embed'],
-                    'required' => true,
-                    'label' => botpanel_t('Canale', 'Channel'),
+                    'need' => ['send', 'embed', 'attach'],
+                    'label' => botpanel_t('Canale principale', 'Main channel'),
                 ],
-                'message_delete' => [
-                    'type' => 'bool',
-                    'default' => true,
-                    'label' => botpanel_t('Messaggi cancellati', 'Deleted messages'),
-                ],
-                'message_edit' => [
-                    'type' => 'bool',
-                    'default' => true,
-                    'label' => botpanel_t('Messaggi modificati', 'Edited messages'),
-                ],
-                'member_join' => [
-                    'type' => 'bool',
-                    'default' => true,
-                    'label' => botpanel_t('Ingressi', 'Joins'),
-                ],
-                'member_leave' => [
-                    'type' => 'bool',
-                    'default' => true,
-                    'label' => botpanel_t('Uscite', 'Leaves'),
-                ],
-                'role_change' => [
-                    'type' => 'bool',
-                    'default' => false,
-                    'label' => botpanel_t('Cambi di ruolo', 'Role changes'),
+
+                // Messaggi
+                'message_delete' => $log('messages', true, 'Messaggi cancellati', 'Deleted messages', true),
+                'message_bulk' => $log('messages', true, 'Messaggi cancellati in blocco', 'Messages deleted in bulk', true),
+                'message_edit' => $log('messages', true, 'Messaggi modificati', 'Edited messages', true),
+                'message_pin' => $log('messages', false, 'Messaggi fissati', 'Pinned messages'),
+
+                // Membri
+                'member_join' => $log('members', true, 'Ingressi', 'Joins'),
+                'member_leave' => $log('members', true, 'Uscite', 'Leaves'),
+                'role_change' => $log('members', false, 'Ruoli dati e tolti', 'Roles given and taken'),
+                'nick_change' => $log('members', false, 'Soprannomi', 'Nicknames'),
+                'profile_change' => $log('members', false, 'Nome e avatar', 'Name and avatar'),
+                'boost' => $log('members', true, 'Boost', 'Boosts'),
+
+                // Moderazione
+                'member_ban' => $log('moderation', true, 'Ban', 'Bans'),
+                'member_unban' => $log('moderation', true, 'Ban tolti', 'Bans removed'),
+                'member_kick' => $log('moderation', true, 'Espulsioni', 'Kicks'),
+                'member_timeout' => $log('moderation', true, 'Timeout', 'Timeouts'),
+
+                // Canali vocali
+                'voice_join' => $log('voice', true, 'Chi entra', 'Joining'),
+                'voice_leave' => $log('voice', true, 'Chi esce', 'Leaving'),
+                'voice_move' => $log('voice', true, 'Chi si sposta o viene spostato', 'Moving or being moved'),
+                'voice_mute' => $log('voice', true, 'Silenziati o assordati per tutti', 'Server mutes and deafens'),
+                'voice_share' => $log('voice', false, 'Schermo e videocamera', 'Screen share and camera'),
+
+                // Canali e discussioni
+                'channel_create' => $log('channels', true, 'Canali creati', 'Channels created'),
+                'channel_delete' => $log('channels', true, 'Canali cancellati', 'Channels deleted'),
+                'channel_update' => $log('channels', true, 'Canali modificati', 'Channels changed'),
+                'channel_permissions' => $log('channels', true, 'Permessi dei canali', 'Channel permissions'),
+                'thread_create' => $log('channels', false, 'Discussioni aperte', 'Threads opened'),
+                'thread_delete' => $log('channels', false, 'Discussioni cancellate', 'Threads deleted'),
+                'thread_update' => $log('channels', false, 'Discussioni modificate', 'Threads changed'),
+
+                // Ruoli e server
+                'role_create' => $log('server', true, 'Ruoli creati', 'Roles created'),
+                'role_delete' => $log('server', true, 'Ruoli cancellati', 'Roles deleted'),
+                'role_update' => $log('server', true, 'Ruoli modificati', 'Roles changed'),
+                'server_update' => $log('server', true, 'Impostazioni del server', 'Server settings'),
+                'emoji_change' => $log('server', false, 'Emoji, sticker e suoni', 'Emojis, stickers and sounds'),
+                'invite_create' => $log('server', false, 'Inviti creati', 'Invites created'),
+                'invite_delete' => $log('server', false, 'Inviti cancellati', 'Invites deleted'),
+                'event_change' => $log('server', false, 'Eventi in programma', 'Scheduled events'),
+                'integration_change' => $log('server', true, 'Bot, webhook e integrazioni', 'Bots, webhooks and integrations'),
+
+                'ignored' => [
+                    'type' => 'list',
+                    'max' => 30,
+                    'label' => botpanel_t('Canali esclusi', 'Excluded channels'),
+                    'add' => botpanel_t('Aggiungi canale', 'Add channel'),
+                    'item' => [
+                        'channel_id' => [
+                            'type' => 'channel',
+                            'kinds' => ['text', 'announcement', 'forum', 'voice', 'category'],
+                            'required' => true,
+                            'label' => botpanel_t('Canale o categoria', 'Channel or category'),
+                        ],
+                    ],
                 ],
             ],
         ],
@@ -1502,6 +1558,33 @@ function botpanel_with_defaults(array $fields, array $config): array
 }
 
 /**
+ * Cosa non va in un canale scelto: 'channel' se non e' di questo server o non
+ * e' del tipo giusto, 'bot_cannot:...' se al bot manca un permesso li', '' se
+ * va bene.
+ *
+ * @param array<string, mixed> $spec
+ * @param array<string, mixed> $ctx
+ */
+function botpanel_channel_problem(string $id, array $spec, array $ctx): string
+{
+    $channel = $ctx['channels'][$id] ?? null;
+    $kinds = $spec['kinds'] ?? ['text', 'announcement'];
+
+    // Un canale che il bot non ha elencato non e' di questo server.
+    if (!botpanel_is_snowflake($id) || !$channel || !in_array($channel['kind'] ?? '', $kinds, true)) {
+        return 'channel';
+    }
+
+    foreach ((array)($spec['need'] ?? []) as $ability) {
+        if (empty($channel['bot'][$ability]) || empty($channel['bot']['view'])) {
+            return 'bot_cannot:' . $ability;
+        }
+    }
+
+    return '';
+}
+
+/**
  * Controlla un gruppo di campi. Restituisce i valori puliti; gli errori si
  * accumulano in `$errors` come [percorso => codice].
  *
@@ -1619,22 +1702,34 @@ function botpanel_validate_fields(array $fields, $input, array $ctx, array &$err
                     $out[$key] = '';
                     break;
                 }
-                $channel = $ctx['channels'][$value] ?? null;
-                $kinds = $spec['kinds'] ?? ['text', 'announcement'];
-                // Un canale che il bot non ha elencato non e' di questo server.
-                if (!botpanel_is_snowflake($value) || !$channel || !in_array($channel['kind'] ?? '', $kinds, true)) {
-                    if (!empty($ctx['lenient'])) {
-                        $out[$key] = '';
-                        break;
-                    }
-                    $errors[$at] = 'channel';
+                $problem = botpanel_channel_problem($value, $spec, $ctx);
+                if ($problem === 'channel' && !empty($ctx['lenient'])) {
+                    $out[$key] = '';
                     break;
                 }
-                foreach ((array)($spec['need'] ?? []) as $ability) {
-                    if (empty($channel['bot'][$ability]) || empty($channel['bot']['view'])) {
-                        $errors[$at] = 'bot_cannot:' . $ability;
-                        break 2;
-                    }
+                if ($problem !== '') {
+                    $errors[$at] = $problem;
+                    break;
+                }
+                $out[$key] = $value;
+                break;
+
+            // Un tipo di log: false spento, true nel canale principale, oppure
+            // l'ID di un canale tutto suo.
+            case 'log':
+                if ($raw === null || is_bool($raw)) {
+                    $out[$key] = $raw ?? (bool)botpanel_field_default($spec);
+                    break;
+                }
+                $value = is_string($raw) ? trim($raw) : '';
+                $problem = botpanel_channel_problem($value, $spec, $ctx);
+                if ($problem === 'channel' && !empty($ctx['lenient'])) {
+                    $out[$key] = true;
+                    break;
+                }
+                if ($problem !== '') {
+                    $errors[$at] = $problem;
+                    break;
                 }
                 $out[$key] = $value;
                 break;
@@ -1849,6 +1944,22 @@ function botpanel_cross_checks(string $module, array $config, array $ctx): array
 
     if ($module === 'automod' && $enabled && $config['words'] !== 'off' && $config['words_list'] === '') {
         $errors['words_list'] = 'required';
+    }
+
+    if ($module === 'logs') {
+        $types = array_intersect_key($config, array_filter(
+            botpanel_modules()['logs']['fields'],
+            static fn(array $spec): bool => $spec['type'] === 'log'
+        ));
+        // Il canale principale serve a chi lo usa: se ogni tipo ha il suo, no.
+        $uses = in_array(true, $types, true) || array_filter($types, 'is_string') === [];
+        if ($enabled && $config['channel_id'] === '' && $uses) {
+            $errors['channel_id'] = 'required';
+        }
+        $ignored = array_filter(array_column($config['ignored'], 'channel_id'));
+        if (count($ignored) !== count(array_unique($ignored))) {
+            $errors['ignored'] = 'duplicate';
+        }
     }
 
     if ($module === 'levels') {

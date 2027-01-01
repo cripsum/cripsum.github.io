@@ -38,6 +38,8 @@ foreach (botpanel_modules() as $id => $definition) {
         'toggle' => !empty($definition['toggle']),
         'name' => $definition['name'],
         'lead' => $definition['lead'],
+        // I titoli dei gruppi, per i moduli con molte impostazioni.
+        'sections' => $definition['sections'] ?? (object)[],
         'fields' => botpanel_fields_for($definition['fields'], $isHome),
         'enabled' => $enabled,
         // false = mai salvato dal pannello. Nel server di Cripsum vuol dire
@@ -73,6 +75,7 @@ $needs = [
     'roles' => ['manage_roles'],
     'verify' => ['manage_roles'],
     'automod' => ['manage_messages'],
+    'logs' => ['view_audit_log'],
 ];
 
 // Questi servono solo se e' stata fatta una certa scelta.
