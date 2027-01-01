@@ -555,7 +555,7 @@ Se vedi l'errore 525, rimetti la nuvola grigia, aspetta il certificato e riprova
 
 1. In **hPanel** apri *File → Gestione file* ed entra in `public_html/deliverit`.
 2. Crea la cartella `files`, se non c'è, ed entra.
-3. Carica `DeliverIt-Beta-0.9.19.zip`, che sta nella cartella `Builds` del gioco. Lascia la pagina aperta fino alla fine.
+3. Carica `DeliverIt-Beta-0.9.20.zip`, che sta nella cartella `Builds` del gioco. Lascia la pagina aperta fino alla fine.
 4. Se dice che è troppo grande, usa FileZilla con i dati di *File → Account FTP* e trascinalo nella stessa cartella.
 5. Premi *Scarica* dalla pagina e apri il gioco.
 

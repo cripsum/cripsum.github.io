@@ -39,7 +39,7 @@ Prima di pubblicare si guarda con `npm run guarda`.
 L'impronta si ottiene così:
 
 ```powershell
-Get-FileHash .\DeliverIt-Beta-0.9.19.zip -Algorithm SHA256
+Get-FileHash .\DeliverIt-Beta-0.9.20.zip -Algorithm SHA256
 ```
 
 ## Su un computer nuovo

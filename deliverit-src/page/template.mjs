@@ -1,5 +1,5 @@
 // Lo stampo della pagina: uno solo per le due lingue. I testi stanno in en.json e it.json.
-const LINKS = { discord: 'https://discord.gg/XdheJHVURw', tiktok: 'https://www.tiktok.com/@ohpygames', youtube: 'https://www.youtube.com/@OHPYGames', cripsum: 'https://cripsum.com/' };
+const LINKS = { discord: 'https://discord.gg/wxD7KvH5u9', tiktok: 'https://www.tiktok.com/@ohpygames', youtube: 'https://www.youtube.com/@OHPYGames', cripsum: 'https://cripsum.com/' };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 // Gira prima di tutto il resto: decide subito fra pagina in 3D e pagina ferma, così niente salta mentre si carica.
