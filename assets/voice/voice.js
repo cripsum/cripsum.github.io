@@ -1,10 +1,11 @@
 /**
- * Cripsum™ — le chiamate fuori dalla loro finestra: il riquadro di chi sta
+ * Cripsum™ — le chiamate nelle pagine del sito: il riquadro di chi sta
  * chiamando, la barra piccola mentre si è in chiamata, le strisce «chi c'è» e
- * l'apertura della finestra (assets/voice/call.js).
+ * la pagina che porta la chiamata.
  *
- * Se quella finestra si chiude, o se si cambia pagina, la chiamata va avanti
- * qui: vedi «La chiamata senza finestra».
+ * La schermata vera è assets/voice/call.js. Nelle chat si vede dentro al
+ * pannello dei messaggi (assets/voice/stage.js); nelle altre pagine la chiamata
+ * va avanti senza farsi vedere: vedi «Chi porta la chiamata».
  *
  * Le chat lo caricano con la pagina; sulle altre lo carica assets/rt/rt.js
  * solo quando serve: squilla qualcosa, o c'è una chiamata aperta.
@@ -22,12 +23,12 @@
         it: {
             calling: 'Ti sta chiamando', answer: 'Rispondi', decline: 'Rifiuta', join: 'Entra', inside: 'Sei dentro', open: 'Apri la chiamata',
             down: 'Voce non disponibile', micOn: 'Accendi il microfono', micOff: 'Spegni il microfono', end: 'Chiudi la chiamata', ringing: 'Sto chiamando',
-            hold: 'Tieni premuto per parlare', close: 'Chiudi'
+            hold: 'Tieni premuto per parlare', close: 'Chiudi', screen: 'Chiamata'
         },
         en: {
             calling: 'Is calling you', answer: 'Answer', decline: 'Decline', join: 'Join', inside: 'You are in', open: 'Open the call',
             down: 'Voice is not available', micOn: 'Turn the microphone on', micOff: 'Turn the microphone off', end: 'End the call', ringing: 'Calling',
-            hold: 'Hold to talk', close: 'Close'
+            hold: 'Hold to talk', close: 'Close', screen: 'Call'
         }
     }[lang];
     const NAME = 'cripsum-voce';
@@ -121,10 +122,11 @@
         }, 60000);
     }
 
-    // ── La finestra ────────────────────────────────────────────────────────
+    // ── Aprire una chiamata ────────────────────────────────────────────────
 
-    let live = null; // la chiamata aperta in questo browser, come la racconta chi la porta
-    let ref = null;
+    let live = null;  // la chiamata aperta in questo browser, come la racconta chi la porta
+    let ref = null;   // la scheda in cui è stata portata
+    let stage = null; // il suo posto in questa pagina, se è una chat (assets/voice/stage.js)
 
     function urlFor(call) {
         const base = (cfg.home || '') + '/' + lang + '/chiamata';
@@ -135,48 +137,62 @@
 
     const same = (a, b) => !!a && !!b && a.kind === b.kind && Number(a.id || 0) === Number(b.id || 0);
 
-    const WIDTH = 1000; // la finestra della chiamata, se lo schermo la contiene
-    const HEIGHT = 680;
-
-    /** Va chiamata dentro a un clic, altrimenti il browser blocca la finestra. */
-    function open(call) {
-        const on = same(live, call);
-        if (on && !live.dock && focus()) return;
-        if (on) call = live; // la stessa chiamata: la finestra nuova la prende da chi la porta adesso
-        else if (live) send({ t: 'drop' });
-        const w = Math.min(WIDTH, window.screen.availWidth - 80);
-        const height = Math.min(HEIGHT, window.screen.availHeight - 80);
-        const left = Math.max(0, Math.round((window.screenX || 0) + window.outerWidth - w - 40));
-        const top = Math.max(0, Math.round((window.screenY || 0) + 80));
-        ref = window.open(urlFor(call), NAME, 'popup=yes,width=' + w + ',height=' + height + ',left=' + left + ',top=' + top);
-        if (ref) ref.focus();
-        else window.location.href = urlFor(call);
+    /** La chat in cui sta una chiamata. */
+    function chatFor(call) {
+        const base = (cfg.home || '') + '/' + lang;
+        if (call.kind === 'global') return base + '/global-chat';
+        return base + '/chat?' + (call.kind === 'group' ? 'g=' : 'c=') + Number(call.id);
     }
 
-    /** Riporta davanti la finestra già aperta. Da una scheda che non l'ha aperta il browser può non permetterlo. */
+    // Nel mezzo di una partita non si cambia pagina: si risponde da lì, e la barra piccola porta alla chat dopo.
+    const MATCH = /^\/(it|en)\/(duelli|godo)(\/|$)/;
+
+    /**
+     * Entra in una chiamata, o ci torna. Si vede dentro alla sua chat: se è questa pagina compare
+     * qui, altrimenti ci si va. `answer`: è la risposta a chi sta chiamando.
+     */
+    async function open(call, answer) {
+        const on = same(live, call);
+        if (on && !live.dock && focus()) return;
+        const here = stage && stage.fits(call);
+        if (canCarry && !FAR && (here || (answer && MATCH.test(window.location.pathname)))) return sit(call);
+        if (live && !on) await drop();
+        // Un browser troppo vecchio per tenerla nella pagina la apre a tutto schermo.
+        window.location.href = here ? urlFor(call) : chatFor(call) + '#chiamata' + (call.call ? '=' + Number(call.call) : '');
+    }
+
+    /** «Apri in una scheda»: la stessa chiamata, che passa di là. Chiusa la scheda torna qui. Va chiamata dentro a un clic. */
+    function tab() {
+        if (!live) return;
+        ref = window.open(urlFor(live), NAME);
+        if (ref) ref.focus();
+        else window.location.href = urlFor(live);
+    }
+
+    /** Riporta davanti la scheda già aperta. Da una pagina che non l'ha aperta il browser può non permetterlo. */
     function focus() {
         send({ t: 'focus' });
         if (FAR) return false;
         try {
-            if (!ref || ref.closed) ref = window.open('', NAME, 'popup=yes,width=' + WIDTH + ',height=' + HEIGHT);
+            if (!ref || ref.closed) ref = window.open('', NAME);
             if (ref && ref.location.pathname.endsWith('/chiamata')) {
                 ref.focus();
                 return true;
             }
             if (ref) ref.close();
         } catch (_) {
-            /* non è la nostra finestra */
+            /* non è la nostra scheda */
         }
         ref = null;
         return false;
     }
 
-    // ── La chiamata senza finestra ─────────────────────────────────────────
+    // ── Chi porta la chiamata ──────────────────────────────────────────────
     //
     // Chi porta la chiamata tiene un lucchetto del browser, tutte le altre pagine
-    // sono in fila. Quando si libera (finestra chiusa, pagina cambiata) la prima
-    // della fila carica la stessa chiamata in un riquadro invisibile. Così si
-    // chiude la finestra, si gira per il sito e si continua a parlare.
+    // sono in fila. Quando si libera (scheda chiusa, pagina cambiata) la prima
+    // della fila carica la stessa chiamata in un riquadro: nella sua chat si può
+    // vedere, nelle altre pagine no. Così si gira per il sito e si continua a parlare.
     //
     // Su bio.cripsum.com il lucchetto di cripsum.com non si vede: il riquadro si
     // carica subito e in fila ci si mette lui.
@@ -186,6 +202,7 @@
     const canCarry = TOP && !!navigator.locks && 'BroadcastChannel' in window;
     const bus = !FAR && 'BroadcastChannel' in window ? new BroadcastChannel(MARK) : null;
     let frame = null;
+    let entry = null;    // com'è il riquadro: { fresh: la chiamata comincia adesso, inside: si può vedere }
     let frameDone = null;
     let frameTimer = null;
     let queued = false;
@@ -215,33 +232,50 @@
         }
     }
 
-    /** `ms`: la chiamata è finita, ma il riquadro resta ancora un attimo per il suono d'uscita. */
-    function dropFrame(ms) {
-        clearTimeout(frameTimer);
-        const old = frame;
-        frame = null;
-        if (old && ms) setTimeout(() => old.remove(), ms);
-        else if (old) old.remove();
+    /** Chi aspetta che la chiamata finisca può andare avanti: il lucchetto si libera. */
+    function settleFrame() {
         const done = frameDone;
         frameDone = null;
         if (done) done();
     }
 
-    /** Carica la chiamata nel riquadro invisibile. La promessa si risolve quando ha finito. `from`: chi la portava. */
-    function carry(url, from) {
+    /** `ms`: la chiamata è finita, ma il riquadro resta ancora un attimo per il suono d'uscita. */
+    function dropFrame(ms) {
+        clearTimeout(frameTimer);
+        const old = frame;
+        const inside = entry && entry.inside;
+        frame = entry = null;
+        if (old && ms) setTimeout(() => old.remove(), ms);
+        else if (old) old.remove();
+        settleFrame();
+        if (old && inside) stage.gone();
+    }
+
+    /** Carica la chiamata nel riquadro. La promessa si risolve quando ha finito. `from`: chi la portava. */
+    function carry(call, from, fresh) {
+        const inside = !!(stage && stage.fits(call));
+        if (inside) stage.take(call);
         dropFrame();
         told = false;
         seated = false;
         frame = document.createElement('iframe');
+        entry = { fresh: !!fresh, inside };
         frame.name = from || '';
-        frame.allow = 'microphone; autoplay';
-        frame.title = T.inside;
-        frame.tabIndex = -1;
-        frame.setAttribute('aria-hidden', 'true');
-        // Non display:none (alcuni browser lì fermano l'audio), e in linea: i fogli dei profili toccano i figli di body.
-        frame.style.cssText = 'position:fixed!important;left:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none;z-index:-1';
-        frame.src = url + '&dock=1';
-        document.body.append(frame);
+        if (inside) {
+            frame.className = 'vc-frame';
+            frame.allow = 'microphone; camera; display-capture; autoplay; fullscreen; picture-in-picture; screen-wake-lock';
+            frame.title = T.screen;
+        } else {
+            frame.allow = 'microphone; autoplay';
+            frame.title = T.inside;
+            frame.tabIndex = -1;
+            frame.setAttribute('aria-hidden', 'true');
+            // Non display:none (alcuni browser lì fermano l'audio), e in linea: i fogli dei profili toccano i figli di body.
+            frame.style.cssText = 'position:fixed!important;left:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none;z-index:-1';
+        }
+        frame.src = urlFor(call) + '&dock=' + (inside ? 2 : 1);
+        if (inside) stage.box.append(frame);
+        else document.body.append(frame);
         frameTimer = setTimeout(() => {
             dropFrame();
             heard({ t: 'end' });
@@ -249,30 +283,85 @@
         return new Promise((done) => (frameDone = done));
     }
 
-    /** In fila per la chiamata. `now`: chi la portava non dà più segni di vita, la si prende subito. */
-    async function queue(now) {
-        if (!canCarry || FAR || (queued && !now)) return;
+    /**
+     * Il riquadro si presenta (call.js). Risponde solo a quello messo qui da questa pagina: un altro
+     * riquadro con lo stesso indirizzo non fa entrare nessuno in nessuna stanza.
+     */
+    function seat(win) {
+        if (!frame || frame.contentWindow !== win) return null;
+        const mine = entry;
+        return {
+            fresh: mine.fresh,
+            seen: () => mine.inside && stage.seen(),
+            ready: (api) => mine.inside && mine === entry && stage.ready(api),
+            tools: (info) => mine.inside && mine === entry && stage.tools(info),
+            again: (call) => sit(call)
+        };
+    }
+
+    // Nelle chat il posto della chiamata lo prepara lo script della pagina, che arriva dopo di questo.
+    let placed = null;
+    const placeReady = new Promise((ok) => (placed = ok));
+    if (!document.querySelector('#pcApp, #gcApp')) placed();
+    else window.addEventListener('load', placed);
+
+    /** Tiene il lucchetto finché dura la chiamata che `begin` carica. Se non ne carica, lo lascia subito. */
+    let holding = 0;
+    let line = null;
+    async function hold(steal, begin) {
+        const me = ++holding;
+        if (line) line.abort(); // il mio posto in fila di prima non serve più
+        const stop = line = new AbortController();
         queued = true;
-        bus.postMessage({ t: 'queue', heir: true });
-        let mine = false;
+        let mine = null;
         let lost = false;
-        await navigator.locks.request(MARK, now ? { steal: true } : {}, async () => {
-            await new Promise((ok) => setTimeout(ok, 120)); // chi ha riattaccato ha appena cancellato la chiamata
-            if (lost) return;
-            const call = record(now ? 60 : 20);
-            if (call) {
-                mine = true;
-                await carry(urlFor(call), call.by);
-            } else if (live && !record(20)) heard({ t: 'end' });
+        await navigator.locks.request(MARK, steal ? { steal: true } : { signal: stop.signal }, async () => {
+            await Promise.all([placeReady, new Promise((ok) => setTimeout(ok, 120))]); // chi ha riattaccato ha appena cancellato la chiamata
+            if (lost || me !== holding) return;
+            const done = begin();
+            mine = done ? frame : null;
+            await done;
         }).catch(() => {
-            // L'ha presa una finestra. Se era solo stata ricaricata (F5) il riquadro non è ancora partito:
+            // L'ha presa un'altra pagina. Se era solo stata ricaricata (F5) il riquadro non è ancora partito:
             // va tolto adesso, altrimenti arriva dopo di lei e le porta via la chiamata.
             lost = true;
-            if (frame && !seated) dropFrame();
+            if (mine && frame === mine && !seated) dropFrame();
         });
+        if (me !== holding) return;
         queued = false;
-        // Ripresa da una finestra: di nuovo in fila, dietro a lei.
+        // Ripresa da un'altra pagina: di nuovo in fila, dietro a lei.
         if (live && (mine || record(20))) setTimeout(queue, 200);
+    }
+
+    /** In fila per la chiamata. `now`: chi la portava non dà più segni di vita, la si prende subito. */
+    function queue(now) {
+        if (!canCarry || FAR || (queued && !now)) return;
+        bus.postMessage({ t: 'queue', heir: true });
+        hold(now === true, () => {
+            const call = record(now === true ? 60 : 20);
+            if (call) return carry(call, call.by);
+            if (live && !record(20)) heard({ t: 'end' });
+            return null;
+        });
+    }
+
+    /** La porta questa pagina, da adesso: nuova, o presa da dov'è. */
+    async function sit(call) {
+        const on = same(live, call);
+        if (on && frame && seated && entry.inside) return stage.show();
+        if (stage && stage.fits(call)) stage.expect(call);
+        if (live && !on) await drop();
+        hold(true, () => {
+            const now = on ? record(20) : null;
+            return carry(now ? Object.assign({}, call, { call: now.call }) : call, now ? now.by : '', !now);
+        });
+    }
+
+    /** Chiude la chiamata di prima: se ne sta aprendo un'altra. */
+    async function drop() {
+        send({ t: 'drop' });
+        for (let i = 0; i < 18 && live; i += 1) await new Promise((ok) => setTimeout(ok, 40));
+        live = null;
     }
 
     // Di solito a liberare il lucchetto è il browser. Se invece chi portava la chiamata si è solo
@@ -298,6 +387,11 @@
         const data = event.data && event.data.voce;
         if (!data) return;
         clearTimeout(frameTimer);
+        if (data.t === 'here') return; // ha cominciato a caricarsi
+        if (data.t === 'over') { // com'è finita lo sta mostrando lui: il riquadro resta finché si legge
+            settleFrame();
+            return void stage.over();
+        }
         seated = true;
         if (data.t !== 'gone') return void (FAR && heard(data));
         dropFrame(450);
@@ -328,7 +422,7 @@
             composerSeen.observe(composer);
         }
         if (!mini) return;
-        const inline = !!(composer && composer.offsetParent);
+        const inline = !!(composer && composer.offsetParent) && !(stage && stage.away());
         mini.classList.toggle('is-inline', inline);
         if (inline && composer.previousElementSibling !== mini) composer.before(mini);
         else if (!inline && (!dock || mini.parentNode !== dock)) place(mini);
@@ -452,7 +546,7 @@
                 }, T.decline),
                 button('vc-btn is-main', '', () => {
                     stopRing(id);
-                    open(call);
+                    open(call, true);
                 }, icon('fa-phone'), T.answer)));
         card.setAttribute('role', 'alertdialog');
         card.setAttribute('aria-label', (event.n || '') + ', ' + T.calling);
@@ -489,8 +583,7 @@
             if (!live || live.ptt) return;
             order({ t: 'mic' });
             live = Object.assign({}, live, { mic: !live.mic }); // si vede subito; poi vale quello che dice chi porta la chiamata
-            clearInterval(miniTimer);
-            freshenMini();
+            paintMic(node);
         }, icon('fa-microphone'));
         node.addEventListener('contextmenu', (event) => live && live.ptt && event.preventDefault());
         node.addEventListener('pointerdown', (event) => {
@@ -507,6 +600,14 @@
         return node;
     }
 
+    function paintMic(node) {
+        const label = live.ptt ? T.hold : (live.mic ? T.micOff : T.micOn);
+        node.className = 'vc-ic' + (live.ptt ? (live.mic ? ' is-live' : '') : (live.mic ? '' : ' is-off'));
+        node.title = label;
+        node.setAttribute('aria-label', label);
+        node.firstChild.className = 'fa-solid ' + (live.mic ? 'fa-microphone' : 'fa-microphone-slash');
+    }
+
     let miniMic = null;
     let miniTick = null;
     let miniSig = '';
@@ -514,12 +615,7 @@
     function freshenMini() {
         miniTick();
         if (live.since) miniTimer = setInterval(miniTick, 1000);
-        if (!miniMic) return lift();
-        const label = live.ptt ? T.hold : (live.mic ? T.micOff : T.micOn);
-        miniMic.className = 'vc-ic' + (live.ptt ? (live.mic ? ' is-live' : '') : (live.mic ? '' : ' is-off'));
-        miniMic.title = label;
-        miniMic.setAttribute('aria-label', label);
-        miniMic.firstChild.className = 'fa-solid ' + (live.mic ? 'fa-microphone' : 'fa-microphone-slash');
+        if (miniMic) paintMic(miniMic);
         lift();
     }
 
@@ -542,7 +638,7 @@
                 }, call.label) : null,
                 button('vc-ic', T.close, close, icon('fa-xmark'))));
         }
-        if (!live) return setMini(null);
+        if (!live || (stage && stage.showing())) return setMini(null); // nella chat della chiamata c'è già tutto in alto
         ended = null;
         const signature = JSON.stringify([live.kind, live.id, live.title, live.face, live.img, live.ptt, live.dock, live.note, !!live.live]);
         if (mini && miniTick && signature === miniSig) return freshenMini();
@@ -568,12 +664,12 @@
             note = el('p', 'vc-mini__note');
             note.textContent = live.note;
         }
-        // Con la finestra aperta «premi per parlare» sta lì, con la barra spaziatrice.
+        // Con la scheda aperta «premi per parlare» sta lì, con la barra spaziatrice.
         miniMic = live.ptt && !live.dock ? null : micButton();
         freshenMini();
         setMini(el('div', 'vc-mini' + (note ? ' has-note' : ''), note, face, el('span', 'vc-mini__txt', title, live.live ? el('b', 'vc-live', 'LIVE') : null, time),
             miniMic,
-            button('vc-ic', T.open, () => open(live), icon('fa-up-right-from-square')),
+            button('vc-ic', T.open, () => open(live), icon('fa-expand')),
             button('vc-ic is-end', T.end, hangUp, icon('fa-phone-slash'))));
     }
 
@@ -587,6 +683,7 @@
     /** Notizie da chi porta la chiamata. */
     function heard(data) {
         if (data.t === 'state') {
+            if (frame && !frameDone && !FAR) dropFrame(); // quella di prima era finita: via la sua schermata
             told = true;
             later.splice(0).forEach(send);
             live = data;
@@ -609,7 +706,7 @@
         if (!TOP) return;
         if (FAR) {
             const [kind, id, call] = ((/(?:^|; )cripsum_voce=([a-z]+-\d+-\d+)/.exec(document.cookie) || [])[1] || '').split('-');
-            if (kind && canCarry && !frame) carry(urlFor({ kind, id, call }));
+            if (kind && canCarry && !frame) carry({ kind, id, call });
             return;
         }
         live = record(20);
@@ -638,6 +735,7 @@
      * data: { icon, title, text, people: [{i, n, f}], count, live: quanti mostrano lo schermo, call: {kind, id} }
      */
     function strip(host, data) {
+        if (stage && stage.owns(host)) return;
         const signature = data ? JSON.stringify([data, same(live, data.call)]) : '';
         if (host.dataset.sig === signature) return;
         host.dataset.sig = signature;
@@ -672,7 +770,15 @@
     }
 
     window.CripsumVoice = {
-        open, ring, stopRing, strip, available, whenBack,
+        open, ring, stopRing, strip, available, whenBack, tab, seat,
+        /** La chat dà alla chiamata un posto in cui farsi vedere. */
+        place(where) {
+            stage = where;
+            placed();
+            paintMini();
+        },
+        /** I pezzi che servono anche a stage.js. */
+        parts: { el, icon, button, photo, clock, same, order, hangUp, micButton, paintMic, paintMini, sit },
         ready: !!cfg.http,
         text: T,
         /** Avvisa quando in questo browser una chiamata comincia, cambia o finisce. */

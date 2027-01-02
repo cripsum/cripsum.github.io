@@ -153,7 +153,10 @@ $jsVer = @filemtime(__DIR__ . '/../assets/chat/global.js') ?: 1;
     <link rel="stylesheet" href="/assets/chat/kit.css?v=<?= $kitCssVer ?>">
     <link rel="stylesheet" href="/assets/chat/global.css?v=<?= $cssVer ?>">
     <link rel="stylesheet" href="<?= $gcE(cripsum_asset('/assets/cosmetics/cosmetics.css')) ?>">
-    <?php if ($voiceOn): ?><link rel="stylesheet" href="<?= $gcE(cripsum_asset('/assets/voice/voice.css')) ?>"><?php endif; ?>
+    <?php if ($voiceOn): ?>
+    <link rel="stylesheet" href="<?= $gcE(cripsum_asset('/assets/voice/voice.css')) ?>">
+    <link rel="stylesheet" href="<?= $gcE(cripsum_asset('/assets/voice/stage.css')) ?>">
+    <?php endif; ?>
     <?php cripsum_theme_head(); ?>
 </head>
 
@@ -224,7 +227,10 @@ $jsVer = @filemtime(__DIR__ . '/../assets/chat/global.js') ?: 1;
         </script>
         <script src="/assets/chat/kit.js?v=<?= $kitJsVer ?>" defer></script>
         <script src="<?= $gcE(cripsum_asset('/assets/cosmetics/cosmetics.js')) ?>" defer></script>
-        <?php if ($voiceOn): ?><script src="<?= $gcE(cripsum_asset('/assets/voice/voice.js')) ?>" defer></script><?php endif; ?>
+        <?php if ($voiceOn): ?>
+        <script src="<?= $gcE(cripsum_asset('/assets/voice/voice.js')) ?>" defer></script>
+        <script src="<?= $gcE(cripsum_asset('/assets/voice/stage.js')) ?>" defer></script>
+        <?php endif; ?>
         <script src="/assets/chat/kit-chat.js?v=<?= $kitChatVer ?>" defer></script>
         <script src="/assets/social/user-card.js?v=<?= $cardVer ?>" defer></script>
         <script src="/assets/chat/global.js?v=<?= $jsVer ?>" defer></script>

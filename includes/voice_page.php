@@ -1,19 +1,20 @@
 <?php
 
 /**
- * La finestra della chiamata: /it/chiamata e /en/chiamata.
+ * La schermata della chiamata: /it/chiamata e /en/chiamata.
  *
  *   ?c=<conversazione>[&k=<chiamata>]   privata; con k risponde a quella
  *   ?g=<gruppo>                         di gruppo
  *   ?globale=1                          la voce globale
  *
- *   &dock=1                             la stessa chiamata senza finestra
+ *   &dock=1                             la stessa chiamata, solo audio
+ *   &dock=2                             la stessa chiamata dentro a una chat
  *
- * Sta in una finestra sua (su telefono in una scheda). Se la si chiude, una
- * pagina del sito aperta riprende la chiamata caricando questa stessa pagina
- * con dock=1 in un riquadro invisibile: niente da vedere, solo l'audio
- * (assets/voice/voice.js). Qui si preparano solo nomi e foto: a decidere chi
- * può entrare è api/voice/call.php, quando la pagina lo chiede.
+ * Di solito sta dentro alla chat, in un riquadro (dock=2, assets/voice/stage.js);
+ * «Apri in una scheda» la porta in una scheda sua. Nelle altre pagine del sito
+ * la chiamata continua in un riquadro invisibile (dock=1): niente da vedere,
+ * solo l'audio (assets/voice/voice.js). Qui si preparano solo nomi e foto: a
+ * decidere chi può entrare è api/voice/call.php, quando la pagina lo chiede.
  *
  * Si aspetta $lang già impostata da chi include.
  */
@@ -31,7 +32,8 @@ $lang = (isset($lang) && $lang === 'en') ? 'en' : 'it';
 
 checkBan($mysqli);
 
-$dock = !empty($_GET['dock']);
+$dock = max(0, min(2, (int)($_GET['dock'] ?? 0)));
+$blind = $dock === 1;
 if (!isLoggedIn() && !$dock) {
     $_SESSION['redirect_after_login'] = $_SERVER['REQUEST_URI'];
     header('Location: accedi');
@@ -92,7 +94,7 @@ header('Cache-Control: no-store');
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#0a0a0b">
     <meta name="csrf-token" content="<?= $e(csrf_token()) ?>">
-    <?php if (!$dock): ?>
+    <?php if (!$blind): ?>
     <link rel="icon" href="/img/Susremaster.png" type="image/png">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.2.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css?family=Poppins" rel="stylesheet">
@@ -110,11 +112,11 @@ header('Cache-Control: no-store');
     <?php if ($config['error'] === ''): ?>
         <script src="<?= $e(cripsum_asset('/assets/voice/vendor/livekit-client.umd.js')) ?>"></script>
     <?php endif; ?>
-    <?php if (!$dock): ?><script src="<?= $e(cripsum_asset('/assets/cosmetics/cosmetics.js')) ?>"></script><?php endif; ?>
+    <?php if (!$blind): ?><script src="<?= $e(cripsum_asset('/assets/cosmetics/cosmetics.js')) ?>"></script><?php endif; ?>
     <script src="<?= $e(cripsum_asset('/assets/chat/kit.js')) ?>"></script>
     <?php if ($config['error'] === ''): ?>
         <script src="<?= $e(cripsum_asset('/assets/voice/mic.js')) ?>"></script>
-        <?php if (!$dock): ?><script src="<?= $e(cripsum_asset('/assets/voice/video.js')) ?>"></script><?php endif; ?>
+        <?php if (!$blind): ?><script src="<?= $e(cripsum_asset('/assets/voice/video.js')) ?>"></script><?php endif; ?>
     <?php endif; ?>
     <script src="<?= $e(cripsum_asset('/assets/voice/sounds.js')) ?>"></script>
     <script src="<?= $e(cripsum_asset('/assets/voice/call.js')) ?>"></script>

@@ -136,13 +136,20 @@ self.addEventListener('notificationclick', (event) => {
     const url = sitePath(data.url);
 
     event.waitUntil((async () => {
-        // Rispondere a una chiamata apre la sua finestra, senza portare via
-        // la pagina che si stava guardando.
+        const windows = await openWindows();
+        // Rispondere a una chiamata apre la sua chat in una scheda nuova, senza portare
+        // via la pagina che si stava guardando. Se quella chat è già aperta, si risponde lì.
         if (data.item && data.item.type === 'call') {
-            await self.clients.openWindow(url);
+            const chat = windows.find((client) => client.url.split('#')[0] === new URL(url, self.location.origin).href.split('#')[0]);
+            try {
+                if (!chat) throw new Error('chat chiusa');
+                await chat.focus();
+                await chat.navigate(url);
+            } catch (_) {
+                await self.clients.openWindow(url);
+            }
             return;
         }
-        const windows = await openWindows();
         const target = windows.find((client) => client.visibilityState === 'visible') || windows[0];
         if (target) {
             try {

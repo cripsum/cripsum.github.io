@@ -118,7 +118,19 @@
     const lang = (document.documentElement.lang || 'it').slice(0, 2) === 'en' ? 'en' : 'it';
     const isGlobal = C.kind === 'global';
     const isPrivate = C.kind === 'private';
-    const DOCK = !!C.dock; // nessuna finestra: la chiamata la porta una pagina del sito
+    const HELD = !!C.dock;         // la porta una pagina del sito, in un riquadro
+    const BLIND = C.dock === 1;    // quel riquadro non si vede: c'è solo l'audio
+    const INSIDE = C.dock === 2;   // è la schermata dentro a una chat (assets/voice/stage.js)
+
+    // La pagina che mi tiene dentro, se è di questo sito (assets/voice/voice.js): dice se la chiamata
+    // è nuova, e se adesso si vede.
+    const page = (() => {
+        try {
+            return HELD && window.parent !== window ? window.parent.CripsumVoice.seat(window) : null;
+        } catch (_) {
+            return null; // un profilo, su bio.cripsum.com
+        }
+    })();
 
     // ── Preferenze (di questo dispositivo) ─────────────────────────────────
 
@@ -158,10 +170,17 @@
         deaf: false,         // cuffie spente: non sento nessuno
         micBack: false,      // com'era il microfono prima di spegnerle
         view: 'grid',        // grid | big
+        seen: !INSIDE || !!(page && page.seen()), // la schermata si vede: dentro a una chat può stare sotto ai messaggi
+        asleep: INSIDE && !(page && page.seen()), // non si vede da un po': i video non si scaricano
+        joined: 0,           // da quando ci sono io
         big: '',             // cosa è in grande: una persona, o lo schermo che mostra (chiave di tilesOf)
         auto: '',            // messo in grande da sé: uno schermo appena partito
         hidden: new Set()    // chi ho bloccato, o mi ha bloccato
     };
+    /** Qui non arriva nessun video. */
+    const dark = () => BLIND || state.asleep;
+    /** Qui adesso non guarda nessuno: quello che c'è da dire lo mostra la pagina. */
+    const unseen = () => BLIND || !state.seen;
     let room = null;
     let ctx = null;          // AudioContext: suoni brevi e misura del volume
     let turn = 0;            // aumenta a ogni ingresso: le risposte di quello prima si buttano
@@ -172,8 +191,8 @@
     const leaving = new Map(); // identità → uscita da confermare: può essere solo un cambio di pagina
     const away = new Map();    // identità → la persona com'era, finché l'uscita non è confermata
     const calm = new Map();    // identità → fino a quando non mostrarla a microfono spento: è appena rientrata
-    // Webcam e schermo stanno solo nella finestra: una pagina del sito che porta la chiamata ha la voce e basta.
-    const video = !DOCK && LK && window.CallVideo ? window.CallVideo({
+    // Webcam e schermo stanno solo dove c'è qualcosa da vedere: nel riquadro invisibile c'è la voce e basta.
+    const video = !BLIND && LK && window.CallVideo ? window.CallVideo({
         room: () => room, touch, lang, prefs, savePrefs,
         changed: () => {
             paintFoot();
@@ -192,21 +211,18 @@
         note: h('div', { class: 'vw__note', role: 'status', hidden: true }),
         views: h('span', { class: 'vw__views', hidden: true }),
         body: h('main', { class: 'vw__people' }),
-        side: h('div', { class: 'vw__side' }),
+        deck: h('div', { class: 'vw__deck' }),
         foot: h('footer', { class: 'vw__foot' }),
         sounds: h('div', { hidden: true }),
         min: h('button', { type: 'button', class: 'vw__min', title: t('vw_min'), 'aria-label': t('vw_min'), hidden: true, onClick: minimise }, icon('fa-solid fa-chevron-down'))
     };
     ui.title.textContent = C.title || t('vw_ended');
-    const SIDE = 232; // larghezza delle card di lato, con una in grande
+    const sideOf = (W) => (W < 860 ? 184 : 232); // larghezza delle card di lato, con una in grande
     const viewBtn = (view, key, name) => h('button', {
         type: 'button', class: 'vw__view', title: t(key), 'aria-label': t(key),
-        onClick: () => {
-            state.view = view;
-            paintPeople();
-        }
+        onClick: () => setView(view)
     }, icon(name));
-    const lineBtn = h('button', { type: 'button', class: 'vw__view vw__line', title: t('vw_line'), 'aria-label': t('vw_line'), 'aria-haspopup': 'menu', hidden: true, onClick: openLine }, icon('fa-solid fa-signal'));
+    const lineBtn = h('button', { type: 'button', class: 'vw__view vw__line', title: t('vw_line'), 'aria-label': t('vw_line'), 'aria-haspopup': 'menu', hidden: true, onClick: () => openLine(lineBtn) }, icon('fa-solid fa-signal'));
     const gridBtn = viewBtn('grid', 'vw_grid', 'fa-solid fa-table-cells-large');
     const bigBtn = viewBtn('big', 'vw_big', 'fa-regular fa-square');
     ui.views.append(gridBtn, bigBtn);
@@ -259,7 +275,7 @@
             ui.note.append(icon(top.icon), h('span', null, top.text));
             if (top.label) ui.note.append(h('button', { type: 'button', class: 'vw__btn', onClick: top.onClick }, top.label));
         }
-        if (DOCK) tell(); // qui non lo vede nessuno: lo mostra la barra piccola
+        if (HELD) tell(); // se qui non lo vede nessuno lo mostra la pagina
     }
 
     // ── Persone ────────────────────────────────────────────────────────────
@@ -329,7 +345,8 @@
                 hh = w * 9 / 16;
             }
             const area = Math.min(w, hh * 1.9) * hh;
-            if (hh > 0 && area > best.area) best = { area, cols, w, h: hh };
+            // Affiancate stanno meglio che in colonna, anche se vengono un filo più piccole.
+            if (hh > 0 && area > best.area * (rows === 1 && !narrow ? 0.88 : 1)) best = { area, cols, w, h: hh };
         }
         const least = narrow ? 104 : 168;
         if (!best.cols || best.w < least || best.h < 92) {
@@ -341,7 +358,33 @@
         // Su telefono l'ultima riga, se non è piena, si allarga.
         const rest = narrow && !best.scroll ? n % best.cols : 0;
         const wide = rest ? Math.floor((W - gap * (rest - 1)) / rest) : 0;
-        return (i) => ({ w: rest && i >= n - rest ? wide : Math.floor(best.w), h: Math.floor(best.h) });
+        const [w, hh, rows] = [Math.floor(best.w), Math.floor(best.h), Math.ceil(n / best.cols)];
+        const tall = rows * hh + gap * (rows - 1);
+        const spots = Array.from({ length: n }, (_, i) => {
+            const row = Math.floor(i / best.cols);
+            const inRow = Math.min(best.cols, n - row * best.cols);
+            const mine = rest && i >= n - rest ? wide : w;
+            const free = (best.scroll ? W - (touch ? 0 : 12) : W) - inRow * mine - gap * (inRow - 1);
+            return { x: Math.round(free / 2) + (i % best.cols) * (mine + gap), y: Math.max(0, Math.round((H - tall) / 2)) + row * (hh + gap), w: mine, h: hh };
+        });
+        return { spots, tall };
+    }
+
+    /** Una in grande e le altre di lato; con poco spazio sotto, a due a due. Scorrono loro, la grande resta ferma. */
+    function sideFor(n, W, H, live) {
+        const narrow = slim.matches;
+        const col = sideOf(W);
+        const big = narrow
+            ? { x: 0, y: 0, w: W, h: Math.round(Math.min(W * 9 / 16 + (live ? 46 : 0), H * 0.55)) } // 46: la barra, sotto al video
+            : { x: 0, y: 0, w: W - col - 14, h: H };
+        const w = narrow ? Math.floor((W - 10) / 2) : col;
+        const hh = Math.round(narrow ? w * 0.72 : w * 9 / 16);
+        const gap = narrow ? 10 : 12;
+        const rows = narrow ? Math.ceil(n / 2) : n;
+        const tall = rows * hh + gap * (rows - 1);
+        const top = narrow ? big.h + gap : Math.max(0, Math.round((H - tall) / 2));
+        const spots = Array.from({ length: n }, (_, i) => ({ x: narrow ? (i % 2) * (w + gap) : W - col, y: top + (narrow ? Math.floor(i / 2) : i) * (hh + gap), w, h: hh }));
+        return { big, spots, tall: top + tall };
     }
 
     /** La tinta scura di chi non ha un tema: il colore più presente nella sua foto. */
@@ -466,16 +509,15 @@
         face.photo.insertAdjacentHTML('beforeend', Cosm.frame(face.frame, lod));
     }
 
-    function sizeFace(face, w, hh) {
-        if (face.live) {
-            face.el.style.setProperty('--vp-w', w + 'px');
-            face.el.style.setProperty('--vp-h', hh + 'px');
-            return;
-        }
+    function sizeFace(face, { x, y, w, h: hh }) {
+        const set = (name, value) => face.el.style.setProperty(name, value + 'px');
+        set('--vp-x', x);
+        set('--vp-y', y);
+        set('--vp-w', w);
+        set('--vp-h', hh);
+        if (face.live) return;
         const photo = Math.round(Math.min(w * 0.44, hh * 0.45, 180));
-        face.el.style.setProperty('--vp-w', w + 'px');
-        face.el.style.setProperty('--vp-h', hh + 'px');
-        face.el.style.setProperty('--vp-a', photo + 'px');
+        set('--vp-a', photo);
         face.el.classList.toggle('is-small', w < 240 || hh < 200);
         face.el.classList.toggle('is-tiny', w < 150);
         frameOn(face, lodFor(photo));
@@ -491,22 +533,160 @@
         paintPeople();
     }
 
+    /** Griglia o una in grande: i due tasti in alto. */
+    function setView(view) {
+        state.view = view;
+        paintPeople();
+    }
+
     function paintViews(tiles) {
         const on = state.phase === 'live' && !state.settings;
+        if (INSIDE && page) page.tools({ on, many: on && tiles > 1, big: state.view === 'big' });
         lineBtn.hidden = !on;
         ui.views.hidden = !on || tiles < 2;
         gridBtn.setAttribute('aria-pressed', String(state.view !== 'big'));
         bigBtn.setAttribute('aria-pressed', String(state.view === 'big'));
     }
 
-    /** Si tocca il DOM solo se è cambiato chi c'è: i temi e le cornici animate non ripartono. */
+    /**
+     * Si tocca il DOM solo se è cambiato chi c'è: i temi e le cornici animate non ripartono, i video
+     * nemmeno. Le card che se ne stanno andando (.is-bye) finiscono da sole.
+     */
     function fill(box, list) {
-        if (list.length !== box.children.length || list.some((el, i) => box.children[i] !== el)) box.replaceChildren(...list);
+        const now = [...box.children].filter((el) => !el.classList.contains('is-bye'));
+        if (list.length === now.length && list.every((el, i) => now[i] === el)) return;
+        now.forEach((el) => list.includes(el) || el.remove());
+        list.forEach((el, i) => {
+            const at = [...box.children].filter((other) => !other.classList.contains('is-bye'))[i];
+            if (at !== el) box.insertBefore(el, at || null);
+        });
+    }
+
+    // ── Le card si spostano ────────────────────────────────────────────────
+    //
+    // Ogni card ha un posto e una misura precisi. Quando cambia chi c'è, o cosa è in grande, si
+    // guarda dov'erano, si mettono dove vanno e ci scivolano, da dove si vedono in quel momento:
+    // un altro clic a metà strada riparte da lì. Chi arriva compare, chi esce sfuma.
+
+    const GLIDE = { duration: 340, easing: 'cubic-bezier(0.22, 0.8, 0.24, 1)' };
+    let laid = { who: '', size: '', at: 0 };
+    let plain = false;       // il prossimo giro senza scivolate: la schermata è appena ricomparsa
+    let shift = null;        // di quanto si è spostata la schermata intera, quando la sposta la pagina della chat
+    const still = () => K.reducedMotion() || !state.seen || document.hidden || !ui.deck.animate;
+
+    function measure(face) {
+        const box = face.el.getBoundingClientRect();
+        const photo = face.photo && face.photo.getBoundingClientRect();
+        return {
+            x: box.left, y: box.top, w: box.width, h: box.height, stage: face.el.classList.contains('is-stage'),
+            a: photo ? photo.width : 0, ax: photo ? photo.left + photo.width / 2 - box.left - box.width / 2 : 0, ay: photo ? photo.top + photo.height / 2 - box.top - box.height / 2 : 0
+        };
+    }
+
+    function halt(face) {
+        (face.moves || []).forEach((move) => move.cancel());
+        face.moves = [];
+        pin(face, null);
+    }
+
+    /** Il disegno del tema fermo a una misura, mentre la card cambia la sua; niente misura: torna a seguirla. */
+    function pin(face, size) {
+        const skin = face.live ? null : face.el.querySelector(':scope > .cosm-k-l');
+        if (!skin) return null;
+        Object.assign(skin.style, size
+            ? { width: size.w + 'px', height: size.h + 'px', right: 'auto', bottom: 'auto', transformOrigin: '0 0' }
+            : { width: '', height: '', right: '', bottom: '', transformOrigin: '' });
+        return skin;
+    }
+
+    function glide(face, was) {
+        const now = measure(face);
+        const [dx, dy] = [was.x - now.x, was.y - now.y];
+        const sized = Math.abs(was.w - now.w) > 1 || Math.abs(was.h - now.h) > 1;
+        if (!sized && Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+        const from = { transform: 'translate(' + dx + 'px, ' + dy + 'px)' };
+        const to = { transform: 'none' };
+        if (sized) {
+            Object.assign(from, { width: was.w + 'px', height: was.h + 'px' });
+            Object.assign(to, { width: now.w + 'px', height: now.h + 'px' });
+        }
+        face.moves = [face.el.animate([from, to], GLIDE)];
+        // Il tema prende subito la misura nuova e si ingrandisce con la card: ridisegnarlo a ogni passo fa scattare i computer lenti.
+        const skin = sized ? pin(face, now) : null;
+        if (skin) face.moves.push(skin.animate([{ transform: 'scale(' + was.w / now.w + ', ' + was.h / now.h + ')' }, { transform: 'none' }], GLIDE));
+        if (sized && was.a && now.a) {
+            face.moves.push(face.photo.animate([
+                { transform: 'translate(' + (was.ax - now.ax) + 'px, ' + (was.ay - now.ay) + 'px) scale(' + was.a / now.a + ')' }, { transform: 'none' }
+            ], GLIDE));
+        }
+        if (face.live && was.stage !== now.stage) face.moves.push(...face.turn(now.stage, GLIDE));
+        // Quella che cresce, o che torna piccola, passa sopra alle altre.
+        if (was.stage || now.stage) face.el.style.zIndex = '7';
+        face.moves[0].onfinish = () => {
+            face.el.style.zIndex = '';
+            pin(face, null);
+        };
+    }
+
+    const arrive = (face) => (face.moves = [face.el.animate([{ opacity: 0, transform: 'scale(0.92)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: GLIDE.easing })]);
+
+    /** Una card che non serve più. Il video si stacca alla fine, per non diventare nero mentre sfuma. */
+    function leaveTable(face, calm) {
+        if (watcher) watcher.unobserve(face.el);
+        const end = () => {
+            face.el.remove();
+            if (face.live || face.cam) video.plug(face.live ? face.video : face.cam, null);
+        };
+        halt(face);
+        if (calm || !face.el.isConnected) return end();
+        face.el.classList.add('is-bye');
+        face.el.style.setProperty('--vp-y', face.el.offsetTop + 'px'); // quella in grande segue lo scorrimento: qui si ferma
+        face.el.classList.remove('is-front');
+        face.el.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(0.94)' }], { duration: 180, easing: 'ease-in', fill: 'forwards' }).onfinish = end;
+    }
+
+    /**
+     * Mette le card al loro posto: list = [{ key, face, spot, stage }], nell'ordine giusto.
+     * `W×H`: lo spazio. Se cambia solo quello, e di continuo (si tira il bordo della finestra),
+     * ci vanno subito: una scivolata a ogni passo resterebbe sempre indietro.
+     */
+    function layOut(list, tall, W, H) {
+        const now = performance.now();
+        const who = state.view + ' ' + list.map((item) => item.key).join(' ') + ' ' + state.big;
+        const size = W + 'x' + H;
+        const sized = size !== laid.size;
+        const smooth = !plain && !still() && list.length < 25 && (who !== laid.who || !!shift || (sized && !!laid.size && now - laid.at > 250));
+        const first = !laid.size;
+        laid = { who, size, at: sized ? now : laid.at };
+        const before = new Map();
+        if (smooth) list.forEach(({ key, face, from }) => face.el.isConnected && before.set(key, measure(face)) || (from && before.set(key, from)));
+        if (smooth || sized) list.forEach(({ face }) => halt(face));
+
+        list.forEach(({ face, spot, stage }) => {
+            sizeFace(face, spot);
+            face.el.classList.toggle('is-stage', !!stage);
+            face.el.classList.toggle('is-front', !!stage);
+        });
+        const big = list.some((item) => item.stage);
+        ui.body.classList.toggle('is-big', big);
+        ui.body.classList.toggle('is-scroll', tall > H + 1);
+        ui.deck.style.height = Math.max(tall, big ? H : 0) + 'px';
+        if (ui.deck.parentNode !== ui.body) ui.body.replaceChildren(ui.deck);
+        if (tall <= H + 1 && ui.body.scrollTop) ui.body.scrollTop = 0;
+        fill(ui.deck, list.map((item) => item.face.el));
+        if (smooth) {
+            list.forEach(({ key, face }) => {
+                const was = before.get(key);
+                if (was) glide(face, shift ? Object.assign(was, { x: was.x + shift.x, y: was.y + shift.y }) : was);
+                else if (!first || !shift) arrive(face);
+            });
+        }
+        plain = false;
     }
 
     function paintPeople() {
-        if (state.phase === 'over' || state.settings || DOCK) return;
-        const W = ui.body.clientWidth;
+        if (state.phase === 'over' || state.settings || BLIND || state.asleep) return;
+        const W = ui.body.offsetWidth;
         const H = ui.body.clientHeight;
         if (!W || !H) return;
 
@@ -518,10 +698,9 @@
                 faces.set(key, buildFace({ id: C.peer.id, mine: true, name: C.peer.n, cosm: C.peer.c }, key, 'l'));
             }
             const only = faces.get(key);
-            const size = gridFor(1, W, H)(0);
-            sizeFace(only, size.w, size.h);
             only.hit.hidden = true;
-            fill(ui.body, [only.el]);
+            const { spots, tall } = gridFor(1, W, H);
+            layOut([{ key, face: only, spot: spots[0] }], tall, W, H);
             return paintViews(1);
         }
         if (!room) return;
@@ -541,26 +720,20 @@
         if (tiles.length < 2 || (gone && state.big.endsWith(':live'))) state.view = 'grid';
         const big = state.view === 'big' ? tiles.find((tile) => tile.key === state.big) || tiles[0] : null;
         state.big = big ? big.key : '';
-        const narrow = slim.matches;
-        const sizeOf = big ? null : gridFor(tiles.length, W, H);
-        const wanted = [];
-        const place = (face, tile, i) => {
+        const plan = big ? sideFor(tiles.length - 1, W, H, big.live) : gridFor(tiles.length, W, H);
+        const spots = plan.spots.slice();
+        const list = [];
+        // Chi si stava chiamando ha risposto: la sua card è quella di prima, e da lì si sposta.
+        const ringing = faces.get('squillo');
+        const place = (face, tile) => {
             face.hit.hidden = tiles.length < 2;
             face.hit.setAttribute('aria-label', tile === big ? t('vw_grid') : t('vw_card_big', { name: tile.live ? (tile.p === me ? t('vw_live_mine') : t('vw_live_of', { name: face.name })) : face.name }));
-            face.el.classList.toggle('is-stage', tile === big);
-            if (!big) {
-                const size = sizeOf(i);
-                sizeFace(face, size.w, size.h);
-            } else if (tile === big) {
-                if (narrow) sizeFace(face, W, Math.round(Math.min(W * 9 / 16 + (tile.live ? 46 : 0), H * 0.55))); // 46: la barra, sotto al video
-                else sizeFace(face, W - SIDE - 14, H);
-            } else if (narrow) {
-                const w = Math.floor((W - 10) / 2);
-                sizeFace(face, w, Math.round(w * 0.72));
-            } else sizeFace(face, SIDE, Math.round(SIDE * 9 / 16));
-            if (tile !== big) wanted.push(face.el);
+            list.push({
+                key: tile.key, face, stage: tile === big, spot: tile === big ? plan.big : spots.shift(),
+                from: ringing && tile.p !== me && !tile.live && ringing.el.isConnected ? measure(ringing) : null
+            });
         };
-        tiles.forEach((tile, i) => {
+        tiles.forEach((tile) => {
             const participant = tile.p;
             const who = person(participant);
             let face = faces.get(tile.key);
@@ -571,7 +744,7 @@
                     faces.set(tile.key, face);
                 }
                 face.paint({ pub: pubOf(participant, S.ScreenShare), sound: pubOf(participant, S.ScreenShareAudio), viewers: viewersOf(participant.identity) });
-                return place(face, tile, i);
+                return place(face, tile);
             }
             if (!face) {
                 face = buildFace(who, participant.identity, 'm', people.length > 12);
@@ -591,20 +764,15 @@
             face.deaf.hidden = !(who.mine ? state.deaf : (said.get(participant.identity) || {}).d);
             face.quiet.hidden = who.mine || prefs.vol[who.id] !== 0;
             face.el.classList.toggle('is-quiet', !face.quiet.hidden);
-            place(face, tile, i);
+            place(face, tile);
         });
         [...faces].forEach(([key, face]) => {
             if (tiles.some((tile) => tile.key === key)) return;
-            if (watcher) watcher.unobserve(face.el);
-            if (face.live || face.cam) video.plug(face.live ? face.video : face.cam, null);
             faces.delete(key);
+            leaveTable(face, still() || face === ringing);
         });
-        ui.body.classList.toggle('is-big', !!big);
         ui.body.classList.toggle('is-many', people.length > 9);
-        if (big) {
-            fill(ui.side, wanted);
-            fill(ui.body, [faces.get(big.key).el, ui.side]);
-        } else fill(ui.body, wanted);
+        layOut(list, plan.tall, W, H);
         if (Cosm) Cosm.observe(ui.body);
         paintViews(tiles.length);
         paintSub();
@@ -629,7 +797,7 @@
     /** `to`: solo a chi è appena entrato. */
     function say(to) {
         if (!room || state.phase !== 'live' || room.state !== LK.ConnectionState.Connected) return;
-        const g = DOCK || state.settings ? [] : livePeople().filter((p) => p !== room.localParticipant).map((p) => p.identity);
+        const g = dark() || state.settings ? [] : livePeople().filter((p) => p !== room.localParticipant).map((p) => p.identity);
         const text = JSON.stringify({ g, d: state.deaf ? 1 : 0, p: prefs.ptt ? 1 : 0 });
         if (!to && text === lastSaid) return;
         if (!to) lastSaid = text;
@@ -697,7 +865,7 @@
 
     function hear() {
         hearing = requestAnimationFrame(hear);
-        if (state.phase !== 'live' || !room || state.settings) return;
+        if (state.phase !== 'live' || !room || state.settings || !state.seen) return;
         const now = performance.now();
         const mine = room.localParticipant.identity;
         faces.forEach((face, identity) => {
@@ -755,7 +923,7 @@
         deafBtn.classList.toggle('is-off', state.deaf);
         deafBtn.disabled = micBtn.disabled;
         // Con le impostazioni aperte in basso c'è «Fatto»: deve restare lì.
-        if (state.settings || DOCK) return;
+        if (state.settings || BLIND) return;
         const can = !!video && state.phase === 'live' && video.allowed();
         const on = can && video.camOn();
         const camText = t(on ? 'vw_cam_off' : 'vw_cam_on');
@@ -1029,7 +1197,7 @@
 
     // M microfono, V webcam, D cuffie, F schermo intero (di quello che si sta guardando, se è uno schermo).
     window.addEventListener('keydown', (event) => {
-        if (DOCK || event.repeat || event.ctrlKey || event.metaKey || event.altKey || typing(event) || document.querySelector('.ck-dialog, .ck-menu') || !room || state.settings) return;
+        if (HELD && !state.seen || event.repeat || event.ctrlKey || event.metaKey || event.altKey || typing(event) || document.querySelector('.ck-dialog, .ck-menu') || !room || state.settings) return;
         const key = event.key.toLowerCase();
         if (key === 'm' && !prefs.ptt && !state.opening) setMic(!state.mic);
         else if (key === 'd') setDeaf(!state.deaf);
@@ -1142,6 +1310,8 @@
         if (before) state.call = Number(before.call) || state.call;
         notes.clear();
         faces.clear();
+        K.clear(ui.deck);
+        laid = { who: '', size: '', at: 0 };
         seats.clear();
         noted.clear();
         shown.clear();
@@ -1177,7 +1347,7 @@
 
         state.call = Number(pass.call.id) || 0;
         state.hidden = new Set((pass.hidden || []).map(Number));
-        if (isPrivate && !DOCK) {
+        if (isPrivate && !HELD) {
             // Ricaricare la pagina riporta in questa chiamata, non ne fa partire un'altra.
             history.replaceState(null, '', '?c=' + C.id + '&k=' + state.call);
         }
@@ -1226,6 +1396,7 @@
             state.phase = 'live';
             state.since = Number(pass.call.since) ? Math.min(Date.now(), began) : Date.now();
         }
+        state.joined = (before && before.joined) || Date.now();
         applyHidden();
         voiceOnly();
         paintSub();
@@ -1237,7 +1408,7 @@
         if (!before && !waiting) cue('join');
         ui.min.hidden = !canMove;
         cancelAnimationFrame(hearing);
-        if (!DOCK) hear();
+        if (!BLIND) hear();
 
         if (state.bye) return hangUp();
 
@@ -1280,10 +1451,42 @@
         });
     }
 
-    /** Senza finestra non si vede niente: video e suono degli schermi non si scaricano. */
+    /** Se non si vede niente i video non si scaricano. Il suono di uno schermo che si stava guardando continua. */
     function voiceOnly() {
-        if (!DOCK || !room) return;
-        room.remoteParticipants.forEach((p) => p.trackPublications.forEach((pub) => pub.source !== S.Microphone && pub.setSubscribed(false)));
+        if (!dark() || !room) return;
+        room.remoteParticipants.forEach((p) => p.trackPublications.forEach((pub) => {
+            if (pub.source !== S.Microphone && !(INSIDE && pub.source === S.ScreenShareAudio && pub.track)) pub.setSubscribed(false);
+        }));
+    }
+
+    /**
+     * Dentro a una chat: la schermata è davanti, o sotto ai messaggi. Chi torna a guardare dopo un
+     * attimo ritrova i video già in moto; dopo un po' che non si vedono si smette di scaricarli.
+     */
+    let rest = null;
+    function look(on) {
+        if (state.seen === on) return;
+        state.seen = on;
+        clearTimeout(rest);
+        if (!on) {
+            if (state.phase === 'over') return gone();
+            rest = setTimeout(() => {
+                state.asleep = true;
+                voiceOnly();
+                say();
+                if (video) video.awake(false);
+            }, 15000);
+            return;
+        }
+        if (state.asleep) {
+            state.asleep = false;
+            if (room) {
+                room.remoteParticipants.forEach((p) => state.hidden.has(uid(p)) || p.trackPublications.forEach((pub) => pub.source !== S.Microphone && pub.setSubscribed(true)));
+            }
+            say();
+        }
+        plain = true;
+        paintPeople();
     }
 
     function hush(which) {
@@ -1357,7 +1560,7 @@
             }, moving ? 8000 : 1200));
         });
         on(E.TrackPublished, (pub, p) => {
-            if (state.hidden.has(uid(p)) || (DOCK && pub.source !== S.Microphone)) pub.setSubscribed(false);
+            if (state.hidden.has(uid(p)) || (dark() && pub.source !== S.Microphone)) pub.setSubscribed(false);
             noteSounds();
             if (pub.kind !== 'video') return;
             paintPeople();
@@ -1443,7 +1646,7 @@
             }, 2500);
         });
         on(E.AudioPlaybackStatusChanged, () => note('sound', live.canPlaybackAudio ? null : {
-            icon: 'fa-solid fa-volume-xmark', text: t(DOCK ? 'vw_note_sound_dock' : 'vw_note_sound'), label: t('vw_note_sound_on'), onClick: soundOn
+            icon: 'fa-solid fa-volume-xmark', text: t(BLIND ? 'vw_note_sound_dock' : 'vw_note_sound'), label: t('vw_note_sound_on'), onClick: soundOn
         }));
         on(E.Disconnected, (reason) => {
             // In entrata non è una linea caduta: ci pensa chi aspetta connect(), con «Voce non disponibile».
@@ -1463,14 +1666,14 @@
             if (!isPrivate) return over(t('vw_ended'), '', true);
             const waiting = state.phase === 'ringing';
             const id = state.call;
-            if (DOCK && waiting) ringTone(false); // senza schermata si dice solo com'è finita
+            if (unseen() && waiting) ringTone(false); // senza schermata si dice solo com'è finita
             else over(t('vw_ended'), 'vw_again', !waiting);
             if (waiting) {
                 try {
                     const data = await K.api('/api/voice/call.php', { body: { action: 'state', call: id } });
                     over(t(data.call.status === 'declined' ? 'vw_declined' : 'vw_no_answer'), 'vw_again');
                 } catch (_) {
-                    if (DOCK) over(t('vw_ended'), 'vw_again');
+                    if (unseen()) over(t('vw_ended'), 'vw_again');
                 }
             }
             return;
@@ -1512,7 +1715,7 @@
         }
         state.phase = 'over';
         state.settings = false;
-        if (DOCK) {
+        if (unseen()) {
             const ending = auto ? null : { text: message, label: action ? t(action) : '', call: action === 'vw_again' ? 0 : state.call };
             tell(ending);
             return gone(ending);
@@ -1523,11 +1726,13 @@
         if (lasted) ui.sub.textContent = clock(lasted);
         paintFoot();
         ui.body.className = 'vw__over';
+        root.classList.remove('is-settings');
         const back = action && action !== 'vw_again' ? state.call : 0;
         ui.body.replaceChildren(h('p', null, message), h('div', null,
             action ? h('button', {
                 type: 'button', class: 'vw__btn is-main is-big', onClick: () => {
                     clearTimeout(closing);
+                    if (INSIDE) return page.again({ kind: C.kind, id: C.id, call: back });
                     state.call = back;
                     ui.body.className = 'vw__people';
                     enter();
@@ -1536,12 +1741,14 @@
             h('button', { type: 'button', class: 'vw__btn is-big', onClick: closeWindow }, t('close'))));
         tell();
         unlock();
+        if (INSIDE) up({ t: 'over' }); // la pagina lascia il lucchetto, il riquadro resta finché si legge
         clearTimeout(closing);
         if (auto) closing = setTimeout(closeWindow, 5000);
     }
 
-    /** Una finestra aperta dal sito si può chiudere; una pagina aperta a mano no, e allora torna alla chat. */
+    /** Una scheda aperta dal sito si può chiudere; una pagina aperta a mano no, e allora torna alla chat. */
     function closeWindow() {
+        if (INSIDE) return gone();
         window.close();
         setTimeout(() => {
             window.location.href = C.back || '/';
@@ -1553,7 +1760,7 @@
         cue('leave');
         state.phase = 'over';
         tell();
-        if (DOCK) return gone();
+        if (HELD) return gone();
         K.clear(ui.body);
         K.clear(ui.foot);
         ui.sub.textContent = t('vw_ended');
@@ -1561,7 +1768,7 @@
         setTimeout(closeWindow, 360);
     }
 
-    /** Via la finestra, la chiamata resta: la riprende la pagina che c'è sotto. Se non ce n'è, si torna alla chat qui. */
+    /** Via la scheda, la chiamata resta: la riprende la pagina che c'è sotto. Se non ce n'è, si torna alla chat qui. */
     async function minimise() {
         if (video && video.sharing()) {
             if (!await K.confirm({ title: t('vw_leave_share'), text: t('vw_leave_share_text'), confirmLabel: t('vw_leave_share_go') })) return;
@@ -1571,7 +1778,7 @@
         state.moving = true;
         if (heirs) window.close();
         setTimeout(() => {
-            window.location.href = C.back || '/';
+            window.location.href = (C.back || '/') + '#chiamata';
         }, heirs ? 250 : 0);
     }
 
@@ -1580,7 +1787,7 @@
         if (state.phase === 'over') return;
         stop();
         state.phase = 'over';
-        if (DOCK) return gone();
+        if (HELD) return gone();
         window.close();
         setTimeout(() => over(t('vw_moved')), 250);
     }
@@ -1762,6 +1969,7 @@
     function openSettings() {
         if (state.phase === 'over') return;
         state.settings = true;
+        root.classList.add('is-settings');
         note('mic', null);
         const bars = Array.from({ length: 18 }, () => h('i'));
         ui.title.textContent = t('vw_audio');
@@ -1890,7 +2098,7 @@
         return now;
     }
 
-    function openLine() {
+    function openLine(anchor) {
         const rows = ['ms', 'lost', 'up', 'down', 'share'].map((key) => {
             const value = h('b', null, '–');
             return { key, value, el: h('p', { hidden: key === 'share' }, h('span', null, t(key === 'share' ? 'vw_live_mine' : 'vw_line_' + key)), value) };
@@ -1921,16 +2129,18 @@
             if (before) before.again = true;
             if (box.isConnected && room) look();
         };
-        K.menu(lineBtn, [{ node: box }], { header: t('vw_line'), sheet: touch, alignRight: true });
+        K.menu(anchor, [{ node: box }], { header: t('vw_line'), sheet: touch, alignRight: true });
         look();
     }
 
     function closeSettings() {
         state.settings = false;
         closeMeter();
+        root.classList.remove('is-settings');
         ui.title.textContent = C.title;
         ui.body.className = 'vw__people';
         ui.body.replaceChildren();
+        laid.who = ''; // le card ricompaiono
         paintSub();
         paintFoot();
         paintPeople();
@@ -1960,7 +2170,7 @@
 
     /** La pagina che mi tiene dentro: su bio.cripsum.com è un altro sito e non sente `bus`, le si parla a mano. */
     const host = (() => {
-        if (!DOCK || window.parent === window) return null;
+        if (!HELD || window.parent === window) return null;
         try {
             if (window.parent.location.origin === window.location.origin) return { origin: window.location.origin, far: false };
         } catch (_) {
@@ -2006,12 +2216,21 @@
     function describe() {
         const pub = micTrack();
         const then = state.phase === 'start' ? state.resumed : null; // mentre ci si ricollega vale com'era
-        const top = DOCK ? NOTE_ORDER.map((key) => notes.get(key)).find(Boolean) : null;
+        const top = HELD ? NOTE_ORDER.map((key) => notes.get(key)).find(Boolean) : null;
         return {
             t: 'state', by: ME, me: C.me.id, kind: C.kind, id: C.id, call: state.call, title: C.title, phase: then ? then.phase : state.phase, since: then ? then.since : (isGlobal ? 0 : state.since),
-            until: then ? then.until : (state.phase === 'ringing' ? state.until : 0), mic: state.opening ? state.want : state.mic, ptt: !!prefs.ptt, had: !!(pub && pub.track), dock: DOCK, deaf: state.deaf, micBack: state.micBack,
-            live: room ? livePeople().length : 0,
+            until: then ? then.until : (state.phase === 'ringing' ? state.until : 0), mic: state.opening ? state.want : state.mic, ptt: !!prefs.ptt, had: !!(pub && pub.track), dock: C.dock || 0, deaf: state.deaf, micBack: state.micBack,
+            live: room ? livePeople().length : 0, joined: then ? then.joined : state.joined, ...(INSIDE ? company() : {}),
             note: top ? top.text : '', mute: notes.has('sound'), face: isPrivate ? { id: C.peer.id, f: C.peer.c && C.peer.c.f } : null, img: C.avatar || ''
+        };
+    }
+
+    /** Per la striscia sopra ai messaggi: quanti siamo, le prime facce, e se sto mostrando lo schermo. */
+    function company() {
+        const people = state.phase === 'live' ? visiblePeople() : [];
+        return {
+            n: people.length, share: !!(video && state.phase === 'live' && video.sharing()),
+            p: people.slice(0, 4).map(person).map((who) => ({ i: who.id, n: who.name, f: (who.cosm || {}).f || null }))
         };
     }
 
@@ -2039,7 +2258,7 @@
         if (same) write(Object.assign({}, record, { by: ME, at: Date.now() }));
         else if (record) write(null);
         if (bus) bus.postMessage({ t: 'taken', by: ME, kind: C.kind, id: C.id });
-        if (canMove && !DOCK && !release) {
+        if (canMove && !HELD && !release) {
             navigator.locks.request(MARK, { steal: true }, () => new Promise((done) => (release = done))).catch(() => (release = null));
         }
         return same ? record : null;
@@ -2080,17 +2299,18 @@
             tell();
         } else if (data.t === 'hold') hold(prefs.ptt && !!data.on);
         else if (data.t === 'sound') soundOn();
+        else if (data.t === 'deaf') setDeaf(!state.deaf);
         else if (data.t === 'leave' && state.phase !== 'over') {
             // Prima si rientra, poi si esce: LiveKit altrimenti terrebbe dentro ancora per un po' la connessione di prima.
             if (state.phase === 'start') state.bye = true;
             else hangUp();
-        } else if (data.t === 'focus' && !DOCK) window.focus();
+        } else if (data.t === 'focus' && !HELD) window.focus();
         else if (data.t === 'drop' && state.phase !== 'over') {
             // Qui sta per aprirsi un'altra chiamata: questa finisce, la finestra serve ancora.
             stop();
             state.phase = 'over';
             tell();
-            if (DOCK) gone();
+            if (HELD) gone();
         }
     }
     if (bus) {
@@ -2116,10 +2336,10 @@
             else write(Object.assign({ at: Date.now() }, describe()));
         }
         // Su un computer lento il browser la mette in fila anche due secondi dopo che l'ha detto: intanto vale la sua parola.
-        if (canMove && !DOCK) heirs = ((await navigator.locks.query()).pending || []).some((lock) => lock.name === MARK) || Date.now() - heirAt < 6000;
+        if (canMove && !HELD) heirs = ((await navigator.locks.query()).pending || []).some((lock) => lock.name === MARK) || Date.now() - heirAt < 6000;
     }
     setInterval(beat, 4000);
-    if (canMove && !DOCK) [600, 1500, 2800].forEach((ms) => setTimeout(beat, ms));
+    if (canMove && !HELD) [600, 1500, 2800].forEach((ms) => setTimeout(beat, ms));
 
     // Chiudere la finestra ferma lo schermo condiviso: il browser chiede conferma.
     window.addEventListener('beforeunload', (event) => {
@@ -2131,7 +2351,7 @@
         if (state.phase === 'over') return;
         // La voce passa a un'altra pagina, il video no: si toglie subito, senza lasciare agli altri un'immagine ferma.
         if (video && room) [S.Camera, S.ScreenShareAudio, S.ScreenShare].forEach((source) => sends(room.localParticipant, source) && room.localParticipant.unpublishTrack(pubOf(room.localParticipant, source).track));
-        if (canMove && (DOCK || heirs || state.moving)) {
+        if (canMove && (HELD || heirs || state.moving)) {
             // Niente saluti a LiveKit: fra un momento rientra un'altra pagina al posto mio. Se non
             // arriva nessuno la connessione cade da sola dopo qualche secondo.
             const record = read();
@@ -2174,13 +2394,33 @@
         }
     }
 
-    if (DOCK) {
-        // Riprende solo una chiamata già cominciata in questo browser: aprire questo indirizzo dentro
-        // a un'altra pagina non fa entrare nessuno in nessuna stanza.
+    if (INSIDE) root.classList.add('is-inside');
+    if (page) {
+        up({ t: 'here' });
+        page.ready({
+            look, view: setView, line: (x, y) => openLine({ x, y }), close: () => K.closeMenu(),
+            /** La schermata ha cambiato posto e misura: le card partono da dove si vedevano. */
+            shift(x, y, foot) {
+                shift = { x, y };
+                paintPeople();
+                shift = null;
+                if (!still()) ui.foot.animate([{ transform: 'translate(' + foot + 'px, ' + y + 'px)' }, { transform: 'none' }], GLIDE);
+            },
+            stopShare: () => (video ? video.stopShare() : null)
+        });
+        window.addEventListener('blur', () => K.closeMenu()); // un clic sulla chat attorno non arriva fin qui
+    }
+    if (page && page.fresh && !(C.error && unseen())) {
+        // Un clic su «Chiama», «Entra» o «Rispondi» in questa pagina.
+        if (C.error) over(C.error);
+        else enter();
+    } else if (HELD) {
+        // Altrimenti si riprende solo una chiamata già cominciata in questo browser: aprire questo
+        // indirizzo dentro a un'altra pagina non fa entrare nessuno in nessuna stanza.
         const record = canMove && host && C.me ? fresh() : null;
         // window.name: chi la portava quando la pagina mi ha caricato. Se intanto l'ha presa un altro, resta a lui.
-        if (C.error || !record || !mineIs(record) || (!host.far && window.name && record.by !== window.name)) {
-            if (host) up({ t: 'gone', text: record && C.error ? C.error : '' });
+        if (C.error || (INSIDE && !page) || !record || !mineIs(record) || (!host.far && window.name && record.by !== window.name)) {
+            if (host) up({ t: 'gone', text: (record || (page && page.fresh)) && C.error ? C.error : '' });
         } else if (host.far) {
             bus.postMessage({ t: 'hi', heir: true });
             waitTurn();

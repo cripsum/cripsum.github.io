@@ -18,6 +18,8 @@
     const RT = window.CripsumRT || null;
     // Voce globale: null se sul sito non è attiva (assets/voice/voice.js).
     const Voice = window.CripsumVoice && window.CripsumVoice.ready ? window.CripsumVoice : null;
+    let stage = null; // il posto della voce globale in questa pagina (assets/voice/stage.js), messo all'avvio
+    let missed = 0;   // messaggi arrivati mentre davanti c'era la chiamata
     const me = cfg.user;
 
     K.extend({
@@ -242,7 +244,7 @@
         }
     };
     const markSeen = () => {
-        if (state.detached || document.visibilityState !== 'visible') return;
+        if (state.detached || document.visibilityState !== 'visible' || (stage && stage.view() === 'call')) return;
         const last = list.lastId();
         if (!last) return;
         try {
@@ -373,6 +375,7 @@
             const hidden = document.visibilityState !== 'visible';
             if (state.soundAll && hidden && RT) RT.playSound();
             if (!hidden && list.atBottom()) markSeen();
+            if (stage && stage.view() === 'call') stage.badge(missed += 1);
         }
     }
 
@@ -1117,6 +1120,27 @@
             openUser(user.id, user.username);
         }
     });
+
+    if (Voice && window.CripsumStage) {
+        const app = document.getElementById('gcApp');
+        const main = app.querySelector('.gc-main');
+        stage = window.CripsumStage({
+            shell: app, main, body: main, head: main.querySelector('.gc-head'), actions: main.querySelector('.gc-head__actions'),
+            who: { icon: 'fa-headphones', title: t('gc_voice') }, strip: els.voice, list: els.side,
+            kinds: ['global'],
+            current: () => ({ kind: 'global', id: 0 }),
+            goTo() {},
+            focus: () => composer.focus(),
+            onView(view) {
+                if (view === 'call') return;
+                missed = 0;
+                stage && stage.badge(0);
+                if (list.atBottom()) markSeen();
+                paintVoice();
+            }
+        });
+        stage.update();
+    }
 
     const focusId = Number(new URLSearchParams(window.location.search).get('message')) || 0;
     showInitial(cfg.messages || []);

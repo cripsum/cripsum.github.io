@@ -20,7 +20,8 @@
     inset: 0;
     display: flex;
     flex-direction: column;
-    background: var(--nx-bg);
+    --vw-bg: var(--nx-bg);
+    background: var(--vw-bg);
     color: var(--nx-text);
     font: 500 0.95rem/1.4 var(--nx-font);
     padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0);
@@ -88,6 +89,26 @@
     font-variant-numeric: tabular-nums;
 }
 
+/* Dentro a una chat: la testata è quella della chat (assets/voice/stage.js), qui resta il titolo delle impostazioni. */
+.vw.is-inside {
+    --vw-bg: var(--nx-surface);
+}
+
+.vw-page:has(.is-inside) {
+    background: var(--nx-surface);
+}
+
+.vw.is-inside .vw__head > :not(div) {
+    display: none;
+}
+
+.vw.is-inside:not(.is-settings) .vw__head {
+    min-height: 16px;
+    height: 16px;
+    padding: 0;
+    visibility: hidden;
+}
+
 /* ── Avviso in alto: microfono bloccato, linea caduta ── */
 
 .vw__note {
@@ -99,6 +120,7 @@
     border-radius: 16px;
     background: var(--nx-surface-2);
     font-size: 0.88rem;
+    animation: vw-rise 0.24s ease both;
 }
 
 .vw__note > i {
@@ -147,46 +169,54 @@
 /* ── Le persone ── */
 
 .vw__people {
+    position: relative;
     flex: 1;
     min-height: 0;
-    display: flex;
-    flex-wrap: wrap;
-    align-content: safe center;
-    justify-content: center;
-    gap: 14px;
     margin: 0 20px;
-    overflow: hidden auto;
+    overflow: hidden;
     scrollbar-width: thin;
     scrollbar-color: var(--nx-surface-3) transparent;
 }
 
-/* Una in grande, le altre di lato. */
-.vw__people.is-big {
-    flex-wrap: nowrap;
-    overflow: hidden;
+.vw__people.is-scroll {
+    overflow: hidden auto;
 }
 
-.vw__side {
-    flex: 0 0 auto;
-    display: flex;
-    flex-direction: column;
-    justify-content: safe center;
-    gap: 12px;
-    overflow: hidden auto;
+/* Una in grande e le altre di lato: scorrono loro, senza barra. */
+.vw__people.is-big {
     scrollbar-width: none;
+}
+
+/* Le card stanno nei posti che dà loro call.js (layOut). */
+.vw__deck {
+    position: relative;
+    min-height: 100%;
 }
 
 .vp {
     --vp-w: 300px;
     --vp-h: 169px;
     --vp-a: 76px;
-    position: relative;
-    flex: 0 0 auto;
+    position: absolute;
+    left: var(--vp-x, 0);
+    top: var(--vp-y, 0);
     width: var(--vp-w);
     height: var(--vp-h);
     border-radius: 22px;
     background: var(--vp-bg, var(--nx-surface-2));
     isolation: isolate;
+}
+
+/* Quella in grande resta ferma mentre le altre scorrono. */
+.vp.is-front {
+    position: sticky;
+    left: 0;
+    top: 0;
+    z-index: 6;
+}
+
+.vp.is-bye {
+    pointer-events: none;
 }
 
 /* I figli stanno al loro posto anche sulle card con un tema, che li vorrebbe tutti in fila (.cosm-k > *). */
@@ -222,6 +252,7 @@
     border-radius: inherit;
     object-fit: cover;
     background: var(--nx-surface-2);
+    animation: vw-show 0.24s ease both;
 }
 
 .vp.cosm-k > .vp__cam {
@@ -273,6 +304,20 @@
     max-width: calc(var(--vp-w) - 28px);
     overflow: hidden;
     white-space: nowrap;
+    animation: vw-show 0.34s ease both;
+}
+
+@keyframes vw-show {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes vw-rise {
+    from {
+        opacity: 0;
+        transform: translate3d(0, 10px, 0);
+    }
 }
 
 .vp.is-small .vp__title,
@@ -319,6 +364,7 @@
     color: var(--nx-text);
     font-size: 0.86rem;
     pointer-events: none;
+    transition: left 0.3s ease, bottom 0.3s ease, height 0.3s ease, padding 0.3s ease, font-size 0.3s ease;
 }
 
 .vp__tag > i {
@@ -642,6 +688,21 @@
     touch-action: manipulation;
 }
 
+.vk,
+.vk2,
+.vw__view,
+.vw__min,
+.vw__btn {
+    transition: background-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
+}
+
+.vk:active,
+.vw__view:active,
+.vw__min:active,
+.vw__btn:active {
+    transform: scale(0.94);
+}
+
 .vk:hover {
     background: var(--nx-surface-3);
 }
@@ -771,6 +832,11 @@
     gap: 26px;
     padding: 20px 28px 60px;
     text-align: center;
+}
+
+.vw__over > *,
+.vs > * {
+    animation: vw-rise 0.26s ease both;
 }
 
 .vw__over p {
@@ -1104,22 +1170,12 @@ body:has(.vw) .ck-toast {
     }
 
     .vw__people {
-        gap: 10px;
         margin: 0 12px;
     }
 
-    .vw__people.is-big {
-        flex-direction: column;
-        justify-content: flex-start;
-    }
-
-    .vw__side {
-        flex: 1 1 0;
-        flex-flow: row wrap;
-        align-content: flex-start;
-        justify-content: flex-start;
-        gap: 10px;
-        min-height: 0;
+    /* Le altre le passano sotto: lo stacco attorno copre quello che spunterebbe dagli angoli. */
+    .vp.is-front {
+        box-shadow: 0 0 0 10px var(--vw-bg);
     }
 
     .vw__foot {
@@ -1191,7 +1247,21 @@ body:has(.vw) .ck-toast {
 @media (prefers-reduced-motion: reduce) {
     .vp > .vp__ln,
     .vp > .vp__more,
-    .vp.is-live > .vl {
+    .vp > .vp__tag,
+    .vp.is-live > .vl,
+    .vk,
+    .vk2,
+    .vw__view,
+    .vw__min,
+    .vw__btn {
         transition: none;
+    }
+
+    .vp__title,
+    .vp > .vp__cam,
+    .vw__note,
+    .vw__over > *,
+    .vs > * {
+        animation: none;
     }
 }

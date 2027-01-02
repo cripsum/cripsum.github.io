@@ -56,7 +56,7 @@ RewriteRule ^uploads/candidature(?:/|$) - [F,L,NC]
   Header always set X-Content-Type-Options "nosniff"
   Header always set X-Frame-Options "SAMEORIGIN"
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
-  # Webcam e schermo solo nella finestra della chiamata, che sta su questo sito.
+  # Webcam e schermo solo nella schermata della chiamata, che sta su questo sito (in una scheda o dentro alle chat).
   # Il microfono serve alle chiamate; anche sui profili (bio.cripsum.com), che portano la chiamata di cripsum.com.
   # Niente indirizzi fra virgolette: LiteSpeed le manda fuori con le barre e il browser butta via tutta la regola.
   # Con * un riquadro di un altro sito non ottiene comunque niente, se non ha allow="microphone".

@@ -489,7 +489,7 @@
         if (document.visibilityState !== 'visible' && !pushActive && prefs.desktop && 'Notification' in window && Notification.permission === 'granted') {
             showLocalNotification({
                 key: 'p' + Number(event.c), title: event.n || '', text: T.calling, avatar: '/includes/get_pfp.php?id=' + Number(event.f),
-                url: '/' + lang + '/chiamata?c=' + Number(event.c) + '&k=' + Number(event.k)
+                url: '/' + lang + '/chat?c=' + Number(event.c) + '#chiamata=' + Number(event.k)
             });
         }
     }

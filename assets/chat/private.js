@@ -19,6 +19,7 @@
     const RT = window.CripsumRT || null;
     // Chiamate: null se sul sito non sono attive (assets/voice/voice.js).
     const Voice = window.CripsumVoice && window.CripsumVoice.ready ? window.CripsumVoice : null;
+    let stage = null; // il posto della chiamata in questa pagina (assets/voice/stage.js), messo all'avvio
     const me = cfg.user;
     const lang = K.lang;
 
@@ -458,6 +459,7 @@
     }
 
     function paintList() {
+        if (stage) stage.badge(activeChat() ? Number(activeChat().unread_count) || 0 : 0);
         const chats = visibleChats();
         K.clear(els.list);
 
@@ -702,6 +704,7 @@
             closeDetails();
             if (!fromHistory && history.state && history.state.pcChat) history.back();
         }
+        if (stage) stage.update();
     }
 
     async function loadOlder() {
@@ -789,6 +792,7 @@
         if (!active || !active.id || state.detached) return;
         if (document.visibilityState !== 'visible' || !list.atBottom()) return;
         if (K.isMobile() && !els.app.classList.contains('is-chat-open')) return;
+        if (stage && stage.view() === 'call') return; // davanti ai messaggi c'è la chiamata
 
         const last = list.lastId();
         const chat = activeChat();
@@ -831,6 +835,7 @@
     function paintHeader() {
         const active = state.active;
         if (!active) return;
+        if (stage) stage.update();
         const chat = activeChat();
         K.clear(els.headAvatar);
         K.clear(els.headActions);
@@ -2196,6 +2201,23 @@
         if (document.visibilityState === 'visible') markRead();
     });
     window.addEventListener('focus', markRead);
+
+    if (Voice && window.CripsumStage) {
+        stage = window.CripsumStage({
+            shell: els.app, main: $('pcMain'), body: els.conversation, head: els.conversation.querySelector('.pc-head'),
+            actions: els.headActions, status: els.headStatus, strip: els.call, list: els.app.querySelector('.pc-side'),
+            kinds: ['private', 'group'],
+            current: () => (activeChat() && (!K.isMobile() || els.app.classList.contains('is-chat-open')) ? { kind: state.active.kind, id: state.active.id } : null),
+            goTo: (call) => openChat(call.kind, call.id),
+            focus: () => composer.focus(),
+            onView(view) {
+                if (view === 'call') return closeDetails();
+                markRead();
+                paintCall();
+            }
+        });
+        stage.update();
+    }
 
     if (RT) {
         RT.setMode('chat');

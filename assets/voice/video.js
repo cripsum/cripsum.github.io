@@ -459,7 +459,16 @@ window.CallVideo = (deps) => {
                 speaker.title = t(volume ? 'vw_live_mute' : 'vw_live_unmute');
                 speaker.setAttribute('aria-label', speaker.title);
             },
-            unable: () => (note.hidden = false)
+            unable: () => (note.hidden = false),
+            /** Da piccolo a grande, o ritorno: la barra compare e il video le fa posto, senza scatti. */
+            turn(stage, how) {
+                const under = 'calc(100% - ' + (window.innerWidth < 680 ? 46 : 54) + 'px)';
+                const bar = el.querySelector('.vl');
+                return [
+                    video.animate(stage ? [{ height: '100%' }, { height: under }] : [{ height: under }, { height: '100%' }], how),
+                    bar.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: 110, easing: 'linear', fill: 'backwards' })
+                ];
+            }
         };
         return face;
     }

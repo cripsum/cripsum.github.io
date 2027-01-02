@@ -325,7 +325,7 @@ if (!function_exists('notify_counters')) {
                     'title' => (string)($event['n'] ?? ''),
                     'text' => rt_t('Ti sta chiamando', 'Is calling you'),
                     'avatar' => '/includes/get_pfp.php?id=' . $from,
-                    'url' => "/$lang/chiamata?c=" . (int)$event['c'] . '&k=' . (int)$event['k'],
+                    'url' => "/$lang/chat?c=" . (int)$event['c'] . '#chiamata=' . (int)$event['k'],
                     'call' => (int)$event['k'],
                     'until' => (int)$event['u'],
                     'silent' => false,
