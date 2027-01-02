@@ -668,6 +668,14 @@
                 if (this.options.onBottom) this.options.onBottom();
             }
             this.updatePill();
+            this.paintDays();
+        }
+
+        /** Le date restano in cima mentre si scorre: quella di prima sparisce quando le arriva sopra la successiva. */
+        paintDays() {
+            const days = [...this.inner.children].filter((node) => node.classList.contains('ck-day'));
+            const tops = days.map((node) => node.offsetTop);
+            days.forEach((node, i) => node.classList.toggle('is-under', i + 1 < days.length && tops[i + 1] - tops[i] < node.offsetHeight));
         }
 
         updatePill() {

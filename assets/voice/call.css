@@ -454,16 +454,94 @@
     background: #000;
 }
 
-.vp.is-live > video {
+/* Il riquadro del video: quello che si ingrandisce con la rotella viene tagliato qui. */
+.vl__box {
     position: absolute;
     inset: 0;
+    height: 100%;
+    overflow: hidden;
+}
+
+.vl__box > video {
+    position: absolute;
+    left: 0;
+    top: 0;
     width: 100%;
     height: 100%;
     object-fit: contain;
 }
 
+/* Il telefono non scorre e non ingrandisce la pagina: ci pensa la stream (video.js). */
+.vp.is-live.is-stage,
+.vp.is-live:fullscreen {
+    touch-action: pan-y;
+}
+
+.vp.is-live.is-zoom {
+    touch-action: none;
+    user-select: none;
+}
+
+.vp.is-live.is-zoom,
+.vp.is-live.is-zoom > .vp__hit {
+    cursor: grab;
+}
+
+.vp.is-live.is-drag,
+.vp.is-live.is-drag > .vp__hit {
+    cursor: grabbing;
+}
+
+/* Chiusa: l'ultima immagine, scura, e il tasto per riaprirla. Non si scarica niente. */
+.vl__still,
+.vl__watch {
+    display: none;
+}
+
+.vp.is-shut > .vl__still,
+.vp.is-wait > .vl__still {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.38;
+}
+
+.vp.is-live.is-shut {
+    background: var(--nx-surface-2);
+}
+
+.vp.is-shut > .vl__box {
+    visibility: hidden;
+}
+
+.vp.is-shut > .vl__watch {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: fit-content;
+    height: 42px;
+    margin: auto;
+    padding: 0 22px;
+    border-radius: var(--nx-pill);
+    background: var(--nx-text);
+    color: var(--nx-bg);
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.vp.is-shut:hover > .vl__watch {
+    background: #fff;
+}
+
 /* In grande il video sta sopra la barra, non dietro: in fondo allo schermo di un gioco ci sono le cose che servono. */
-.vp.is-live.is-stage:not(:fullscreen) > video {
+.vp.is-live.is-stage:not(:fullscreen) > .vl__box {
     height: calc(100% - var(--vl-h, 54px));
 }
 
@@ -554,6 +632,57 @@
 .vl .vl__range {
     width: 104px;
     margin: 0 4px 0 -4px;
+}
+
+.vl__zoom {
+    border: 0;
+    color: var(--nx-text);
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.vl__silent {
+    flex: 0 0 auto;
+    color: var(--nx-danger);
+    font-size: 0.78rem;
+}
+
+.vp.is-live:is(.is-stage, :fullscreen) .vl__silent {
+    display: none;
+}
+
+/* Da piccola: menu e chiudi, in alto a destra. */
+.vl__corner {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 4;
+    display: flex;
+    gap: 6px;
+}
+
+.vl__corner > .vl__btn {
+    width: 32px;
+    height: 32px;
+    background: rgb(10 10 11 / 0.84);
+    font-size: 0.85rem;
+}
+
+.vp.is-live:is(.is-stage, :fullscreen) > .vl__corner,
+.vp.is-shut > .vl__corner {
+    display: none;
+}
+
+@media (hover: hover) {
+    .vl__corner {
+        opacity: 0;
+        transition: opacity 0.14s linear;
+    }
+
+    .vp:hover > .vl__corner,
+    .vl__corner:focus-within {
+        opacity: 1;
+    }
 }
 
 /* Da piccolo restano LIVE e il nome, sulla stessa targhetta delle persone. */

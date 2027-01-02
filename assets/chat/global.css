@@ -19,11 +19,18 @@ body.gc-page {
     left: 0;
     right: 0;
     height: calc(var(--ck-vh, 100dvh) - var(--ck-nav, 96px) - 16px);
-    width: min(1480px, calc(100% - 32px));
+    width: calc(100% - 32px);
     margin: 0 auto;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 296px;
+    grid-template-columns: minmax(0, 1fr) clamp(296px, 15vw, 400px);
     gap: 16px;
+}
+
+/* Da qui in su la navbar sta più staccata dai bordi: il guscio le resta allineato. */
+@media (min-width: 1400px) {
+    .gc-shell {
+        width: calc(100% - 48px);
+    }
 }
 
 .gc-panel {

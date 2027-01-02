@@ -19,15 +19,22 @@ body.pc-page {
     left: 0;
     right: 0;
     height: calc(var(--ck-vh, 100dvh) - var(--ck-nav, 96px) - 16px);
-    width: min(1480px, calc(100% - 32px));
+    width: calc(100% - 32px);
     margin: 0 auto;
     display: grid;
-    grid-template-columns: 340px minmax(0, 1fr);
+    grid-template-columns: clamp(340px, 17vw, 440px) minmax(0, 1fr);
     gap: 16px;
 }
 
 .pc-shell.has-details {
-    grid-template-columns: 340px minmax(0, 1fr) 320px;
+    grid-template-columns: clamp(340px, 17vw, 440px) minmax(0, 1fr) clamp(320px, 15vw, 400px);
+}
+
+/* Da qui in su la navbar sta più staccata dai bordi: il guscio le resta allineato. */
+@media (min-width: 1400px) {
+    .pc-shell {
+        width: calc(100% - 48px);
+    }
 }
 
 .pc-panel {
@@ -1129,6 +1136,13 @@ body.pc-page {
 @keyframes pcDrawerIn {
     from { transform: translate3d(100%, 0, 0); }
     to { transform: none; }
+}
+
+@media (min-width: 821px) {
+    .pc-head__who {
+        flex: 0 1 auto;
+        margin-right: auto;
+    }
 }
 
 /* ── Telefono: una colonna alla volta ─────────────────────────────────── */

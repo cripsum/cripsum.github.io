@@ -135,7 +135,7 @@
     // ── Preferenze (di questo dispositivo) ─────────────────────────────────
 
     const PREFS = 'cripsum.voice';
-    const prefs = Object.assign({ in: '', out: '', noise: 'on', gate: null, echo: true, ptt: false, cues: true, vol: {}, volLive: {} }, (() => {
+    const prefs = Object.assign({ in: '', out: '', noise: 'on', gate: null, echo: true, ptt: false, cues: true, open: true, vol: {}, volLive: {} }, (() => {
         try {
             return JSON.parse(localStorage.getItem(PREFS) || '{}');
         } catch (_) {
@@ -175,6 +175,7 @@
         joined: 0,           // da quando ci sono io
         big: '',             // cosa è in grande: una persona, o lo schermo che mostra (chiave di tilesOf)
         auto: '',            // messo in grande da sé: uno schermo appena partito
+        watch: new Map(),    // identità → se guardo la sua stream: solo dove ho scelto io
         hidden: new Set()    // chi ho bloccato, o mi ha bloccato
     };
     /** Qui non arriva nessun video. */
@@ -199,8 +200,8 @@
             paintPeople();
             tell();
         },
-        volume: (id) => (prefs.volLive[id] === undefined ? 1 : prefs.volLive[id]),
-        setVolume: (id, value) => setVolume(id, value, true)
+        volume: (id) => volumeFor(id, true), setVolume: (id, value) => setVolume(id, value, true), hush: (id) => hushLive(id), slide,
+        watch: (identity, on) => watchLive(identity, on), menu: (identity, anchor) => openLive(identity, anchor)
     }) : null;
 
     // ── Impalcatura ────────────────────────────────────────────────────────
@@ -217,7 +218,6 @@
         min: h('button', { type: 'button', class: 'vw__min', title: t('vw_min'), 'aria-label': t('vw_min'), hidden: true, onClick: minimise }, icon('fa-solid fa-chevron-down'))
     };
     ui.title.textContent = C.title || t('vw_ended');
-    const sideOf = (W) => (W < 860 ? 184 : 232); // larghezza delle card di lato, con una in grande
     const viewBtn = (view, key, name) => h('button', {
         type: 'button', class: 'vw__view', title: t(key), 'aria-label': t(key),
         onClick: () => setView(view)
@@ -321,6 +321,46 @@
     const liveKey = (participant) => participant.identity + ':live';
     const livePeople = () => visiblePeople().filter((p) => sends(p, S.ScreenShare));
 
+    // Quali stream guardare. Una chiusa non si scarica: né il video né il suo audio. La scelta vale per
+    // tutta la sua stream, anche se chi la manda cambia schermo; senza scelta decide «Apri le stream da sole».
+    const watching = (p) => p === room.localParticipant || (state.watch.has(p.identity) ? state.watch.get(p.identity) : prefs.open);
+
+    /** Serve questa traccia? La voce sempre; i video solo se si vedono, e fra le stream quelle aperte. */
+    function wanted(pub, p) {
+        if (state.hidden.has(uid(p))) return false;
+        if (pub.source === S.Microphone) return true;
+        const sound = pub.source === S.ScreenShareAudio;
+        // Dietro ai messaggi della chat il suono di una stream che si stava guardando continua.
+        if (dark() && !(INSIDE && sound && pub.track)) return false;
+        return !(sound || pub.source === S.ScreenShare) || watching(p);
+    }
+
+    /** Si scarica solo quello che si sente o si vede. Senza `who`: di tutti. */
+    function choose(who) {
+        if (!room) return;
+        (who ? [who] : [...room.remoteParticipants.values()]).forEach((p) => p.trackPublications.forEach((pub) => {
+            const on = wanted(pub, p);
+            if (pub.isDesired !== on) pub.setSubscribed(on);
+        }));
+    }
+
+    /** Chiude una stream, o torna a guardarla: in grande. */
+    function watchLive(identity, on) {
+        const p = room && room.remoteParticipants.get(identity);
+        if (!p) return;
+        const key = liveKey(p);
+        if (!on && faces.has(key)) faces.get(key).freeze();
+        state.watch.set(identity, on);
+        choose(p);
+        if (on) {
+            state.view = 'big';
+            state.big = key;
+            state.auto = '';
+        }
+        paintPeople();
+        tell();
+    }
+
     /** I riquadri, in ordine: prima gli schermi, poi le persone. */
     const tilesOf = (people) => [
         ...people.filter((p) => sends(p, S.ScreenShare)).map((p) => ({ key: liveKey(p), p, live: true })),
@@ -370,20 +410,44 @@
         return { spots, tall };
     }
 
+    const liveBar = () => (slim.matches ? 46 : 54); // la barra sotto al video di uno schermo (call.css, video.js)
+
+    /**
+     * Quante colonne di lato, e quanto larghe. Su uno schermo grande si prendono lo spazio che al
+     * video non serve: in altezza è già al massimo, e ai lati resterebbero due bande nere.
+     */
+    function sideCols(n, W, H, live) {
+        const least = W < 860 ? 184 : 232;
+        if (W < 1100) return { cols: 1, w: least };
+        const spare = live ? W - 14 - Math.round((H - liveBar()) * 16 / 9) : 0;
+        const space = Math.min(Math.max(least, W * 0.16, spare), W * 0.34);
+        let best = { cols: 1, w: 0 };
+        for (let cols = 1; cols <= Math.min(3, n); cols += 1) {
+            const rows = Math.ceil(n / cols);
+            const w = Math.floor(Math.min(560, (space - 12 * (cols - 1)) / cols, (H - 12 * (rows - 1)) / rows * 16 / 9));
+            if (w > best.w) best = { cols, w };
+        }
+        return best.w < 184 ? { cols: 1, w: least } : best; // non ci stanno tutte: scorrono
+    }
+
     /** Una in grande e le altre di lato; con poco spazio sotto, a due a due. Scorrono loro, la grande resta ferma. */
     function sideFor(n, W, H, live) {
         const narrow = slim.matches;
-        const col = sideOf(W);
-        const big = narrow
-            ? { x: 0, y: 0, w: W, h: Math.round(Math.min(W * 9 / 16 + (live ? 46 : 0), H * 0.55)) } // 46: la barra, sotto al video
-            : { x: 0, y: 0, w: W - col - 14, h: H };
-        const w = narrow ? Math.floor((W - 10) / 2) : col;
-        const hh = Math.round(narrow ? w * 0.72 : w * 9 / 16);
         const gap = narrow ? 10 : 12;
-        const rows = narrow ? Math.ceil(n / 2) : n;
+        const { cols, w } = narrow ? { cols: 2, w: Math.floor((W - 10) / 2) } : sideCols(n, W, H, live);
+        const wide = cols * w + gap * (cols - 1);
+        const big = narrow
+            ? { x: 0, y: 0, w: W, h: Math.round(Math.min(W * 9 / 16 + (live ? liveBar() : 0), H * 0.55)) }
+            : { x: 0, y: 0, w: W - wide - 14, h: H };
+        const hh = Math.round(narrow ? w * 0.72 : w * 9 / 16);
+        const rows = Math.ceil(n / cols);
         const tall = rows * hh + gap * (rows - 1);
         const top = narrow ? big.h + gap : Math.max(0, Math.round((H - tall) / 2));
-        const spots = Array.from({ length: n }, (_, i) => ({ x: narrow ? (i % 2) * (w + gap) : W - col, y: top + (narrow ? Math.floor(i / 2) : i) * (hh + gap), w, h: hh }));
+        const rest = narrow ? 0 : n % cols; // di lato l'ultima riga, se non è piena, sta in mezzo
+        const spots = Array.from({ length: n }, (_, i) => ({
+            x: (narrow ? 0 : W - wide) + (i % cols) * (w + gap) + (rest && i >= n - rest ? Math.round((cols - rest) * (w + gap) / 2) : 0),
+            y: top + Math.floor(i / cols) * (hh + gap), w, h: hh
+        }));
         return { big, spots, tall: top + tall };
     }
 
@@ -516,7 +580,7 @@
         set('--vp-w', w);
         set('--vp-h', hh);
         if (face.live) return;
-        const photo = Math.round(Math.min(w * 0.44, hh * 0.45, 180));
+        const photo = Math.round(Math.min(w * 0.44, hh * 0.45, Math.max(180, Math.min(280, hh * 0.4))));
         set('--vp-a', photo);
         face.el.classList.toggle('is-small', w < 240 || hh < 200);
         face.el.classList.toggle('is-tiny', w < 150);
@@ -525,7 +589,11 @@
 
     /** Clic su un riquadro: va in grande, gli altri di lato (sotto, su telefono). Di nuovo: torna la griglia. */
     function enlarge(key) {
-        if (!room || tilesOf(visiblePeople()).length < 2) return;
+        if (!room) return;
+        const tiles = tilesOf(visiblePeople());
+        const tile = tiles.find((one) => one.key === key);
+        if (tile && tile.live && !watching(tile.p)) return watchLive(tile.p.identity, true);
+        if (tiles.length < 2) return;
         const same = state.view === 'big' && state.big === key;
         state.view = same ? 'grid' : 'big';
         state.big = same ? '' : key;
@@ -666,6 +734,7 @@
             sizeFace(face, spot);
             face.el.classList.toggle('is-stage', !!stage);
             face.el.classList.toggle('is-front', !!stage);
+            if (face.live && !stage) face.whole();
         });
         const big = list.some((item) => item.stage);
         ui.body.classList.toggle('is-big', big);
@@ -711,14 +780,15 @@
         // Uno schermo appena partito va in grande da solo, se non si sta già guardando altro; finito, torna tutto com'era.
         tiles.filter((tile) => tile.live && tile.p !== me && !shown.has(tile.key)).forEach((tile) => {
             shown.add(tile.key);
-            if (state.view === 'big') return;
+            if (state.view === 'big' || !watching(tile.p)) return;
             state.view = 'big';
             state.big = state.auto = tile.key;
         });
         shown.forEach((key) => tiles.some((tile) => tile.key === key) || shown.delete(key));
-        const gone = state.view === 'big' && !tiles.some((tile) => tile.key === state.big);
+        const open = tiles.filter((tile) => !tile.live || watching(tile.p));
+        const gone = state.view === 'big' && !open.some((tile) => tile.key === state.big);
         if (tiles.length < 2 || (gone && state.big.endsWith(':live'))) state.view = 'grid';
-        const big = state.view === 'big' ? tiles.find((tile) => tile.key === state.big) || tiles[0] : null;
+        const big = state.view === 'big' ? open.find((tile) => tile.key === state.big) || open[0] : null;
         state.big = big ? big.key : '';
         const plan = big ? sideFor(tiles.length - 1, W, H, big.live) : gridFor(tiles.length, W, H);
         const spots = plan.spots.slice();
@@ -727,7 +797,8 @@
         const ringing = faces.get('squillo');
         const place = (face, tile) => {
             face.hit.hidden = tiles.length < 2;
-            face.hit.setAttribute('aria-label', tile === big ? t('vw_grid') : t('vw_card_big', { name: tile.live ? (tile.p === me ? t('vw_live_mine') : t('vw_live_of', { name: face.name })) : face.name }));
+            if (tile.live && !watching(tile.p)) face.hit.setAttribute('aria-label', t('vw_live_watch') + ': ' + t('vw_live_of', { name: face.name }));
+            else face.hit.setAttribute('aria-label', tile === big ? t('vw_grid') : t('vw_card_big', { name: tile.live ? (tile.p === me ? t('vw_live_mine') : t('vw_live_of', { name: face.name })) : face.name }));
             list.push({
                 key: tile.key, face, stage: tile === big, spot: tile === big ? plan.big : spots.shift(),
                 from: ringing && tile.p !== me && !tile.live && ringing.el.isConnected ? measure(ringing) : null
@@ -740,10 +811,10 @@
             if (tile.live) {
                 if (!face) {
                     who.label = nameOf(who, '');
-                    face = video.buildLive(who, () => enlarge(tile.key));
+                    face = video.buildLive(Object.assign(who, { identity: participant.identity }), () => enlarge(tile.key));
                     faces.set(tile.key, face);
                 }
-                face.paint({ pub: pubOf(participant, S.ScreenShare), sound: pubOf(participant, S.ScreenShareAudio), viewers: viewersOf(participant.identity) });
+                face.paint({ pub: pubOf(participant, S.ScreenShare), sound: pubOf(participant, S.ScreenShareAudio), viewers: viewersOf(participant.identity), open: watching(participant) });
                 return place(face, tile);
             }
             if (!face) {
@@ -776,7 +847,7 @@
         if (Cosm) Cosm.observe(ui.body);
         paintViews(tiles.length);
         paintSub();
-        video.awake(tiles.some((tile) => tile.live) || people.some((p) => sends(p, S.Camera)));
+        video.awake(open.some((tile) => tile.live) || people.some((p) => sends(p, S.Camera)));
         say();
     }
 
@@ -791,13 +862,14 @@
 
     function viewersOf(identity) {
         const others = [...room.remoteParticipants.keys()].filter((who) => ((said.get(who) || {}).g || []).includes(identity)).length;
-        return others + (identity === room.localParticipant.identity ? 0 : 1);
+        const me = identity !== room.localParticipant.identity && watching(room.remoteParticipants.get(identity) || { identity });
+        return others + (me ? 1 : 0);
     }
 
     /** `to`: solo a chi è appena entrato. */
     function say(to) {
         if (!room || state.phase !== 'live' || room.state !== LK.ConnectionState.Connected) return;
-        const g = dark() || state.settings ? [] : livePeople().filter((p) => p !== room.localParticipant).map((p) => p.identity);
+        const g = dark() || state.settings ? [] : livePeople().filter((p) => p !== room.localParticipant && watching(p)).map((p) => p.identity);
         const text = JSON.stringify({ g, d: state.deaf ? 1 : 0, p: prefs.ptt ? 1 : 0 });
         if (!to && text === lastSaid) return;
         if (!to) lastSaid = text;
@@ -951,10 +1023,11 @@
         probe.volume = 0.5;
         return probe.volume !== 0.5;
     })();
-    const volumeOf = (el) => {
-        const value = (el.dataset.kind === 'live' ? prefs.volLive : prefs.vol)[Number(el.dataset.who.slice(1))];
+    const volumeFor = (id, live) => {
+        const value = (live ? prefs.volLive : prefs.vol)[id];
         return value === undefined ? 1 : value;
     };
+    const volumeOf = (el) => volumeFor(Number(el.dataset.who.slice(1)), el.dataset.kind === 'live');
 
     function unboost(el) {
         const boost = boosts.get(el);
@@ -1306,6 +1379,7 @@
         state.micBack = !!(before && before.micBack);
         state.view = 'grid';
         state.big = state.auto = '';
+        state.watch = new Map((before && before.watch) || []);
         state.bye = false;
         if (before) state.call = Number(before.call) || state.call;
         notes.clear();
@@ -1398,7 +1472,7 @@
         }
         state.joined = (before && before.joined) || Date.now();
         applyHidden();
-        voiceOnly();
+        choose();
         paintSub();
         paintFoot();
         paintPeople();
@@ -1446,17 +1520,7 @@
         if (!room || !state.hidden.size) return;
         room.localParticipant.setTrackSubscriptionPermissions(false, [...room.remoteParticipants.values()]
             .filter((p) => !state.hidden.has(uid(p))).map((p) => ({ participantIdentity: p.identity, allowAll: true })));
-        room.remoteParticipants.forEach((p) => {
-            if (state.hidden.has(uid(p))) p.trackPublications.forEach((pub) => pub.setSubscribed(false));
-        });
-    }
-
-    /** Se non si vede niente i video non si scaricano. Il suono di uno schermo che si stava guardando continua. */
-    function voiceOnly() {
-        if (!dark() || !room) return;
-        room.remoteParticipants.forEach((p) => p.trackPublications.forEach((pub) => {
-            if (pub.source !== S.Microphone && !(INSIDE && pub.source === S.ScreenShareAudio && pub.track)) pub.setSubscribed(false);
-        }));
+        choose();
     }
 
     /**
@@ -1472,7 +1536,7 @@
             if (state.phase === 'over') return gone();
             rest = setTimeout(() => {
                 state.asleep = true;
-                voiceOnly();
+                choose();
                 say();
                 if (video) video.awake(false);
             }, 15000);
@@ -1480,9 +1544,7 @@
         }
         if (state.asleep) {
             state.asleep = false;
-            if (room) {
-                room.remoteParticipants.forEach((p) => state.hidden.has(uid(p)) || p.trackPublications.forEach((pub) => pub.source !== S.Microphone && pub.setSubscribed(true)));
-            }
+            choose();
             say();
         }
         plain = true;
@@ -1560,7 +1622,7 @@
             }, moving ? 8000 : 1200));
         });
         on(E.TrackPublished, (pub, p) => {
-            if (state.hidden.has(uid(p)) || (dark() && pub.source !== S.Microphone)) pub.setSubscribed(false);
+            choose(p);
             noteSounds();
             if (pub.kind !== 'video') return;
             paintPeople();
@@ -1602,7 +1664,12 @@
         });
         on(E.TrackUnmuted, noteSounds);
         [E.TrackUnmuted, E.ConnectionQualityChanged, E.VideoTrackDimensionsChanged].filter(Boolean).forEach((event) => on(event, paintPeople));
-        on(E.TrackUnpublished, () => {
+        on(E.TrackUnpublished, (pub, p) => {
+            // La scelta vale per quella stream. Chi cambia schermo, o pagina, la riprende entro pochi secondi.
+            if (pub.source === S.ScreenShare) setTimeout(() => {
+                const now = live.remoteParticipants.get(p.identity);
+                if (mine === turn && !(now && pubOf(now, S.ScreenShare))) state.watch.delete(p.identity);
+            }, 10000);
             noteSounds();
             paintPeople();
             tell();
@@ -1806,28 +1873,66 @@
         paintPeople();
     }
 
+    /** Il cursore di un volume, da 0 a 200: a metà si ferma su quello normale. */
+    function slide(label, onPick, className) {
+        const el = h('input', { type: 'range', min: '0', max: '200', step: '1', class: className || '', 'aria-label': label });
+        const set = (volume) => {
+            el.value = String(Math.round(volume * 100));
+            el.style.setProperty('--v', Number(el.value) / 2 + '%');
+            el.setAttribute('aria-valuetext', el.value + '%');
+        };
+        el.addEventListener('input', () => {
+            if (Math.abs(Number(el.value) - 100) < 5) el.value = '100';
+            set(Number(el.value) / 100);
+            onPick(Number(el.value) / 100);
+        });
+        return { el, set };
+    }
+
+    /** La riga del volume in un menu. */
+    function volumeRow(label, volume, onPick) {
+        const percent = h('span', { class: 'vm__percent' });
+        const range = slide(label, (value) => {
+            percent.textContent = Math.round(value * 100) + '%';
+            onPick(value);
+        });
+        range.set(volume);
+        percent.textContent = Math.round(volume * 100) + '%';
+        return { node: h('div', { class: 'vm__volume' }, icon('fa-solid fa-volume-high'), range.el, percent) };
+    }
+
+    const loud = new Map(); // persona → il volume della sua stream prima di toglierlo
+    function hushLive(id) {
+        const now = volumeFor(id, true);
+        if (now) loud.set(id, now);
+        setVolume(id, now ? 0 : loud.get(id) || 1, true);
+    }
+
+    /** Il menu di una stream: volume, audio, schermo intero, chiudi o guarda. */
+    function openLive(identity, anchor) {
+        const p = room && room.remoteParticipants.get(identity);
+        if (!p) return;
+        const who = person(p);
+        const open = watching(p);
+        const face = faces.get(liveKey(p));
+        const sound = open && pubOf(p, S.ScreenShareAudio);
+        const volume = volumeFor(who.id, true);
+        K.menu(anchor, [
+            sound ? volumeRow(t('vw_live_volume'), volume, (value) => setVolume(who.id, value, true)) : null,
+            sound ? { label: t(volume ? 'vw_live_mute' : 'vw_live_unmute'), icon: 'fa-solid ' + (volume ? 'fa-volume-xmark' : 'fa-volume-high'), onSelect: () => hushLive(who.id) } : null,
+            open && face ? { label: t('vw_full'), icon: 'fa-solid fa-expand', onSelect: () => video.fullScreen(face) } : null,
+            { label: t(open ? 'vw_live_close' : 'vw_live_watch'), icon: 'fa-solid ' + (open ? 'fa-xmark' : 'fa-play'), onSelect: () => watchLive(identity, !open) }
+        ], { header: t('vw_live_of', { name: who.name }), sheet: touch });
+    }
+
     function openPerson(id, anchor) {
         const participant = participantOf(id);
         if (!participant) return;
         const who = person(participant);
-        const volume = prefs.vol[id] === undefined ? 1 : prefs.vol[id];
-        const range = h('input', { type: 'range', min: '0', max: '200', step: '1', 'aria-label': t('vw_volume', { name: who.name }) });
-        const percent = h('span', { class: 'vm__percent' });
-        const show = () => {
-            range.style.setProperty('--v', Number(range.value) / 2 + '%');
-            percent.textContent = range.value + '%';
-        };
-        range.value = String(Math.round(volume * 100));
-        show();
-        range.addEventListener('input', () => {
-            if (Math.abs(Number(range.value) - 100) < 5) range.value = '100'; // a metà si ferma sul volume normale
-            show();
-            setVolume(id, Number(range.value) / 100);
-        });
-
+        const volume = volumeFor(id);
         const staff = isGlobal && C.me.staff;
         K.menu(anchor, [
-            { node: h('div', { class: 'vm__volume' }, icon('fa-solid fa-volume-high'), range, percent) },
+            volumeRow(t('vw_volume', { name: who.name }), volume, (value) => setVolume(id, value)),
             { label: t(volume === 0 ? 'vw_unsilence' : 'vw_silence'), icon: 'fa-solid ' + (volume === 0 ? 'fa-volume-high' : 'fa-volume-xmark'), onSelect: () => setVolume(id, volume === 0 ? 1 : 0) },
             who.username ? { label: t('vw_profile'), icon: 'fa-regular fa-user', onSelect: () => window.open('/u/' + encodeURIComponent(who.username), '_blank', 'noopener') } : null,
             { label: t('vw_report'), icon: 'fa-regular fa-flag', onSelect: () => report(who) },
@@ -2065,7 +2170,9 @@
                 say();
                 return setMic(!prefs.ptt);
             }),
-            toggle('cues', t('vw_cues'), () => cue('join'))
+            toggle('cues', t('vw_cues'), () => cue('join')),
+            // Vale dalla prossima: quelle che ci sono già restano come sono.
+            toggle('open', t('vw_live_open'), () => livePeople().forEach((p) => state.watch.has(p.identity) || state.watch.set(p.identity, !prefs.open)))
         ].filter(Boolean));
         ui.foot.replaceChildren(h('button', { type: 'button', class: 'vw__btn is-main is-big', onClick: closeSettings }, t('vw_done')));
         say(); // qui non si vede più nessuno schermo
@@ -2219,7 +2326,7 @@
         const top = HELD ? NOTE_ORDER.map((key) => notes.get(key)).find(Boolean) : null;
         return {
             t: 'state', by: ME, me: C.me.id, kind: C.kind, id: C.id, call: state.call, title: C.title, phase: then ? then.phase : state.phase, since: then ? then.since : (isGlobal ? 0 : state.since),
-            until: then ? then.until : (state.phase === 'ringing' ? state.until : 0), mic: state.opening ? state.want : state.mic, ptt: !!prefs.ptt, had: !!(pub && pub.track), dock: C.dock || 0, deaf: state.deaf, micBack: state.micBack,
+            until: then ? then.until : (state.phase === 'ringing' ? state.until : 0), mic: state.opening ? state.want : state.mic, ptt: !!prefs.ptt, had: !!(pub && pub.track), dock: C.dock || 0, deaf: state.deaf, micBack: state.micBack, watch: [...(then ? then.watch || [] : state.watch)],
             live: room ? livePeople().length : 0, joined: then ? then.joined : state.joined, ...(INSIDE ? company() : {}),
             note: top ? top.text : '', mute: notes.has('sound'), face: isPrivate ? { id: C.peer.id, f: C.peer.c && C.peer.c.f } : null, img: C.avatar || ''
         };

@@ -45,6 +45,11 @@ window.CallVideo = (deps) => {
         vw_live_volume: { it: 'Volume della stream', en: 'Stream volume' },
         vw_live_mute: { it: 'Togli l\'audio alla stream', en: 'Mute the stream' },
         vw_live_unmute: { it: 'Riattiva l\'audio della stream', en: 'Unmute the stream' },
+        vw_live_close: { it: 'Chiudi la stream', en: 'Close the stream' },
+        vw_live_watch: { it: 'Guarda', en: 'Watch' },
+        vw_live_more: { it: 'Opzioni della stream', en: 'Stream options' },
+        vw_live_open: { it: 'Apri le stream da sole', en: 'Open streams on their own' },
+        vw_zoom_off: { it: 'Torna alla misura intera', en: 'Back to full view' },
         vw_viewers: { it: 'Stanno guardando: {n}', en: 'Watching: {n}' },
         vw_pip: { it: 'Finestra staccata', en: 'Picture in picture' },
         vw_full: { it: 'Schermo intero', en: 'Full screen' }
@@ -404,6 +409,128 @@ window.CallVideo = (deps) => {
         video.muted = true; // il suono passa a parte, con il suo volume
     }
 
+    // ── Ingrandire una stream ──────────────────────────────────────────────
+    //
+    // Con la rotella il punto sotto al mouse resta fermo, trascinando ci si sposta; su telefono con
+    // due dita. Il <video> cresce davvero, invece di essere disegnato più grande: così LiveKit
+    // chiede da sé la copia più nitida, e la lascia quando si torna alla misura intera.
+
+    const MOST = 6;
+
+    /** box: il riquadro che taglia. can(): adesso si può? turned(z): quanto è ingrandita. */
+    function lens(el, box, video, can, turned) {
+        let z = 1;                     // adesso
+        let to = 1;                    // dove sta andando
+        let mid = { x: 0.5, y: 0.5 };  // il punto dell'immagine che sta al centro
+        let pin = null;                // il punto che resta fermo mentre cambia la misura
+        let frame = 0;
+        let moved = false;
+        const fingers = new Map();
+
+        /** L'immagine a misura intera dentro al riquadro, senza le bande nere. */
+        const fit = () => {
+            const [W, H] = [box.clientWidth || 1, box.clientHeight || 1];
+            const k = Math.min(W / (video.videoWidth || 16), H / (video.videoHeight || 9));
+            return { W, H, w: (video.videoWidth || 16) * k, h: (video.videoHeight || 9) * k };
+        };
+        const hold = (at, room, size) => (size <= room ? 0.5 : Math.min(1 - room / size / 2, Math.max(room / size / 2, at)));
+
+        function draw() {
+            const { W, H, w, h: hh } = fit();
+            if (pin) mid = { x: pin.u - (pin.x - W / 2) / (w * z), y: pin.v - (pin.y - H / 2) / (hh * z) };
+            mid = { x: hold(mid.x, W, w * z), y: hold(mid.y, H, hh * z) };
+            Object.assign(video.style, z === 1 ? { width: '', height: '', left: '', top: '' } : {
+                width: W * z + 'px', height: H * z + 'px',
+                left: W / 2 - W * z / 2 + (0.5 - mid.x) * w * z + 'px', top: H / 2 - H * z / 2 + (0.5 - mid.y) * hh * z + 'px'
+            });
+        }
+        function step() {
+            z = Math.abs(to - z) < 0.004 * to ? to : z + (to - z) * 0.28;
+            draw();
+            if (z !== to) frame = requestAnimationFrame(step);
+            else pin = null;
+        }
+        /** Ingrandisce a `next`, tenendo fermo il punto x,y dello schermo. `now`: senza scivolare. */
+        function go(next, x, y, now) {
+            const { W, H, w, h: hh } = fit();
+            const area = box.getBoundingClientRect();
+            const [px, py] = x === undefined ? [W / 2, H / 2] : [x - area.left, y - area.top];
+            pin = { x: px, y: py, u: mid.x + (px - W / 2) / (w * z), v: mid.y + (py - H / 2) / (hh * z) };
+            to = Math.min(MOST, next < 1.03 ? 1 : next);
+            el.classList.toggle('is-zoom', to > 1);
+            turned(to);
+            cancelAnimationFrame(frame);
+            if (now || K.reducedMotion()) z = to;
+            step();
+        }
+        function pan(dx, dy) {
+            if (z !== to) go(to, undefined, undefined, true);
+            const { w, h: hh } = fit();
+            mid = { x: mid.x - dx / (w * z), y: mid.y - dy / (hh * z) };
+            draw();
+        }
+
+        const outside = (event) => !!event.target.closest('.vl, .vl__corner');
+        el.addEventListener('wheel', (event) => {
+            if (!can() || outside(event)) return;
+            const size = event.deltaY * (event.deltaMode === 1 ? 33 : (event.deltaMode === 2 ? 300 : 1));
+            // Due dita che si allargano sul touchpad arrivano come rotella con Ctrl, a passi piccoli.
+            const force = event.ctrlKey && Math.abs(size) < 50 ? 0.012 : 0.0022;
+            const next = Math.max(1, to * Math.exp(-Math.max(-150, Math.min(150, size)) * force));
+            if (to === 1 && next === 1 && !event.ctrlKey) return; // già intera: la rotella scorre la pagina
+            event.preventDefault();
+            go(next, event.clientX, event.clientY);
+        }, { passive: false });
+
+        el.addEventListener('pointerdown', (event) => {
+            if (event.button || !can() || outside(event)) return;
+            if (!fingers.size) moved = false;
+            fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+            if (to > 1) el.setPointerCapture(event.pointerId); // anche se il mouse esce subito dal riquadro
+        });
+        el.addEventListener('pointermove', (event) => {
+            const was = fingers.get(event.pointerId);
+            if (!was) return;
+            if (!event.buttons) return void fingers.delete(event.pointerId); // lasciato fuori dal riquadro
+            const is = { x: event.clientX, y: event.clientY };
+            const other = [...fingers].find(([id]) => id !== event.pointerId);
+            if (!moved && (other || to > 1)) {
+                if (Math.hypot(is.x - was.x, is.y - was.y) < 4) return;
+                moved = true;
+                fingers.forEach((_, id) => el.hasPointerCapture(id) || el.setPointerCapture(id));
+                el.classList.add('is-drag');
+            }
+            if (!moved) return;
+            fingers.set(event.pointerId, is);
+            if (other) {
+                const o = other[1];
+                const wide = (a) => Math.max(20, Math.hypot(a.x - o.x, a.y - o.y));
+                go(Math.max(1, z * wide(is) / wide(was)), (is.x + o.x) / 2, (is.y + o.y) / 2, true);
+                pan((is.x - was.x) / 2, (is.y - was.y) / 2);
+            } else pan(is.x - was.x, is.y - was.y);
+        });
+        const lift = (event) => {
+            fingers.delete(event.pointerId);
+            if (!fingers.size) el.classList.remove('is-drag');
+        };
+        el.addEventListener('pointerup', lift);
+        el.addEventListener('pointercancel', lift);
+        // Un trascinamento non è un clic. Un clic da ingrandita torna alla misura intera, non alla griglia.
+        el.addEventListener('click', (event) => {
+            if (outside(event)) return;
+            const dragged = moved && event.detail > 0; // detail 0: da tastiera
+            moved = false;
+            if (!dragged && to === 1) return;
+            event.stopPropagation();
+            if (!dragged) go(1);
+        }, true);
+
+        const again = () => to > 1 && z === to && draw();
+        video.addEventListener('resize', again);
+        if ('ResizeObserver' in window) new ResizeObserver(again).observe(box);
+        return { whole: () => to > 1 && go(1) };
+    }
+
     const round = (name, label, onClick) => h('button', { type: 'button', class: 'vl__btn', title: label, 'aria-label': label, onClick }, icon(name));
 
     /** who: { id, mine, name, label } — label è il nome già disegnato con il suo stile. */
@@ -412,26 +539,50 @@ window.CallVideo = (deps) => {
         video.muted = video.autoplay = video.playsInline = true;
         video.addEventListener('pause', () => video.isConnected && roll(video));
         const el = h('div', { class: 'vp is-live' });
+        const still = h('canvas', { class: 'vl__still' }); // l'ultima immagine, quando si chiude
+        const box = h('span', { class: 'vl__box' }, video);
+        const zoomed = h('button', { type: 'button', class: 'vl__pill vl__zoom', hidden: true, title: t('vw_zoom_off'), 'aria-label': t('vw_zoom_off'), onClick: () => view.whole() });
         const quality = h('span', { class: 'vl__pill is-wide' });
         const count = h('span');
         const eyes = h('span', { class: 'vl__pill is-wide' }, icon('fa-solid fa-eye'), count);
-        const speaker = round('fa-solid fa-volume-high', t('vw_live_mute'), () => {
-            const now = deps.volume(who.id);
-            deps.setVolume(who.id, now ? 0 : (face.back || 1));
-            face.back = now || 1;
-        });
-        const range = h('input', { type: 'range', min: '0', max: '100', step: '1', class: 'vl__range is-wide', 'aria-label': t('vw_live_volume') });
-        range.addEventListener('input', () => deps.setVolume(who.id, Number(range.value) / 100));
+        // Su telefono nella barra non c'è posto per il cursore: il tasto apre il menu, che ce l'ha.
+        const speaker = round('fa-solid fa-volume-high', t('vw_live_mute'), () => (touch && !document.fullscreenElement ? deps.menu(who.identity, speaker) : deps.hush(who.id)));
+        const range = deps.slide(t('vw_live_volume'), (value) => deps.setVolume(who.id, value), 'vl__range is-wide');
         const pip = document.pictureInPictureEnabled && !touch ? round('fa-regular fa-window-restore', t('vw_pip'), () => {
             (document.pictureInPictureElement === video ? document.exitPictureInPicture() : video.requestPictureInPicture()).catch(() => {});
         }) : null;
         if (pip) pip.classList.add('is-wide');
         const full = round('fa-solid fa-expand', t('vw_full'), () => fullScreen(face));
+        const shut = () => {
+            if (document.fullscreenElement === el) document.exitFullscreen().catch(() => {});
+            if (document.pictureInPictureElement === video) document.exitPictureInPicture().catch(() => {});
+            deps.watch(who.identity, false);
+        };
         const note = h('p', { class: 'vl__note', hidden: true }, t('vw_live_unable'));
+        const silent = h('i', { class: 'vl__silent fa-solid fa-volume-xmark', hidden: true });
         const hit = h('button', { type: 'button', class: 'vp__hit', onClick: onHit });
-        el.append(video, note, hit, h('div', { class: 'vl' },
-            h('b', { class: 'vl__live' }, 'LIVE'), h('span', { class: 'vl__name' }, who.label),
-            h('span', { class: 'vl__tools' }, quality, eyes, speaker, range, pip, full)));
+        el.append(box, still, note, h('span', { class: 'vl__watch', 'aria-hidden': 'true' }, icon('fa-solid fa-play'), t('vw_live_watch')), hit, h('div', { class: 'vl' },
+            h('b', { class: 'vl__live' }, 'LIVE'), h('span', { class: 'vl__name' }, who.label), silent,
+            h('span', { class: 'vl__tools' }, quality, eyes, zoomed, speaker, range.el, pip, full, who.mine ? null : round('fa-solid fa-xmark', t('vw_live_close'), shut))));
+        // Da piccola: chiudi, e il resto nel menu. Lo stesso menu col tasto destro, anche in grande.
+        if (!who.mine) {
+            const more = round('fa-solid fa-ellipsis', t('vw_live_more'), () => deps.menu(who.identity, more));
+            more.setAttribute('aria-haspopup', 'menu');
+            const close = round('fa-solid fa-xmark', t('vw_live_close'), shut);
+            close.classList.add('is-close');
+            el.append(h('span', { class: 'vl__corner' }, more, close));
+            el.addEventListener('contextmenu', (event) => {
+                if (document.fullscreenElement) return;
+                event.preventDefault();
+                deps.menu(who.identity, { x: event.clientX, y: event.clientY });
+            });
+        }
+        const view = lens(el, box, video, () => !el.classList.contains('is-shut') && (el.classList.contains('is-stage') || document.fullscreenElement === el), (z) => {
+            zoomed.hidden = z === 1;
+            zoomed.textContent = Math.round(z * 100) + '%';
+        });
+        el.addEventListener('fullscreenchange', () => document.fullscreenElement === el || el.classList.contains('is-stage') || view.whole());
+        video.addEventListener('loadeddata', () => el.classList.remove('is-wait'));
 
         // A schermo intero la barra sparisce quando il mouse sta fermo.
         let idle = null;
@@ -443,20 +594,32 @@ window.CallVideo = (deps) => {
         ['pointermove', 'pointerdown', 'fullscreenchange'].forEach((name) => el.addEventListener(name, wake));
 
         const face = {
-            live: true, el, hit, video, name: who.name, back: 1,
-            paint({ pub, sound, viewers }) {
-                plug(video, pub.track || null);
+            live: true, el, hit, video, name: who.name,
+            whole: () => document.fullscreenElement === el || view.whole(),
+            /** Prima di chiudere: resta l'ultima immagine, in piccolo. */
+            freeze() {
+                view.whole();
+                if (!video.videoWidth) return;
+                still.width = 480;
+                still.height = Math.round(480 * video.videoHeight / video.videoWidth);
+                still.getContext('2d').drawImage(video, 0, 0, still.width, still.height);
+            },
+            paint({ pub, sound, viewers, open }) {
+                // Riaperta: l'immagine ferma resta finché non arriva quella vera.
+                if (open && el.classList.contains('is-shut')) el.classList.add('is-wait');
+                el.classList.toggle('is-shut', !open);
+                plug(video, (open && pub.track) || null);
                 const [, q, fps] = /^schermo-(720|1080|1440)-(30|60)$/.exec(pub.trackName || '') || [];
                 quality.textContent = q ? LABEL[q] + ' ' + fps : '';
                 quality.hidden = !q;
                 count.textContent = String(viewers);
                 eyes.title = t('vw_viewers', { n: viewers });
-                speaker.hidden = range.hidden = who.mine || !sound;
+                speaker.hidden = range.el.hidden = who.mine || !sound;
                 const volume = deps.volume(who.id);
-                range.value = String(Math.round(volume * 100));
-                range.style.setProperty('--v', range.value + '%');
+                range.set(volume);
+                silent.hidden = !open || who.mine || !sound || volume > 0;
                 speaker.firstChild.className = 'fa-solid ' + (volume ? 'fa-volume-high' : 'fa-volume-xmark');
-                speaker.title = t(volume ? 'vw_live_mute' : 'vw_live_unmute');
+                speaker.title = t(touch ? 'vw_live_more' : (volume ? 'vw_live_mute' : 'vw_live_unmute'));
                 speaker.setAttribute('aria-label', speaker.title);
             },
             unable: () => (note.hidden = false),
@@ -465,7 +628,7 @@ window.CallVideo = (deps) => {
                 const under = 'calc(100% - ' + (window.innerWidth < 680 ? 46 : 54) + 'px)';
                 const bar = el.querySelector('.vl');
                 return [
-                    video.animate(stage ? [{ height: '100%' }, { height: under }] : [{ height: under }, { height: '100%' }], how),
+                    box.animate(stage ? [{ height: '100%' }, { height: under }] : [{ height: under }, { height: '100%' }], how),
                     bar.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: 110, easing: 'linear', fill: 'backwards' })
                 ];
             }

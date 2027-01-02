@@ -163,15 +163,19 @@ window.CripsumStage = (() => {
 
         const rect = (node) => node.getBoundingClientRect();
         const shown = (node) => node.offsetParent !== null;
+        /** Quanto resta dell'elenco di fianco: tutto, solo le foto, niente. */
+        const listIn = (which) => (phone.matches ? '' : ({ both: 'rail', call: 'none' }[which] || 'full'));
         const chatParts = () => [...o.body.children].filter((node) => node !== o.head && node !== box && shown(node));
 
+        let held = [];
         function arrange(to) {
             const from = drawn;
             const calm = K.reducedMotion() || document.hidden || !box.animate;
             const [was, opens] = [seen(), to === 'both' || to === 'call'];
             const glued = [o.head.querySelector('.pc-head__who') || who, sw, tools].filter((node) => node && shown(node)).map((node) => [node, rect(node)]);
-            const [mainWas, boxWas] = [rect(o.main), rect(box)];
-            box.getAnimations && box.getAnimations().forEach((move) => move.cancel());
+            const [mainWas, boxWas, sideWas] = [rect(o.main), rect(box), !!o.list && shown(o.list)];
+            box.getAnimations && box.getAnimations().concat(held).forEach((move) => move.cancel());
+            held = [];
 
             drawn = to;
             if (to) o.shell.dataset.vc = to;
@@ -196,9 +200,21 @@ window.CripsumStage = (() => {
             if (!calm) {
                 const go = (node, frames, duration) => node.animate(frames, { duration, easing: EASE });
                 const aside = phone.matches ? 'translate3d(28px, 0, 0)' : 'translate3d(0, 14px, 0)';
-                if (opens && !was) go(box, [{ opacity: 0, transform: aside }, { opacity: 1, transform: 'none' }], 300);
+                const mainNow = rect(o.main);
+                const [left, right] = [mainWas.left - mainNow.left, mainNow.right - mainWas.right]; // di quanto si è allargato il pannello, da una parte e dall'altra
+                if (opens && !was) {
+                    go(box, [{ opacity: 0, transform: aside }, { opacity: 1, transform: 'none' }], 300);
+                    // Sotto, la chat resta dov'era finché il riquadro non la copre.
+                    const still = { marginLeft: Math.max(0, left) + 'px', marginRight: Math.max(0, right) + 'px' };
+                    if (to === 'call') held = chatParts().map((node) => node.animate([still, still], 300));
+                }
                 if (!opens && was) {
-                    go(box, [{ opacity: 1, visibility: 'visible', transform: 'none' }, { opacity: 0, visibility: 'hidden', transform: to ? aside : 'none' }], to ? 220 : 140);
+                    // Il riquadro sfuma con la misura che aveva: se si stringe prima, si vedono saltare le card.
+                    const keep = { left: Math.min(0, left) + 'px', right: (from === 'both' ? mainNow.right - boxWas.right : Math.min(0, right)) + 'px' };
+                    go(box, [
+                        Object.assign({ opacity: 1, visibility: 'visible', transform: 'none' }, keep),
+                        Object.assign({ opacity: 0, visibility: 'hidden', transform: to ? aside : 'none' }, keep)
+                    ], to ? 220 : 140);
                 }
                 glued.forEach(([node, old]) => {
                     const dx = shown(node) ? old.left - rect(node).left : 0;
@@ -208,13 +224,15 @@ window.CripsumStage = (() => {
                 if (to === 'both') chatParts().forEach((node) => go(node, [{ opacity: 0, transform: 'translate3d(36px, 0, 0)' }, { opacity: 1, transform: 'none' }], 320));
                 else if (from === 'both' && to === 'chat') chatParts().forEach((node) => go(node, [{ opacity: 0 }, { opacity: 1 }], 240));
                 // Il pannello si allarga sopra all'elenco, che si stringe (o il contrario).
-                const mainNow = rect(o.main);
-                const grow = [Math.max(0, mainWas.left - mainNow.left), Math.max(0, mainNow.right - mainWas.right)];
+                const grow = [Math.max(0, left), Math.max(0, right)];
                 if (grow[0] > 1 || grow[1] > 1) {
                     const round = ' round ' + getComputedStyle(o.main).borderTopLeftRadius + ')';
                     go(o.main, [{ clipPath: 'inset(0 ' + grow[1] + 'px 0 ' + grow[0] + 'px' + round }, { clipPath: 'inset(0 0 0 0' + round }], 340);
                 }
-                if ((from === 'both') !== (to === 'both') && o.list && shown(o.list)) go(o.list, [{ opacity: 0 }, { opacity: 1 }], 300);
+                if (listIn(from) !== listIn(to) && o.list && shown(o.list)) {
+                    const from0 = sideWas ? 'none' : 'translate3d(' + (rect(o.list).left < mainNow.left ? -24 : 24) + 'px, 0, 0)';
+                    go(o.list, [{ opacity: 0, transform: from0 }, { opacity: 1, transform: 'none' }], 300);
+                }
             }
             o.onView(to);
             P.paintMini();

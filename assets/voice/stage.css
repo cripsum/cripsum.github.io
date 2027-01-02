@@ -5,7 +5,7 @@
  */
 
 .vc-main {
-    --vc-col: 372px;
+    --vc-col: max(372px, 21vw);
 }
 
 .vc-stage {
@@ -282,6 +282,21 @@
 [data-vc="call"] .gc-main > :not(.gc-head, .vc-stage) {
     visibility: hidden;
     transition: visibility 0s 0.3s;
+}
+
+/* Solo la chiamata: via anche l'elenco delle chat, o dei membri. Sul telefono c'è già solo lei. */
+@media (min-width: 821px) {
+    .pc-shell[data-vc="call"],
+    .pc-shell[data-vc="call"].has-details,
+    .gc-shell[data-vc="call"] {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    [data-vc="call"] > .pc-side,
+    [data-vc="call"] > .pc-details,
+    [data-vc="call"] > .gc-side {
+        display: none;
+    }
 }
 
 /* ── Insieme: la chiamata a sinistra, la chat in una colonna ── */

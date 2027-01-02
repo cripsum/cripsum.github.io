@@ -706,6 +706,7 @@ window.ChatKit = (() => {
         place();
 
         setTimeout(() => {
+            if (!list.isConnected) return; // già chiuso: gli ascoltatori resterebbero, e chiuderebbero i menu dopo
             document.addEventListener('mousedown', onOutside, true);
             document.addEventListener('touchstart', onOutside, true);
             document.addEventListener('keydown', onKey, true);

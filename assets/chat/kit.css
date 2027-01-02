@@ -37,6 +37,7 @@
     --ck-yellow: #fbbf24;
 
     --ck-radius-xl: 28px;
+    --ck-col: max(1240px, 58vw); /* larghezza massima della colonna dei messaggi */
     --ck-radius-lg: 22px;
     --ck-radius-md: 16px;
     --ck-radius-sm: 11px;
@@ -908,7 +909,8 @@ select.ck-input option {
     flex: 0 0 auto;
     display: flex;
     flex-direction: column;
-    padding: 14px clamp(12px, 2.4vw, 26px) 12px;
+    /* Su uno schermo largo i messaggi restano in mezzo: da un bordo all'altro non si leggerebbero. */
+    padding: 14px max(clamp(12px, 2.4vw, 26px), (100% - var(--ck-col)) / 2) 12px;
     margin-top: auto;
     min-height: 0;
 }
@@ -1036,6 +1038,12 @@ select.ck-input option {
     position: sticky;
     top: 8px;
     z-index: 2;
+    transition: opacity 0.15s ease;
+}
+
+/* In cima si fermano tutte nello stesso punto: si vede solo l'ultima (kit-chat.js, paintDays). */
+.ck-day.is-under {
+    opacity: 0;
 }
 
 .ck-day span {
@@ -1122,7 +1130,7 @@ select.ck-input option {
 
 .ck-msg__main {
     min-width: 0;
-    max-width: min(76%, 640px);
+    max-width: min(76%, max(640px, 30vw));
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -1905,7 +1913,7 @@ select.ck-input option {
     display: flex;
     align-items: flex-end;
     gap: 6px;
-    padding: 10px 12px;
+    padding: 10px max(12px, (100% - var(--ck-col)) / 2);
 }
 
 .ck-composer__tools {
